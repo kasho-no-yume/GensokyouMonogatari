@@ -467,6 +467,20 @@ public final class ModItems {
     /** 聚宝盆：可放置方块物品，吸附 7×7×7 范围内的掉落物（9 格容量）。 */
     public static final DeferredItem<BlockItem> TREASURE_BASIN_ITEM =
             ITEMS.registerSimpleBlockItem("treasure_basin", ModBlocks.TREASURE_BASIN);
+    public static final DeferredItem<BlockItem> CHINKON_MIRROR_SAMPLE_ITEM =
+            ITEMS.registerSimpleBlockItem("chinkon_mirror_sample", ModBlocks.CHINKON_MIRROR_SAMPLE);
+    /** Fresh model cores contain no world ledger token, inventory or spirit buffer. */
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_ITEM = modelCore("chinkon_monument", 1);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T2 = modelCore("chinkon_monument_t2", 2);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T3 = modelCore("chinkon_monument_t3", 3);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T4 = modelCore("chinkon_monument_t4", 4);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T5 = modelCore("chinkon_monument_t5", 5);
+    public static List<DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem>> chinkonModelCores() {
+        return List.of(CHINKON_MONUMENT_ITEM, CHINKON_MONUMENT_T2, CHINKON_MONUMENT_T3, CHINKON_MONUMENT_T4, CHINKON_MONUMENT_T5);
+    }
+    private static DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> modelCore(String id, int tier) {
+        return ITEMS.register(id, () -> new com.bitsson.gensokyou.item.ModelRitualCoreItem(tier, new Item.Properties().stacksTo(1).fireResistant()));
+    }
     public static final DeferredItem<BlockItem> SPIRIT_OXIDIZER_ITEM =
             ITEMS.registerSimpleBlockItem("spirit_oxidizer", ModBlocks.SPIRIT_OXIDIZER);
     public static final DeferredItem<BlockItem> SPIRIT_FREEZER_ITEM =

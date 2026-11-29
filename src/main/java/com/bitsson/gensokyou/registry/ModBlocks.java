@@ -2,6 +2,10 @@ package com.bitsson.gensokyou.registry;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.CrystalBlock;
+import com.bitsson.gensokyou.block.ChinkonMirrorSampleBlock;
+import com.bitsson.gensokyou.block.ChinkonMonumentBlock;
+import com.bitsson.gensokyou.block.ChinkonMonumentPedestalBlock;
+import com.bitsson.gensokyou.block.ChinkonMonumentPartBlock;
 import com.bitsson.gensokyou.block.DanmakuAssemblyBenchBlock;
 import com.bitsson.gensokyou.block.ForestTelescopeBlock;
 import com.bitsson.gensokyou.block.RitualCoreBlock;
@@ -91,6 +95,26 @@ public final class ModBlocks {
             BLOCKS.registerBlock("ritual_core", RitualCoreBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(3F, 1200F).noOcclusion());
 
+    /** Single-item T1 monument: the visible anchor is also the real ritual core block. */
+    public static final DeferredBlock<ChinkonMonumentBlock> CHINKON_MONUMENT =
+            BLOCKS.registerBlock("chinkon_monument", ChinkonMonumentBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1F, 3600000F)
+                            .sound(SoundType.STONE).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    /** Invisible per-cell shape/picking proxy; every placed state carries its geometry-cell index. */
+    public static final DeferredBlock<ChinkonMonumentPartBlock> CHINKON_MONUMENT_PART =
+            BLOCKS.registerBlock("chinkon_monument_part", ChinkonMonumentPartBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
+                            .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    /** Tray-rim proxies have the pedestal's localized identity, while retaining no inventory themselves. */
+    public static final DeferredBlock<ChinkonMonumentPartBlock> CHINKON_MONUMENT_TRAY =
+            BLOCKS.registerBlock("chinkon_monument_tray", ChinkonMonumentPartBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
+                            .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    /** True ritual pedestal BE and interaction at each monument offering position; no extra block drop. */
+    public static final DeferredBlock<ChinkonMonumentPedestalBlock> CHINKON_MONUMENT_PEDESTAL =
+            BLOCKS.registerBlock("chinkon_monument_pedestal", ChinkonMonumentPedestalBlock::new,
+                    BlockBehaviour.Properties.of().strength(-1F, 3600000F).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK));
+
     public static final DeferredBlock<com.bitsson.gensokyou.block.PackedRitualBlock> PACKED_RITUAL =
             BLOCKS.registerBlock("packed_ritual", com.bitsson.gensokyou.block.PackedRitualBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2F, 1200F));
@@ -159,6 +183,12 @@ public final class ModBlocks {
                     BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
                             .strength(2.0F, 6F).sound(SoundType.METAL).noOcclusion()
                             .lightLevel(state -> state.getValue(TreasureBasinBlock.FILL)));
+
+    /** 三阶返照铜镜：单次放置的上下两半，供品由下半方块实体持久化。 */
+    public static final DeferredBlock<ChinkonMirrorSampleBlock> CHINKON_MIRROR_SAMPLE =
+            BLOCKS.registerBlock("chinkon_mirror_sample", ChinkonMirrorSampleBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                            .strength(2.0F, 6.0F).sound(SoundType.COPPER).noOcclusion());
 
     // ---------------- 幻想乡素材方块（矿产/土产/木材）----------------
     /** 矿产：辰砂 / 灵铁矿 / 星银矿 / 鬼石。 */

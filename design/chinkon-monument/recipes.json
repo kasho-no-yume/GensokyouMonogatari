@@ -1,0 +1,7 @@
+{
+  "chinkon_monument": ["gensokyou:ritual_core", "gensokyou:ritual_stone_1", "gensokyou:ritual_stone_1", "gensokyou:ritual_pedestal", "gensokyou:ritual_pedestal", "minecraft:soul_lantern", "minecraft:amethyst_block", "minecraft:chain", "gensokyou:spirit_iron"],
+  "chinkon_monument_t2": ["gensokyou:chinkon_monument", "gensokyou:ritual_stone_2", "gensokyou:ritual_stone_2", "minecraft:crying_obsidian", "minecraft:crying_obsidian", "minecraft:soul_lantern", "gensokyou:refined_cinnabar", "gensokyou:refined_cinnabar", "gensokyou:sacred_wood"],
+  "chinkon_monument_t3": ["gensokyou:chinkon_monument_t2", "gensokyou:ritual_stone_3", "gensokyou:ritual_stone_3", "minecraft:purpur_block", "minecraft:purpur_block", "gensokyou:star_silver", "gensokyou:star_silver", "gensokyou:broken_spell_card_star", "minecraft:amethyst_block"],
+  "chinkon_monument_t4": ["gensokyou:chinkon_monument_t3", "gensokyou:ritual_stone_4", "gensokyou:ritual_stone_4", "minecraft:end_stone_bricks", "minecraft:end_stone_bricks", "gensokyou:star_silver", "gensokyou:star_silver", "gensokyou:spellcard_star", "gensokyou:magic_wood"],
+  "chinkon_monument_t5": ["gensokyou:chinkon_monument_t4", "gensokyou:ritual_stone_5", "gensokyou:ritual_stone_5", "gensokyou:dragon_scale", "gensokyou:dragon_scale", "gensokyou:spellcard_star", "gensokyou:spellcard_star", "gensokyou:eternal_wood", "gensokyou:tide_crystal"]
+}

@@ -18,6 +18,11 @@ public final class MigrationStructure {
 
     /** Match without requesting chunks. Known mismatches rule out a tier even if its distant cells are unloaded. */
     public static Optional<RitualMatch> matchLoaded(Level world, BlockPos anchor) {
+        var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(world.getBlockState(anchor));
+        if (modelLayout != null) {
+            if (modelLayout.cells().keySet().stream().anyMatch(offset -> !world.hasChunkAt(anchor.offset(offset)))) throw new IllegalArgumentException("unloaded");
+            return Optional.ofNullable(com.bitsson.gensokyou.block.ChinkonMonumentAssembly.match(world, anchor));
+        }
         for (RitualPattern pattern : RitualPatternLoader.all()) {
             for (int tier = pattern.levels().size() - 1; tier >= 0; tier--) {
                 var slice = pattern.levels().get(tier);
@@ -82,6 +87,11 @@ public final class MigrationStructure {
     }
 
     public static CompoundTag capture(Level world, RitualPattern pattern, RitualMatch match) {
+        if (match.isModel()) {
+            var current = matchLoaded(world, match.anchorPos()).orElseThrow(() -> new IllegalArgumentException("structure_changed"));
+            if (!current.equals(match)) throw new IllegalArgumentException("structure_changed");
+            return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match).structure();
+        }
         return capture(world::getBlockState, pattern, match);
     }
 
@@ -123,6 +133,12 @@ public final class MigrationStructure {
     }
 
     public static Map<BlockPos, BlockState> resolve(RitualPattern pattern, CompoundTag data, BlockPos anchor) {
+        if (data.getString("Representation").equals("model")) {
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data);
+            if (!layout.pattern().equals(pattern.id())) throw new IllegalArgumentException("template_changed");
+            return layout.targets(anchor);
+        }
+        if (data.contains("Representation") && !data.getString("Representation").equals("legacy")) throw new IllegalArgumentException("template_changed");
         int tier = data.getInt("Level");
         if (!pattern.id().toString().equals(data.getString("Pattern"))
                 || !fingerprint(pattern, tier).equals(data.getString("Fingerprint"))) throw new IllegalArgumentException("template_changed");

@@ -13,6 +13,8 @@ metadata:
 - 本 skill 管**代码侧**：行为、注册、灵力四件套、端点、UI 信息行、配置/常量、lang、调试。
 - **pattern JSON 设计**（`data/gensokyou/rituals/*.json`）走 `ritual-design`（明确"只设计不读码"）。
 - **NeoForge/1.21.1 通用坑**走 `neoforge-1211-dev`。
+- **模型仪式接入/迁移**同读 `model-ritual-code-dev`；每迁移一阶，必须将该阶全新空核心登记到独立「仪式核心」创造物品栏（`gensokyou:ritual_cores`），按仪式分组、阶级升序，不能只登记一阶。创造栏不得包含有状态迁移凭证；验收必须回归原仪式的实际功能。
+- **模型的稳定槽序与布局身份**：行为、核心自动化代理和迁移共读表示对应的槽序；不要在核心另一入口重新按世界坐标排序。模型核心选择布局的阶级不得随结构失配归零；缺省 `RitualMatch` 仍表示旧结构，以免破坏旧凭证。镇魂五阶迁移及实际业务回归见 `ModelRitualGameTests`。
 - 写码前先读契约 spec（`openspec/specs/`）：`ritual-lifecycle`、`ritual-core-interface`、`ritual-power-attributes`、`ritual-core-registry`、`ritual-gui-info-lines`，以及该仪式已有的能力 spec。
 - **红线：战力数值（伤害/血量/属性/怪物预算）进代码常量，禁止配置化；仪式经济进 `gensokyou-server.toml`。** 归属判据见 `docs/config-guidelines.md`；新增可调项 MUST 先经用户确认。
 

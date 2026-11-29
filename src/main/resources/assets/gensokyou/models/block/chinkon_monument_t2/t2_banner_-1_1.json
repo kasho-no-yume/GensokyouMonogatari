@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/chinkon_monument_t2/t2_banner_-1_1.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/chinkon_hanshou_atlas","atlas":"gensokyou:block/chinkon_hanshou_atlas"}}

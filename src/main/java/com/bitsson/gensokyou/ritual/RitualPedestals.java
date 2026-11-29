@@ -21,6 +21,10 @@ public final class RitualPedestals {
 
     /** 全部台位（规范序 y,z,x；跨 key 天然互斥，无重复）。 */
     public static List<BlockPos> positions(RitualMatch match) {
+        if (match.isModel()) {
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match);
+            return layout.slotOrder().stream().map(id -> match.anchorPos().offset(layout.slot(id).cell())).toList();
+        }
         return RitualPatternLoader.byId(match.patternId())
                 .map(pattern -> collect(pattern, match))
                 .orElse(List.of());
@@ -86,4 +90,3 @@ public final class RitualPedestals {
         return out;
     }
 }
-

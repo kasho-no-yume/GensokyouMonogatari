@@ -43,6 +43,8 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou/structure/test/**'
     exclude 'data/gensokyou_wujinzang/**'
     exclude 'data/gensokyou_migration/**'
+    exclude 'data/gensokyou_models/**'
+    exclude 'data/gensokyou_mirror/**'
 }
 
 repositories {
@@ -87,6 +89,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('chinkonMonumentPreview').isPresent()) {
+                gameDirectory = project.file('build/chinkon-monument-preview')
+                systemProperty 'gensokyou.chinkonMonumentPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--quickPlaySingleplayer', 'world'
+            }
             if (providers.gradleProperty('dollEditorPreview').isPresent()) {
                 gameDirectory = project.file('build/doll-editor-preview')
                 systemProperty 'gensokyou.dollEditorPreview', 'true'
@@ -173,13 +181,21 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
+            if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()) {
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+            }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
-                    providers.gradleProperty('migrationTestsOnly').isPresent()
+                    providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                            ? 'build/model-ritual-gametest-run' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
+                            ? 'build/mirror-sample-test' : providers.gradleProperty('migrationTestsOnly').isPresent()
                             ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('migrationTestsOnly').isPresent()
-                    ? 'gensokyou_migration' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
-                    ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang"
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('ritualRegressionAll').isPresent()
+                    ? 'gensokyou_models,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                    ? 'gensokyou_models' : providers.gradleProperty('migrationTestsOnly').isPresent()
+                    ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
+                    ? 'gensokyou_mirror' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
+                    ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang,gensokyou_mirror"
         }
 
         data {

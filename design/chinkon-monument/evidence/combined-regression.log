@@ -1,0 +1,13 @@
+[23:59:24] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T1 behavior PASS: cost=500000, cells=42
+[23:59:26] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T1 migration PASS: cache=187456, battery=4257000
+[23:59:29] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T2 behavior PASS: cost=2000000, cells=164
+[23:59:31] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T2 migration PASS: cache=187456, battery=4257000
+[23:59:34] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T3 behavior PASS: cost=8000000, cells=253
+[23:59:38] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T3 migration PASS: cache=187456, battery=4257000
+[23:59:42] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T4 behavior PASS: cost=32000000, cells=753
+[23:59:46] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T4 migration PASS: cache=187456, battery=4257000
+[23:59:50] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T5 behavior PASS: cost=128000000, cells=1136
+[23:59:57] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-REGRESSION] T5 migration PASS: cache=187456, battery=4257000
+[00:01:23] [Server thread/INFO] [minecraft/GameTestServer]: ========= 60 GAME TESTS COMPLETE IN 2.959 min ======================
+[00:01:23] [Server thread/INFO] [minecraft/GameTestServer]: All 60 required tests passed :)
+BUILD SUCCESSFUL in 4m 6s

@@ -31,6 +31,8 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
     @Override
     public void render(PackedRitualBlockEntity packed, float partialTick, PoseStack pose,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+        int tier = packed.getBlockState().getValue(com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_TIER);
+        if (tier > 0) com.bitsson.gensokyou.client.renderer.RitualCoreRenderer.renderDormantCrystal(pose, bufferSource, tier, packedOverlay);
         if (!packed.preview().isEmpty()) FRAME_PREVIEWS.add(packed);
     }
 
@@ -65,16 +67,22 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
         var minecraft = Minecraft.getInstance();
         var buffers = minecraft.renderBuffers().bufferSource();
         var dispatcher = minecraft.getBlockRenderer();
+        var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(packed.preview().getOrDefault(BlockPos.ZERO, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
         if (RitualGhostRenderTypes.ritualGhostShader != null) {
             RitualPreviewRenderer.setTint(WHITE);
-            for (var cell : cells.pending()) {
+            if (modelLayout != null) {
+                com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.render(modelLayout,
+                        packed.preview().get(BlockPos.ZERO), level.getGameTime(), pose, buffers,
+                        net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, RitualGhostRenderTypes.GHOST);
+            }
+            for (var cell : modelLayout == null ? cells.pending() : List.<MigrationPreview.Cell>of()) {
                 if (cell.state().getRenderShape() == RenderShape.MODEL) {
                     RitualPreviewRenderer.renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST);
                 }
             }
             buffers.endBatch(RitualGhostRenderTypes.GHOST);
             RitualPreviewRenderer.setTint(RED);
-            for (var cell : cells.conflicts()) {
+            for (var cell : modelLayout == null ? cells.conflicts() : List.<MigrationPreview.Cell>of()) {
                 if (cell.state().getRenderShape() == RenderShape.MODEL) {
                     RitualPreviewRenderer.renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST_CONFLICT);
                 }

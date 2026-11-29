@@ -18,17 +18,61 @@ import javax.annotation.Nullable;
 
 public final class PackedRitualBlockEntity extends BlockEntity {
     @Nullable private MigrationToken token;
+    private CompoundTag freshStructure = new CompoundTag();
+    private java.util.UUID freshId;
     private Map<BlockPos, BlockState> preview = Map.of();
     private AABB previewBounds = MigrationPreview.bounds(preview);
     public PackedRitualBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.PACKED_RITUAL.get(), pos, state); }
     @Nullable public MigrationToken token() { return token; }
     public void setToken(@Nullable MigrationToken token) {
         this.token = token;
+        freshStructure = new CompoundTag();
+        refreshAppearance();
         setChanged();
         if (level instanceof ServerLevel) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
     public Map<BlockPos, BlockState> preview() { return preview; }
     public AABB previewBounds() { return previewBounds; }
+
+    public CompoundTag freshStructure() { return freshStructure.copy(); }
+    public java.util.UUID freshId() { return freshId; }
+    public void setFreshLayout(com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout) {
+        token = null; freshId = java.util.UUID.randomUUID(); freshStructure = layout.structure(); setChanged();
+        refreshAppearance();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        refreshAppearance();
+    }
+
+    /** Also repairs previews saved before model cores had their own collapsed appearance. */
+    private void refreshAppearance() {
+        if (!(level instanceof ServerLevel server)) return;
+        CompoundTag structure = freshStructure;
+        if (token != null) {
+            var record = MigrationLedger.get(server).record(token.id());
+            structure = record != null && record.token().equals(token)
+                    ? record.data().getCompound("Structure") : new CompoundTag();
+        }
+        int tier = structure.getString("Representation").equals("model") ? structure.getInt("Level") : 0;
+        if (tier < 1 || tier > 5) tier = 0;
+        var state = getBlockState();
+        var property = com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_TIER;
+        if (state.is(ModBlocks.PACKED_RITUAL.get()) && state.getValue(property) != tier)
+            server.setBlock(worldPosition, state.setValue(property, tier), 2);
+    }
+    public net.minecraft.world.item.ItemStack packageStack() {
+        if (token != null) return RitualMigration.voucher(token);
+        if (!freshStructure.isEmpty()) {
+            int tier = freshStructure.getInt("Level");
+            if (tier >= 1 && tier <= 5 && freshStructure.getString("Pattern").equals("gensokyou:chinkon_hanshou_circle"))
+                return new net.minecraft.world.item.ItemStack(ModItems.chinkonModelCores().get(tier - 1).get());
+        }
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
 
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
@@ -37,6 +81,13 @@ public final class PackedRitualBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (token != null) tag.put("Token", MigrationToken.CODEC.encodeStart(NbtOps.INSTANCE, token).getOrThrow());
+        if (!freshStructure.isEmpty()) {
+            tag.put("FreshLayout", freshStructure.copy());
+            try {
+                var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(freshStructure);
+                tag.put("Preview", MigrationPreview.encode(worldPosition, layout.targets(worldPosition)));
+            } catch (IllegalArgumentException obsoleteLayout) { /* Keep an obsolete fresh core recoverable without advertising a false preview. */ }
+        }
         if (level instanceof ServerLevel server && token != null) {
             try {
                 var record = MigrationLedger.get(server).record(token.id());
@@ -53,6 +104,7 @@ public final class PackedRitualBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (!freshStructure.isEmpty()) { tag.put("FreshLayout", freshStructure.copy()); if (freshId != null) tag.putUUID("FreshId", freshId); }
         if (token != null) tag.put("Token", MigrationToken.CODEC.encodeStart(NbtOps.INSTANCE, token).getOrThrow());
     }
 
@@ -60,6 +112,8 @@ public final class PackedRitualBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         token = tag.contains("Token") ? MigrationToken.CODEC.parse(NbtOps.INSTANCE, tag.get("Token")).getOrThrow() : null;
+        freshStructure = token == null ? tag.getCompound("FreshLayout").copy() : new CompoundTag();
+        freshId = tag.hasUUID("FreshId") ? tag.getUUID("FreshId") : null;
         preview = MigrationPreview.decode(tag.getCompound("Preview"));
         previewBounds = MigrationPreview.bounds(preview);
     }

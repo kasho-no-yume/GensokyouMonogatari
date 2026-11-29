@@ -86,6 +86,27 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             dollRenderCache.remove(blockEntity);
             return;
         }
+        if (blockEntity.getBlockState().is(com.bitsson.gensokyou.registry.ModBlocks.CHINKON_MONUMENT_PEDESTAL.get()) && level != null) {
+            var link = com.bitsson.gensokyou.block.ChinkonMonumentAssembly.link(level, pos);
+            if (link == null) return;
+            var layout = link.layout();
+            var slot = layout.slots().stream().filter(s -> s.cell().equals(link.offset())).findFirst().orElse(null);
+            if (slot == null) return;
+            var bone = layout.bones().stream().filter(b -> b.name().equals("slot_" + slot.id())).findFirst().orElse(null);
+            double seconds = ((level.getGameTime() + partialTick) / 20) % layout.period();
+            double[] translation = bone == null ? new double[]{0, 1.6 * (1 - Math.abs(2 * seconds / layout.period() - 1)), 0} : bone.sample("position", seconds);
+            float yaw = (float) (360 * seconds / layout.period());
+            poseStack.pushPose();
+            poseStack.translate(.5 + slot.x() / 16 - link.offset().getX() + translation[0] / 16,
+                    slot.y() / 16 - link.offset().getY() + translation[1] / 16,
+                    .5 + slot.z() / 16 - link.offset().getZ() + translation[2] / 16);
+            poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+            poseStack.scale(.48f,.48f,.48f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(held, ItemDisplayContext.FIXED,
+                    LevelRenderer.getLightColor(level,pos.above()), packedOverlay, poseStack,bufferSource,level,(int)pos.asLong());
+            poseStack.popPose();
+            return;
+        }
         double time = (level == null ? 0L : level.getGameTime()) + partialTick;
 
         if (dollWorking) {

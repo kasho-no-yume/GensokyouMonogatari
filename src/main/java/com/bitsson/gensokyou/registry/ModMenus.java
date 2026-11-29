@@ -6,6 +6,7 @@ import com.bitsson.gensokyou.menu.DanmakuAssemblyBenchMenu;
 import com.bitsson.gensokyou.menu.RitualBuilderMenu;
 import com.bitsson.gensokyou.menu.RitualCoreMenu;
 import com.bitsson.gensokyou.menu.TreasureBasinMenu;
+import com.bitsson.gensokyou.menu.ChinkonMirrorSampleMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
@@ -76,6 +77,13 @@ public final class ModMenus {
             MENUS.register("treasure_basin", () -> new MenuType<>(
                     (IContainerFactory<TreasureBasinMenu>)
                             (id, inventory, buf) -> new TreasureBasinMenu(id, inventory, buf.readBlockPos()),
+                    FeatureFlags.VANILLA_SET));
+
+    /** Read-only offering preview; extra data is the lower-half BE position. */
+    public static final DeferredHolder<MenuType<?>, MenuType<ChinkonMirrorSampleMenu>> CHINKON_MIRROR_SAMPLE =
+            MENUS.register("chinkon_mirror_sample", () -> new MenuType<>(
+                    (IContainerFactory<ChinkonMirrorSampleMenu>)
+                            (id, inventory, buf) -> new ChinkonMirrorSampleMenu(id, inventory, buf.readBlockPos()),
                     FeatureFlags.VANILLA_SET));
 
     private ModMenus() {

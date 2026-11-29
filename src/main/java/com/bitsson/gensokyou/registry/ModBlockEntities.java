@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.registry;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.entity.CrystalBlockEntity;
+import com.bitsson.gensokyou.block.entity.ChinkonMirrorSampleBlockEntity;
 import com.bitsson.gensokyou.block.entity.DanmakuAssemblyBenchBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
@@ -22,16 +23,21 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualCoreBlockEntity>> RITUAL_CORE =
             BLOCK_ENTITIES.register("ritual_core", () -> new BlockEntityType<>(
-                    RitualCoreBlockEntity::new, Set.of(ModBlocks.RITUAL_CORE.get()), null));
+                    RitualCoreBlockEntity::new,
+                    Set.of(ModBlocks.RITUAL_CORE.get(), ModBlocks.CHINKON_MONUMENT.get()), null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity>> PACKED_RITUAL =
             BLOCK_ENTITIES.register("packed_ritual", () -> new BlockEntityType<>(
                     com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity::new, Set.of(ModBlocks.PACKED_RITUAL.get()), null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bitsson.gensokyou.block.entity.ModelRitualPartBlockEntity>> MODEL_RITUAL_PART =
+            BLOCK_ENTITIES.register("model_ritual_part", () -> new BlockEntityType<>(
+                    com.bitsson.gensokyou.block.entity.ModelRitualPartBlockEntity::new, Set.of(ModBlocks.CHINKON_MONUMENT_PART.get(), ModBlocks.CHINKON_MONUMENT_TRAY.get()), null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualPedestalBlockEntity>> RITUAL_PEDESTAL =
             BLOCK_ENTITIES.register("ritual_pedestal", () -> new BlockEntityType<>(
                     RitualPedestalBlockEntity::new,
-                    Set.of(ModBlocks.RITUAL_PEDESTAL.get()),
+                    Set.of(ModBlocks.RITUAL_PEDESTAL.get(), ModBlocks.CHINKON_MONUMENT_PEDESTAL.get()),
                     null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SukimaBlockEntity>> SUKIMA =
@@ -65,4 +71,8 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TreasureBasinBlockEntity>> TREASURE_BASIN =
             BLOCK_ENTITIES.register("treasure_basin", () -> new BlockEntityType<>(
                     TreasureBasinBlockEntity::new, Set.of(ModBlocks.TREASURE_BASIN.get()), null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChinkonMirrorSampleBlockEntity>> CHINKON_MIRROR_SAMPLE =
+            BLOCK_ENTITIES.register("chinkon_mirror_sample", () -> new BlockEntityType<>(
+                    ChinkonMirrorSampleBlockEntity::new, Set.of(ModBlocks.CHINKON_MIRROR_SAMPLE.get()), null));
 }

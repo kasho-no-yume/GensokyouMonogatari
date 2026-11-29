@@ -28,6 +28,7 @@ import com.bitsson.gensokyou.client.screen.RitualBuilderScreen;
 import com.bitsson.gensokyou.client.screen.RitualBuilderScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
 import com.bitsson.gensokyou.client.screen.DanmakuAssemblyBenchScreen;
+import com.bitsson.gensokyou.client.screen.ChinkonMirrorSampleScreen;
 import com.bitsson.gensokyou.registry.ModBlockEntities;
 import com.bitsson.gensokyou.registry.ModEntityTypes;
 import com.bitsson.gensokyou.registry.ModMenus;
@@ -136,6 +137,9 @@ public final class GensokyouClient {
         event.registerEntityRenderer(ModEntityTypes.DANMAKU_TELEGRAPH.get(),
                 context -> new BillboardRenderer<>(context, 1.1F, GensokyouTextures.ORBIT_ORB));
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_PEDESTAL.get(), RitualPedestalRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.CHINKON_MIRROR_SAMPLE.get(), ctx ->
+                new com.bitsson.gensokyou.client.renderer.MirrorOfferingRenderer<>(
+                        com.bitsson.gensokyou.block.entity.ChinkonMirrorSampleBlockEntity::getOffering));
         event.registerBlockEntityRenderer(ModBlockEntities.SPIRIT_TREATMENT.get(), SpiritTreatmentRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_CORE.get(), RitualCoreRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PACKED_RITUAL.get(), PackedRitualPreviewRenderer::new);
@@ -145,6 +149,16 @@ public final class GensokyouClient {
         // 的 RenderLevelStageEvent(AFTER_TRANSLUCENT_BLOCKS) 里绘制。
     }
 
+
+    @SubscribeEvent
+    public static void registerChinkonModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.register(event);
+    }
+
+    @SubscribeEvent
+    public static void verifyChinkonModels(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted event) {
+        com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.verifyBake(event);
+    }
 
     @SubscribeEvent
     public static void onRegisterShaders(RegisterShadersEvent event) throws IOException {
@@ -243,5 +257,6 @@ public final class GensokyouClient {
                 com.bitsson.gensokyou.client.screen.LandscapingScreen::new);
         event.register(ModMenus.TREASURE_BASIN.get(),
                 com.bitsson.gensokyou.client.screen.TreasureBasinScreen::new);
+        event.register(ModMenus.CHINKON_MIRROR_SAMPLE.get(), ChinkonMirrorSampleScreen::new);
     }
 }

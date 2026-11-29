@@ -29,7 +29,7 @@ public final class MigrationContents {
     }
 
     public static boolean supported(BlockEntity be) {
-        return be == null || be instanceof RitualCoreBlockEntity || be instanceof RitualPedestalBlockEntity
+        return be == null || be instanceof RitualCoreBlockEntity || be instanceof RitualPedestalBlockEntity || be instanceof ModelRitualPartBlockEntity
                 || be instanceof CrystalBlockEntity || be instanceof FurnaceBlockEntity
                 || be instanceof BlastFurnaceBlockEntity || be instanceof BrewingStandBlockEntity
                 || be instanceof DecoratedPotBlockEntity || be instanceof BannerBlockEntity;
@@ -47,6 +47,8 @@ public final class MigrationContents {
             for (int i = 0; i < RitualCoreBlockEntity.MAX_EXTRA_SLOTS; i++) add(drops, core.extraSlot(i));
         } else if (be instanceof RitualPedestalBlockEntity pedestal) {
             add(drops, pedestal.getHeld());
+        } else if (be instanceof ModelRitualPartBlockEntity) {
+            // Ownership is regenerated from the selected versioned layout at the destination.
         } else if (be instanceof CrystalBlockEntity crystal) {
             config.put("CrystalContents", crystal.exportContents());
         } else {

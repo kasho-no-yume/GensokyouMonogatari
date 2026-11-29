@@ -1,0 +1,17 @@
+[23:54:50] [Render thread/INFO] [co.bi.ge.Gensokyou/]: Chinkon T1: 1278 textured authored quads baked
+[23:54:50] [Render thread/INFO] [co.bi.ge.Gensokyou/]: Chinkon T2: 1128 textured authored quads baked
+[23:54:50] [Render thread/INFO] [co.bi.ge.Gensokyou/]: Chinkon T3: 1212 textured authored quads baked
+[23:54:50] [Render thread/INFO] [co.bi.ge.Gensokyou/]: Chinkon T4: 1296 textured authored quads baked
+[23:54:50] [Render thread/INFO] [co.bi.ge.Gensokyou/]: Chinkon T5: 2256 textured authored quads baked
+[23:54:59] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T1 frame sample: n=145 medianMs=17.2 p95Ms=18.3017
+[23:55:01] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T1 original GUI execution PASS: cache=0 books=3
+[23:55:07] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T2 frame sample: n=145 medianMs=17.2009 p95Ms=19.0784
+[23:55:08] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T2 original GUI execution PASS: cache=0 books=3
+[23:55:15] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T3 frame sample: n=145 medianMs=17.2286 p95Ms=18.8698
+[23:55:16] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T3 original GUI execution PASS: cache=0 books=3
+[23:55:23] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T4 frame sample: n=145 medianMs=17.2638 p95Ms=19.4413
+[23:55:24] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T4 original GUI execution PASS: cache=0 books=3
+[23:55:30] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T5 frame sample: n=145 medianMs=17.2351 p95Ms=17.9324
+[23:55:32] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] T5 original GUI execution PASS: cache=0 books=3
+[23:55:33] [Render thread/INFO] [co.bi.ge.Gensokyou/]: [MODEL-CLIENT] Five-tier visual and original-GUI run complete
+BUILD SUCCESSFUL in 1m 19s

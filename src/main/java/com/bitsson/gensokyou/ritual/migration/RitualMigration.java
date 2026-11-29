@@ -35,11 +35,13 @@ public final class RitualMigration {
     private static final int WRITE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final ThreadLocal<ServerLevel> WRITING = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> PUBLISHING = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Boolean> CHECKING_PERMISSIONS = ThreadLocal.withInitial(() -> false);
     private static final Map<MinecraftServer, Map<UUID, Confirmation>> CONFIRMATIONS = new WeakHashMap<>();
     private record Confirmation(UUID nonce, String dimension, BlockPos anchor, UUID token, String identity, long expires) {}
 
     private RitualMigration() {}
     public static boolean writing(Level level) { return WRITING.get() == level; }
+    public static boolean checkingPermissions() { return CHECKING_PERMISSIONS.get(); }
     public static boolean suppressingDrops(Level level) { return writing(level) && !PUBLISHING.get(); }
     public static int flightDisposition(ServerLevel level, UUID flight) {
         try { return MigrationLedger.get(level).flightDisposition(flight); }
@@ -128,12 +130,13 @@ public final class RitualMigration {
         ServerLevel level = player.serverLevel();
         BlockPos anchor = core.getBlockPos();
         if (core.getLevel() != level || core.isRemoved() || core.migrationBlocked()
-                || player.distanceToSqr(anchor.getCenter()) > 64 || !player.mayBuild()) throw new IllegalArgumentException("permission");
+                || !com.bitsson.gensokyou.block.ChinkonMonumentAssembly.withinReach(player, anchor) || !player.mayBuild()) throw new IllegalArgumentException("permission");
         RitualMatch old = core.activeMatch();
         if (old == null) throw new IllegalArgumentException("structure_changed");
         var pattern = RitualPatternLoader.byId(old.patternId()).orElseThrow(() -> new IllegalArgumentException("template_changed"));
         RitualMatch match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("structure_changed"));
         if (!old.patternId().equals(match.patternId()) || old.level() != match.level()) throw new IllegalArgumentException("structure_changed");
+        if (!old.representation().equals(match.representation()) || old.layoutVersion() != match.layoutVersion()) throw new IllegalArgumentException("structure_changed");
         if (!WujinzangRecovery.get(level).unresolved(level, anchor).isEmpty()) throw new IllegalArgumentException("legacy_pending");
         if (core.existingBehaviorState(RitualBehaviors.WUJINZANG) instanceof WujinzangState history
                 && history.rawVault() != null && !history.rawVault().getCompound("Orp").isEmpty()) throw new IllegalArgumentException("legacy_pending");
@@ -301,6 +304,54 @@ public final class RitualMigration {
         } catch (RuntimeException failure) { report(player, failure); }
     }
 
+    /** Fresh empty cores share the same obstacle confirmation and durable expansion transaction as vouchers. */
+    public static void useFresh(ServerPlayer player, BlockPos anchor, PackedRitualBlockEntity packed) {
+        try {
+            ServerLevel level = player.serverLevel();
+            if (packed.isRemoved() || packed.getLevel() != level || !packed.getBlockPos().equals(anchor)
+                    || level.getBlockEntity(anchor) != packed || packed.token() != null || player.distanceToSqr(anchor.getCenter()) > 64) throw new IllegalArgumentException("invalid_token");
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(packed.freshStructure());
+            var targets = layout.targets(anchor);
+            List<BlockPos> obstacles = new ArrayList<>();
+            for (var entry : targets.entrySet()) {
+                BlockPos pos = entry.getKey(); validatePosition(player, pos, false);
+                if (pos.equals(anchor)) continue;
+                BlockState current = level.getBlockState(pos);
+                if (current.isAir()) continue;
+                if (current.hasBlockEntity() || current.getDestroySpeed(level, pos) < 0
+                        || current.is(ModBlocks.RITUAL_CORE.get()) || current.is(ModBlocks.RITUAL_PEDESTAL.get())
+                        || com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(current)) throw new IllegalArgumentException("protected_obstacle");
+                obstacles.add(pos);
+            }
+            rejectShared(level, anchor, targets.keySet()); checkSupport(level, targets);
+            String signature = WujinzangRecovery.fingerprint(MigrationContents.snapshot(level, targets.keySet()));
+            UUID freshId = packed.freshId();
+            if (freshId == null) throw new IllegalArgumentException("invalid_token");
+            if (!obstacles.isEmpty()) {
+                Confirmation previous = confirmations(level).get(player.getUUID());
+                if (previous == null || !freshId.equals(previous.token) || !anchor.equals(previous.anchor)
+                        || !level.dimension().location().toString().equals(previous.dimension)
+                        || previous.expires < level.getGameTime() || !previous.identity.equals(signature)) {
+                    confirmations(level).put(player.getUUID(), new Confirmation(UUID.randomUUID(), level.dimension().location().toString(), anchor.immutable(), freshId, signature, level.getGameTime() + 200));
+                    ModNetworking.sendMigrationConflicts(player, anchor, obstacles);
+                    player.displayClientMessage(Component.translatable("msg.gensokyou.migration.obstacles"), false); return;
+                }
+            }
+            confirmations(level).remove(player.getUUID());
+            CompoundTag plan = new CompoundTag(); plan.putString("SourceDim", level.dimension().location().toString()); plan.putLong("Source", anchor.asLong());
+            plan.put("Structure", layout.structure()); plan.put("SourceBefore", new CompoundTag());
+            CompoundTag configs = new CompoundTag(), core = new CompoundTag();
+            core.put("State", NbtUtils.writeBlockState(targets.get(anchor))); core.put("Config", new CompoundTag());
+            configs.put(Long.toString(BlockPos.ZERO.asLong()), core); plan.put("Cells", configs);
+            var ledger = MigrationLedger.get(level); var record = ledger.begin(level, plan);
+            ledger.transition(level, record, MigrationLedger.Stage.SEALED);
+            // From this boundary onwards recovery uses a unique voucher, even if expansion rolls back.
+            packed.setToken(record.token());
+            persistWorld(level, MigrationContents.snapshot(level, List.of(anchor)));
+            expand(player, anchor, record, targets, obstacles, stage -> {});
+        } catch (RuntimeException failure) { report(player, failure); }
+    }
+
     public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record) {
         CompoundTag data = record.data();
         var token = record.token();
@@ -346,6 +397,10 @@ public final class RitualMigration {
         boolean publishing = false;
         try {
             for (var entry : targets.entrySet()) write(level, entry.getKey(), entry.getValue(), null);
+            if (data.getCompound("Structure").getString("Representation").equals("model")) {
+                var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
+                com.bitsson.gensokyou.block.ChinkonMonumentAssembly.bind(level, anchor, layout);
+            }
             var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);
             var match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("support"));
             if (!match.patternId().equals(record.token().pattern()) || match.level() != record.token().level()) throw new IllegalArgumentException("support");
@@ -358,7 +413,7 @@ public final class RitualMigration {
                 if (be instanceof RitualCoreBlockEntity targetCore) targetCore.restoreMigrationConfiguration(config, match);
                 else if (be instanceof CrystalBlockEntity crystal) {
                     if (!crystal.restoreContentsExact(config.getCompound("CrystalContents"))) throw new IllegalArgumentException("capacity");
-                } else if (!(be instanceof RitualPedestalBlockEntity)) be.loadWithComponents(config.copy(), level.registryAccess());
+                } else if (!(be instanceof RitualPedestalBlockEntity) && !(be instanceof ModelRitualPartBlockEntity)) be.loadWithComponents(config.copy(), level.registryAccess());
                 be.getPersistentData().putUUID("RitualMigrationId", record.id());
                 be.setChanged();
             }
@@ -492,7 +547,10 @@ public final class RitualMigration {
                 || com.bitsson.gensokyou.worldgen.forest.ForestSites.isProtected(level, pos)) throw new IllegalArgumentException("permission");
         if (WujinzangRecovery.get(level).blocked(level, pos, null)) throw new IllegalArgumentException("legacy_pending");
         if (breaking) {
-            if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player)).isCanceled()) throw new IllegalArgumentException("permission");
+            CHECKING_PERMISSIONS.set(true);
+            try {
+                if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player)).isCanceled()) throw new IllegalArgumentException("permission");
+            } finally { CHECKING_PERMISSIONS.remove(); }
         } else {
             if (NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(BlockSnapshot.create(level.dimension(), level, pos),
                     level.getBlockState(pos.below()), player)).isCanceled()) throw new IllegalArgumentException("permission");

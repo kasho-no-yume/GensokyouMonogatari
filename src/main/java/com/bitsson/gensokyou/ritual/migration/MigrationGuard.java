@@ -56,12 +56,14 @@ public final class MigrationGuard {
 
     @SubscribeEvent
     public static void breaking(BlockEvent.BreakEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && RitualMigration.reserved(level, event.getPos())) event.setCanceled(true);
+        if (event.getLevel() instanceof ServerLevel level && (RitualMigration.reserved(level, event.getPos())
+                || !RitualMigration.checkingPermissions() && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(event.getState()))) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void placing(BlockEvent.EntityPlaceEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && RitualMigration.reserved(level, event.getPos())) event.setCanceled(true);
+        if (event.getLevel() instanceof ServerLevel level && (RitualMigration.reserved(level, event.getPos())
+                || !RitualMigration.writing(level) && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(event.getBlockSnapshot().getState()))) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -71,7 +73,8 @@ public final class MigrationGuard {
 
     @SubscribeEvent
     public static void exploding(ExplosionEvent.Detonate event) {
-        if (event.getLevel() instanceof ServerLevel level) event.getAffectedBlocks().removeIf(pos -> RitualMigration.reserved(level, pos));
+        if (event.getLevel() instanceof ServerLevel level) event.getAffectedBlocks().removeIf(pos -> RitualMigration.reserved(level, pos)
+                || com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(level.getBlockState(pos)));
     }
 
     @SubscribeEvent

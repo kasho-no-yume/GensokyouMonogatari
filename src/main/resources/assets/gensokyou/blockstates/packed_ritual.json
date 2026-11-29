@@ -1,3 +1,10 @@
 {
-  "variants": { "": { "model": "gensokyou:block/packed_ritual" } }
+  "variants": {
+    "model_tier=0": { "model": "gensokyou:block/packed_ritual" },
+    "model_tier=1": { "model": "gensokyou:block/ritual_core_1" },
+    "model_tier=2": { "model": "gensokyou:block/ritual_core_2" },
+    "model_tier=3": { "model": "gensokyou:block/ritual_core_3" },
+    "model_tier=4": { "model": "gensokyou:block/ritual_core_4" },
+    "model_tier=5": { "model": "gensokyou:block/ritual_core_5" }
+  }
 }

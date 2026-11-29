@@ -224,8 +224,9 @@ public class LandscapingBlockEntity extends BlockEntity {
             return true;
         }
         Block block = state.getBlock();
-        if (block == ModBlocks.RITUAL_CORE.get()
-                || block == ModBlocks.RITUAL_PEDESTAL.get()
+        if (block instanceof com.bitsson.gensokyou.block.RitualCoreBlock
+                || block instanceof com.bitsson.gensokyou.block.RitualPedestalBlock
+                || block instanceof com.bitsson.gensokyou.block.ChinkonMonumentPartBlock
                 || block == ModBlocks.CRYSTAL.get()
                 || block == ModBlocks.SUKIMA.get()
                 || block == ModBlocks.LANDSCAPING.get()) {

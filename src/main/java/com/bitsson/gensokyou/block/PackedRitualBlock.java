@@ -14,23 +14,50 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
 public final class PackedRitualBlock extends Block implements EntityBlock {
-    public PackedRitualBlock(Properties properties) { super(properties); }
+    /** Zero preserves the legacy package; model previews use their tier's existing core frame. */
+    public static final IntegerProperty MODEL_TIER = IntegerProperty.create("model_tier", 0, 5);
+
+    public PackedRitualBlock(Properties properties) {
+        super(properties.noOcclusion());
+        registerDefaultState(stateDefinition.any().setValue(MODEL_TIER, 0));
+    }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(MODEL_TIER); }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PackedRitualBlockEntity(pos, state); }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(MODEL_TIER) == 0 ? super.getShape(state, level, pos, context)
+                : com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get().defaultBlockState().getShape(level, pos, context);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(MODEL_TIER) == 0 ? super.getCollisionShape(state, level, pos, context)
+                : com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get().defaultBlockState().getCollisionShape(level, pos, context);
+    }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.getBlockEntity(pos) instanceof PackedRitualBlockEntity packed) packed.setToken(stack.get(ModDataComponents.RITUAL_MIGRATION.get()));
+        if (level.getBlockEntity(pos) instanceof PackedRitualBlockEntity packed) {
+            if (stack.getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem fresh) packed.setFreshLayout(fresh.layout());
+            else packed.setToken(stack.get(ModDataComponents.RITUAL_MIGRATION.get()));
+        }
     }
 
     @Override
@@ -43,7 +70,8 @@ public final class PackedRitualBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof PackedRitualBlockEntity packed) {
-            RitualMigration.use(server, pos, packed.token());
+            if (packed.token() != null) RitualMigration.use(server, pos, packed.token());
+            else RitualMigration.useFresh(server, pos, packed);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -58,8 +86,9 @@ public final class PackedRitualBlock extends Block implements EntityBlock {
 
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PackedRitualBlockEntity packed && packed.token() != null) {
-            return List.of(RitualMigration.voucher(packed.token()));
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof PackedRitualBlockEntity packed) {
+            ItemStack stack = packed.packageStack();
+            return stack.isEmpty() ? List.of() : List.of(stack);
         }
         return List.of();
     }

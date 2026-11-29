@@ -63,7 +63,7 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
                                               BlockHitResult hitResult) {
         if (!level.isClientSide) {
             // 注意：必须传真身引用，split/shrink 才能作用到玩家手上
-            handle(state, level, pos, player, stack);
+            handleInteraction(level, pos, player, stack);
         }
         return ItemInteractionResult.SUCCESS;
     }
@@ -72,7 +72,7 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
         if (!level.isClientSide) {
-            handle(state, level, pos, player, ItemStack.EMPTY);
+            handleInteraction(level, pos, player, ItemStack.EMPTY);
         }
         return InteractionResult.SUCCESS;
     }
@@ -81,11 +81,13 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
      * 统一交互语义（与手部状态/路由无关）：
      * 空手或潜行 → 取出；持物且台面为空 → 放入；其余情况回显。
      */
-    private void handle(BlockState state, Level level, BlockPos pos,
-                        Player player, ItemStack stack) {
+    /** Shared by the real pedestal and the monument's tray proxy click targets. */
+    public static void handleInteraction(Level level, BlockPos pos, Player player, ItemStack stack) {
         if (!(level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal)) {
             return;
         }
+        if (com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(level.getBlockState(pos))
+                && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.core(level, pos) == null) return;
         if (pedestal.isDollWorking()) {
             return;
         }
@@ -105,7 +107,7 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
         pedestal.setHeld(single);
     }
 
-    private void takeFor(Player player, Level level, RitualPedestalBlockEntity pedestal) {
+    private static void takeFor(Player player, Level level, RitualPedestalBlockEntity pedestal) {
         ItemStack held = pedestal.takeHeld();
         if (!held.isEmpty() && !player.getInventory().add(held)) {
             level.addFreshEntity(new ItemEntity(level,

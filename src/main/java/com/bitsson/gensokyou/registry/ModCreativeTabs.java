@@ -167,4 +167,14 @@ public final class ModCreativeTabs {
                         }
                     })
                     .build());
+
+    /** Model ritual cores, grouped by ritual and ordered by tier. Add every migrated tier here. */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RITUAL_CORES_TAB =
+            TABS.register("ritual_cores", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.gensokyou.ritual_cores"))
+                    .icon(() -> new ItemStack(ModItems.CHINKON_MONUMENT_ITEM.get()))
+                    .displayItems((parameters, output) -> {
+                        ModItems.chinkonModelCores().forEach(core -> output.accept(core.get()));
+                    })
+                    .build());
 }

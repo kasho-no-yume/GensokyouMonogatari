@@ -22,6 +22,9 @@ public final class RitualMatcher {
     }
 
     public static Optional<RitualMatch> matchAt(Level level, BlockPos anchorPos) {
+        if (level.getBlockState(anchorPos).is(ModBlocks.CHINKON_MONUMENT.get())) {
+            return Optional.ofNullable(com.bitsson.gensokyou.block.ChinkonMonumentAssembly.match(level, anchorPos));
+        }
         for (RitualPattern pattern : RitualPatternLoader.all()) {
             Optional<RitualMatch> match = tryPattern(level, anchorPos, pattern);
             if (match.isPresent()) {

@@ -1,0 +1,34 @@
+package com.bitsson.gensokyou.block.entity;
+
+import com.bitsson.gensokyou.registry.ModBlockEntities;
+import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
+import net.minecraft.core.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Non-ticking ownership metadata only: no inventory and no assembly scan. */
+public final class ModelRitualPartBlockEntity extends BlockEntity {
+    private BlockPos offset;
+    private int tier, version;
+    private final net.neoforged.neoforge.items.IItemHandler itemHandler = new com.bitsson.gensokyou.ritual.model.ModelRitualItemHandler(this);
+    public net.neoforged.neoforge.items.IItemHandler itemHandler() { return itemHandler; }
+    public ModelRitualPartBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.MODEL_RITUAL_PART.get(), pos, state); }
+    public void bind(ModelRitualLayout layout, BlockPos anchor) {
+        offset = worldPosition.subtract(anchor); tier = layout.level(); version = layout.version(); setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+    public BlockPos offset() { return offset; }
+    public ModelRitualLayout layout() { return tier >= 1 && tier <= 5 && version == 1 ? ModelRitualLayout.chinkon(tier) : null; }
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = new CompoundTag(); saveAdditional(tag, registries); return tag; }
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (offset != null) { tag.putLong("ModelOffset", offset.asLong()); tag.putInt("ModelTier", tier); tag.putInt("ModelVersion", version); }
+    }
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries); offset = tag.contains("ModelOffset") ? BlockPos.of(tag.getLong("ModelOffset")) : null;
+        tier = tag.getInt("ModelTier"); version = tag.getInt("ModelVersion");
+    }
+}

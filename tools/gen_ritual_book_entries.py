@@ -364,6 +364,16 @@ def build_entry(path, icon, no_recipes, sortnum):
             tier_page["show_recipes"] = False
         pages.append(structure_page)
         pages.append(tier_page)
+        if path == "chinkon_hanshou_circle":
+            model_id = "chinkon_monument" if level == 1 else f"chinkon_monument_t{level}"
+            model_page = {
+                "type": "patchouli:crafting",
+                "recipe": f"gensokyou:{model_id}",
+                "text": "gensokyou.book.ritual.model_core.operation",
+            }
+            if gate:
+                model_page["advancement"] = gate
+            pages.append(model_page)
 
     recipe_count = count_recipes(RECIPES_DIR, ritual_id)
     recipe_pages = 0

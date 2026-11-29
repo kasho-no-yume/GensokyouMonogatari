@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/chinkon_monument/cold_flame_2.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/chinkon_hanshou_atlas","atlas":"gensokyou:block/chinkon_hanshou_atlas"}}

@@ -1627,6 +1627,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (activeMatch == null || level == null) {
             return List.of();
         }
+        if (activeMatch.isModel()) return RitualPedestals.positions(activeMatch);
         List<BlockPos> out = new ArrayList<>();
         for (List<BlockPos> positions : activeMatch.keyedPositions().values()) {
             for (BlockPos p : positions) {
@@ -1647,6 +1648,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (slot < 0 || slot >= positions.size() || level == null) {
             return null;
         }
+        if (!level.hasChunkAt(positions.get(slot))) return null;
         return level.getBlockEntity(positions.get(slot))
                 instanceof RitualPedestalBlockEntity pedestal ? pedestal : null;
     }
@@ -1662,6 +1664,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         boolean rescan = core.ageTicks % 20 == 1L || core.activeMatch == null;
         RitualMatch previous = core.activeMatch;
         if (rescan) {
+            com.bitsson.gensokyou.block.ChinkonMonumentAssembly.upgradePrototype(serverLevel, pos);
             core.activeMatch = RitualMatcher.matchAt(serverLevel, pos).orElse(null);
             RitualCoreRegistry registry = RitualCoreRegistry.forLevel(serverLevel);
             if (core.activeMatch != null) {
@@ -1691,6 +1694,7 @@ public class RitualCoreBlockEntity extends BlockEntity
             if (core.activeMatch != null && (previous == null || patternChanged || core.deferredFormation)) {
                 // 成型瞬间：代理箱从无槽变有槽，失效块 cap 缓存让漏斗等消费者重查
                 serverLevel.invalidateCapabilities(pos);
+                if (core.activeMatch.isModel()) core.activeMatch.keyedPositions().values().forEach(positions -> positions.forEach(serverLevel::invalidateCapabilities));
                 // 台面激活态不持久化：成型/重载后按核心当前 enabled 补广播（唯一事实源）
                 core.setPedestalsActive(serverLevel, core.activeMatch, core.enabled);
                 // 成型替换扩展点：命中瞬间调用（含图案切换的新图案）
@@ -1711,6 +1715,7 @@ public class RitualCoreBlockEntity extends BlockEntity
             if (previous != null) {
                 // 重扫失效即自动停机（全仪式统一判据），并触发既有失效清理
                 serverLevel.invalidateCapabilities(pos);
+                if (previous.isModel()) previous.keyedPositions().values().forEach(positions -> positions.stream().filter(serverLevel::hasChunkAt).forEach(serverLevel::invalidateCapabilities));
                 core.clearRoutedLedgers();
                 core.setEnabled(false);
                 core.activeRecipeId = null;
@@ -1751,6 +1756,8 @@ public class RitualCoreBlockEntity extends BlockEntity
     /** 将核心方块的 tier 属性更新为指定品阶（仅在变化时 setBlock，避免重扫循环）。 */
     private static void writeTier(ServerLevel level, BlockPos pos, int tier) {
         BlockState state = level.getBlockState(pos);
+        // Model tier selects a physical layout. Partial chunk unload must never recolor it into T1.
+        if (state.is(com.bitsson.gensokyou.registry.ModBlocks.CHINKON_MONUMENT.get())) return;
         if (state.getBlock() instanceof com.bitsson.gensokyou.block.RitualCoreBlock
                 && state.getValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER) != tier) {
             level.setBlock(pos, state.setValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER, tier), 3);
@@ -1763,8 +1770,9 @@ public class RitualCoreBlockEntity extends BlockEntity
      */
     private static void writePedestalTiers(ServerLevel level, RitualMatch match, int tier) {
         for (BlockPos p : RitualPedestals.positions(match)) {
+            if (match.isModel()) continue;
             BlockState state = level.getBlockState(p);
-            if (state.is(ModBlocks.RITUAL_PEDESTAL.get())
+            if (state.getBlock() instanceof com.bitsson.gensokyou.block.RitualPedestalBlock
                     && state.getValue(RitualPedestalBlock.TIER) != tier) {
                 level.setBlock(p, state.setValue(RitualPedestalBlock.TIER, tier), 3);
             }

@@ -62,5 +62,10 @@ __pycache__/
 logs/wall*
 logs/
 release/
-.opencode/
+.opencode/*
+!.opencode/skills/
+.opencode/skills/*
+!.opencode/skills/model-ritual-code-dev/
+.opencode/skills/model-ritual-code-dev/*
+!.opencode/skills/model-ritual-code-dev/SKILL.md
 tools/gensokyou_dev.bat

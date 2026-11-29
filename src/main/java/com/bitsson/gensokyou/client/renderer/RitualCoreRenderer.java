@@ -231,7 +231,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         boolean effects = VisualPreferences.enabled();
-        renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
+        if (blockEntity.getBlockState().is(com.bitsson.gensokyou.registry.ModBlocks.CHINKON_MONUMENT.get())) {
+            ChinkonMonumentRenderer.render(blockEntity.getBlockState(),level.getGameTime()+partialTick,poseStack,bufferSource,packedLight,packedOverlay);
+        } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
         RitualRenderState state = blockEntity.renderState();
         double now = level.getGameTime() + partialTick;
@@ -320,6 +322,15 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                         -x * 0.012, 0.13 + level.getRandom().nextDouble() * 0.07, -z * 0.012);
             }
         }
+    }
+
+    /** A collapsed model core uses the same resting jewel without pretending to be a formed ritual. */
+    public static void renderDormantCrystal(PoseStack pose, MultiBufferSource buffers, int tier, int overlay) {
+        pose.pushPose();
+        pose.translate(0.5, 0.4375, 0.5);
+        renderFacetedJewel(pose, buffers, tier, 0, 0,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay);
+        pose.popPose();
     }
 
     /** Table, crown, thin girdle and deep pavilion, with individually lit facets. */
@@ -488,6 +499,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     @Override
     public AABB getRenderBoundingBox(RitualCoreBlockEntity blockEntity) {
         BlockPos p = blockEntity.getBlockPos();
+        var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
+        if (modelLayout != null && blockEntity.renderState().kind() == RitualRenderState.KIND_NONE)
+            return modelLayout.bounds().inflate(1).move(p.getX(), p.getY(), p.getZ());
         int kind = blockEntity.renderState().kind();
         double r = kind == RitualRenderState.KIND_RELAY ? 96.0D
                 : kind == RitualRenderState.KIND_WUJINZANG ? 32.0D : 16.0D;
