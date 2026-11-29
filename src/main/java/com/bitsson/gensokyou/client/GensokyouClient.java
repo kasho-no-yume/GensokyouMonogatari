@@ -138,6 +138,7 @@ public final class GensokyouClient {
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_PEDESTAL.get(), RitualPedestalRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SPIRIT_TREATMENT.get(), SpiritTreatmentRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_CORE.get(), RitualCoreRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.PACKED_RITUAL.get(), PackedRitualPreviewRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SUKIMA.get(), SukimaPortalRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CRYSTAL.get(), CrystalRenderer::new);
         // 灵力筑基器的范围线框不用 BER（BER 阶段早于水，会被水盖住），改在 LandscapingBoxRenderer

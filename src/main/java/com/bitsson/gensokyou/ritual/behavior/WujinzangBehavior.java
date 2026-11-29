@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * 无尽藏之仪：托管 128 块无尽藏晶为一个统一仓储。
  *
- * <p>晶块随成型生成、停机隐藏、不成型移除（内容经核心孤儿段保全）；玩家与自动化只经核心读写；
+ * <p>晶块成型接入、停机隐藏，降级退出或结构失效后原位独立，库存不转存核心；
  * 运行时按阶级每秒从缓存扣电，缓存由「电池核心→缓存」补料或万象路由注入维持，扣空自动停机。
  * 具体存储与生命周期逻辑见 {@link WujinzangStorage}。
  */
@@ -116,9 +116,10 @@ public class WujinzangBehavior implements RitualBehavior {
     @Override
     public InteractionResult onStart(ServerLevel level, BlockPos corePos, RitualMatch match,
                                      SpiritPowerAccess core, ServerPlayer player) {
+        if (!WujinzangStorage.ensureCrystals(core, level, match)) return InteractionResult.FAIL;
         int blocked = WujinzangStorage.blockedCount(level, match);
         if (blocked > 0) {
-            player.displayClientMessage(Component.translatable(
+            if (player != null) player.displayClientMessage(Component.translatable(
                     "msg.gensokyou.wujinzang_blocked", blocked), true);
             return InteractionResult.FAIL;
         }
@@ -156,6 +157,11 @@ public class WujinzangBehavior implements RitualBehavior {
         if (blocked > 0) {
             lines.add(new InfoLine("gui.gensokyou.ritual.wujinzang.blocked",
                     new String[]{String.valueOf(blocked)}, "", 0xFFB22222, -1F, null));
+        }
+        for (var record : WujinzangRecovery.get(level).unresolved(level, corePos)) {
+            lines.add(InfoLine.tipped("gui.gensokyou.ritual.wujinzang.recovery",
+                    new String[0], 0xFFFFAA00, "gui.gensokyou.ritual.wujinzang.recovery_tip",
+                    new String[]{record.id.toString(), record.dimension, BlockPos.of(record.source).toShortString(), record.reason}));
         }
         return lines;
     }

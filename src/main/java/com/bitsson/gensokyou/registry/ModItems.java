@@ -244,6 +244,10 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> RITUAL_CORE_ITEM =
             ITEMS.registerSimpleBlockItem("ritual_core", ModBlocks.RITUAL_CORE);
+
+    public static final DeferredItem<com.bitsson.gensokyou.item.PackedRitualItem> PACKED_RITUAL_ITEM =
+            ITEMS.register("packed_ritual", () -> new com.bitsson.gensokyou.item.PackedRitualItem(
+                    ModBlocks.PACKED_RITUAL.get(), new Item.Properties().stacksTo(1).fireResistant()));
     /** 仪式石物品（品阶 0-5，名字染品阶色）。 */
     public static final List<DeferredItem<TieredBlockItem>> RITUAL_STONE_ITEMS = new ArrayList<>();
     /** 祭品台物品：单一默认 0 阶外观，名字不染品阶色（变色是放置后台子的视觉）。 */

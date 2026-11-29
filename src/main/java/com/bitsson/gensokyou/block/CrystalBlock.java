@@ -72,7 +72,7 @@ public class CrystalBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         // 被仪式绑定（有 owner）的晶块禁止玩家直接开箱，读写必须经仪式核心
-        if (level.getBlockEntity(pos) instanceof CrystalBlockEntity bound && bound.hasOwner()) {
+        if (level.getBlockEntity(pos) instanceof CrystalBlockEntity bound && !bound.directAccessAllowed()) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer

@@ -101,7 +101,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
     /** 应用一次导航（搜索 / 滚动 / 排序）并立即重推可见页。 */
     @Override
     public void applyNav(String newQuery, int scrollDelta, int newSortMode) {
-        if (this.be == null) {
+        if (this.be == null || !this.be.directAccessAllowed()) {
             return;
         }
         if (newSortMode >= 0 && newSortMode < SORT_MODE_COUNT && newSortMode != this.sortMode) {
@@ -122,7 +122,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
     /** 网格手势分发（服务端权威）。 */
     @Override
     public void handleClick(ServerPlayer player, int action, ItemStack key) {
-        if (this.be == null) {
+        if (this.be == null || !this.be.directAccessAllowed() || !stillValid(player)) {
             return;
         }
         ensureFresh();
@@ -283,7 +283,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
     }
 
     private void sendPage() {
-        if (this.owner == null || this.be == null) {
+        if (this.owner == null || this.be == null || !this.be.directAccessAllowed()) {
             return;
         }
         PacketDistributor.sendToPlayer(this.owner, snapshot());
@@ -305,6 +305,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (this.be == null || !this.be.directAccessAllowed() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (!slot.hasItem() || this.be == null) {
             return ItemStack.EMPTY;
@@ -332,7 +333,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(this.pos) instanceof CrystalBlockEntity
+        return this.be != null && player.level().getBlockEntity(this.pos) == this.be && this.be.directAccessAllowed()
                 && player.distanceToSqr(this.pos.getX() + 0.5, this.pos.getY() + 0.5,
                         this.pos.getZ() + 0.5) <= 64.0;
     }

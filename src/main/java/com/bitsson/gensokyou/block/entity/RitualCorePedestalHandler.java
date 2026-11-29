@@ -17,7 +17,7 @@ public final class RitualCorePedestalHandler implements IItemHandler {
 
     @Override
     public int getSlots() {
-        return core.pedestalPositions().size();
+        return core.isRemoved() || core.migrationBlocked() ? 0 : core.pedestalPositions().size();
     }
 
     @Override

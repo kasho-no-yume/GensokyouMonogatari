@@ -24,7 +24,7 @@ public final class ModCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
                 ModBlockEntities.CRYSTAL.get(),
                 (CrystalBlockEntity crystal, net.minecraft.core.Direction side) ->
-                        crystal.hasOwner() ? null : crystal.itemHandler());
+                        crystal.directAccessAllowed() ? crystal.itemHandler() : null);
         // 聚宝盆全向开放：任意面可抽出、也可插入（用户确认的设计语义）
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,
                 ModBlockEntities.TREASURE_BASIN.get(),

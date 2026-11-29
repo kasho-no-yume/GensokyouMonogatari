@@ -137,6 +137,11 @@ public class ZaohuaFlightItem extends ItemEntity {
 
     @Override
     public void tick() {
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            int migration = com.bitsson.gensokyou.ritual.migration.RitualMigration.flightDisposition(server, getUUID());
+            if (migration == 2) { discard(); return; }
+            if (migration == 1) return;
+        }
         // 不调 super.tick：无重力/无合并/无寿命衰减，位置由确定性曲线接管
         // （tickCount 由 Level#tickNonPassenger 两端统一自增，此处不重复）
         if (level().isClientSide) {

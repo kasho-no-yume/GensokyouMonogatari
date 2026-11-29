@@ -23,6 +23,22 @@ import java.util.List;
  */
 public interface RitualBehavior {
 
+    /** Explicit migration whitelist: ordinary state.save() may contain paid tasks and must not be reused. */
+    default net.minecraft.nbt.CompoundTag migrationConfiguration(SpiritPowerAccess core) {
+        return new net.minecraft.nbt.CompoundTag();
+    }
+
+    default void restoreMigrationConfiguration(SpiritPowerAccess core, net.minecraft.nbt.CompoundTag config) {
+    }
+
+    default boolean hasMigrationWork(SpiritPowerAccess core) {
+        return core.isEnabled();
+    }
+
+    /** Called while the old match and pedestal inventories still exist. */
+    default void cancelForMigration(ServerLevel level, SpiritPowerAccess core) {
+    }
+
     /**
      * UI 内的自定义操作按钮（显示在启停按钮之后）。enabled=false 时客户端置灰（服务端仍独立校验）。
      *

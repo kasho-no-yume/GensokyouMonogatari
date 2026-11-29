@@ -275,7 +275,7 @@ public class RitualCoreMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(pos) instanceof RitualCoreBlockEntity
+        return player.level().getBlockEntity(pos) instanceof RitualCoreBlockEntity core && !core.migrationBlocked()
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
     }
 
@@ -288,6 +288,10 @@ public class RitualCoreMenu extends AbstractContainerMenu {
             return false;
         }
         switch (id) {
+            case com.bitsson.gensokyou.ritual.migration.RitualMigration.BUTTON_MIGRATE -> {
+                com.bitsson.gensokyou.ritual.migration.RitualMigration.request(serverPlayer, pos);
+                return true;
+            }
             case BUTTON_START -> {
                 boolean started = core.start(serverPlayer);
                 ModNetworking.sendRitualInfo(serverPlayer, serverLevel, pos, core,

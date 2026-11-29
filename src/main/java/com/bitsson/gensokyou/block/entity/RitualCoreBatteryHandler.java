@@ -16,6 +16,7 @@ public final class RitualCoreBatteryHandler implements IItemHandlerModifiable {
 
     @Override
     public void setStackInSlot(int slot, ItemStack stack) {
+        if (core.isRemoved() || core.migrationBlocked()) return;
         if (slot == 0 && isItemValid(slot, stack)) {
             core.setBatteryStack(stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
         }
@@ -28,6 +29,7 @@ public final class RitualCoreBatteryHandler implements IItemHandlerModifiable {
 
     @Override
     public ItemStack getStackInSlot(int slot) {
+        if (core.isRemoved() || core.migrationBlocked()) return ItemStack.EMPTY;
         return slot == 0 ? core.batteryStack() : ItemStack.EMPTY;
     }
 
@@ -44,6 +46,7 @@ public final class RitualCoreBatteryHandler implements IItemHandlerModifiable {
 
     @Override
     public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        if (core.isRemoved() || core.migrationBlocked()) return ItemStack.EMPTY;
         ItemStack current = slot == 0 ? core.batteryStack() : ItemStack.EMPTY;
         if (amount <= 0 || current.isEmpty()) {
             return ItemStack.EMPTY;
@@ -62,6 +65,7 @@ public final class RitualCoreBatteryHandler implements IItemHandlerModifiable {
 
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
+        if (core.isRemoved() || core.migrationBlocked()) return false;
         return slot == 0 && stack.getItem() instanceof com.bitsson.gensokyou.spirit.SpiritCoreItem;
     }
 }

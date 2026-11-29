@@ -29,7 +29,7 @@ import java.util.Set;
 /**
  * 无尽藏之仪的托管内核：把 128 个晶块当作一个扁平仓储。
  *
- * <p><b>真源</b>：物品实体住在各晶块的条目池；核心只持久化分区组表、孤儿段与段位坐标。
+ * <p><b>真源</b>：物品持续存放于实际藏晶；核心只记录分组及托管坐标。
  * <b>动态分区</b>：可堆叠（{@code maxStackSize>1} 且无组件差异）归类型制组，其余归总量制组；
  * 插入先复用同组可接收晶块，否则格式化一个零条目空闲晶块。非空晶块永不改模式。
  *
@@ -38,7 +38,9 @@ import java.util.Set;
 public final class WujinzangStorage {
 
     private static WujinzangState wujinzang(SpiritPowerAccess core) {
-        return (WujinzangState) core.behaviorState();
+        var state = core.existingBehaviorState(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG);
+        if (state == null && core.isPattern(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG)) state = core.behaviorState();
+        return state instanceof WujinzangState vault ? vault : null;
     }
 
     /** 未分区（空闲晶块）。 */
@@ -76,6 +78,13 @@ public final class WujinzangStorage {
     }
 
     public static List<Segment> segments(ServerLevel level, RitualMatch match, CompoundTag vault) {
+        if (!(level.getBlockEntity(match.anchorPos()) instanceof RitualCoreBlockEntity core)
+                || core.isRemoved() || core.migrationBlocked() || core.activeMatch() == null
+                || !core.isPattern(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG)
+                || !core.activeMatch().equals(match)) return List.of();
+        WujinzangState state = wujinzang(core);
+        if (state == null || !state.verified) return List.of();
+        Set<Long> ownedPositions = VaultPositions.set(state.vault().getLongArray(TAG_SEGMENTS));
         List<BlockPos> peds = RitualPedestals.positions(match);
         int n = peds.size();
         int[] grp = groups(vault, n);
@@ -83,7 +92,12 @@ public final class WujinzangStorage {
         for (int i = 0; i < n; i++) {
             BlockPos cp = peds.get(i).above();
             CrystalBlockEntity cbe = level.getBlockEntity(cp) instanceof CrystalBlockEntity c ? c : null;
-            out.add(new Segment(i, cp, i < grp.length ? grp[i] : GROUP_NONE, cbe));
+            if (cbe != null && (!ownedPositions.contains(cp.asLong()) || cbe.isRemoved()
+                    || !cbe.ownedBy(level.dimension().location().toString(), core.getBlockPos())
+                    || cbe.segment() != i || cbe.recoveryBlocked())) cbe = null;
+            int group = cbe == null || cbe.entryCount() == 0 ? GROUP_NONE
+                    : cbe.mode() == CrystalBlockEntity.Mode.TYPED ? GROUP_TYPED : GROUP_TOTAL;
+            out.add(new Segment(i, cp, group, cbe));
         }
         return out;
     }
@@ -136,24 +150,15 @@ public final class WujinzangStorage {
         }
         List<Segment> segs = segments(level, match, new CompoundTag());
         for (Segment s : segs) {
-            if (s.crystal() == null) {
-                continue;
-            }
-            int idx = s.crystal().findEntry(stack);
-            if (idx >= 0) {
-                ItemStack rem = s.crystal().itemHandler().insertItem(idx, stack, true);
-                return stack.getCount() - rem.getCount();
-            }
-        }
-        // 保守估计：存在同组或空闲晶块时假定可收纳整组
-        for (Segment s : segs) {
-            if (s.group() == groupFor(stack) && s.crystal() != null && s.crystal().canInsert(stack)) {
-                return stack.getCount();
+            if (s.group() == groupFor(stack) && s.crystal() != null) {
+                int accepted = s.crystal().simulateInsert(stack);
+                if (accepted > 0) return accepted;
             }
         }
         for (Segment s : segs) {
             if (s.group() == GROUP_NONE && s.crystal() != null && s.crystal().entryCount() == 0) {
-                return stack.getCount();
+                return (int) Math.min(stack.getCount(), groupFor(stack) == GROUP_TYPED
+                        ? s.crystal().perTypeCapacity() : s.crystal().totalCapacity());
             }
         }
         return 0;
@@ -196,7 +201,8 @@ public final class WujinzangStorage {
                 }
                 if (found >= 0) {
                     Agg a = out.get(found);
-                    out.set(found, new Agg(a.key(), a.count() + entry.count(), a.segment()));
+                    out.set(found, new Agg(a.key(), a.count() > Long.MAX_VALUE - entry.count()
+                            ? Long.MAX_VALUE : a.count() + entry.count(), a.segment()));
                 } else {
                     out.add(new Agg(entry.key().copy(), entry.count(), s.index()));
                 }
@@ -207,19 +213,34 @@ public final class WujinzangStorage {
 
     // ---- 生命周期 ----
 
-    /** 成型/升级：补齐晶位晶块（幂等），恢复孤儿段，写回段位坐标与分组，申请强制加载。 */
-    public static void ensureCrystals(SpiritPowerAccess core, ServerLevel level, RitualMatch match) {
-        CompoundTag vault = wujinzang(core).vault();
+    /** Reconcile actual positions before replacing any persistent metadata. */
+    public static boolean ensureCrystals(SpiritPowerAccess core, ServerLevel level, RitualMatch match) {
+        return ensureCrystals(core, level, match, null);
+    }
+
+    public static boolean ensureCrystals(SpiritPowerAccess core, ServerLevel level, RitualMatch match, @Nullable java.util.UUID migration) {
+        WujinzangState stateData = wujinzang(core);
+        if (stateData == null) return false;
+        stateData.verified = false;
+        CompoundTag vault = stateData.vault();
+        if (!preserveLegacy(core, level)) return false;
         List<BlockPos> peds = RitualPedestals.positions(match);
         int n = peds.size();
-        int[] grp = groups(vault, n);
-        long[] seg = new long[n];
-        CompoundTag orphans = orphans(vault);
+        int[] grp = new int[n];
+        long[] requested = peds.stream().map(BlockPos::above).mapToLong(BlockPos::asLong).toArray();
+        long[] previous = vault.getLongArray(TAG_SEGMENTS);
+        reportLegacyTickets(core, level, vault, previous);
+        Set<Long> required = new HashSet<>(VaultPositions.chunks(previous, core.getBlockPos().asLong()));
+        required.addAll(VaultPositions.chunks(requested, core.getBlockPos().asLong()));
+        WujinzangTickets.update(core, level, required);
+        for (long position : previous) if (!level.hasChunkAt(BlockPos.of(position))) return false;
+        for (long position : requested) if (!level.hasChunkAt(BlockPos.of(position))) return false;
+        for (long position : VaultPositions.difference(previous, requested).leaving()) detach(core, level, BlockPos.of(position));
+        List<Long> accepted = new ArrayList<>();
         String dim = level.dimension().location().toString();
         boolean concealed = !core.isEnabled();
         for (int i = 0; i < n; i++) {
             BlockPos cp = peds.get(i).above();
-            seg[i] = cp.asLong();
             BlockState state = level.getBlockState(cp);
             CrystalBlockEntity cbe = level.getBlockEntity(cp) instanceof CrystalBlockEntity c ? c : null;
             if (cbe == null && (state.isAir() || state.canBeReplaced())) {
@@ -229,69 +250,115 @@ public final class WujinzangStorage {
                     cbe = placed;
                 }
             }
-            if (cbe != null) {
+            boolean migrationBinding = migration != null
+                    && com.bitsson.gensokyou.ritual.migration.RitualMigration.allowsCrystalBinding(level, cp, migration)
+                    && !WujinzangRecovery.get(level).blocked(level, cp, cbe == null ? null : cbe.recoveryReceipt());
+            if (cbe != null && (!cbe.hasOwner() || cbe.ownedBy(dim, core.getBlockPos())) && (!cbe.recoveryBlocked() || migrationBinding)) {
                 cbe.setBinding(dim, core.getBlockPos(), i);
-                String key = Integer.toString(i);
-                if (cbe.entryCount() == 0 && orphans.contains(key)) {
-                    cbe.importContents(orphans.getCompound(key), false);
-                    orphans.remove(key);
-                }
+                accepted.add(cp.asLong());
+                grp[i] = cbe.entryCount() == 0 ? GROUP_NONE
+                        : cbe.mode() == CrystalBlockEntity.Mode.TYPED ? GROUP_TYPED : GROUP_TOTAL;
                 setConcealed(level, cp, concealed);
             }
         }
-        vault.put(TAG_ORPHANS, orphans);
+        long[] seg = accepted.stream().mapToLong(Long::longValue).toArray();
         vault.putIntArray(TAG_GROUPS, grp);
         vault.putLongArray(TAG_SEGMENTS, seg);
         vault.putInt(TAG_LEVEL, match.level());
         vault.putBoolean(TAG_CONCEALED, concealed);
-        wujinzang(core).setVault(vault); core.markDirty();
-        forceChunks(level, seg, true);
-        forceCoreChunk(level, core.getBlockPos(), true);
+        stateData.setVault(vault); core.markDirty();
+        stateData.verified = true;
+        WujinzangTickets.update(core, level, VaultPositions.chunks(seg, core.getBlockPos().asLong()));
+        level.invalidateCapabilities(core.getBlockPos());
+        if (accepted.size() != n) {
+            core.setEnabled(false);
+            for (long position : seg) setConcealed(level, BlockPos.of(position), true);
+        }
+        return true;
     }
 
-    /** 不成型：导出各晶块内容为孤儿段后移除晶块，释放强制加载。 */
-    public static void onStructureLost(SpiritPowerAccess core, ServerLevel level) {
-        CompoundTag vault = wujinzang(core).rawVault();
-        if (vault == null) {
-            return;
+    private static void detach(SpiritPowerAccess core, ServerLevel level, BlockPos position) {
+        if (level.getBlockEntity(position) instanceof CrystalBlockEntity crystal
+                && crystal.ownedBy(level.dimension().location().toString(), core.getBlockPos())) {
+            crystal.setBinding(null, null, -1);
+            setConcealed(level, position, false);
         }
-        long[] seg = vault.contains(TAG_SEGMENTS) ? vault.getLongArray(TAG_SEGMENTS) : new long[0];
-        CompoundTag orphans = orphans(vault);
-        for (int i = 0; i < seg.length; i++) {
-            BlockPos cp = BlockPos.of(seg[i]);
-            if (level.getBlockEntity(cp) instanceof CrystalBlockEntity cbe) {
-                if (cbe.entryCount() > 0) {
-                    orphans.put(Integer.toString(i), cbe.exportContents());
-                }
-                level.removeBlock(cp, false);
-            }
-        }
-        vault.put(TAG_ORPHANS, orphans);
-        wujinzang(core).setVault(vault); core.markDirty();
-        forceChunks(level, seg, false);
-        forceCoreChunk(level, core.getBlockPos(), false);
     }
 
-    /** 核心被移除时释放强制加载（内容随 BE 消亡）。 */
+    public static boolean preserveLegacy(SpiritPowerAccess core, ServerLevel level) {
+        WujinzangState state = wujinzang(core);
+        if (state == null || state.rawVault() == null || state.rawVault().getCompound(TAG_ORPHANS).isEmpty()) return true;
+        try {
+            return WujinzangRecovery.get(level).preserve(level, core, state.rawVault());
+        } catch (RuntimeException failure) {
+            com.bitsson.gensokyou.Gensokyou.LOGGER.error("Cannot preserve legacy vault at {}", core.getBlockPos(), failure);
+            return false;
+        }
+    }
+
+    public static boolean onStructureLost(SpiritPowerAccess core, ServerLevel level) {
+        WujinzangState state = wujinzang(core);
+        if (state == null || state.rawVault() == null) return true;
+        state.verified = false;
+        if (!preserveLegacy(core, level)) return false;
+        long[] positions = state.rawVault().getLongArray(TAG_SEGMENTS);
+        reportLegacyTickets(core, level, state.rawVault(), positions);
+        if (positions.length > 0) {
+            WujinzangTickets.update(core, level, VaultPositions.chunks(positions, core.getBlockPos().asLong()));
+            for (long position : positions) if (!level.hasChunkAt(BlockPos.of(position))) return false;
+            for (long position : positions) detach(core, level, BlockPos.of(position));
+        }
+        WujinzangTickets.release(core, level, positions);
+        state.clear();
+        core.markDirty();
+        level.invalidateCapabilities(core.getBlockPos());
+        return true;
+    }
+
+    /** Run even when no previous runtime match exists. A pending cleanup gates the new behavior. */
+    public static boolean reconcileHistory(SpiritPowerAccess core, ServerLevel level) {
+        if (!preserveLegacy(core, level)) return false;
+        try {
+            WujinzangRecovery.get(level).recoverSource(level, core.getBlockPos());
+        } catch (RuntimeException failure) {
+            com.bitsson.gensokyou.Gensokyou.LOGGER.error("Legacy recovery validation failed at {}", core.getBlockPos(), failure);
+            return false;
+        }
+        if (core.isPattern(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG)) {
+            return ensureCrystals(core, level, core.activeMatch());
+        }
+        return onStructureLost(core, level);
+    }
+
     public static void releaseForceLoads(SpiritPowerAccess core, ServerLevel level) {
-        CompoundTag vault = wujinzang(core).rawVault();
-        if (vault == null || !vault.contains(TAG_SEGMENTS)) {
-            return;
-        }
-        forceChunks(level, vault.getLongArray(TAG_SEGMENTS), false);
-        forceCoreChunk(level, core.getBlockPos(), false);
+        // This also runs while the owner's chunk is unloading. A Level lookup here can
+        // synchronously request that same chunk and deadlock server shutdown.
+        BlockPos position = core.getBlockPos();
+        var chunk = level.getChunkSource().getChunkNow(position.getX() >> 4, position.getZ() >> 4);
+        if (chunk != null && chunk.getBlockEntity(position) instanceof RitualCoreBlockEntity replacement && replacement != core) return;
+        WujinzangState state = wujinzang(core);
+        if (state == null || state.rawVault() == null) return;
+        state.verified = false;
+        WujinzangTickets.release(core, level, state.rawVault().getLongArray(TAG_SEGMENTS));
     }
 
-    /** 每 tick（成型即跑）：等级迁移、隐藏态同步、电池→缓存补料。 */
-    public static void passiveTick(SpiritPowerAccess core, ServerLevel level, RitualMatch match) {
-        CompoundTag vault = wujinzang(core).vault();
-        int storedLevel = vault.contains(TAG_LEVEL) ? vault.getInt(TAG_LEVEL) : match.level();
-        if (storedLevel != match.level()) {
-            if (match.level() < storedLevel) {
-                trimToLevel(core, level, match);
-            }
-            ensureCrystals(core, level, match);
+    private static void reportLegacyTickets(SpiritPowerAccess core, ServerLevel level, CompoundTag vault, long[] positions) {
+        if (vault.getBoolean("OwnedTickets")) return;
+        if (positions.length > 0) {
+            Set<Long> candidates = new HashSet<>(VaultPositions.chunks(positions, core.getBlockPos().asLong()));
+            candidates.retainAll(level.getForcedChunks());
+            if (!candidates.isEmpty()) com.bitsson.gensokyou.Gensokyou.LOGGER.warn(
+                    "Wujinzang {} {}: legacy global forced chunks {} have uncertain ownership; retained for manual audit",
+                    level.dimension().location(), core.getBlockPos(), candidates);
         }
+        vault.putBoolean("OwnedTickets", true);
+        core.markDirty();
+    }
+
+    public static void passiveTick(SpiritPowerAccess core, ServerLevel level, RitualMatch match) {
+        WujinzangState state = wujinzang(core);
+        if (state == null || !state.verified) return;
+        CompoundTag vault = state.vault();
         boolean wantConcealed = !core.isEnabled();
         if (!vault.contains(TAG_CONCEALED) || vault.getBoolean(TAG_CONCEALED) != wantConcealed) {
             long[] seg = vault.contains(TAG_SEGMENTS) ? vault.getLongArray(TAG_SEGMENTS) : new long[0];
@@ -304,35 +371,6 @@ public final class WujinzangStorage {
         if (core.isEnabled()) {
             core.tickBatteryToCacheFill();
         }
-    }
-
-    /** 降级：撤下超出当前等级的晶位，内容存为孤儿段（升级时恢复）。 */
-    private static void trimToLevel(SpiritPowerAccess core, ServerLevel level, RitualMatch match) {
-        CompoundTag vault = wujinzang(core).vault();
-        long[] seg = vault.contains(TAG_SEGMENTS) ? vault.getLongArray(TAG_SEGMENTS) : new long[0];
-        int keep = RitualPedestals.positions(match).size();
-        CompoundTag orphans = orphans(vault);
-        List<Long> kept = new ArrayList<>();
-        for (int i = 0; i < seg.length; i++) {
-            BlockPos cp = BlockPos.of(seg[i]);
-            if (i < keep) {
-                kept.add(seg[i]);
-                continue;
-            }
-            if (level.getBlockEntity(cp) instanceof CrystalBlockEntity cbe) {
-                if (cbe.entryCount() > 0) {
-                    orphans.put(Integer.toString(i), cbe.exportContents());
-                }
-                level.removeBlock(cp, false);
-            }
-        }
-        long[] newSeg = new long[kept.size()];
-        for (int i = 0; i < newSeg.length; i++) {
-            newSeg[i] = kept.get(i);
-        }
-        vault.put(TAG_ORPHANS, orphans);
-        vault.putLongArray(TAG_SEGMENTS, newSeg);
-        wujinzang(core).setVault(vault); core.markDirty();
     }
 
     /**
@@ -368,7 +406,9 @@ public final class WujinzangStorage {
         int blocked = 0;
         for (BlockPos ped : RitualPedestals.positions(match)) {
             BlockPos cp = ped.above();
-            if (level.getBlockEntity(cp) instanceof CrystalBlockEntity) {
+            if (level.getBlockEntity(cp) instanceof CrystalBlockEntity crystal) {
+                if (crystal.recoveryBlocked() || crystal.hasOwner()
+                        && !crystal.ownedBy(level.dimension().location().toString(), match.anchorPos())) blocked++;
                 continue;
             }
             BlockState state = level.getBlockState(cp);
@@ -381,7 +421,10 @@ public final class WujinzangStorage {
 
     public static void concealAll(ServerLevel level, RitualMatch match, boolean concealed) {
         for (BlockPos ped : RitualPedestals.positions(match)) {
-            setConcealed(level, ped.above(), concealed);
+            if (level.getBlockEntity(ped.above()) instanceof CrystalBlockEntity crystal
+                    && crystal.ownedBy(level.dimension().location().toString(), match.anchorPos())) {
+                setConcealed(level, ped.above(), concealed);
+            }
         }
     }
 
@@ -425,7 +468,7 @@ public final class WujinzangStorage {
     }
 
     private static void setGroup(CompoundTag vault, int index, int group) {
-        int[] grp = groups(vault, Math.max(index + 1, 1));
+        int[] grp = groups(vault, Math.max(index + 1, vault.getIntArray(TAG_GROUPS).length));
         if (index >= grp.length) {
             int[] grown = new int[index + 1];
             System.arraycopy(grp, 0, grown, 0, grp.length);
@@ -435,39 +478,12 @@ public final class WujinzangStorage {
         vault.putIntArray(TAG_GROUPS, grp);
     }
 
-    private static CompoundTag orphans(CompoundTag vault) {
-        if (!vault.contains(TAG_ORPHANS)) {
-            vault.put(TAG_ORPHANS, new CompoundTag());
-        }
-        return vault.getCompound(TAG_ORPHANS);
-    }
-
     private static void setConcealed(ServerLevel level, BlockPos pos, boolean concealed) {
         BlockState state = level.getBlockState(pos);
         if (state.is(ModBlocks.CRYSTAL.get())
                 && state.getValue(CrystalBlock.CONCEALED) != concealed) {
             level.setBlock(pos, state.setValue(CrystalBlock.CONCEALED, concealed), 3);
         }
-    }
-
-    private static void forceChunks(ServerLevel level, long[] seg, boolean forced) {
-        Set<Long> seen = new HashSet<>();
-        for (long p : seg) {
-            BlockPos pos = BlockPos.of(p);
-            int cx = pos.getX() >> 4;
-            int cz = pos.getZ() >> 4;
-            if (seen.add(ChunkPos.asLong(cx, cz))) {
-                level.setChunkForced(cx, cz, forced);
-            }
-        }
-    }
-
-    /**
-     * 强制加载核心自身区块：晶位区块未必覆盖核心所在区块，而异地向构建器扣料时
-     * 需要核心 BE 在线（{@code getBlockEntity} 对未加载区块返回 null）。
-     */
-    private static void forceCoreChunk(ServerLevel level, BlockPos corePos, boolean forced) {
-        level.setChunkForced(corePos.getX() >> 4, corePos.getZ() >> 4, forced);
     }
 
     /** 核心 IItemHandler 代理：跨晶块合并箱（忽略槽号，按分类分区写入）。 */
@@ -485,7 +501,8 @@ public final class WujinzangStorage {
         }
 
         private @Nullable RitualMatch match() {
-            if (core.activeMatch() == null
+            if (level() == null || level().getBlockEntity(core.getBlockPos()) != core
+                    || core.activeMatch() == null
                     || !com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG
                             .equals(core.activeMatch().patternId())) {
                 return null;
@@ -494,10 +511,7 @@ public final class WujinzangStorage {
         }
 
         private List<Agg> snapshot(ServerLevel level, RitualMatch match) {
-            if (cache == null) {
-                cache = aggregate(level, match);
-            }
-            return cache;
+            return aggregate(level, match);
         }
 
         @Override
@@ -557,7 +571,7 @@ public final class WujinzangStorage {
             }
             ItemStack key = agg.get(slot).key();
             if (simulate) {
-                return key.copyWithCount(Math.min(amount, key.getMaxStackSize()));
+                return key.copyWithCount((int) Math.min(agg.get(slot).count(), Math.min(amount, key.getMaxStackSize())));
             }
             ItemStack removed = extract(level, match, key, amount);
             if (!removed.isEmpty()) {

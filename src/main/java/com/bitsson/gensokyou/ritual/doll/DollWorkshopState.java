@@ -288,6 +288,28 @@ public final class DollWorkshopState extends RitualBehaviorState {
         tasks.clear();
     }
 
+    public boolean hasMigrationWork() {
+        return tasks.stream().anyMatch(task -> !task.terminal());
+    }
+
+    public CompoundTag migrationConfiguration() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Draft", draft);
+        tag.putInt("Revision", revision);
+        return tag;
+    }
+
+    public void restoreMigrationConfiguration(CompoundTag tag) {
+        clear();
+        draft = boundedString(tag.getString("Draft"), MAX_SOURCE_LENGTH);
+        revision = Math.max(0, tag.getInt("Revision"));
+    }
+
+    public void cancelForMigration(ServerLevel level) {
+        for (Task task : tasks) releaseLease(level, task, true);
+        tasks.clear();
+    }
+
     @Override
     public boolean isEmpty() {
         return draft.isEmpty() && revision == 0 && tasks.isEmpty() && nextTaskId == 1L;

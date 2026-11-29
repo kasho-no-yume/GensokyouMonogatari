@@ -986,6 +986,13 @@ public final class DebugCommands {
         } else {
             msg = "[GS-AUTO] WUJINZANG NO-MATCH";
         }
+        for (var record : com.bitsson.gensokyou.ritual.behavior.WujinzangRecovery.get(serverLevel).unresolved(serverLevel, pos)) {
+            String recovery = "[GS-AUTO] WUJINZANG-RECOVERY id=" + record.id + " source=" + record.dimension
+                    + ":" + net.minecraft.core.BlockPos.of(record.source).toShortString()
+                    + " status=" + record.status + " reason=" + record.reason;
+            Gensokyou.LOGGER.warn(recovery);
+            source.sendSystemMessage(Component.literal(recovery));
+        }
         Gensokyou.LOGGER.info(msg);
         source.sendSystemMessage(Component.literal(msg));
         return 1;

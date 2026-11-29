@@ -22,6 +22,11 @@ public final class ModDataComponents {
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Gensokyou.MODID);
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.ritual.migration.MigrationToken>> RITUAL_MIGRATION =
+            DATA_COMPONENTS.register("ritual_migration", () -> DataComponentType.<com.bitsson.gensokyou.ritual.migration.MigrationToken>builder()
+                    .persistent(com.bitsson.gensokyou.ritual.migration.MigrationToken.CODEC)
+                    .networkSynchronized(com.bitsson.gensokyou.ritual.migration.MigrationToken.STREAM_CODEC).build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeaponSlots>> WEAPON_SLOTS =
             DATA_COMPONENTS.register("weapon_slots", () -> DataComponentType.<WeaponSlots>builder()
                     .persistent(WeaponSlots.CODEC)

@@ -86,6 +86,7 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
     @Nullable
     private Button stopButton;
     private final Button[] actionButtons = new Button[3];
+    private Button migrationButton;
     /** 信息区滚动状态与可交互行命中矩形（绝对屏幕坐标 x,y,w,h,actionId）。 */
     private int infoScroll;
     private int infoContentHeight;
@@ -135,6 +136,11 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
                     leftPos + TOGGLE_BUTTON_X, topPos + 85 + i * 21, TOGGLE_BUTTON_W, 20));
             actionButtons[i].visible = false;
         }
+        migrationButton = addRenderableWidget(SakuraButton.of(Component.translatable("gui.gensokyou.migration.button"),
+                b -> send(com.bitsson.gensokyou.ritual.migration.RitualMigration.BUTTON_MIGRATE),
+                leftPos + TOGGLE_BUTTON_X, topPos + 127, TOGGLE_BUTTON_W, 19));
+        migrationButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.gensokyou.migration.tooltip")));
+        migrationButton.visible = false;
     }
 
     private void send(int buttonId) {
@@ -241,6 +247,14 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
                 button.visible = false;
             }
         }
+        int buttonY = topPos + 43;
+        for (Button button : new Button[]{startButton, stopButton, actionButtons[0], actionButtons[1], actionButtons[2]}) {
+            if (button != null && button.visible) {
+                button.setY(buttonY);
+                buttonY += 21;
+            }
+        }
+        migrationButton.visible = ours && !info.patternId().isEmpty();
     }
 
     @Override

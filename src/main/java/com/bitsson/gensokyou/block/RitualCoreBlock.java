@@ -115,6 +115,10 @@ public class RitualCoreBlock extends Block implements EntityBlock {
                             BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof RitualCoreBlockEntity core) {
+            if (level instanceof ServerLevel server
+                    && !com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.onStructureLost(core, server)) {
+                throw new IllegalStateException("Core removal refused: legacy inventory preservation is incomplete at " + pos);
+            }
             if (level instanceof ServerLevel serverLevel && core.activeMatch() != null) {
                 com.bitsson.gensokyou.ritual.RitualBehaviors
                         .get(core.activeMatch().patternId())
@@ -152,6 +156,7 @@ public class RitualCoreBlock extends Block implements EntityBlock {
             return;
         }
         boolean powered = level.hasNeighborSignal(pos);
+        if (com.bitsson.gensokyou.ritual.migration.RitualMigration.writing(level) || core.migrationBlocked()) return;
         if (powered == core.wasPowered()) {
             return;
         }

@@ -106,6 +106,12 @@ public interface SpiritPowerAccess {
     @Nullable
     RitualBehaviorState behaviorState();
 
+    /** Existing state only: usable by old-pattern cleanup after the current match changes. */
+    @Nullable
+    default RitualBehaviorState existingBehaviorState(ResourceLocation patternId) {
+        return isPattern(patternId) ? behaviorState() : null;
+    }
+
     /** 标记核心数据已变（触发保存/同步）。 */
     void markDirty();
 

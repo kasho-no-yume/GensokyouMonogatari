@@ -91,6 +91,10 @@ public final class ModBlocks {
             BLOCKS.registerBlock("ritual_core", RitualCoreBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(3F, 1200F).noOcclusion());
 
+    public static final DeferredBlock<com.bitsson.gensokyou.block.PackedRitualBlock> PACKED_RITUAL =
+            BLOCKS.registerBlock("packed_ritual", com.bitsson.gensokyou.block.PackedRitualBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2F, 1200F));
+
     /** 隙间传送门：由结界仪式行为管理，不可摧毁、可穿行（接触即传送）、无物品形态。 */
     public static final DeferredBlock<SukimaBlock> SUKIMA =
             BLOCKS.registerBlock("sukima", SukimaBlock::new,

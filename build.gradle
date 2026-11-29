@@ -41,6 +41,8 @@ sourceSets.main.resources {
 tasks.named('jar', Jar).configure {
     exclude 'com/bitsson/gensokyou/testkit/**'
     exclude 'data/gensokyou/structure/test/**'
+    exclude 'data/gensokyou_wujinzang/**'
+    exclude 'data/gensokyou_migration/**'
 }
 
 repositories {
@@ -171,8 +173,13 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
-            gameDirectory = project.file('build/gametest-run')
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
+                    providers.gradleProperty('migrationTestsOnly').isPresent()
+                            ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
+                            ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('migrationTestsOnly').isPresent()
+                    ? 'gensokyou_migration' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
+                    ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang"
         }
 
         data {
@@ -313,7 +320,8 @@ tasks.register('verifyNoTestContent') {
         def jarPath = jarProvider.get().asFile
         def forbiddenPrefixes = ['data/gs_test/', 'data/gs_autotest/', 'data/gs_yume/',
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
-                                 'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/']
+                                  'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
+                                   'data/gensokyou_wujinzang/', 'data/gensokyou_migration/']
         def forbiddenExact = [
                 'data/gensokyou/structure/haiden.nbt',
                 'data/gensokyou/structure/min_test.nbt',

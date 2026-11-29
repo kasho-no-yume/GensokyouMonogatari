@@ -1,0 +1,20 @@
+{
+  "name": "gensokyou.book.entry.packed_ritual",
+  "category": "gensokyou:rituals",
+  "icon": "gensokyou:packed_ritual",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.packed_ritual.p1"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.packed_ritual.p2"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.packed_ritual.p3"
+    }
+  ]
+}

@@ -173,7 +173,7 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     @Nullable
     private RitualMatch match() {
-        if (core == null || core.activeMatch() == null
+        if (core == null || core.isRemoved() || level() == null || level().getBlockEntity(pos) != core || core.activeMatch() == null
                 || !RitualBehaviors.WUJINZANG.equals(core.activeMatch().patternId())) {
             return null;
         }
@@ -182,7 +182,7 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     /** 仓储是否开放：核心存在且已启动（停止态下全部经仓储的路径关闭）。 */
     private boolean storageAvailable() {
-        return core != null && core.isEnabled();
+        return match() != null && core.isEnabled();
     }
 
     @Nullable
@@ -499,11 +499,15 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
-        if (!(player instanceof ServerPlayer serverPlayer) || core == null) {
+        if (!(player instanceof ServerPlayer serverPlayer) || core == null || !stillValid(player)) {
             return false;
         }
         ServerLevel serverLevel = serverPlayer.serverLevel();
         switch (id) {
+            case com.bitsson.gensokyou.ritual.migration.RitualMigration.BUTTON_MIGRATE -> {
+                com.bitsson.gensokyou.ritual.migration.RitualMigration.request(serverPlayer, pos);
+                return true;
+            }
             case RitualCoreMenu.BUTTON_START -> {
                 boolean started = core.start(serverPlayer);
                 com.bitsson.gensokyou.network.ModNetworking.sendRitualInfo(serverPlayer,
@@ -759,7 +763,7 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(this.pos) instanceof RitualCoreBlockEntity
+        return player.level().getBlockEntity(this.pos) instanceof RitualCoreBlockEntity current && !current.migrationBlocked()
                 && player.distanceToSqr(this.pos.getX() + 0.5, this.pos.getY() + 0.5,
                         this.pos.getZ() + 0.5) <= 64.0;
     }

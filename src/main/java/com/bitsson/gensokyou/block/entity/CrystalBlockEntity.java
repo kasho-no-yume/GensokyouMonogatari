@@ -26,6 +26,9 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import com.bitsson.gensokyou.ritual.behavior.WujinzangRecovery;
 
 /**
  * 无尽藏晶方块实体：双模式「类型 → 长计数」存储。
@@ -102,6 +105,8 @@ public class CrystalBlockEntity extends BlockEntity {
     private String ownerDim;
     private long ownerPos = Long.MIN_VALUE;
     private int segment = -1;
+    private UUID recoveryReceipt;
+    private String recoveryFingerprint = "";
 
     public CrystalBlockEntity(net.minecraft.core.BlockPos pos, BlockState state) {
         super(ModBlockEntities.CRYSTAL.get(), pos, state);
@@ -184,10 +189,44 @@ public class CrystalBlockEntity extends BlockEntity {
 
     /** 记录该 cell 归属的核心与段位（供后续仪式绑定；当前无自动消费方）。 */
     public void setBinding(String dimension, BlockPos owner, int segmentIndex) {
+        if (java.util.Objects.equals(ownerDim, dimension)
+                && ownerPos == (owner == null ? Long.MIN_VALUE : owner.asLong()) && segment == segmentIndex) return;
         this.ownerDim = dimension;
         this.ownerPos = owner == null ? Long.MIN_VALUE : owner.asLong();
         this.segment = segmentIndex;
         setChanged();
+        revision++;
+        if (level instanceof ServerLevel server) server.invalidateCapabilities(worldPosition);
+    }
+
+    public boolean ownedBy(String dimension, BlockPos owner) {
+        return hasOwner() && java.util.Objects.equals(ownerDim, dimension) && ownerPos == owner.asLong();
+    }
+
+    public UUID recoveryReceipt() { return recoveryReceipt; }
+    public String recoveryFingerprint() { return recoveryFingerprint; }
+
+    public void setRecoveryReceipt(UUID id, String fingerprint) {
+        recoveryReceipt = id;
+        recoveryFingerprint = fingerprint;
+        setChanged();
+        revision++;
+        if (level instanceof ServerLevel server) server.invalidateCapabilities(worldPosition);
+    }
+
+    public boolean recoveryBlocked() {
+        if (!(level instanceof ServerLevel server)) return recoveryReceipt != null;
+        try {
+            if (com.bitsson.gensokyou.ritual.migration.RitualMigration.blocked(server, worldPosition, getPersistentData())) return true;
+            return WujinzangRecovery.get(server).blocked(server, worldPosition, recoveryReceipt);
+        } catch (RuntimeException failure) {
+            return true;
+        }
+    }
+
+    public boolean directAccessAllowed() {
+        return !hasOwner() && !isRemoved() && !recoveryBlocked()
+                && (level == null || level.getBlockEntity(worldPosition) == this);
     }
 
     public String ownerDim() {
@@ -356,12 +395,77 @@ public class CrystalBlockEntity extends BlockEntity {
     /** 导入内容；merge=false 先清空，再按同种归并写入（携带模式）。 */
     public void importContents(CompoundTag tag, boolean merge) {
         if (!merge) {
-            entries.clear();
+            if (!restoreContentsExact(tag)) throw new IllegalArgumentException("Crystal import would lose data");
+            return;
         }
-        mode = Mode.byName(tag.getString(TAG_MODE), mode);
-        readEntries(tag, level == null ? null : level.registryAccess(), true);
+        if (level == null || entryCount() > 0 && Mode.byName(tag.getString(TAG_MODE), mode) != mode) {
+            throw new IllegalArgumentException("Cannot reformat nonempty crystal during merge");
+        }
+        CompoundTag combined = exportContents();
+        ListTag merged = combined.getList(TAG_ENTRIES, Tag.TAG_COMPOUND);
+        for (Tag value : tag.getList(TAG_ENTRIES, Tag.TAG_COMPOUND)) {
+            CompoundTag incoming = ((CompoundTag) value).copy();
+            ItemStack key = ItemStack.parse(level.registryAccess(), incoming.getCompound(ENTRY_ITEM)).orElseThrow();
+            CompoundTag found = null;
+            for (Tag existing : merged) {
+                CompoundTag entry = (CompoundTag) existing;
+                ItemStack previous = ItemStack.parse(level.registryAccess(), entry.getCompound(ENTRY_ITEM)).orElseThrow();
+                if (ItemStack.isSameItemSameComponents(previous, key)) { found = entry; break; }
+            }
+            if (found == null) merged.add(incoming);
+            else found.putLong(ENTRY_COUNT, Math.addExact(found.getLong(ENTRY_COUNT), incoming.getLong(ENTRY_COUNT)));
+        }
+        if (!restoreContentsExact(combined)) throw new IllegalArgumentException("Crystal merge exceeds capacity");
+    }
+
+    public static boolean canRestoreContents(CompoundTag tag, HolderLookup.Provider registries) {
+        if (!(tag.get(TAG_ENTRIES) instanceof ListTag source)
+                || !source.isEmpty() && source.getElementType() != Tag.TAG_COMPOUND) return false;
+        if (tag.contains(TAG_MODE) && !tag.getString(TAG_MODE).equalsIgnoreCase("TYPED")
+                && !tag.getString(TAG_MODE).equalsIgnoreCase("TOTAL")) return false;
+        Mode mode = Mode.byName(tag.getString(TAG_MODE), Mode.TOTAL);
+        ListTag list = tag.getList(TAG_ENTRIES, Tag.TAG_COMPOUND);
+        if (list.size() > (mode == Mode.TYPED ? GensokyouServerConfig.STORAGE_MAX_TYPES.get()
+                : GensokyouServerConfig.STORAGE_TOTAL_CAPACITY.get())) return false;
+        long total = 0;
+        List<ItemStack> keys = new ArrayList<>();
+        for (Tag value : list) {
+            CompoundTag entry = (CompoundTag) value;
+            long count = entry.getLong(ENTRY_COUNT);
+            ItemStack key = ItemStack.parse(registries, entry.getCompound(ENTRY_ITEM)).orElse(ItemStack.EMPTY);
+            if (count <= 0 || key.isEmpty()) return false;
+            for (ItemStack previous : keys) if (ItemStack.isSameItemSameComponents(previous, key)) return false;
+            keys.add(key);
+            if (mode == Mode.TYPED) {
+                if (count > GensokyouServerConfig.STORAGE_PER_TYPE_CAP.get()) return false;
+            } else {
+                if (count > (long) GensokyouServerConfig.STORAGE_TOTAL_CAPACITY.get() - total) return false;
+                total += count;
+            }
+        }
+        return true;
+    }
+
+    /** Full preflight before mutation; no capacity-truncated compatibility imports. */
+    public boolean restoreContentsExact(CompoundTag tag) {
+        if (level == null || !canRestoreContents(tag, level.registryAccess())) return false;
+        List<Entry> restored = new ArrayList<>();
+        for (Tag value : tag.getList(TAG_ENTRIES, Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) value;
+            restored.add(new Entry(ItemStack.parse(level.registryAccess(), entry.getCompound(ENTRY_ITEM)).orElseThrow(),
+                    entry.getLong(ENTRY_COUNT)));
+        }
+        entries.clear();
+        entries.addAll(restored);
+        mode = Mode.byName(tag.getString(TAG_MODE), Mode.TOTAL);
         setChanged();
         revision++;
+        return true;
+    }
+
+    /** Internal simulation for the owning core, independent of the locked direct handler. */
+    public int simulateInsert(ItemStack stack) {
+        return new Handler().simulatedInsert(stack);
     }
 
     // ---- 对外能力 ----
@@ -378,11 +482,12 @@ public class CrystalBlockEntity extends BlockEntity {
 
         @Override
         public int getSlots() {
-            return entries.size();
+            return directAccessAllowed() ? entries.size() : 0;
         }
 
         @Override
         public ItemStack getStackInSlot(int slot) {
+            if (!directAccessAllowed()) return ItemStack.EMPTY;
             if (slot < 0 || slot >= entries.size()) {
                 return ItemStack.EMPTY;
             }
@@ -392,6 +497,7 @@ public class CrystalBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (!directAccessAllowed()) return stack;
             int accepted = simulate ? simulatedInsert(stack) : insert(stack);
             if (accepted <= 0) {
                 return stack;
@@ -426,6 +532,7 @@ public class CrystalBlockEntity extends BlockEntity {
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (!directAccessAllowed()) return ItemStack.EMPTY;
             if (slot < 0 || slot >= entries.size() || amount <= 0) {
                 return ItemStack.EMPTY;
             }
@@ -442,6 +549,7 @@ public class CrystalBlockEntity extends BlockEntity {
 
         @Override
         public int getSlotLimit(int slot) {
+            if (!directAccessAllowed()) return 0;
             if (slot < 0 || slot >= entries.size()) {
                 return 64;
             }
@@ -450,7 +558,7 @@ public class CrystalBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return canInsert(stack);
+            return directAccessAllowed() && canInsert(stack);
         }
     }
 
@@ -476,7 +584,7 @@ public class CrystalBlockEntity extends BlockEntity {
             return;
         }
         ListTag list = tag.getList(TAG_ENTRIES, Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size() && entries.size() < maxEntries(); i++) {
+        for (int i = 0; i < list.size(); i++) {
             CompoundTag entryTag = list.getCompound(i);
             long count = entryTag.getLong(ENTRY_COUNT);
             if (count <= 0) {
@@ -496,9 +604,6 @@ public class CrystalBlockEntity extends BlockEntity {
                     return;
                 }
             }
-        }
-        if (entries.size() >= maxEntries()) {
-            return;
         }
         entries.add(new Entry(key, count));
     }
@@ -520,6 +625,10 @@ public class CrystalBlockEntity extends BlockEntity {
         if (segment >= 0) {
             tag.putInt(TAG_SEGMENT, segment);
         }
+        if (recoveryReceipt != null) {
+            tag.putUUID("WujinzangRecoveryId", recoveryReceipt);
+            tag.putString("WujinzangRecoveryFingerprint", recoveryFingerprint);
+        }
     }
 
     @Override
@@ -532,6 +641,8 @@ public class CrystalBlockEntity extends BlockEntity {
         ownerDim = tag.contains(TAG_OWNER_DIM) ? tag.getString(TAG_OWNER_DIM) : null;
         ownerPos = tag.contains(TAG_OWNER_POS) ? tag.getLong(TAG_OWNER_POS) : Long.MIN_VALUE;
         segment = tag.contains(TAG_SEGMENT) ? tag.getInt(TAG_SEGMENT) : -1;
+        recoveryReceipt = tag.hasUUID("WujinzangRecoveryId") ? tag.getUUID("WujinzangRecoveryId") : null;
+        recoveryFingerprint = tag.getString("WujinzangRecoveryFingerprint");
         revision++;
     }
 

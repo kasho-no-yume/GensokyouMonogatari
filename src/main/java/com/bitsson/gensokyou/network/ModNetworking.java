@@ -75,6 +75,11 @@ public final class ModNetworking {
                 ClientPayloadHandler::handleDollWorkshopState);
         registrar.playToClient(RitualConflictPayload.TYPE, RitualConflictPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualConflict);
+        registrar.playToClient(MigrationConflictPayload.TYPE, MigrationConflictPayload.STREAM_CODEC,
+                ClientPayloadHandler::handleMigrationConflict);
+        registrar.playToClient(MigrationPromptPayload.TYPE, MigrationPromptPayload.STREAM_CODEC,
+                (payload, context) -> com.bitsson.gensokyou.client.MigrationClient.handle(payload, context));
+        registrar.playToServer(MigrationConfirmPayload.TYPE, MigrationConfirmPayload.STREAM_CODEC, MigrationConfirmPayload::handle);
         registrar.playToClient(RitualPreviewPayload.TYPE, RitualPreviewPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualPreview);
         registrar.playToClient(BoundSupplyCountsPayload.TYPE, BoundSupplyCountsPayload.STREAM_CODEC,
@@ -241,6 +246,15 @@ public final class ModNetworking {
     /** 下发冲突坐标供客户端红框渲染。 */
     public static void sendRitualConflicts(ServerPlayer player, java.util.List<BlockPos> positions) {
         PacketDistributor.sendToPlayer(player, new RitualConflictPayload(positions));
+    }
+
+    public static void sendMigrationConflicts(ServerPlayer player, BlockPos source, java.util.List<BlockPos> positions) {
+        PacketDistributor.sendToPlayer(player, new MigrationConflictPayload(source.immutable(), positions));
+    }
+
+    public static void clearMigrationConflicts(ServerLevel level, BlockPos source) {
+        var payload = new MigrationConflictPayload(source.immutable(), java.util.List.of());
+        for (ServerPlayer player : level.players()) PacketDistributor.sendToPlayer(player, payload);
     }
 
     /** 下发构建器预览态（有值置入/替换，空清除）。 */

@@ -116,6 +116,11 @@ public final class RitualPreviewRenderer {
             return; // 无法实例化（同搭建跳过规则），不画
         }
         BlockPos target = anchor.offset(entry.x(), entry.y(), entry.z());
+        renderGhostState(dispatcher, pose, buffers, target, desired, type);
+    }
+
+    static void renderGhostState(BlockRenderDispatcher dispatcher, PoseStack pose,
+                                 MultiBufferSource buffers, BlockPos target, BlockState desired, RenderType type) {
         pose.pushPose();
         pose.translate(target.getX(), target.getY(), target.getZ());
         dispatcher.renderSingleBlock(desired, pose, buffers,
@@ -125,7 +130,7 @@ public final class RitualPreviewRenderer {
     }
 
     /** 各批次绘制前写入本批 Tint；Uniform.set 脏标记在 apply 时上传。 */
-    private static void setTint(float[] tint) {
+    static void setTint(float[] tint) {
         if (RitualGhostRenderTypes.tintUniform != null) {
             RitualGhostRenderTypes.tintUniform.set(tint[0], tint[1], tint[2], tint[3]);
         }

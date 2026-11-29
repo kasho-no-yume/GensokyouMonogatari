@@ -171,6 +171,14 @@ public final class ClientPayloadHandler {
         context.enqueueWork(() -> ClientRitualConflictState.update(payload.positions()));
     }
 
+    public static void handleMigrationConflict(
+            com.bitsson.gensokyou.network.MigrationConflictPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (payload.positions().isEmpty()) ClientRitualConflictState.clearMigration(payload.source());
+            else ClientRitualConflictState.updateMigration(payload.source(), payload.positions());
+        });
+    }
+
     public static void handleRitualPreview(RitualPreviewPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> ClientRitualPreviewState.update(payload.preview()));
     }

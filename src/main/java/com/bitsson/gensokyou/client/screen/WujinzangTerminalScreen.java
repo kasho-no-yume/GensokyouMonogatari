@@ -90,6 +90,7 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
     private Button stopButton;
     @Nullable
     private Button returnCraftButton;
+    private Button migrationButton;
 
     private static final int RETURN_W = 12;
     private static final int RETURN_X = WujinzangTerminalMenu.RESULT_X - 8;
@@ -130,6 +131,10 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
                 leftPos + 6, topPos + 100, 108, 18));
         this.startButton.visible = false;
         this.stopButton.visible = false;
+        this.migrationButton = addRenderableWidget(SakuraButton.of(Component.translatable("gui.gensokyou.migration.button"),
+                b -> sendButton(com.bitsson.gensokyou.ritual.migration.RitualMigration.BUTTON_MIGRATE),
+                leftPos + 8, topPos + 240, 104, 18));
+        this.migrationButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.gensokyou.migration.tooltip")));
 
         // 产物格左上角叉叉：把合成格内材料返回仓储
         this.returnCraftButton = addRenderableWidget(SakuraButton.of(Component.literal("\u2715"),
@@ -378,7 +383,7 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
 
     private void renderInfoLines(GuiGraphics graphics, List<InfoLine> lines) {
         int y = 124;
-        int bottom = imageHeight - 6;
+        int bottom = 234; // Reserve the bottom function row for migration.
         for (InfoLine line : lines) {
             if (y >= bottom) {
                 break;

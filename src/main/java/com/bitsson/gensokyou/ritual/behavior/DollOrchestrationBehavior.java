@@ -19,6 +19,26 @@ public final class DollOrchestrationBehavior implements RitualBehavior {
     private static final String TASK_TIP_KEY = "gui.gensokyou.ritual.doll.task.tip";
 
     @Override
+    public net.minecraft.nbt.CompoundTag migrationConfiguration(SpiritPowerAccess core) {
+        return ((DollWorkshopState) core.behaviorState()).migrationConfiguration();
+    }
+
+    @Override
+    public void restoreMigrationConfiguration(SpiritPowerAccess core, net.minecraft.nbt.CompoundTag config) {
+        ((DollWorkshopState) core.behaviorState()).restoreMigrationConfiguration(config);
+    }
+
+    @Override
+    public boolean hasMigrationWork(SpiritPowerAccess core) {
+        return ((DollWorkshopState) core.behaviorState()).hasMigrationWork();
+    }
+
+    @Override
+    public void cancelForMigration(ServerLevel level, SpiritPowerAccess core) {
+        ((DollWorkshopState) core.behaviorState()).cancelForMigration(level);
+    }
+
+    @Override
     public RitualBehaviorState newState() {
         // Old cores have no workshop keys; the state object's defaults represent an empty workshop.
         return new DollWorkshopState();

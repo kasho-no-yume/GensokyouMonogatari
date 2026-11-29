@@ -148,6 +148,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     // ---- 造化合成会话（一次性合成型仪式的每核状态；推进逻辑在行为侧）----
     /** per-core 行为状态容器（键 = patternId；惰性创建，见各 *State() 访问器）。 */
     private final java.util.Map<ResourceLocation, com.bitsson.gensokyou.ritual.RitualBehaviorState> behaviorStates = new java.util.HashMap<>();
+    private boolean deferredFormation;
 
     /** 红石上升沿检测：上一拍邻居信号是否 >0（持久化，防重载后常亮信号误触发）。 */
     private boolean lastPowered;
@@ -167,6 +168,9 @@ public class RitualCoreBlockEntity extends BlockEntity
     @Override
     public void setRemoved() {
         clearRoutedLedgers();
+        if (level instanceof ServerLevel server) {
+            com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.releaseForceLoads(this, server);
+        }
         if (activeMatch != null && level instanceof ServerLevel serverLevel) {
             RitualBehaviors.get(activeMatch.patternId()).ifPresent(behavior ->
                     behavior.onRemoved(serverLevel, getBlockPos(), activeMatch, this));
@@ -184,6 +188,78 @@ public class RitualCoreBlockEntity extends BlockEntity
 
     public RitualMatch activeMatch() {
         return activeMatch;
+    }
+
+    public boolean migrationBlocked() {
+        return level instanceof ServerLevel server
+                && com.bitsson.gensokyou.ritual.migration.RitualMigration.blocked(server, worldPosition, getPersistentData());
+    }
+
+    private final java.util.UUID migrationInstance = java.util.UUID.randomUUID();
+    private long migrationBurnRevision;
+
+    public CompoundTag migrationWorkIdentity() {
+        CompoundTag tag = new CompoundTag();
+        tag.putUUID("Instance", migrationInstance);
+        tag.putLong("BurnRevision", migrationBurnRevision);
+        if (activeRecipeId != null) tag.putString("Recipe", activeRecipeId.toString());
+        var state = behaviorState();
+        if (state instanceof CraftSession craft) {
+            tag.putLong("Session", craft.sessionId());
+            tag.putString("Phase", craft.phase().name());
+        } else if (state instanceof GraceSession grace) {
+            tag.putLong("Session", grace.sessionId());
+            tag.putString("Phase", grace.phase().name());
+        } else if (state instanceof SummonSession summon) {
+            tag.putString("Phase", summon.phase().name());
+            tag.putInt("Burst", summon.fxStart());
+        }
+        return tag;
+    }
+
+    public boolean hasMigrationSessionWork() {
+        var state = behaviorState();
+        return state instanceof CraftSession craft && craft.phase() != CraftPhase.IDLE
+                || state instanceof GraceSession grace && grace.phase() != GracePhase.IDLE
+                || state instanceof SummonSession summon && !summon.isIdle();
+    }
+
+    /** Captures only durable settings; never reuse the full core save tag for expansion. */
+    public CompoundTag migrationConfiguration() {
+        CompoundTag tag = new CompoundTag();
+        var state = behaviorState();
+        if (!(state instanceof CraftSession) && !(state instanceof GraceSession) && !(state instanceof SummonSession)) {
+            tag.putLong(TAG_STORED, storedSpiritPower);
+        }
+        writeLinks(tag, TAG_RESO_IN, inLinks);
+        writeLinks(tag, TAG_RESO_OUT, outLinks);
+        if (level != null) tag.putString("SourceDim", level.dimension().location().toString());
+        if (activeMatch != null) RitualBehaviors.get(activeMatch.patternId()).ifPresent(behavior ->
+                tag.put("Behavior", behavior.migrationConfiguration(this)));
+        return tag;
+    }
+
+    public void restoreMigrationConfiguration(CompoundTag tag, RitualMatch match) {
+        activeMatch = match;
+        enabled = false;
+        storedSpiritPower = Math.max(0L, tag.getLong(TAG_STORED));
+        inLinks = List.of();
+        outLinks = List.of();
+        if (level instanceof ServerLevel server) {
+            if (server.dimension().location().toString().equals(tag.getString("SourceDim"))) {
+                // Targets stay absolute. Cross-dimension links are deliberately discarded.
+                int radius = com.bitsson.gensokyou.ritual.behavior.ResonanceRelayBehavior.radius(match.level());
+                java.util.function.Predicate<RitualLink> valid = link -> link.corePos().distSqr(worldPosition) <= (double) radius * radius
+                        && server.hasChunkAt(link.corePos())
+                        && server.getBlockEntity(link.corePos()) instanceof RitualCoreBlockEntity target
+                        && target.activeMatch() != null && target.activeMatch().patternId().equals(link.patternId());
+                inLinks = readLinks(tag, TAG_RESO_IN).stream().filter(valid).toList();
+                outLinks = readLinks(tag, TAG_RESO_OUT).stream().filter(valid).toList();
+            }
+            lastPowered = server.hasNeighborSignal(worldPosition);
+        }
+        RitualBehaviors.get(match.patternId()).ifPresent(behavior -> behavior.restoreMigrationConfiguration(this, tag.getCompound("Behavior")));
+        setChanged();
     }
 
     /** 献祭仪式冷却剩余 tick（0 = 就绪）。 */
@@ -357,6 +433,11 @@ public class RitualCoreBlockEntity extends BlockEntity
         return behaviorStates.computeIfAbsent(activeMatch.patternId(), key -> behavior.newState());
     }
 
+    @Override
+    public com.bitsson.gensokyou.ritual.RitualBehaviorState existingBehaviorState(ResourceLocation patternId) {
+        return behaviorStates.get(patternId);
+    }
+
     /** 标记核心数据已变。 */
     @Override
     public void markDirty() {
@@ -480,6 +561,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     }
 
     public long receive(long maxAmount) {
+        if (migrationBlocked()) return 0;
         SpiritBank bank = bank();
         if (bank != null && level instanceof ServerLevel serverLevel && activeMatch != null) {
             long added = bank.receive(serverLevel, worldPosition, activeMatch, maxAmount);
@@ -497,6 +579,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     }
 
     public long extract(long maxAmount) {
+        if (migrationBlocked()) return 0;
         SpiritBank bank = bank();
         if (bank != null && level instanceof ServerLevel serverLevel && activeMatch != null) {
             long taken = bank.extract(serverLevel, worldPosition, activeMatch, maxAmount);
@@ -1117,6 +1200,7 @@ public class RitualCoreBlockEntity extends BlockEntity
 
     /** 点火新批次：仅记录显示图标与时长——燃料实体已在台侧销毁。 */
     public void beginBurnBatch(ItemStack fuel, int totalTicks) {
+        migrationBurnRevision++;
         this.burnFuelIcon = fuel.copyWithCount(1);
         this.burnTotalTicks = totalTicks;
         this.burnRemainingTicks = totalTicks;
@@ -1302,7 +1386,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     // ---- 生命周期：enabled 门控与启停 ----
 
     public boolean isEnabled() {
-        return enabled;
+        return enabled && !migrationBlocked();
     }
 
     public void setEnabled(boolean value) {
@@ -1558,6 +1642,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     }
 
     RitualPedestalBlockEntity pedestalAt(int slot) {
+        if (isRemoved() || migrationBlocked()) return null;
         List<BlockPos> positions = pedestalPositions();
         if (slot < 0 || slot >= positions.size() || level == null) {
             return null;
@@ -1571,6 +1656,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
+        if (com.bitsson.gensokyou.ritual.migration.RitualMigration.writing(level) || core.migrationBlocked()) return;
         core.ageTicks++;
         core.tickActionCooldown();
         boolean rescan = core.ageTicks % 20 == 1L || core.activeMatch == null;
@@ -1584,6 +1670,12 @@ public class RitualCoreBlockEntity extends BlockEntity
                 registry.unregister(pos, previous.patternId());
             }
             core.refreshStructureBounds();
+            if (!com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.reconcileHistory(core, serverLevel)) {
+                core.setEnabled(false);
+                core.deferredFormation = true;
+                core.syncRenderState();
+                return;
+            }
             // 图案直接切换（A 命中 → B 命中）：先按 A 失效清理，再按 B 成型（ritual-lifecycle 增量）
             boolean patternChanged = previous != null && core.activeMatch != null
                     && !previous.patternId().equals(core.activeMatch.patternId());
@@ -1596,7 +1688,7 @@ public class RitualCoreBlockEntity extends BlockEntity
                 RitualBehaviors.get(previous.patternId())
                         .ifPresent(behavior -> behavior.onStructureLost(serverLevel, pos));
             }
-            if (core.activeMatch != null && (previous == null || patternChanged)) {
+            if (core.activeMatch != null && (previous == null || patternChanged || core.deferredFormation)) {
                 // 成型瞬间：代理箱从无槽变有槽，失效块 cap 缓存让漏斗等消费者重查
                 serverLevel.invalidateCapabilities(pos);
                 // 台面激活态不持久化：成型/重载后按核心当前 enabled 补广播（唯一事实源）
@@ -1605,6 +1697,7 @@ public class RitualCoreBlockEntity extends BlockEntity
                 RitualBehaviors.get(core.activeMatch.patternId())
                         .ifPresent(behavior -> behavior.onFormed(serverLevel, pos, core.activeMatch));
             }
+            core.deferredFormation = false;
             // 品阶视觉随仪式等级（结构内仪式石最高品阶）；结构失效回落 0 级灰。
             // 仅在值变化时写块（重扫幂等，无循环）；setBlock 触发的邻居更新不参与重扫。
             int ritualTier = core.activeMatch == null ? 0 : core.activeMatch.ritualTier();
@@ -1613,6 +1706,7 @@ public class RitualCoreBlockEntity extends BlockEntity
                 writePedestalTiers(serverLevel, core.activeMatch, ritualTier);
             }
         }
+        if (core.deferredFormation) return;
         if (core.activeMatch == null) {
             if (previous != null) {
                 // 重扫失效即自动停机（全仪式统一判据），并触发既有失效清理

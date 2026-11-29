@@ -24,6 +24,10 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("ritual_core", () -> new BlockEntityType<>(
                     RitualCoreBlockEntity::new, Set.of(ModBlocks.RITUAL_CORE.get()), null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity>> PACKED_RITUAL =
+            BLOCK_ENTITIES.register("packed_ritual", () -> new BlockEntityType<>(
+                    com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity::new, Set.of(ModBlocks.PACKED_RITUAL.get()), null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualPedestalBlockEntity>> RITUAL_PEDESTAL =
             BLOCK_ENTITIES.register("ritual_pedestal", () -> new BlockEntityType<>(
                     RitualPedestalBlockEntity::new,

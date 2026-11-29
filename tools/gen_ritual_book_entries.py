@@ -502,10 +502,30 @@ def build_item_entry(item_id, source, recipe_name, category, sortnum):
 def build_item_entries():
     for item_id, source, recipe_name, category, sortnum in ITEM_RECIPE_ENTRIES:
         build_item_entry(item_id, source, recipe_name, category, sortnum)
+    build_migration_entry()
+
+
+def build_migration_entry():
+    migration = {
+        "name": "gensokyou.book.entry.packed_ritual",
+        "category": "gensokyou:rituals",
+        "icon": "gensokyou:packed_ritual",
+        "sortnum": 1,
+        "pages": [
+            {"type": "patchouli:text", "text": f"gensokyou.book.entry.packed_ritual.p{i}"}
+            for i in range(1, 4)
+        ],
+    }
+    with open(os.path.join(ENTRIES_DIR, "packed_ritual.json"), "w", encoding="utf-8") as output:
+        json.dump(migration, output, ensure_ascii=False, indent=2)
+        output.write("\n")
 
 
 def main():
     args = sys.argv[1:]
+    if args == ["--migration-only"]:
+        build_migration_entry()
+        return
     only = None
     if "--only" in args:
         index = args.index("--only")

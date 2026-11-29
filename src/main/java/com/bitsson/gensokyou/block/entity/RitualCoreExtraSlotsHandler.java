@@ -86,6 +86,6 @@ public final class RitualCoreExtraSlotsHandler implements IItemHandlerModifiable
     }
 
     private boolean validIndex(int slot) {
-        return slot >= 0 && slot < RitualCoreBlockEntity.MAX_EXTRA_SLOTS;
+        return !core.isRemoved() && !core.migrationBlocked() && slot >= 0 && slot < RitualCoreBlockEntity.MAX_EXTRA_SLOTS;
     }
 }

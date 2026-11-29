@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [ { "type": "minecraft:item", "name": "gensokyou:packed_ritual" } ],
+      "functions": [
+        { "function": "minecraft:copy_components", "source": "block_entity", "include": ["gensokyou:ritual_migration"] }
+      ]
+    }
+  ]
+}
