@@ -1,0 +1,165 @@
+[
+  {
+    "tier": 3,
+    "blocks": 1383,
+    "limit": 2000,
+    "width": 25,
+    "bounds": [
+      [
+        -12,
+        12
+      ],
+      [
+        -2,
+        7
+      ],
+      [
+        -12,
+        12
+      ]
+    ],
+    "pedestals": 16,
+    "pedestal_heights": {
+      "0": 16
+    },
+    "stone_blocks": 40,
+    "stone_fraction": 0.0289,
+    "reachable_standing_positions": 273,
+    "checks": [
+      "additive",
+      "symmetry",
+      "connected_blocks",
+      "continuous_foundations",
+      "core_access",
+      "all_pedestal_access",
+      "pedestal_headroom",
+      "tier_walkways"
+    ],
+    "height_counts": {
+      "-2": 369,
+      "-1": 369,
+      "0": 113,
+      "1": 88,
+      "2": 88,
+      "3": 96,
+      "4": 116,
+      "5": 72,
+      "6": 36,
+      "7": 36
+    }
+  },
+  {
+    "tier": 4,
+    "blocks": 2455,
+    "limit": 3000,
+    "width": 29,
+    "bounds": [
+      [
+        -14,
+        14
+      ],
+      [
+        -2,
+        11
+      ],
+      [
+        -14,
+        14
+      ]
+    ],
+    "pedestals": 32,
+    "pedestal_heights": {
+      "0": 16,
+      "4": 16
+    },
+    "stone_blocks": 56,
+    "stone_fraction": 0.0228,
+    "reachable_standing_positions": 489,
+    "checks": [
+      "additive",
+      "symmetry",
+      "connected_blocks",
+      "continuous_foundations",
+      "core_access",
+      "all_pedestal_access",
+      "pedestal_headroom",
+      "tier_walkways"
+    ],
+    "height_counts": {
+      "-2": 441,
+      "-1": 441,
+      "0": 161,
+      "1": 120,
+      "2": 104,
+      "3": 252,
+      "4": 200,
+      "5": 120,
+      "6": 112,
+      "7": 112,
+      "8": 104,
+      "9": 104,
+      "10": 88,
+      "11": 96
+    }
+  },
+  {
+    "tier": 5,
+    "blocks": 4787,
+    "limit": 4800,
+    "width": 37,
+    "bounds": [
+      [
+        -18,
+        18
+      ],
+      [
+        -2,
+        16
+      ],
+      [
+        -18,
+        18
+      ]
+    ],
+    "pedestals": 64,
+    "pedestal_heights": {
+      "0": 32,
+      "4": 16,
+      "5": 16
+    },
+    "stone_blocks": 104,
+    "stone_fraction": 0.0217,
+    "reachable_standing_positions": 1073,
+    "checks": [
+      "additive",
+      "symmetry",
+      "connected_blocks",
+      "continuous_foundations",
+      "core_access",
+      "all_pedestal_access",
+      "pedestal_headroom",
+      "upper_bridge_access"
+    ],
+    "height_counts": {
+      "-2": 777,
+      "-1": 777,
+      "0": 305,
+      "1": 240,
+      "2": 216,
+      "3": 420,
+      "4": 484,
+      "5": 208,
+      "6": 184,
+      "7": 208,
+      "8": 200,
+      "9": 200,
+      "10": 232,
+      "11": 208,
+      "12": 80,
+      "13": 36,
+      "14": 4,
+      "15": 4,
+      "16": 4
+    }
+  }
+]

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>七色人形操演阵 · 结构预览</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, "Microsoft YaHei", sans-serif; background: #111a24; color: #e5e8ea; }
+  body { max-width: 1200px; margin: auto; padding: 28px; }
+  h1 { font-size: 27px; margin-bottom: 8px; } p { line-height: 1.7; color: #b8c4cc; }
+  nav { display: flex; gap: 10px; margin: 24px 0 16px; flex-wrap: wrap; }
+  button { border: 1px solid #5c7484; background: #1c2b38; color: #e5e8ea; border-radius: 8px; padding: 12px 22px; cursor: pointer; font: inherit; }
+  button[aria-pressed="true"] { background: #315d68; border-color: #88c4c5; }
+  .views { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  section { background: #182532; border: 1px solid #334858; border-radius: 12px; padding: 16px; }
+  h2 { font-size: 17px; margin: 0 0 10px; } svg { width: 100%; height: auto; display: block; }
+  .summary { font-size: 19px; color: #e7d9b7; min-height: 28px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: #c9d2d7; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 7px; background: var(--c); border-radius: 2px; }
+  .note { font-size: 13px; } @media(max-width:800px) { .views { grid-template-columns: 1fr; } body { padding: 16px; } }
+  #model { width:100%; height: min(70vh, 720px); min-height:380px; touch-action:none; cursor:grab; border-radius:8px; }
+  .controls { display:flex; gap:20px; flex-wrap:wrap; align-items:center; font-size:14px; margin:12px 0; }
+  .controls label { display:flex; align-items:center; gap:8px; } input[type=range] { max-width:150px; }
+  #model-stats { color:#e7d9b7; }
+</style>
+<h1>七色人形操演阵 · 结构预览</h1>
+<p>中央调度庭连接四向人形工房；上层回廊与双层角楼逐阶增加独立工位。三阶起就有门廊、立柱和侧檐，升级后形成可以走入的多层建筑。</p>
+<nav aria-label="选择仪式阶级">
+  <button data-tier="3" aria-pressed="true">三阶 · 16 台</button>
+  <button data-tier="4" aria-pressed="false">四阶 · 32 台</button>
+  <button data-tier="5" aria-pressed="false">五阶 · 64 台</button>
+</nav>
+<p id="summary" class="summary" aria-live="polite"></p>
+<section>
+  <h2>实际方块坐标 · 拖动旋转，滚轮缩放</h2>
+  <div class="controls">
+    <label>显示至高度 <input id="cut" type="range" min="0" max="16" value="16"><output id="cut-value">16</output></label>
+    <label><input id="highlight" type="checkbox">突出祭品台</label>
+    <button id="reset-view" type="button">重置视角</button>
+    <span id="model-stats" aria-live="polite"></span>
+  </div>
+  <canvas id="model" role="img" aria-label="根据正式仪式 pattern 坐标绘制的可旋转三维结构；可调整显示高度查看内部台位"></canvas>
+  <p class="note">三维视图来自正式结构坐标。材质以近似颜色表示，楼梯、台阶和祭品台采用简化几何，未加载游戏贴图；实际外观以游戏为准。高度降至 2 可检查地面工位，降至 6 可查看上层。</p>
+</section>
+<p class="note">下面保留空间分组的概念示意，帮助对应各工房与角楼；具体方块位置以上面的三维视图为准。</p>
+<div class="views">
+  <section><h2>平面分组 · 中庭保持开放</h2><svg id="plan" viewBox="0 0 520 520" role="img" aria-label="工作翼和角楼的平面分组示意"></svg></section>
+  <section><h2>立面剪影 · 工位分层可达</h2><svg id="front" viewBox="0 0 600 520" role="img" aria-label="三阶至五阶建筑立面概念示意"></svg></section>
+</div>
+<div class="legend">
+  <span style="--c:#e6dfcb">三阶地面工房 · 每翼 4 台</span>
+  <span style="--c:#7faeb7">四阶上层回廊 · 每组增加 4 台</span>
+  <span style="--c:#c8a1ba">五阶双层角楼 · 每楼增加 8 台</span>
+  <span style="--c:#e7bb69">中央仪式核心</span>
+</div>
+<p class="note">正式结构已更新；逐阶总格数、占地和离线检查结果见 blueprint.md 与 audit.json。游戏内美观评审尚待实机确认。</p>
+<script src="geometry.js"></script>
+<script src="viewer.js"></script>
+<script>
+const palette = ['#cc6570','#db9760','#e0c66c','#85ac7b','#8bc5d6','#637ebd','#a583be'];
+const plan = document.getElementById('plan');
+const front = document.getElementById('front');
+function rect(x,y,w,h,fill,stroke='#344858',extra='') { return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" ${extra}/>`; }
+function text(x,y,value,size=13,fill='#dce5e9') { return `<text x="${x}" y="${y}" text-anchor="middle" fill="${fill}" font-size="${size}" font-family="system-ui, sans-serif">${value}</text>`; }
+function line(x1,y1,x2,y2,color='#a5bac1',width=2) { return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${color}" stroke-width="${width}" fill="none"/>`; }
+function seven(x,y,w=56,h=16) { return palette.map((c,i)=>rect(x+i*w/7,y,w/7,h,c,'#253844')).join(''); }
+function pedestals(x,y,spacing=19) { return Array.from({length:4},(_,i)=>rect(x+i*spacing,y,9,9,'#d5ac64','#f4d594')).join(''); }
+function roof(x,y,w,rise) { return `<path d="M${x-8} ${y} L${x+w/2} ${y-rise} L${x+w+8} ${y} Z" fill="#39656b" stroke="#83a6a3" stroke-width="2"/>`; }
+function render(tier) {
+  window.showDollTier(tier);
+  document.querySelectorAll('button[data-tier]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.tier)===tier)));
+  const descriptions = {
+    3:'16 台：四向地面工房各 4 台 · 侧檐与门廊高约 7 格',
+    4:'32 台：新增四组二层工位各 4 台 · 回廊与高窗高约 11 格',
+    5:'64 台：新增四座角楼各 8 台 · 双层角楼高约 16 格'
+  };
+  document.getElementById('summary').textContent=descriptions[tier];
+  let p = rect(183,183,154,154,'#536168');
+  for(let i=0;i<4;i++) {
+    p += `<g transform="rotate(${i*90} 260 260)">`;
+    p += rect(226,122,68,64,'#65736f');
+    p += rect(201,64,118,79,'#e6dfcb');
+    p += seven(211,71,98,11);
+    p += pedestals(222,97,22);
+    p += text(260,130,'地面 4 台',12,'#37444c');
+    if(tier>=4) {
+      p += rect(204,147,112,41,'#7faeb7');
+      p += pedestals(221,153,22);
+      p += text(260,180,'上层 +4',12,'#172e37');
+      p += rect(321,88,18,105,'#6b8790');
+      for(let j=0;j<9;j++) p+=line(322,94+j*11,338,94+j*11,'#d4e3de',1);
+    }
+    p+='</g>';
+  }
+  if(tier>=4) {
+    p += '<path d="M207 167 L167 207 M313 167 L353 207 M353 313 L313 353 M207 353 L167 313" fill="none" stroke="#7faeb7" stroke-width="13"/>';
+  }
+  if(tier>=5) {
+    for(const [x,y] of [[37,37],[393,37],[37,393],[393,393]]) {
+      const cx=x+45, cy=y+45;
+      p += line(cx,cy,cx<260?202:318,cy<260?103:417,'#bba3b2',14);
+      p += line(cx,cy,cx<260?103:417,cy<260?202:318,'#bba3b2',14);
+      p += rect(x,y,90,90,'#c8a1ba');
+      p += seven(x+10,y+9,70,9);
+      p += text(cx,y+42,'下层 4 台',12,'#342e3a');
+      p += text(cx,y+63,'上层 4 台',12,'#342e3a');
+    }
+  }
+  p += rect(249,249,22,22,'#e7bb69','#ffdfa0');
+  p += text(260,237,'露天调度庭',15);
+  p += text(260,293,'核心',13);
+  plan.innerHTML=p;
+
+  let f=rect(35,417,530,15,'#667078');
+  f+=text(300,473,'地面工房 → 二层回廊 → 双层角楼',15);
+  f+=text(300,500,'中央庭院不封顶；图示为各体块的展开立面',12,'#a5b5bf');
+  for(const x of [158,342]) {
+    f+=rect(x,336,100,81,'#e6dfcb');
+    f+=rect(x+7,341,7,76,'#574c46');
+    f+=rect(x+86,341,7,76,'#574c46');
+    f+=rect(x+20,359,60,47,'#334651');
+    f+=seven(x+20,345,60,12);
+    f+=pedestals(x+20,389,15);
+    f+=roof(x,334,100,13);
+  }
+  f+=rect(282,395,36,22,'#e7bb69','#f4d594');
+  f+=text(300,453,'核心',13);
+  if(tier>=4) {
+    for(const x of [162,338]) {
+      f+=rect(x,254,100,68,'#e6dfcb');
+      f+=rect(x+16,279,68,33,'#314952');
+      f+=seven(x+16,262,68,15);
+      f+=pedestals(x+20,300,15);
+      f+=rect(x-3,316,106,8,'#7faeb7');
+      f+=roof(x-5,251,110,28);
+    }
+    f+=rect(258,316,84,8,'#7faeb7');
+    f+=line(264,293,336,293,'#a8c4c7',3);
+    f+=line(272,296,272,315,'#a8c4c7');
+    f+=line(328,296,328,315,'#a8c4c7');
+    f+='<path d="M130 417 L130 404 L138 404 L138 391 L146 391 L146 378 L154 378 L154 365 L162 365 L162 352 L170 352 L170 339 L178 339 L178 324" stroke="#a1b5b3" stroke-width="5" fill="none"/>';
+  }
+  if(tier>=5) {
+    for(const x of [47,463]) {
+      f+=rect(x,188,90,229,'#d9cfca');
+      f+=rect(x+5,198,7,219,'#574c46');
+      f+=rect(x+78,198,7,219,'#574c46');
+      f+=rect(x+19,221,52,67,'#324a56');
+      f+=seven(x+19,224,52,25);
+      f+=pedestals(x+19,270,13);
+      f+=rect(x-4,295,98,9,'#b88da9');
+      f+=rect(x+19,329,52,76,'#324a56');
+      f+=seven(x+19,332,52,21);
+      f+=pedestals(x+19,386,13);
+      f+=roof(x-6,188,102,45);
+      f+=roof(x+17,145,56,49);
+      f+=line(x+45,97,x+45,72,'#e3d4b0',3);
+    }
+    f+=line(137,302,161,316,'#b9a7b0',8);
+    f+=line(439,316,463,302,'#b9a7b0',8);
+  }
+  f+=text(300,42,`三至五阶体块演进 · 当前 ${tier} 阶`,17);
+  front.innerHTML=f;
+}
+document.querySelectorAll('button[data-tier]').forEach(b=>b.addEventListener('click',()=>render(Number(b.dataset.tier))));
+render(3);
+</script>
+</html>

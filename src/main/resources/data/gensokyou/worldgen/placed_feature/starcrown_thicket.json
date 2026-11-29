@@ -1,0 +1,40 @@
+{
+  "feature": "gensokyou:starcrown_tree",
+  "placement": [
+    {
+      "type": "minecraft:count",
+      "count": 5
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "gensokyou:landmark_clearance"
+    },
+    {
+      "type": "gensokyou:magic_forest_vegetation",
+      "layer": "canopy",
+      "thicket_only": true
+    },
+    {
+      "type": "minecraft:block_predicate_filter",
+      "predicate": {
+        "type": "minecraft:all_of",
+        "predicates": [
+          { "type": "minecraft:matching_blocks", "blocks": ["minecraft:air", "minecraft:cave_air"] },
+          { "type": "minecraft:matching_block_tag", "tag": "minecraft:dirt", "offset": [0, -1, 0] },
+          { "type": "minecraft:matching_block_tag", "tag": "minecraft:dirt", "offset": [1, -1, 0] },
+          { "type": "minecraft:matching_block_tag", "tag": "minecraft:dirt", "offset": [0, -1, 1] },
+          { "type": "minecraft:matching_block_tag", "tag": "minecraft:dirt", "offset": [1, -1, 1] }
+        ]
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

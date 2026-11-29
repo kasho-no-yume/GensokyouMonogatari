@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.registry;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.entity.AliceDollEntity;
 import com.bitsson.gensokyou.entity.BigFairyEntity;
 import com.bitsson.gensokyou.entity.CirnoEntity;
 import com.bitsson.gensokyou.entity.ConeDanmaku;
@@ -179,6 +180,14 @@ public final class ModEntityTypes {
                     .sized(0.45F, 1.0F)
                     .clientTrackingRange(8)
                     .build("fairy"));
+
+    /** 可由命令或其他召唤流程生成的人形操偶实体；无自然刷新。 */
+    public static final DeferredHolder<EntityType<?>, EntityType<AliceDollEntity>> ALICE_DOLL =
+            ENTITY_TYPES.register("alice_doll", () -> EntityType.Builder
+                    .<AliceDollEntity>of(AliceDollEntity::new, MobCategory.CREATURE)
+                    .sized(0.65F, 1.5F)
+                    .clientTrackingRange(10)
+                    .build("alice_doll"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<BigFairyEntity>> BIG_FAIRY =
             ENTITY_TYPES.register("big_fairy", () -> EntityType.Builder

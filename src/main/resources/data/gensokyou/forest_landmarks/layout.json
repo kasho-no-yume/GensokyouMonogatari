@@ -1,0 +1,409 @@
+{
+  "sites": [
+    {
+      "id": "alice",
+      "bounds": [
+        -26,
+        -2,
+        -13,
+        24,
+        20,
+        14
+      ],
+      "pieces": [
+        {
+          "template": "gensokyou:forest/alice_00",
+          "x": -25,
+          "y": -1,
+          "z": -8
+        },
+        {
+          "template": "gensokyou:forest/alice_01",
+          "x": -25,
+          "y": -1,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/alice_02",
+          "x": -26,
+          "y": 0,
+          "z": -13
+        },
+        {
+          "template": "gensokyou:forest/alice_03",
+          "x": -26,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/alice_04",
+          "x": 4,
+          "y": -1,
+          "z": -8
+        },
+        {
+          "template": "gensokyou:forest/alice_05",
+          "x": 4,
+          "y": -1,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/alice_06",
+          "x": 0,
+          "y": 0,
+          "z": -12
+        },
+        {
+          "template": "gensokyou:forest/alice_07",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ]
+    },
+    {
+      "id": "marisa",
+      "bounds": [
+        -21,
+        -2,
+        -8,
+        19,
+        22,
+        15
+      ],
+      "pieces": [
+        {
+          "template": "gensokyou:forest/marisa_00",
+          "x": -18,
+          "y": -1,
+          "z": -6
+        },
+        {
+          "template": "gensokyou:forest/marisa_01",
+          "x": -18,
+          "y": -1,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/marisa_02",
+          "x": -21,
+          "y": 0,
+          "z": -7
+        },
+        {
+          "template": "gensokyou:forest/marisa_03",
+          "x": -21,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/marisa_04",
+          "x": 0,
+          "y": -1,
+          "z": -6
+        },
+        {
+          "template": "gensokyou:forest/marisa_05",
+          "x": 0,
+          "y": -1,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/marisa_06",
+          "x": 0,
+          "y": 0,
+          "z": -8
+        },
+        {
+          "template": "gensokyou:forest/marisa_07",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ]
+    },
+    {
+      "id": "tree",
+      "bounds": [
+        -60,
+        -4,
+        -60,
+        60,
+        122,
+        60
+      ],
+      "pieces": [
+        {
+          "template": "gensokyou:forest/tree_00",
+          "x": -55,
+          "y": -2,
+          "z": -23
+        },
+        {
+          "template": "gensokyou:forest/tree_01",
+          "x": -44,
+          "y": -2,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_02",
+          "x": -56,
+          "y": 0,
+          "z": -24
+        },
+        {
+          "template": "gensokyou:forest/tree_03",
+          "x": -46,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_06",
+          "x": -35,
+          "y": 88,
+          "z": -9
+        },
+        {
+          "template": "gensokyou:forest/tree_07",
+          "x": -40,
+          "y": 96,
+          "z": -17
+        },
+        {
+          "template": "gensokyou:forest/tree_08",
+          "x": -17,
+          "y": -2,
+          "z": -42
+        },
+        {
+          "template": "gensokyou:forest/tree_09",
+          "x": -32,
+          "y": -2,
+          "z": -32
+        },
+        {
+          "template": "gensokyou:forest/tree_10",
+          "x": -32,
+          "y": -2,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_11",
+          "x": -22,
+          "y": -2,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_12",
+          "x": -18,
+          "y": 0,
+          "z": -44
+        },
+        {
+          "template": "gensokyou:forest/tree_13",
+          "x": -32,
+          "y": 0,
+          "z": -32
+        },
+        {
+          "template": "gensokyou:forest/tree_14",
+          "x": -32,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_15",
+          "x": -21,
+          "y": 0,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_16",
+          "x": -32,
+          "y": 32,
+          "z": -29
+        },
+        {
+          "template": "gensokyou:forest/tree_17",
+          "x": -32,
+          "y": 32,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_18",
+          "x": -6,
+          "y": 32,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_19",
+          "x": -32,
+          "y": 64,
+          "z": -25
+        },
+        {
+          "template": "gensokyou:forest/tree_20",
+          "x": -26,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_21",
+          "x": -32,
+          "y": 96,
+          "z": -18
+        },
+        {
+          "template": "gensokyou:forest/tree_22",
+          "x": -12,
+          "y": 96,
+          "z": 10
+        },
+        {
+          "template": "gensokyou:forest/tree_23",
+          "x": 0,
+          "y": -2,
+          "z": -50
+        },
+        {
+          "template": "gensokyou:forest/tree_24",
+          "x": 0,
+          "y": -2,
+          "z": -32
+        },
+        {
+          "template": "gensokyou:forest/tree_25",
+          "x": 0,
+          "y": -2,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_26",
+          "x": 0,
+          "y": -2,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_27",
+          "x": 0,
+          "y": 0,
+          "z": -51
+        },
+        {
+          "template": "gensokyou:forest/tree_28",
+          "x": 0,
+          "y": 0,
+          "z": -32
+        },
+        {
+          "template": "gensokyou:forest/tree_29",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_30",
+          "x": 0,
+          "y": 0,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_31",
+          "x": 0,
+          "y": 32,
+          "z": -29
+        },
+        {
+          "template": "gensokyou:forest/tree_32",
+          "x": 0,
+          "y": 32,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_33",
+          "x": 0,
+          "y": 32,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_34",
+          "x": 0,
+          "y": 64,
+          "z": -29
+        },
+        {
+          "template": "gensokyou:forest/tree_35",
+          "x": 0,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_36",
+          "x": 3,
+          "y": 70,
+          "z": 32
+        },
+        {
+          "template": "gensokyou:forest/tree_37",
+          "x": 23,
+          "y": 96,
+          "z": 3
+        },
+        {
+          "template": "gensokyou:forest/tree_38",
+          "x": 32,
+          "y": -2,
+          "z": -20
+        },
+        {
+          "template": "gensokyou:forest/tree_39",
+          "x": 32,
+          "y": -2,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_40",
+          "x": 32,
+          "y": 0,
+          "z": -20
+        },
+        {
+          "template": "gensokyou:forest/tree_41",
+          "x": 32,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_42",
+          "x": 32,
+          "y": 32,
+          "z": -12
+        },
+        {
+          "template": "gensokyou:forest/tree_43",
+          "x": 32,
+          "y": 32,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_44",
+          "x": 32,
+          "y": 64,
+          "z": -26
+        },
+        {
+          "template": "gensokyou:forest/tree_45",
+          "x": 32,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "template": "gensokyou:forest/tree_46",
+          "x": 32,
+          "y": 96,
+          "z": 1
+        }
+      ]
+    }
+  ]
+}

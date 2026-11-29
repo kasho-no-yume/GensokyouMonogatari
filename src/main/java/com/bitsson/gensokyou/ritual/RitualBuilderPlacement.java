@@ -228,6 +228,11 @@ public final class RitualBuilderPlacement {
         int protectedCount = 0;
         for (RitualPattern.BlockEntry entry : pending) {
             BlockPos target = anchorPos.offset(entry.x(), entry.y(), entry.z());
+            // The builder writes directly rather than emitting EntityPlaceEvent, including into empty cells.
+            if (!infinite && com.bitsson.gensokyou.worldgen.forest.ForestSites.isProtected(level, target)) {
+                protectedCount++;
+                continue;
+            }
             if (replaceBlocks && (target.equals(anchorPos) || !level.isInWorldBounds(target)
                     || !level.mayInteract(player, target) || level.isDebug())) {
                 continue;

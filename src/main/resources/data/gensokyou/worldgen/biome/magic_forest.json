@@ -45,12 +45,15 @@
     [],
     [],
     [
+      "gensokyou:magic_forest_floor",
       "gensokyou:starcrown_grove",
+      "gensokyou:starcrown_thicket",
       "gensokyou:magic_grove",
       "gensokyou:bluecurl_fern",
       "gensokyou:bead_vine",
       "gensokyou:ear_bracket",
       "gensokyou:magic_mushroom",
+      "gensokyou:magic_forest_details",
       "gensokyou:salt_whisker"
     ],
     []

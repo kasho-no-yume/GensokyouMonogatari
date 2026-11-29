@@ -1511,17 +1511,13 @@ public class RitualCoreBlockEntity extends BlockEntity
         return itemHandler;
     }
 
-    /** 无尽藏：电池核心→缓存的补料（每 tick 由 WujinzangStorage 调用；非产灵方向）。 */
+    /** 耗灵仪式：电池核心→缓存的补料，每 tick 调用，按核心每秒速率的 1/20 搬运。 */
     public long tickBatteryToCacheFill() {
         if (!(batteryStack.getItem() instanceof com.bitsson.gensokyou.spirit.SpiritCoreItem spiritCore)) {
             return 0L;
         }
         long space = getCapacity() - storedSpiritPower;
-        if (space <= 0L) {
-            return 0L;
-        }
-        long want = cacheFillCarry.accumulate((long) spiritCore.fillRatePerSecond() * 1000L, 1000L);
-        want = Math.min(want, space);
+        long want = batteryToCacheFillBudget(cacheFillCarry, spiritCore.fillRatePerSecond(), space);
         if (want <= 0L) {
             return 0L;
         }
@@ -1531,6 +1527,15 @@ public class RitualCoreBlockEntity extends BlockEntity
             receive(pulled);
         }
         return pulled;
+    }
+
+    /** 每 tick 50ms；零头仍用原有千分制落盘，缓存满时不积攒补发额度。 */
+    static long batteryToCacheFillBudget(com.bitsson.gensokyou.ritual.FixedPointAccumulator carry,
+                                         int ratePerSecond, long space) {
+        if (space <= 0L) {
+            return 0L;
+        }
+        return Math.min(space, carry.accumulate((long) ratePerSecond * 50L, 1000L));
     }
 
     /** 成型结构内全部祭品台位（按 BE 类型判定、跨 key 汇总后规范序 y,z,x）；未成型为空。 */

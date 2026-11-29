@@ -65,6 +65,10 @@
       "type": "gensokyou:landmark_clearance"
     },
     {
+      "type": "gensokyou:magic_forest_vegetation",
+      "layer": "ground"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]

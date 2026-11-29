@@ -23,6 +23,8 @@ public class RitualCoreMenu extends AbstractContainerMenu {
     /** 按钮 id：0=启动，1=停止；≥10 为各仪式行为注入的自定义操作。 */
     public static final int BUTTON_START = 0;
     public static final int BUTTON_STOP = 1;
+    /** 七色人形操演阵：打开核心草稿编排屏。 */
+    public static final int BUTTON_OPEN_DOLL_WORKSHOP = 2;
     /** 自定义操作 id 基准（行为侧 uiActions 返回的 id + 此值）。 */
     public static final int BUTTON_ACTION_BASE = 100;
 
@@ -281,7 +283,8 @@ public class RitualCoreMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer serverPlayer)
                 || !(player.level() instanceof ServerLevel serverLevel)
-                || !(serverLevel.getBlockEntity(pos) instanceof RitualCoreBlockEntity core)) {
+                || !(serverLevel.getBlockEntity(pos) instanceof RitualCoreBlockEntity core)
+                || !stillValid(serverPlayer)) {
             return false;
         }
         switch (id) {
@@ -295,6 +298,26 @@ public class RitualCoreMenu extends AbstractContainerMenu {
                 core.stop();
                 ModNetworking.sendRitualInfo(serverPlayer, serverLevel, pos, core,
                         "msg.gensokyou.ritual_stopped");
+                return true;
+            }
+            case BUTTON_OPEN_DOLL_WORKSHOP -> {
+                if (serverPlayer.isSpectator() || !serverPlayer.mayBuild()
+                        || !serverLevel.mayInteract(serverPlayer, pos)
+                        || !core.isPattern(com.bitsson.gensokyou.Gensokyou.id("doll_orchestration_circle"))
+                        || !(core.behaviorState()
+                                instanceof com.bitsson.gensokyou.ritual.doll.DollWorkshopState state)) {
+                    return false;
+                }
+                try {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
+                            new com.bitsson.gensokyou.network.DollWorkshopStatePayload(
+                                    serverLevel.dimension().location(), pos,
+                                    state.revision(), state.draft()));
+                } catch (IllegalArgumentException tooLarge) {
+                    serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "人形工房草稿超过网络包限长，无法打开。"), true);
+                    return false;
+                }
                 return true;
             }
             default -> {

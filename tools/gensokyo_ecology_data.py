@@ -277,6 +277,42 @@ def oni_stone_veins():
                   minecraft('count', count=3), minecraft('in_square'), height(40, 90))
 
 
+def magic_forest_microzones():
+    """Keep the forest's seeded floor, canopy gates and sparse traces reproducible."""
+    for id in ('magic_forest_floor', 'magic_forest_details'):
+        write(WORLD / 'configured_feature' / (id + '.json'), {'type': MOD + id, 'config': {}})
+        placed(id, MOD + id)
+    for id, layer in {'starcrown_grove': 'canopy', 'magic_grove': 'understory',
+                      'bluecurl_fern': 'ground', 'bead_vine': 'ground',
+                      'ear_bracket': 'ground', 'magic_mushroom': 'ground'}.items():
+        path = WORLD / 'placed_feature' / (id + '.json')
+        source = load(path)
+        source['placement'] = [p for p in source['placement'] if p['type'] != MOD + 'magic_forest_vegetation']
+        index = next(i for i, p in enumerate(source['placement']) if p['type'] == MOD + 'landmark_clearance')
+        source['placement'].insert(index + 1, {'type': MOD + 'magic_forest_vegetation', 'layer': layer})
+        write(path, source)
+    thicket = load(WORLD / 'placed_feature/starcrown_grove.json')
+    thicket['placement'][0] = minecraft('count', count=5)
+    for modifier in thicket['placement']:
+        if modifier['type'] == MOD + 'magic_forest_vegetation':
+            modifier['thicket_only'] = True
+    write(WORLD / 'placed_feature/starcrown_thicket.json', thicket)
+    path = WORLD / 'biome/magic_forest.json'
+    biome = load(path)
+    # Keep the first new graph node in the vegetation step: an earlier-step root can change
+    # vanilla FeatureSorter's DFS and consequently the feature seed indices of remote ores.
+    if MOD + 'magic_forest_floor' in biome['features'][2]:
+        biome['features'][2].remove(MOD + 'magic_forest_floor')
+    vegetation = biome['features'][9]
+    for id in ('magic_forest_floor', 'starcrown_thicket', 'magic_forest_details'):
+        if MOD + id in vegetation:
+            vegetation.remove(MOD + id)
+    vegetation.insert(0, MOD + 'magic_forest_floor')
+    vegetation.insert(vegetation.index(MOD + 'starcrown_grove') + 1, MOD + 'starcrown_thicket')
+    vegetation.insert(vegetation.index(MOD + 'salt_whisker'), MOD + 'magic_forest_details')
+    write(path, biome)
+
+
 def main():
     names = {}
     biome_features = {biome: [] for biome in ECOLOGY}
@@ -376,6 +412,7 @@ def main():
         source['features'][9] = [*features, *baseline, *patch_features.get(biome, []), *ornament,
                                  *([MOD + 'salt_whisker'] if MOD + 'salt_whisker' in decoration[biome] else [])]
         write(path, source)
+    magic_forest_microzones()
 
 
 if __name__ == '__main__':

@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.registry;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.CrystalBlock;
 import com.bitsson.gensokyou.block.DanmakuAssemblyBenchBlock;
+import com.bitsson.gensokyou.block.ForestTelescopeBlock;
 import com.bitsson.gensokyou.block.RitualCoreBlock;
 import com.bitsson.gensokyou.block.RitualPedestalBlock;
 import com.bitsson.gensokyou.block.SukimaBlock;
@@ -135,6 +136,13 @@ public final class ModBlocks {
             BLOCKS.registerBlock("landscaping_tool", LandscapingBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN)
                             .strength(1.5F, 6F).sound(SoundType.STONE).noOcclusion().noLootTable());
+
+    /** Fixed Marisa attic telescope; placed by the forest blueprint, no portable item. */
+    public static final DeferredBlock<ForestTelescopeBlock> FOREST_TELESCOPE =
+            BLOCKS.registerBlock("forest_telescope", ForestTelescopeBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
+                            .strength(-1.0F, 3_600_000.0F).pushReaction(PushReaction.BLOCK)
+                            .sound(SoundType.METAL).noOcclusion().noLootTable());
 
     /**
      * 聚宝盆：7×7×7 范围内牵引掉落物，9 格容量、满仓即停。

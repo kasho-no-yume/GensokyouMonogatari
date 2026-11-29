@@ -123,6 +123,7 @@ ENTRIES = [
     # （残魂合成/清空是原版工作台配方），产出为动态掷骰（0~1 碎星 + 1~2 信物），
     # 故 no_recipes=True。阶级参数页现算缓存/受灵上限/单次耗灵与产出口径。
     ("chinkon_hanshou_circle", "gensokyou:boss_residual_codex", True),
+    ("doll_orchestration_circle", "gensokyou:doll", True),
 ]
 
 ITEM_RECIPE_ENTRIES = [

@@ -2,6 +2,8 @@ package com.bitsson.gensokyou.registry;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.item.BuilderSelection;
+import com.bitsson.gensokyou.item.DollIdentity;
+import com.bitsson.gensokyou.item.DollInventory;
 import com.bitsson.gensokyou.item.codex.CodexData;
 import com.bitsson.gensokyou.item.codex.BossResidualData;
 import com.bitsson.gensokyou.item.weapon.RuneAffix;
@@ -81,11 +83,32 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.BOOL)
                     .build());
 
+    /** Inventory carried by an orchestration doll item (nine backpack slots and two hands). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DollInventory>> DOLL_INVENTORY =
+            DATA_COMPONENTS.register("doll_inventory", () -> DataComponentType.<DollInventory>builder()
+                    .persistent(DollInventory.CODEC)
+                    .networkSynchronized(DollInventory.STREAM_CODEC)
+                    .build());
+
+    /** Stable identity and appearance seed carried by an orchestration doll item. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<DollIdentity>> DOLL_IDENTITY =
+            DATA_COMPONENTS.register("doll_identity", () -> DataComponentType.<DollIdentity>builder()
+                    .persistent(DollIdentity.CODEC)
+                    .networkSynchronized(DollIdentity.STREAM_CODEC)
+                    .build());
+
     /** 仪式构建器绑定的无尽藏核心（维度 + 坐标），缺失即未绑定；随物品持久化并同步客户端。 */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.item.BuilderBind>> RITUAL_BUILDER_BIND =
             DATA_COMPONENTS.register("ritual_builder_bind", () -> DataComponentType.<com.bitsson.gensokyou.item.BuilderBind>builder()
                     .persistent(com.bitsson.gensokyou.item.BuilderBind.CODEC)
                     .networkSynchronized(com.bitsson.gensokyou.item.BuilderBind.STREAM_CODEC)
+                    .build());
+
+    /** Container-face marker carried by the job marker item. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.item.JobMarker>> JOB_MARKER =
+            DATA_COMPONENTS.register("job_marker", () -> DataComponentType.<com.bitsson.gensokyou.item.JobMarker>builder()
+                    .persistent(com.bitsson.gensokyou.item.JobMarker.CODEC)
+                    .networkSynchronized(com.bitsson.gensokyou.item.JobMarker.STREAM_CODEC)
                     .build());
 
     /** 编辑杖会话态（锚点/维度/选择/按阶级工作区），随物品持久化并同步客户端。 */

@@ -111,8 +111,9 @@ public final class GensokyoWorldgenProbe {
             }
             verifyMineralsAndBamboo(level);
             verifyStarcrownGrove(level);
-            verifyNaturalMaterials(level);
+            MagicForestEcologyProbe.verify(level);
             verifyProportions(level, layout);
+            verifyNaturalMaterials(level);
             verifyBiomeTransitions(level, layout);
             verifyRoutes(level);
             BlockPos shaft = new BlockPos(-1600, 120, 2050);

@@ -131,7 +131,7 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
         for (int i = 0; i < actionButtons.length; i++) {
             final int index = i;
             actionButtons[i] = addRenderableWidget(SakuraButton.of(
-                    Component.literal("?"), b -> send(RitualCoreMenu.BUTTON_ACTION_BASE + index),
+                    Component.literal("?"), b -> sendAction(index),
                     leftPos + TOGGLE_BUTTON_X, topPos + 85 + i * 21, TOGGLE_BUTTON_W, 20));
             actionButtons[i].visible = false;
         }
@@ -141,6 +141,21 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
         if (this.minecraft != null && this.minecraft.gameMode != null) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, buttonId);
         }
+    }
+
+    private void sendAction(int index) {
+        RitualInfoPayload info = ClientRitualState.latest();
+        if (index == 0 && info != null && info.blockPos().equals(menu.pos())
+                && info.patternId().equals("gensokyou:doll_orchestration_circle")) {
+            send(RitualCoreMenu.BUTTON_OPEN_DOLL_WORKSHOP);
+            return;
+        }
+        if (index > 0 && info != null && info.blockPos().equals(menu.pos())
+                && info.patternId().equals("gensokyou:doll_orchestration_circle")) {
+            send(RitualCoreMenu.BUTTON_ACTION_BASE + index - 1);
+            return;
+        }
+        send(RitualCoreMenu.BUTTON_ACTION_BASE + index);
     }
 
     /** 该仪式是否声明灵力核心槽：由行为 usesCoreSocket 决定（默认开放，路由/托管豁免），客户端按 payload 图案判定。 */
@@ -205,8 +220,18 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
             if (button == null) {
                 continue;
             }
-            RitualInfoPayload.Action action = ours && i < info.actions().size()
-                    ? info.actions().get(i) : null;
+            boolean dollWorkshop = ours
+                    && info.patternId().equals("gensokyou:doll_orchestration_circle");
+            if (dollWorkshop && i == 0) {
+                button.setMessage(Component.translatableWithFallback(
+                        "gui.gensokyou.doll_workshop.open", "编排"));
+                button.visible = true;
+                button.active = true;
+                continue;
+            }
+            int actionIndex = dollWorkshop ? i - 1 : i;
+            RitualInfoPayload.Action action = ours && actionIndex >= 0
+                    && actionIndex < info.actions().size() ? info.actions().get(actionIndex) : null;
             if (action != null) {
                 button.setMessage(Component.translatable(action.labelKey()));
                 button.visible = true;

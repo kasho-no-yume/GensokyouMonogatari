@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.command;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.item.GensokyoDebugMapItem;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
+import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -28,7 +29,12 @@ public final class DimensionDebugTeleport {
         var gensokyo = Commands.literal("gensokyo").executes(context ->
                 visitBiome(context.getSource(), GensokyoLayout.Region.HAKUREI));
         for (var region : GensokyoLayout.Region.values()) {
-            gensokyo.then(Commands.literal(region.biomePath()).executes(context -> visitBiome(context.getSource(), region)));
+            var destination = Commands.literal(region.biomePath()).executes(context -> visitBiome(context.getSource(), region));
+            if (region == GensokyoLayout.Region.MAGIC_FOREST) {
+                for (String site : new String[]{"alice", "marisa", "tree"})
+                    destination.then(Commands.literal(site).executes(context -> visitForestSite(context.getSource(), site)));
+            }
+            gensokyo.then(destination);
         }
         gensokyo.then(Commands.literal("misty_lake").executes(context -> visitGensokyo(context.getSource(),
                 "misty_lake", GensokyoLayout.MISTY_LAKE_X, GensokyoLayout.MISTY_LAKE_Z, true)));
@@ -45,6 +51,22 @@ public final class DimensionDebugTeleport {
 
     private static int visitBiome(CommandSourceStack source, GensokyoLayout.Region region) throws CommandSyntaxException {
         return visitGensokyo(source, region.biomePath(), region.landmarkX(), region.landmarkZ(), false);
+    }
+
+    private static int visitForestSite(CommandSourceStack source, String site) throws CommandSyntaxException {
+        ServerLevel level = source.getServer().getLevel(GensokyoDebugMapItem.DIMENSION);
+        var origin = level == null ? null : ForestSites.origin(level, site).orElse(null);
+        if (origin == null) {
+            source.sendFailure(Component.translatable("msg.gensokyou.debug_tp_failed", site));
+            return 0;
+        }
+        // Approach from outside the porch/root mouth rather than landing on the roof.
+        BlockPos approach = switch (site) {
+            case "alice" -> origin.offset(-18, 0, 15);
+            case "marisa" -> origin.offset(-1, 0, 13);
+            default -> origin.offset(0, 0, 43);
+        };
+        return teleport(source, level, approach.getX(), approach.getZ(), "magic_forest", false, Component.literal(site));
     }
 
     private static int visitGensokyo(CommandSourceStack source, String biome, int x, int z, boolean waterAllowed)

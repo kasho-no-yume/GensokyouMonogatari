@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.event;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.entity.BigFairyEntity;
+import com.bitsson.gensokyou.entity.AliceDollEntity;
 import com.bitsson.gensokyou.entity.CirnoEntity;
 import com.bitsson.gensokyou.entity.FairyEntity;
 import com.bitsson.gensokyou.entity.FakeFlandreEntity;
@@ -40,6 +41,7 @@ public final class ModBusEvents {
         event.put(ModEntityTypes.FLANDRE.get(), FlandreEntity.createAttributes().build());
         event.put(ModEntityTypes.FAKE_FLANDRE.get(), FakeFlandreEntity.createAttributes().build());
         event.put(ModEntityTypes.FAIRY.get(), FairyEntity.createAttributes().build());
+        event.put(ModEntityTypes.ALICE_DOLL.get(), AliceDollEntity.createAttributes().build());
         event.put(ModEntityTypes.BIG_FAIRY.get(), BigFairyEntity.createAttributes().build());
         event.put(ModEntityTypes.YAMAME.get(), YamameEntity.createAttributes().build());
         event.put(ModEntityTypes.YAKUMO_RAN.get(), YakumoRanEntity.createAttributes().build());

@@ -126,6 +126,40 @@ public final class ClientPayloadHandler {
         context.enqueueWork(() -> ClientRitualState.update(payload));
     }
 
+    /** Opens the editor only for the matching nearby core in the currently loaded client world. */
+    public static void handleDollWorkshopState(
+            com.bitsson.gensokyou.network.DollWorkshopStatePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> DollScreenOpener.open(payload));
+    }
+
+    // Keep the verifier's Screen type resolution out of the shared payload registration path.
+    private static final class DollScreenOpener {
+        static void open(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
+            var minecraft = net.minecraft.client.Minecraft.getInstance();
+            if (minecraft.player == null || minecraft.level == null || !minecraft.player.isAlive()
+                    || !minecraft.level.dimension().location().equals(payload.dimension())
+                    || minecraft.player.distanceToSqr(payload.pos().getX() + 0.5,
+                            payload.pos().getY() + 0.5, payload.pos().getZ() + 0.5) > 64.0
+                    || !minecraft.level.hasChunkAt(payload.pos())
+                    || !minecraft.level.getBlockState(payload.pos())
+                            .is(com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get())) {
+                return;
+            }
+            minecraft.setScreen(new com.bitsson.gensokyou.client.screen.DollEditorScreen(
+                    payload.pos(), payload.revision(), payload.draft(), (program, dispatch) -> {
+                        try {
+                            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                                    new com.bitsson.gensokyou.network.DollWorkshopSubmitPayload(
+                                            payload.pos(), payload.revision(), program, dispatch));
+                        } catch (IllegalArgumentException tooLarge) {
+                            minecraft.player.displayClientMessage(
+                                    net.minecraft.network.chat.Component.literal(
+                                            "程序超过 8192 字节，未发送。"), true);
+                        }
+                    }));
+        }
+    }
+
     /** 造化合成演出：登记包围盒粒子程序，客户端本地生成至到期。 */
     public static void handleRitualCraftFx(com.bitsson.gensokyou.network.RitualCraftFxPayload payload,
                                            IPayloadContext context) {

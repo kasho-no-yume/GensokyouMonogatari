@@ -1,11 +1,18 @@
 package com.bitsson.gensokyou.client.renderer;
 
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
+import com.bitsson.gensokyou.entity.AliceDollEntity;
+import com.bitsson.gensokyou.item.DollIdentity;
+import com.bitsson.gensokyou.item.DollItem;
+import com.bitsson.gensokyou.registry.ModEntityTypes;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -17,6 +24,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.UUID;
 
 /**
  * 祭品台渲染：默认祭品平躺静置于台面；所属仪式激活时悬浮、立起并绕纵轴旋转
@@ -51,6 +59,13 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
     /** 客户端动画状态缓存：pos → 位姿状态（台面清空即移除）。 */
     private static final Map<BlockPos, Pose> ANIM = new WeakHashMap<>();
 
+    /** Render-only doll instances; cleared whenever the owning client world changes. */
+    private ClientLevel dollCacheLevel;
+    private final Map<RitualPedestalBlockEntity, DollRenderEntry> dollRenderCache = new WeakHashMap<>();
+
+    private record DollRenderEntry(long appearanceSeed, AliceDollEntity entity) {
+    }
+
     public RitualPedestalRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -59,13 +74,33 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         BlockPos pos = blockEntity.getBlockPos();
         ItemStack held = blockEntity.getHeld();
-        if (held.isEmpty()) {
+        boolean dollWorking = blockEntity.isDollWorking();
+        Level level = blockEntity.getLevel();
+        if (dollCacheLevel != level) {
+            dollRenderCache.clear();
+            dollCacheLevel = level instanceof ClientLevel clientLevel ? clientLevel : null;
+        }
+        if (held.isEmpty() && !dollWorking) {
             // 台面清空（仪式吞食 / 玩家取走）：清除位姿状态，杜绝跨占位残留
             ANIM.remove(pos);
+            dollRenderCache.remove(blockEntity);
             return;
         }
-        Level level = blockEntity.getLevel();
         double time = (level == null ? 0L : level.getGameTime()) + partialTick;
+
+        if (dollWorking) {
+            ANIM.remove(pos);
+            dollRenderCache.remove(blockEntity);
+            renderSilk(poseStack, bufferSource, time);
+            return;
+        }
+
+        if (held.getItem() instanceof DollItem) {
+            renderDoll(blockEntity, held, level, partialTick, poseStack, bufferSource, packedLight);
+            return;
+        }
+
+        dollRenderCache.remove(blockEntity);
 
         boolean active = blockEntity.isRituallyActive();
         Pose pose = ANIM.computeIfAbsent(pos, k -> {
@@ -107,6 +142,46 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
         poseStack.popPose();
     }
 
+    /** Render an unspawned, client-local GeoEntity projection for a doll resting on its work stand. */
+    private void renderDoll(RitualPedestalBlockEntity blockEntity, ItemStack held, Level level,
+                            float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        if (!(level instanceof ClientLevel clientLevel)) {
+            return;
+        }
+        DollIdentity identity = held.get(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get());
+        // Missing identities are initialized by the server when the stack enters a pedestal.
+        // Never invent one on the client: the item component is the cross-client appearance source.
+        if (identity == null) {
+            return;
+        }
+
+        BlockPos pos = blockEntity.getBlockPos();
+        long seed = identity.appearanceSeed();
+        DollRenderEntry entry = dollRenderCache.get(blockEntity);
+        if (entry == null || entry.appearanceSeed() != seed) {
+            AliceDollEntity projection = ModEntityTypes.ALICE_DOLL.get().create(clientLevel);
+            if (projection == null) {
+                dollRenderCache.remove(blockEntity);
+                return;
+            }
+            projection.setNoAi(true);
+            projection.setNoGravity(true);
+            projection.noPhysics = true;
+            projection.setFlightAnimating(false);
+            projection.setAppearance(AliceDollEntity.Appearance.randomFor(new UUID(0L, seed)));
+            projection.setPos(pos.getX() + 0.5D, pos.getY() + SURFACE_Y, pos.getZ() + 0.5D);
+            entry = new DollRenderEntry(seed, projection);
+            dollRenderCache.put(blockEntity, entry);
+        }
+
+        AliceDollEntity projection = entry.entity();
+        projection.tickCount = (int) (clientLevel.getGameTime() & 0x7FFFFFFFL);
+        int light = LevelRenderer.getLightColor(clientLevel, pos.above());
+        Minecraft.getInstance().getEntityRenderDispatcher().render(projection,
+                0.5D, SURFACE_Y, 0.5D, projection.getYRot(), partialTick,
+                poseStack, buffers, light == 0 ? packedLight : light);
+    }
+
     /** 推进过渡进度并写入 pose，返回本帧游戏刻增量（clamp 防跳帧）；相位累积复用该增量。 */
     private static float advanceProgress(Pose pose, boolean target, double time) {
         double elapsed = Math.max(0.0D, Math.min(4.0D, time - pose.lastTime));
@@ -114,5 +189,45 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
         float progress = pose.progress + (float) elapsed * BLEND_PER_TICK * (target ? 1F : -1F);
         pose.progress = Mth.clamp(progress, 0F, 1F);
         return (float) elapsed;
+    }
+
+    /** Client-local seven-color silk strands replace the pedestal item while its doll is away. */
+    private static void renderSilk(PoseStack poseStack, MultiBufferSource buffers, double time) {
+        int[][] colors = {
+                {255, 75, 92}, {255, 157, 69}, {255, 225, 86}, {100, 222, 128},
+                {84, 190, 255}, {116, 121, 255}, {218, 116, 255}
+        };
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        PoseStack.Pose pose = poseStack.last();
+        for (int strand = 0; strand < colors.length; strand++) {
+            double phase = time * 0.09D + strand * Math.PI * 2.0D / colors.length;
+            double radius = 0.09D + strand * 0.006D;
+            double previousX = 0.5D + Math.cos(phase) * radius;
+            double previousY = 1.02D;
+            double previousZ = 0.5D + Math.sin(phase) * radius;
+            for (int segment = 1; segment <= 24; segment++) {
+                double t = segment / 24.0D;
+                double angle = phase + t * Math.PI * 3.2D;
+                double x = 0.5D + Math.cos(angle) * radius;
+                double y = 1.02D + t * 0.72D;
+                double z = 0.5D + Math.sin(angle) * radius;
+                emitSilkSegment(lines, pose, previousX, previousY, previousZ, x, y, z,
+                        colors[strand]);
+                previousX = x;
+                previousY = y;
+                previousZ = z;
+            }
+        }
+    }
+
+    private static void emitSilkSegment(VertexConsumer lines, PoseStack.Pose pose,
+                                        double ax, double ay, double az,
+                                        double bx, double by, double bz, int[] color) {
+        lines.addVertex(pose.pose(), (float) ax, (float) ay, (float) az)
+                .setColor(color[0], color[1], color[2], 230)
+                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        lines.addVertex(pose.pose(), (float) bx, (float) by, (float) bz)
+                .setColor(color[0], color[1], color[2], 230)
+                .setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 }

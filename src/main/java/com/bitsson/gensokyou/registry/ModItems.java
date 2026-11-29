@@ -8,6 +8,7 @@ import com.bitsson.gensokyou.entity.KnifeDanmaku;
 import com.bitsson.gensokyou.entity.SphereDanmaku;
 import com.bitsson.gensokyou.entity.TalismanDanmaku;
 import com.bitsson.gensokyou.item.GuideBookItem;
+import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.item.GensokyoDebugMapItem;
 import com.bitsson.gensokyou.item.BossResidualCodexItem;
 import com.bitsson.gensokyou.item.CodexOfBeingsItem;
@@ -22,6 +23,7 @@ import com.bitsson.gensokyou.item.SpiritBombItem;
 import com.bitsson.gensokyou.item.LaevateinTier;
 import com.bitsson.gensokyou.item.MemoryFragmentItem;
 import com.bitsson.gensokyou.item.RitualBuilderItem;
+import com.bitsson.gensokyou.item.JobMarkerItem;
 import com.bitsson.gensokyou.item.RitualWandItem;
 import com.bitsson.gensokyou.item.TieredBlockItem;
 import com.bitsson.gensokyou.item.spellcard.IcicleFallCardItem;
@@ -78,6 +80,9 @@ public final class ModItems {
             ITEMS.register("memory_fragment", () -> new MemoryFragmentItem(new Item.Properties().stacksTo(64)));
     public static final DeferredItem<GensokyoDebugMapItem> GENSOKYO_DEBUG_MAP =
             ITEMS.register("gensokyo_debug_map", () -> new GensokyoDebugMapItem(new Item.Properties()));
+    /** Portable orchestration doll; its inventory, UUID and appearance seed live on its item stack. */
+    public static final DeferredItem<DollItem> DOLL =
+            ITEMS.register("doll", () -> new DollItem(new Item.Properties()));
 
     // ---------------- 幻想乡素材（add-gensokyo-material-ladder，T1~T2）----------------
     // 矿产/土产/木材共 11 种为可放置方块；成品金属与粗矿仍为物品。
@@ -278,6 +283,8 @@ public final class ModItems {
     public static final DeferredItem<RitualBuilderItem> RITUAL_BUILDER =
             ITEMS.register("ritual_builder", () -> new RitualBuilderItem(
                     new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<JobMarkerItem> JOB_MARKER =
+            ITEMS.register("job_marker", () -> new JobMarkerItem(new Item.Properties().stacksTo(1)));
 
     /** 六阶灵力核心（电池）：容量 50000×12ⁿ / 速率 1000×8ⁿ，品阶=新物品新定值。 */
     public static final List<DeferredItem<com.bitsson.gensokyou.spirit.SpiritCoreItem>> SPIRIT_CORES =

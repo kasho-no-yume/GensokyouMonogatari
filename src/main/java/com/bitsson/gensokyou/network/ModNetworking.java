@@ -47,6 +47,8 @@ public final class ModNetworking {
         registrar.playToServer(QuestTrackPayload.TYPE, QuestTrackPayload.STREAM_CODEC, QuestTrackPayload::handle);
         registrar.playToClient(HumanVillageLayoutSyncPayload.TYPE, HumanVillageLayoutSyncPayload.STREAM_CODEC,
                 com.bitsson.gensokyou.client.ClientVillageColors::handle);
+        registrar.playToClient(ForestSitesSyncPayload.TYPE, ForestSitesSyncPayload.STREAM_CODEC,
+                com.bitsson.gensokyou.client.ClientForestColors::handle);
         registrar.playToClient(ProgramDataPayload.TYPE, ProgramDataPayload.STREAM_CODEC,
                 com.bitsson.gensokyou.client.ProgramClientNetwork::handle);
         registrar.playToServer(ProgramResyncPayload.TYPE, ProgramResyncPayload.STREAM_CODEC,
@@ -67,6 +69,10 @@ public final class ModNetworking {
                 ModNetworking::handleRitualToggle);
         registrar.playToServer(RitualSelectPayload.TYPE, RitualSelectPayload.STREAM_CODEC,
                 ModNetworking::handleRitualSelect);
+        registrar.playToServer(DollWorkshopSubmitPayload.TYPE, DollWorkshopSubmitPayload.STREAM_CODEC,
+                DollWorkshopSubmitPayload::handle);
+        registrar.playToClient(DollWorkshopStatePayload.TYPE, DollWorkshopStatePayload.STREAM_CODEC,
+                ClientPayloadHandler::handleDollWorkshopState);
         registrar.playToClient(RitualConflictPayload.TYPE, RitualConflictPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualConflict);
         registrar.playToClient(RitualPreviewPayload.TYPE, RitualPreviewPayload.STREAM_CODEC,

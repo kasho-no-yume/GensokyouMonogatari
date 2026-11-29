@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.client;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.client.renderer.BillboardRenderer;
+import com.bitsson.gensokyou.client.renderer.AliceDollGeoRenderer;
 import com.bitsson.gensokyou.client.renderer.CrystalRenderer;
 import com.bitsson.gensokyou.client.renderer.FairyGeoRenderer;
 import com.bitsson.gensokyou.client.renderer.BigFairyGeoRenderer;
@@ -90,6 +91,7 @@ public final class GensokyouClient {
         event.registerEntityRenderer(ModEntityTypes.ZAOHUA_FLIGHT_ITEM.get(),
                 net.minecraft.client.renderer.entity.ItemEntityRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FAIRY.get(), FairyGeoRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.ALICE_DOLL.get(), AliceDollGeoRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.BIG_FAIRY.get(),
                 BigFairyGeoRenderer::new);
         // 黑谷山女：正式 GeckoLib 模型（不走残影占位通路）。

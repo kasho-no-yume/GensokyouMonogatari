@@ -40,6 +40,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.YEN.get());
                         output.accept(ModItems.MEMORY_FRAGMENT.get());
                         output.accept(ModItems.GENSOKYO_DEBUG_MAP.get());
+                        output.accept(ModItems.DOLL.get().getDefaultInstance());
                         // 幻想乡素材（按 矿产/土产/木材/海产/植物 排列）
                         output.accept(ModItems.CINNABAR.get());
                         output.accept(ModItems.ROUGH_CINNABAR_ORE.get());
@@ -143,6 +144,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SPIRIT_FREEZER_ITEM.get());
                         output.accept(ModItems.RITUAL_WAND.get());
                         output.accept(ModItems.RITUAL_BUILDER.get());
+                        output.accept(ModItems.JOB_MARKER.get());
                         ModItems.SPIRIT_CORES.forEach(core -> output.accept(core.get()));
                         output.accept(ModItems.DANMAKU_WEAPON.get());
                         output.accept(ModItems.CORE_QILIN.get());

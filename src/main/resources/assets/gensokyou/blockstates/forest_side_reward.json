@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "open=false": { "model": "gensokyou:block/forest_side_reward" },
+    "open=true": { "model": "gensokyou:block/forest_side_reward_open" }
+  }
+}

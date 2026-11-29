@@ -35,6 +35,7 @@ public class Gensokyou {
     }
 
     public Gensokyou(IEventBus modEventBus, ModContainer modContainer) {
+        com.bitsson.gensokyou.worldgen.forest.dungeon.TreeDungeonBlocks.register(modEventBus);
         GensokyoNaturalBlocks.register();
         LandmarkBlocks.register();
         ModBlocks.BLOCKS.register(modEventBus);

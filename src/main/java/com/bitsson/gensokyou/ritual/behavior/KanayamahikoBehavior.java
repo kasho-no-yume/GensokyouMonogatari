@@ -38,6 +38,13 @@ public final class KanayamahikoBehavior implements RitualBehavior {
         return new KanayamahikoSmeltSession();
     }
 
+    /** 先由槽内灵力核心补入缓存，熔炼随后只从自身缓存扣费；停炉时也可预充。 */
+    @Override
+    public void serverPassiveTick(ServerLevel level, BlockPos corePos, RitualMatch match,
+                                  SpiritPowerAccess core) {
+        core.tickBatteryToCacheFill();
+    }
+
     @Override
     public void serverTick(ServerLevel level, BlockPos corePos, RitualMatch match,
                            SpiritPowerAccess core) {

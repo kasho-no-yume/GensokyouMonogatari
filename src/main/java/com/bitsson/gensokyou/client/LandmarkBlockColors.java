@@ -54,6 +54,8 @@ public final class LandmarkBlockColors {
                         return color;
                     }
                 }
+                int forestColor = ClientForestColors.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);
+                if (forestColor != LandmarkColors.NO_TINT) return forestColor;
                 int instanceColor = ClientVillageColors.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);
                 return instanceColor != LandmarkColors.NO_TINT ? instanceColor
                         : ClientVillageColors.allowsProceduralColor(pos.getX(),pos.getZ())

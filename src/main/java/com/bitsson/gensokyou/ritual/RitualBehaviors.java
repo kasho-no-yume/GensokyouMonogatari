@@ -5,6 +5,7 @@ import com.bitsson.gensokyou.ritual.behavior.BousenBehavior;
 import com.bitsson.gensokyou.ritual.behavior.BarrierBreakBehavior;
 import com.bitsson.gensokyou.ritual.behavior.BafangGuiyuanBehavior;
 import com.bitsson.gensokyou.ritual.behavior.ChinkonHanshouBehavior;
+import com.bitsson.gensokyou.ritual.behavior.DollOrchestrationBehavior;
 import com.bitsson.gensokyou.ritual.behavior.KagutsuchiFlameBehavior;
 import com.bitsson.gensokyou.ritual.behavior.KanayamahikoBehavior;
 import com.bitsson.gensokyou.ritual.behavior.KayaNoHimeBehavior;
@@ -100,6 +101,7 @@ public final class RitualBehaviors {
      * {@code toggleable:false} + {@code handlesStartViaUiAction} 独占启停。
      */
     public static final ResourceLocation CHINKON_HANSHOU = Gensokyou.id("chinkon_hanshou_circle");
+    public static final ResourceLocation DOLL_ORCHESTRATION = Gensokyou.id("doll_orchestration_circle");
 
     static {
         register(RESONANCE, new ResonanceRelayBehavior());
@@ -129,6 +131,7 @@ public final class RitualBehaviors {
         register(OMOIKANE, new OmoikaneBehavior());
         register(TSUKUMOGAMI, new TsukumogamiBehavior());
         register(CHINKON_HANSHOU, new ChinkonHanshouBehavior());
+        register(DOLL_ORCHESTRATION, new DollOrchestrationBehavior());
     }
 
     private RitualBehaviors() {

@@ -1,0 +1,8 @@
+{
+  "feature": "gensokyou:magic_forest_floor",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

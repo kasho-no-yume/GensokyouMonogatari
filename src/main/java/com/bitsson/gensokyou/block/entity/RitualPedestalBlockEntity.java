@@ -1,5 +1,6 @@
 package com.bitsson.gensokyou.block.entity;
 
+import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +25,8 @@ public class RitualPedestalBlockEntity extends BlockEntity {
      * 落盘旧档无此键 → 读出 {@code false}，正是"不持久化"的期望默认值。
      */
     private static final String TAG_ACTIVE = "Active";
+    /** Client-only view state; like Active, its authoritative lease is runtime-only. */
+    private static final String TAG_DOLL_WORKING = "DollWorking";
 
     /**
      * 台面持有物（单件不变量：常规上限 1 个物品，经 {@link #setHeld} 强制）。
@@ -32,6 +35,8 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
     /** 所属仪式是否处于激活态（纯渲染态，由核心广播；MUST NOT 持久化——唯一事实源为核心）。 */
     private boolean ritualActive;
+    /** 台位上的人形正在外勤；纯渲染/交互锁态，不写入世界存档。 */
+    private boolean dollWorking;
 
     public RitualPedestalBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RITUAL_PEDESTAL.get(), pos, state);
@@ -42,8 +47,23 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     }
 
     public void setRituallyActive(boolean active) {
+        if (!active && dollWorking && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.bitsson.gensokyou.ritual.doll.DollFlights.release(serverLevel, worldPosition);
+        }
         if (ritualActive != active) {
             ritualActive = active;
+            setChanged();
+            syncToClients();
+        }
+    }
+
+    public boolean isDollWorking() {
+        return dollWorking;
+    }
+
+    public void setDollWorking(boolean working) {
+        if (dollWorking != working) {
+            dollWorking = working;
             setChanged();
             syncToClients();
         }
@@ -62,11 +82,24 @@ public class RitualPedestalBlockEntity extends BlockEntity {
                     overflow));
         }
         this.held = stack;
+        ensureDollIdentity();
         setChanged();
         syncToClients();
     }
 
     public ItemStack takeHeld() {
+        if (dollWorking) {
+            return ItemStack.EMPTY;
+        }
+        return drainHeld();
+    }
+
+    /** Break path bypasses the temporary work lock so the original held stack drops exactly once. */
+    public ItemStack takeHeldForRemoval() {
+        return drainHeld();
+    }
+
+    private ItemStack drainHeld() {
         ItemStack taken = held;
         held = ItemStack.EMPTY;
         setChanged();
@@ -90,6 +123,7 @@ public class RitualPedestalBlockEntity extends BlockEntity {
         CompoundTag tag = super.getUpdateTag(registries);
         saveAdditional(tag, registries);
         tag.putBoolean(TAG_ACTIVE, ritualActive);
+        tag.putBoolean(TAG_DOLL_WORKING, dollWorking);
         return tag;
     }
 
@@ -114,6 +148,7 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (ensureDollIdentity()) setChanged();
         if (!held.isEmpty()) {
             tag.put(TAG_HELD, held.save(registries));
         }
@@ -125,8 +160,20 @@ public class RitualPedestalBlockEntity extends BlockEntity {
         held = tag.contains(TAG_HELD)
                 ? ItemStack.parse(registries, tag.getCompound(TAG_HELD)).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;
+        if (ensureDollIdentity()) setChanged();
         // 渲染态：只从 update tag 到达客户端（磁盘无此键 → 恒为 false，符合"不持久化"）；
         // 服务端区块重载后由核心成型时 setPedestalsActive 重新广播为唯一事实源。
         ritualActive = tag.getBoolean(TAG_ACTIVE);
+        // 工作租约由核心行为在恢复后重建，旧投影不应单凭磁盘渲染态存活。
+        dollWorking = tag.getBoolean(TAG_DOLL_WORKING);
+    }
+
+    private boolean ensureDollIdentity() {
+        if (level != null && !level.isClientSide && held.getItem() instanceof DollItem
+                && !held.has(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get())) {
+            DollItem.uuid(held);
+            return true;
+        }
+        return false;
     }
 }

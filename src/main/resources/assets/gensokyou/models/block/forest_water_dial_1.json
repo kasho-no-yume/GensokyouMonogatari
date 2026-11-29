@@ -1,0 +1,17 @@
+{
+  "parent": "gensokyou:block/forest_water_dial_base",
+  "elements": [
+    { "from": [0, 0, 0], "to": [16, 14, 16], "faces": {
+      "down": { "texture": "#body" }, "up": { "texture": "#body" },
+      "north": { "texture": "#body" }, "south": { "texture": "#body" },
+      "west": { "texture": "#body" }, "east": { "texture": "#body" }
+    } },
+    { "from": [7, 14, 2], "to": [9, 16, 14], "faces": {
+      "up": { "texture": "#mark" }, "north": { "texture": "#mark" }, "south": { "texture": "#mark" },
+      "west": { "texture": "#mark" }, "east": { "texture": "#mark" }
+    } },
+    { "from": [7, 3, -0.01], "to": [9, 11, 16.01], "faces": {
+      "north": { "texture": "#mark" }, "south": { "texture": "#mark" }
+    } }
+  ]
+}

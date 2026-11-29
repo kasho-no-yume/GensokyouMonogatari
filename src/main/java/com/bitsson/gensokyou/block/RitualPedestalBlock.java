@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.block;
 
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
+import com.bitsson.gensokyou.ritual.doll.DollFlights;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -85,6 +86,9 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal)) {
             return;
         }
+        if (pedestal.isDollWorking()) {
+            return;
+        }
         boolean wantTake = stack.isEmpty() || player.isShiftKeyDown();
         if (wantTake) {
             takeFor(player, level, pedestal);
@@ -114,10 +118,13 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
                             BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal) {
-            ItemStack held = pedestal.takeHeld();
-            if (!held.isEmpty()) {
-                level.addFreshEntity(new ItemEntity(level,
-                        pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, held));
+            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                DollFlights.release(serverLevel, pos);
+                ItemStack held = pedestal.takeHeldForRemoval();
+                if (!held.isEmpty()) {
+                    level.addFreshEntity(new ItemEntity(level,
+                            pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, held));
+                }
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);

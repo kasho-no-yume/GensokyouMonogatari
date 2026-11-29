@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "mark=1": { "model": "gensokyou:block/forest_water_dial_1" },
+    "mark=2": { "model": "gensokyou:block/forest_water_dial_2" },
+    "mark=3": { "model": "gensokyou:block/forest_water_dial_3" }
+  }
+}

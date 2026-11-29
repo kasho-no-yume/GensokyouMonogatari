@@ -85,6 +85,10 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('dollEditorPreview').isPresent()) {
+                gameDirectory = project.file('build/doll-editor-preview')
+                systemProperty 'gensokyou.dollEditorPreview', 'true'
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             if (providers.gradleProperty('testSpiritTreatmentJei').isPresent()) {
@@ -132,6 +136,13 @@ neoForge {
             if (providers.gradleProperty('villageServicesOnly').isPresent()) {
                 systemProperty 'gensokyou.humanVillageServicesOnly', 'true'
             }
+        }
+        magicForestProbe {
+            server()
+            programArgument '--nogui'
+            programArgument '--port=25571'
+            gameDirectory = project.file('build/magic-forest-probe/' + providers.gradleProperty('forestProbeSeed').getOrElse('112358'))
+            systemProperty 'gensokyou.magicForestProbe', 'true'
         }
         npcProbe {
             server()

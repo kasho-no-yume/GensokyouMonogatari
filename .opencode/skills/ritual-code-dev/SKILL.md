@@ -86,11 +86,12 @@ refillsCacheFromSocket() == false        缓存 → 电池   发电仪式
   `serverPassiveTick` 里调 `core.tickBatteryToCacheFill()`（受核 `fillRatePerSecond` 限速），
   且**先补电、后扣费**，使同 tick 净值不出现负一档。反向则调 `core.tickBatteryAutoFill()`
   或自有推送路径（迦具土炎祭是手写 `SpiritCoreItem.receive`，不走 `tickBatteryAutoFill`）。
-- **必须显式覆写 `false` 的 8 个**：
+- **必须显式覆写 `false` 的 9 个行为类**（昼夜基类对应两个仪式）：
 
   | 行为 | 理由 |
   |---|---|
   | `KagutsuchiFlameBehavior` | 产灵仪式，方向相反 |
+  | `TsukumogamiBehavior` | 产灵仪式，方向相反 |
   | `YumewatariBehavior` | 同上 |
   | `DayCycleGeneratorBehavior` | 日轮天台 / 月影水镜共用基类 |
   | `BousenBehavior` | 产灵仪式 |
@@ -101,9 +102,13 @@ refillsCacheFromSocket() == false        缓存 → 电池   发电仪式
 
 - **本方法只是描述性声明，框架不集中执行**（框架读它会改变"停机时是否补缓存"的时序：献祭族/金谷/少名在**无门控** `serverPassiveTick` 里补，灵浴/无尽藏在**门控**分支里补）。真搬运由行为自己调 `core.tickBatteryToCacheFill()`。
 
-- **反转默认值时运行时行为未变的那 8 个**（原本 default false，改动前后都**不调**灌注方法，
-  只是声明从 false 变 true）：金屋彦、星移、埴山姬、久久能智、草野姬、大山祇、绵津见、众生余录。
-  引擎官方的 `BafangGuiyuanBehavior` 同理——**别把这批仪式误读成"已接通电池"**。
+- **声明 true 不等于已接通补缓存。** 金山彦命曾因此漏接槽核供能，已于 2026-11-28 补入
+  `serverPassiveTick`。星移与其他聚灵会话主动 `collect`，工具献祭族/绵津见/众生余录直接
+  `payCost`，这些能从槽核取灵，但不是“先补缓存、只耗缓存”。全量核查见
+  `docs/ritual-power-audit.md`；不要把主动抽取与自动补缓存混为一谈。
+- **补缓存是每 tick 方法，速率是每秒。** `tickBatteryToCacheFill` 必须以
+  `rate × 50 / 1000` 折算并跨 tick 结转；曾误用 `rate × 1000 / 1000` 导致 20 倍吞吐。
+  反向 `tickBatteryAutoFill` 的既有调用点是每秒一次，不能照抄它的时间基准。
 - **"只认自身缓存"的仪式**：扣费走 `core.getStored()` / `core.extract()`，**不用**
   `SpiritPowerHelper.available/collect`（三段式会把半径 3 内其他核心的灵力计入，含八方归元
   那类托管在台面灵力核上的 `SpiritBank`）。少名即此口径。

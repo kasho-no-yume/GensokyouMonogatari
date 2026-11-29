@@ -108,6 +108,11 @@ For a structure level `L`, the forge SHALL use the following configurable base f
 - **WHEN** an enabled job cannot pay its current per-tick spirit cost
 - **THEN** the job pauses with its inputs and progress intact, and resumes when sufficient cache is available
 
+#### Scenario: Socket core supplies the forge cache
+- **WHEN** a formed forge has a charged spirit core in its socket and free cache capacity, including while stopped
+- **THEN** each passive tick accrues one twentieth of the socket core's per-second fill rate as a transfer budget, carrying fractional units across ticks and transferring whole units only up to available power and cache space
+- **AND** enabled smelting jobs consume only that cache after the passive refill; the forge never charges the socket core from its cache
+
 ### Requirement: First-come job scheduling
 Jobs SHALL be ordered by the time their primary input is first detected. Earlier jobs SHALL have first claim on unbound auxiliary ingredients and available per-tick power. A bound auxiliary item MUST NOT be assigned to more than one job. When a job is cancelled, its auxiliary bindings SHALL be released and SHALL become available to later waiting jobs.
 

@@ -32,7 +32,7 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return ItemStack.EMPTY;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        if (pedestal == null || !pedestal.getHeld().isEmpty()) {
+        if (pedestal == null || pedestal.isDollWorking() || !pedestal.getHeld().isEmpty()) {
             return stack;
         }
         if (!simulate) {
@@ -47,7 +47,7 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return ItemStack.EMPTY;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        if (pedestal == null || pedestal.getHeld().isEmpty()) {
+        if (pedestal == null || pedestal.isDollWorking() || pedestal.getHeld().isEmpty()) {
             return ItemStack.EMPTY;
         }
         ItemStack held = pedestal.getHeld();
@@ -70,6 +70,6 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return false;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        return pedestal != null && pedestal.getHeld().isEmpty();
+        return pedestal != null && !pedestal.isDollWorking() && pedestal.getHeld().isEmpty();
     }
 }
