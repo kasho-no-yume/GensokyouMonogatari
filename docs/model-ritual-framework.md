@@ -1,10 +1,12 @@
 # 模型仪式框架接入
 
+从零新增或业务尚未实现时用 [`model-ritual-code-dev`](../.opencode/skills/model-ritual-code-dev/SKILL.md)；已有模型且业务已实现时用 [`model-ritual-integration`](../.opencode/skills/model-ritual-integration/SKILL.md)。两者按任务共用详细参考。本页用于核对共享框架边界，不是每次开发的前置全文。
+
 ## 模型是权威，旧多方块仅作参考
 
 旧阵暂留是为了参考和过渡兼容，并非永久双轨产品承诺。新模型不需要旧式 `rituals/<id>.json`、palette、levels、对称展开或旧匹配器；不要为了让模型工作补造一个旧阵。
 
-- **业务**：`RitualRules`（身份、启停、祭品、允许阶级）+ 原 `RitualBehavior`、配方和经济结算。
+- **业务**：`RitualRules`（身份、启停、祭品、允许阶级）+ 已注册的 `RitualBehavior`、配方和经济结算；全新仪式新建行为，迁移仪式复用既有业务。
 - **结构**：`ModelRitualDefinition` + 版本化 `ModelRitualLayout`；角色、台位、净空、包络和动画均由此决定。
 - **实例**：原核心和真实祭品台 BE 是库存/业务权威；部件只有归属元数据。
 - **公共事务**：模型和暂存的旧表示共用预览、权限、账本、提交与回滚流程，但模型迁移不读取旧结构模板。

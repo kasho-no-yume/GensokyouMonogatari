@@ -2,6 +2,8 @@
 
 > **实施续接提示（2026-11-30）**：下文保留原提案阶段的交接原文，不代表仍未实施。实际进度、原始 fixture、运行结果及失败记录以 `delivery.md` / `tasks.md` 为准。用户已进一步明确：旧多方块仅暂留参考，未来大概率删除，新模型不得依赖它。已新增几何无关的 `RitualRules`、模型中立运行/动画入口和独立 `-PmodelRitualNoLegacy` 验收，接口详见 `docs/model-ritual-framework.md`；不要恢复旧 pattern 台数/模板存在性生产门槛，也不要擅自删除玩家旧档。
 
+> **入口更新（2026-12-01）**：从零开发/框架扩展用 `model-ritual-code-dev`，已有业务的模型接入用 `model-ritual-integration`；优先读目标 `integration-status.md`，不按下文历史框架重构的阅读顺序加载整套材料。只有继续本 change 的框架任务时才读取本交接相关部分。
+
 ## 1. 用户要做什么
 
 整理**当前模型仪式的共享框架**，使新增模型主要通过统一定义登记、资源和少量内容绑定完成，而不是继续往镇魂名工具类里加分支。本会话只创建详细 OpenSpec change，未开始实现；`tasks.md` 全部保持未完成。
@@ -19,7 +21,7 @@
 1. 当前根 `AGENTS.md` 以及实际子目录约定；特别是 Gradle wrapper、禁止覆盖他人修改和大资源读取限制。
 2. `proposal.md` → `design.md` → `specs/model-ritual-framework/spec.md`。
 3. `compatibility.md` → `verification.md` → `tasks.md`。
-4. skills：`openspec-apply-change`、`model-ritual-code-dev`、`ritual-code-dev`；修改 NeoForge Java 时加载 `neoforge-1211-dev`，代码搜索使用 `ccc`，文件/工具操作按 `mcp-tools`。
+4. 继续本 change 时使用 `openspec-apply-change`；模型开发/框架扩展入口为 `model-ritual-code-dev`，已有业务的模型接线用 `model-ritual-integration`。通用行为/API 手册只查实际修改的主题，不因修改 Java 一并全量加载；工具以当前会话可用工具为准。
 5. `openspec/specs/ritual-lifecycle/spec.md`、`ritual-core-automation/spec.md`、`ritual-migration/spec.md`、`ritual-behavior-host/spec.md` 与相关仪式原能力契约。
 6. `migrate-rituals-to-model-structures` 的 proposal/design/specs、coverage、镇魂/迦具土交付与性能记录；若已归档则寻找新位置及主 spec。
 

@@ -1,0 +1,35 @@
+{
+  "oyamatsumi_shrine": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:deepslate",
+    "minecraft:deepslate",
+    "minecraft:raw_iron_block",
+    "minecraft:lantern"
+  ],
+  "oyamatsumi_shrine_t1": [
+    "gensokyou:oyamatsumi_shrine",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:amethyst_block",
+    "minecraft:waxed_copper_block",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "oyamatsumi_shrine_t2": [
+    "gensokyou:oyamatsumi_shrine_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:lapis_block",
+    "minecraft:calcite",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ]
+}

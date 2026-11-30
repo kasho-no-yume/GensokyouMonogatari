@@ -65,7 +65,7 @@
 
 ## 5. 几何面数与运行占位评估表
 
-> 注：删面与减少运行代理 BE 是两类独立收益，不能用纯面数推算帧率；高阶（T3）接入后需按 `model-ritual-code-dev` 的同屏压力场景实机验收。
+> 注：删面与减少运行代理 BE 是两类独立收益，不能用纯面数推算帧率；高阶（T3）接入后需按 `model-ritual-integration` 的性能验收参考进行同屏压力实测。
 
 | 阶次 | 静态四边形 | 动态四边形 | 总四边形 | `mesh` / `cube` 元件数 | 真实代理 BE 建议数 | 动画新增占位说明 |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@
 
 ---
 
-## 7. 给开发侧（`model-ritual-code-dev`）的交接确认项
+## 7. 给开发侧（`model-ritual-integration`）的交接确认项
 
 1. **`free` 格式 `mesh` 网格导出支持**：`export_runtime.py` 已复用 `mesh_world_faces` / `cube_world_faces` 导出连续网格、三角面、四边面与旋转 cube；预览假物不进入运行资源。`--check` 验证逐字节复现。
 2. **双动画状态切换（`idle` / `burning`）**：客户端依据既有共享渲染态的 `enabled` 与 `MASK_KAGUTSUCHI_BURNING` 选择动画；供物与主体共用同一周期。停机、无燃料与停等回到 `idle`，不新增持续动画网络包。
