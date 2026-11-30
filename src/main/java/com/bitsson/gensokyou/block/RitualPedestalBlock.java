@@ -86,8 +86,8 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal)) {
             return;
         }
-        if (com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(level.getBlockState(pos))
-                && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.core(level, pos) == null) return;
+        if (com.bitsson.gensokyou.block.ModelRitualAssembly.isPart(level.getBlockState(pos))
+                && com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, pos) == null) return;
         if (pedestal.isDollWorking()) {
             return;
         }

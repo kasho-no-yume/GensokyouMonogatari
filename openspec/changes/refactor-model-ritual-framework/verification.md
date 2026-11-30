@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-这是待实施的验证计划，矩阵中没有项目已经由本 change 通过。现有前序交付中的编译/GameTest/截图/性能结果是历史参考，不是本次重构的通过凭证。任务勾选与实际覆盖必须逐项对应。
+本文是验证标准和矩阵，不把计划行本身当作通过证据。实施已开始，逐轮实际结果、失败原因、证据和未测层级见本 change 的 `delivery.md`；前序 change 的报告仍只作参考。任务勾选与实际覆盖逐项对应。
 
 层级约定：**U** 单元/纯函数与资源契约；**G** 实际世界 GameTest；**S** 独立服务端启动/加载；**C** 客户端视觉与真实交互；**P** 固定条件性能对照。可复用现有测试，不要求每行都新建一个测试类。
 
@@ -38,6 +38,7 @@
 | M26 | 同场景实际提交、代理数、帧时/MSPT、加载尖峰、同步频度 | P | 前后可比较，无新增逐代理 tick/逐帧同步或稳定劣化 |
 | M27 | Jade/第三方管线集成及大模型边缘/低特效/跨区块裁剪 | C/外部环境 | 实际安装才签收；自身 handler 通过不能替代外部实测 |
 | M28 | 死分支/包装、文档、diff 范围、严格 spec 校验 | 静态/工具 | 通用代码无具体名单；保留包装有理由；无越界变更 |
+| M29 | 旧结构模板集合为空；模型独立的业务规则、九阶真实业务/菜单、模型迁移 | U/G | 无须旧 palette/levels/几何或旧结构 JSON；以 `-PmodelRitualNoLegacy` 独立 namespace/世界执行，旧阵仅作可删除的参考兼容 |
 
 ## 3. 测试复用与建议新增位置
 
@@ -64,6 +65,7 @@
 .\tools\gradle_task.ps1 compileJava
 .\tools\gradle_task.ps1 test
 .\tools\gradle_task.ps1 runGameTestServer -PmodelRitualTestsOnly -PgameTestDirectory=build/model-framework-model-tests -TimeoutSec 600
+.\tools\gradle_task.ps1 runGameTestServer -PmodelRitualNoLegacy -PgameTestDirectory=build/model-framework-independent-tests -TimeoutSec 600
 .\tools\gradle_task.ps1 runGameTestServer -PritualRegressionAll -PgameTestDirectory=build/model-framework-full-regression -TimeoutSec 600
 .\tools\gradle_task.ps1 runClient -PchinkonMonumentPreview -NoWait
 .\tools\gradle_task.ps1 runClient -PkagutsuchiModelPreview -NoWait

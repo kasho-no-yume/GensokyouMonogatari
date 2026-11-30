@@ -43,6 +43,9 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     public com.bitsson.gensokyou.ritual.model.ModelRitualLayout modelLayout() {
         return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.persisted(modelLayoutId, modelTier, modelVersion);
     }
+    public com.bitsson.gensokyou.ritual.model.ModelRitualLayout modelLayout(com.bitsson.gensokyou.ritual.model.ModelRitualRegistry registry) {
+        return registry.persisted(modelLayoutId, modelTier, modelVersion);
+    }
     public void bindModel(com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout, BlockPos anchor) {
         modelOffset = worldPosition.subtract(anchor); modelTier = layout.level(); modelVersion = layout.version(); modelLayoutId = layout.id().toString(); setChanged(); syncToClients();
     }

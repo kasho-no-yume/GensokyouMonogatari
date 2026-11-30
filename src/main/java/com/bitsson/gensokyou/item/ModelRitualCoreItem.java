@@ -9,7 +9,6 @@ import java.util.Map;
 /** A craftable, stateless layout selector. Placement creates the shared preview package only. */
 public final class ModelRitualCoreItem extends BlockItem {
     private final String layoutId;
-    public ModelRitualCoreItem(int tier, Properties properties) { this(tier == 1 ? "chinkon_monument" : "chinkon_monument_t" + tier, properties); }
     public ModelRitualCoreItem(String layoutId, Properties properties) { super(ModBlocks.PACKED_RITUAL.get(), properties); this.layoutId = layoutId; }
     public ModelRitualLayout layout() { return java.util.Objects.requireNonNull(ModelRitualLayout.byId("gensokyou:" + layoutId)); }
     @Override public String getDescriptionId() { return "item.gensokyou." + layoutId; }

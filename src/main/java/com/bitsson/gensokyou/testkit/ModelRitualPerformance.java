@@ -1,7 +1,7 @@
 package com.bitsson.gensokyou.testkit;
 
 import com.bitsson.gensokyou.Gensokyou;
-import com.bitsson.gensokyou.block.ChinkonMonumentAssembly;
+import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
@@ -210,7 +210,7 @@ public final class ModelRitualPerformance {
                         world.setBlock(e.getKey(), e.getValue(), FLAGS);
                         written.add(e.getKey());
                     }
-                    ChinkonMonumentAssembly.bind(world, at, layout);
+                    ModelRitualAssembly.bind(world, at, layout);
                     for (var slot : layout.slots()) fill((RitualPedestalBlockEntity) world.getBlockEntity(at.offset(slot.cell())));
                 }
                 case "preview" -> {
@@ -247,7 +247,7 @@ public final class ModelRitualPerformance {
             var hit = world.clip(new ClipContext(new Vec3(at.getX()+.5+slot.x()/16, at.getY()+slot.y()/16+2, at.getZ()+.5+slot.z()/16),
                     new Vec3(at.getX()+.5+slot.x()/16, at.getY()+slot.y()/16-.1, at.getZ()+.5+slot.z()/16),
                     ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-            if (hit.getType() == BlockHitResult.Type.BLOCK && ChinkonMonumentAssembly.offeringSlot(world, hit.getBlockPos()) == slot.id()) hits++;
+            if (hit.getType() == BlockHitResult.Type.BLOCK && ModelRitualAssembly.offeringSlot(world, hit.getBlockPos()) == slot.id()) hits++;
         }
         Gensokyou.LOGGER.info("[RITUAL-PERF] T{} transactionMs={} offerRayHits={}/4 chunks={} uncompressedPacketBytes empty/preview/model={}/{}/{}",
                 tier, expandMs, hits, chunks.size(), emptyBytes, previewBytes, modelBytes);

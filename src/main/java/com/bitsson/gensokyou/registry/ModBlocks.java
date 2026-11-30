@@ -3,9 +3,9 @@ package com.bitsson.gensokyou.registry;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.CrystalBlock;
 import com.bitsson.gensokyou.block.ChinkonMirrorSampleBlock;
-import com.bitsson.gensokyou.block.ChinkonMonumentBlock;
-import com.bitsson.gensokyou.block.ChinkonMonumentPedestalBlock;
-import com.bitsson.gensokyou.block.ChinkonMonumentPartBlock;
+import com.bitsson.gensokyou.block.ModelRitualCoreBlock;
+import com.bitsson.gensokyou.block.ModelRitualPedestalBlock;
+import com.bitsson.gensokyou.block.ModelRitualPartBlock;
 import com.bitsson.gensokyou.block.DanmakuAssemblyBenchBlock;
 import com.bitsson.gensokyou.block.ForestTelescopeBlock;
 import com.bitsson.gensokyou.block.RitualCoreBlock;
@@ -96,40 +96,40 @@ public final class ModBlocks {
                     BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(3F, 1200F).noOcclusion());
 
     /** Single-item T1 monument: the visible anchor is also the real ritual core block. */
-    public static final DeferredBlock<ChinkonMonumentBlock> CHINKON_MONUMENT =
-            BLOCKS.registerBlock("chinkon_monument", ChinkonMonumentBlock::new,
+    public static final DeferredBlock<ModelRitualCoreBlock> CHINKON_MONUMENT =
+            BLOCKS.registerBlock("chinkon_monument", ModelRitualCoreBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1F, 3600000F)
                             .sound(SoundType.STONE).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
     /** Invisible per-cell shape/picking proxy; every placed state carries its geometry-cell index. */
-    public static final DeferredBlock<ChinkonMonumentBlock> KAGUTSUCHI_HEARTH =
-            BLOCKS.registerBlock("kagutsuchi_hearth", ChinkonMonumentBlock::new,
+    public static final DeferredBlock<ModelRitualCoreBlock> KAGUTSUCHI_HEARTH =
+            BLOCKS.registerBlock("kagutsuchi_hearth", ModelRitualCoreBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1F, 3600000F)
                             .sound(SoundType.STONE).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
 
-    public static final DeferredBlock<ChinkonMonumentPartBlock> CHINKON_MONUMENT_PART =
-            BLOCKS.registerBlock("chinkon_monument_part", ChinkonMonumentPartBlock::new,
+    public static final DeferredBlock<ModelRitualPartBlock> CHINKON_MONUMENT_PART =
+            BLOCKS.registerBlock("chinkon_monument_part", ModelRitualPartBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
                             .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
     /** Tray-rim proxies have the pedestal's localized identity, while retaining no inventory themselves. */
-    public static final DeferredBlock<ChinkonMonumentPartBlock> CHINKON_MONUMENT_TRAY =
-            BLOCKS.registerBlock("chinkon_monument_tray", ChinkonMonumentPartBlock::new,
+    public static final DeferredBlock<ModelRitualPartBlock> CHINKON_MONUMENT_TRAY =
+            BLOCKS.registerBlock("chinkon_monument_tray", ModelRitualPartBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
                             .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
     /** True ritual pedestal BE and interaction at each monument offering position; no extra block drop. */
-    public static final DeferredBlock<ChinkonMonumentPedestalBlock> CHINKON_MONUMENT_PEDESTAL =
-            BLOCKS.registerBlock("chinkon_monument_pedestal", ChinkonMonumentPedestalBlock::new,
+    public static final DeferredBlock<ModelRitualPedestalBlock> CHINKON_MONUMENT_PEDESTAL =
+            BLOCKS.registerBlock("chinkon_monument_pedestal", ModelRitualPedestalBlock::new,
                     BlockBehaviour.Properties.of().strength(-1F, 3600000F).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK));
 
-    public static final DeferredBlock<ChinkonMonumentPartBlock> KAGUTSUCHI_HEARTH_PART =
-            BLOCKS.registerBlock("kagutsuchi_hearth_part", ChinkonMonumentPartBlock::new,
+    public static final DeferredBlock<ModelRitualPartBlock> KAGUTSUCHI_HEARTH_PART =
+            BLOCKS.registerBlock("kagutsuchi_hearth_part", ModelRitualPartBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
                             .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
-    public static final DeferredBlock<ChinkonMonumentPartBlock> KAGUTSUCHI_HEARTH_TRAY =
-            BLOCKS.registerBlock("kagutsuchi_hearth_tray", ChinkonMonumentPartBlock::new,
+    public static final DeferredBlock<ModelRitualPartBlock> KAGUTSUCHI_HEARTH_TRAY =
+            BLOCKS.registerBlock("kagutsuchi_hearth_tray", ModelRitualPartBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
                             .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
-    public static final DeferredBlock<ChinkonMonumentPedestalBlock> KAGUTSUCHI_HEARTH_PEDESTAL =
-            BLOCKS.registerBlock("kagutsuchi_hearth_pedestal", ChinkonMonumentPedestalBlock::new,
+    public static final DeferredBlock<ModelRitualPedestalBlock> KAGUTSUCHI_HEARTH_PEDESTAL =
+            BLOCKS.registerBlock("kagutsuchi_hearth_pedestal", ModelRitualPedestalBlock::new,
                     BlockBehaviour.Properties.of().strength(-1F, 3600000F).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK));
 
     public static final DeferredBlock<com.bitsson.gensokyou.block.PackedRitualBlock> PACKED_RITUAL =

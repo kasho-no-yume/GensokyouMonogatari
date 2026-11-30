@@ -276,7 +276,7 @@ public class RitualCoreMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.level().getBlockEntity(pos) instanceof RitualCoreBlockEntity core && !core.migrationBlocked()
-                && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.withinReach(player, pos);
+                && com.bitsson.gensokyou.block.ModelRitualAssembly.withinReach(player, pos);
     }
 
     @Override

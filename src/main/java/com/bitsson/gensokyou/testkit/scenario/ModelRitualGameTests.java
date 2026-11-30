@@ -67,6 +67,7 @@ public final class ModelRitualGameTests {
     }
     private static PackedRitualBlockEntity fresh(GameTestHelper test, int tier, BlockPos anchor, FakePlayer player) {
         var level = test.getLevel(); var layout = ModelRitualLayout.chinkon(tier);
+        ModelRitualFrameworkGameTests.loadNeighborFixtures(level, anchor);
         for (BlockPos offset : layout.cells().keySet()) level.getChunk(anchor.offset(offset).getX() >> 4, anchor.offset(offset).getZ() >> 4);
         level.setBlock(anchor.below(), Blocks.STONE.defaultBlockState(), FLAGS);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.chinkonModelCores().get(tier - 1).get()));
@@ -102,7 +103,7 @@ public final class ModelRitualGameTests {
     }
     private static void tick(RitualCoreBlockEntity core) { for (int i = 0; i < 20; i++) RitualCoreBlockEntity.serverTick(core.getLevel(), core.getBlockPos(), core.getBlockState(), core); }
     private static RitualPedestalBlockEntity pedestal(ServerLevel level, BlockPos pos) { return (RitualPedestalBlockEntity) level.getBlockEntity(pos); }
-    private static void behavior(GameTestHelper test, int tier) {
+    static void behavior(GameTestHelper test, int tier) {
         var level = test.getLevel(); BlockPos anchor = test.absolutePos(ANCHOR); var player = actor(level, anchor);
         var core = build(test, tier, anchor, player); var layout = ModelRitualLayout.chinkon(tier);
         var slots = RitualPedestals.positions(core.activeMatch());
@@ -261,7 +262,7 @@ public final class ModelRitualGameTests {
         var positions = new ArrayList<>(ModelRitualLayout.chinkon(1).targets(a).keySet()); positions.addAll(ModelRitualLayout.chinkon(1).targets(b).keySet());
         RitualMigration.persistWorld(level, MigrationContents.snapshot(level, positions)); reloadBEs(level, positions);
         for (var anchor : List.of(a, b)) for (BlockPos offset : ModelRitualLayout.chinkon(1).cells().keySet())
-            test.assertValueEqual(ChinkonMonumentAssembly.link(level, anchor.offset(offset)).anchor(anchor.offset(offset)), anchor, "adjacent reloaded parts retain their unique anchor");
+            test.assertValueEqual(ModelRitualAssembly.link(level, anchor.offset(offset)).anchor(anchor.offset(offset)), anchor, "adjacent reloaded parts retain their unique anchor");
         test.succeed();
     }
     private static void legacy(GameTestHelper test) {
@@ -341,7 +342,7 @@ public final class ModelRitualGameTests {
         for (BlockPos offset : ChinkonGeometry.cells()) {
             BlockPos pos = anchor.offset(offset); level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
             var state = offset.equals(BlockPos.ZERO) ? ModBlocks.CHINKON_MONUMENT.get().defaultBlockState()
-                    : ChinkonMonumentPartBlock.isPedestalOffset(offset) ? ModBlocks.CHINKON_MONUMENT_PEDESTAL.get().defaultBlockState() : ModBlocks.CHINKON_MONUMENT_PART.get().defaultBlockState();
+                    : ChinkonPrototypeCompatibility.isPedestalOffset(offset) ? ModBlocks.CHINKON_MONUMENT_PEDESTAL.get().defaultBlockState() : ModBlocks.CHINKON_MONUMENT_PART.get().defaultBlockState();
             level.setBlock(pos, state, FLAGS);
             if (state.is(ModBlocks.CHINKON_MONUMENT_PART.get())) level.removeBlockEntity(pos);
             if (level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal) pedestal.setHeld(codex(1, "old sample"));

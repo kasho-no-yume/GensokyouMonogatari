@@ -51,7 +51,11 @@ public final class KagutsuchiModelGameTests {
         return tests;
     }
     private static FakePlayer actor(ServerLevel world, BlockPos at) {
-        var player = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "kagutsuchi-model"));
+        var player = new FakePlayer(world, new GameProfile(UUID.randomUUID(), "kagutsuchi-model")) {
+            @Override public void displayClientMessage(net.minecraft.network.chat.Component message, boolean overlay) {
+                com.bitsson.gensokyou.Gensokyou.LOGGER.info("[KAGUTSUCHI-TEST] {} at {}", message.getString(), at);
+            }
+        };
         player.getAbilities().mayBuild = true;
         player.setPos(at.getX() + .5, at.getY() + 1, at.getZ() + 2);
         return player;
@@ -61,6 +65,7 @@ public final class KagutsuchiModelGameTests {
     }
     private static PackedRitualBlockEntity fresh(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
         var world = h.getLevel(); var layout = ModelRitualLayout.kagutsuchi(tier);
+        ModelRitualFrameworkGameTests.loadNeighborFixtures(world, at);
         for (BlockPos pos : layout.targets(at).keySet()) world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         world.setBlock(at.below(), Blocks.STONE.defaultBlockState(), FLAGS);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(layout.coreItem()));
@@ -90,11 +95,11 @@ public final class KagutsuchiModelGameTests {
         return core;
     }
     private static RitualPedestalBlockEntity pedestal(ServerLevel world, BlockPos pos) { return (RitualPedestalBlockEntity) world.getBlockEntity(pos); }
-    private static void fuel(GameTestHelper h, int tier) {
+    static void fuel(GameTestHelper h, int tier) {
         var world = h.getLevel(); var at = h.absolutePos(ANCHOR); var player = actor(world, at);
         var core = build(h, tier, at, player); var layout = ModelRitualLayout.kagutsuchi(tier);
         var menu = new RitualCoreMenu(1, player.getInventory(), at); player.containerMenu = menu;
-        h.assertTrue(RitualPatternLoader.byId(core.activeMatch().patternId()).orElseThrow().toggleable(), "original start/stop button is declared");
+        h.assertTrue(RitualRulesResolver.forMatch(core.activeMatch()).orElseThrow().toggleable(), "business start/stop rule is independent of legacy structure data");
         h.assertTrue(menu.coreSocketShown() && menu.getSlot(0).mayPlace(new ItemStack(ModItems.SPIRIT_CORES.getFirst().get())), "original spirit socket usable");
         h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_START), "original GUI starts generator");
         tick(core, 20); h.assertValueEqual(core.getStored(), 0L, "no fuel never generates free spirit");
@@ -229,11 +234,11 @@ public final class KagutsuchiModelGameTests {
         var world = h.getLevel(); var at = h.absolutePos(ANCHOR); var player = actor(world, at); var flame = build(h, 1, at, player);
         BlockPos chinkon = at.offset(14, 0, 0); var other = ModelRitualLayout.chinkon(1);
         for (var e : other.targets(chinkon).entrySet()) { world.getChunk(e.getKey().getX() >> 4, e.getKey().getZ() >> 4); world.setBlock(e.getKey(), e.getValue(), FLAGS); }
-        ChinkonMonumentAssembly.bind(world, chinkon, other); tick((RitualCoreBlockEntity) world.getBlockEntity(chinkon), 20);
+        ModelRitualAssembly.bind(world, chinkon, other); tick((RitualCoreBlockEntity) world.getBlockEntity(chinkon), 20);
         var positions = new ArrayList<>(ModelRitualLayout.kagutsuchi(1).cells().keySet().stream().map(at::offset).toList()); positions.addAll(other.targets(chinkon).keySet());
         RitualMigration.persistWorld(world, MigrationContents.snapshot(world, positions)); ModelRitualGameTests.reloadBEs(world, positions);
-        h.assertValueEqual(ChinkonMonumentAssembly.link(world, at.offset(ModelRitualLayout.kagutsuchi(1).slot(0).cell())).layout().pattern(), RitualBehaviors.KAGUTSUICHI, "flame ownership survives next to same-tier Chinkon");
-        h.assertValueEqual(ChinkonMonumentAssembly.link(world, chinkon.offset(other.slot(0).cell())).layout(), other, "same-tier Chinkon ownership unchanged");
+        h.assertValueEqual(ModelRitualAssembly.link(world, at.offset(ModelRitualLayout.kagutsuchi(1).slot(0).cell())).layout().pattern(), RitualBehaviors.KAGUTSUICHI, "flame ownership survives next to same-tier Chinkon");
+        h.assertValueEqual(ModelRitualAssembly.link(world, chinkon.offset(other.slot(0).cell())).layout(), other, "same-tier Chinkon ownership unchanged");
         BlockPos old = at.offset(0, 0, 20); var pattern = RitualPatternLoader.byId(RitualBehaviors.KAGUTSUICHI).orElseThrow();
         for (var e : RitualBuilderPlacement.sliceFor(pattern, 0).blocks()) {
             var pos = old.offset(e.x(), e.y(), e.z()); world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);

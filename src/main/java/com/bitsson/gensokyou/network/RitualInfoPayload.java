@@ -5,8 +5,6 @@ import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.ritual.RitualBehavior;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualMatch;
-import com.bitsson.gensokyou.ritual.RitualPattern;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -94,7 +92,7 @@ public record RitualInfoPayload(long pos, String patternId, int tier, boolean en
         if (match != null) {
             patternId = match.patternId().toString();
             tier = match.level();
-            Optional<RitualPattern> patternOpt = RitualPatternLoader.byId(match.patternId());
+            var patternOpt = com.bitsson.gensokyou.ritual.RitualRulesResolver.forMatch(match);
             if (patternOpt.isPresent()) {
                 toggleable = patternOpt.get().toggleable();
             }

@@ -86,18 +86,16 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             dollRenderCache.remove(blockEntity);
             return;
         }
-        if (blockEntity.getBlockState().getBlock() instanceof com.bitsson.gensokyou.block.ChinkonMonumentPedestalBlock && level != null) {
-            var link = com.bitsson.gensokyou.block.ChinkonMonumentAssembly.link(level, pos);
+        if (blockEntity.getBlockState().getBlock() instanceof com.bitsson.gensokyou.block.ModelRitualPedestalBlock && level != null) {
+            var link = com.bitsson.gensokyou.block.ModelRitualAssembly.link(level, pos);
             if (link == null) return;
             var layout = link.layout();
             var slot = layout.slots().stream().filter(s -> s.cell().equals(link.offset())).findFirst().orElse(null);
             if (slot == null) return;
-            boolean burning = ChinkonMonumentRenderer.burning(com.bitsson.gensokyou.block.ChinkonMonumentAssembly.core(level, pos));
-            var bone = layout.bones(burning).stream().filter(b -> b.name().equals("slot_" + slot.id())).findFirst().orElse(null);
-            double seconds = ((level.getGameTime() + partialTick) / 20) % layout.period(burning);
-            double[] translation = bone == null ? new double[]{0, 1.6 * (1 - Math.abs(2 * seconds / layout.period(burning) - 1)), 0} : bone.sample("position", seconds);
-            float yaw = bone != null && bone.tracks().containsKey("rotation") ? (float) bone.sample("rotation", seconds)[1]
-                    : (float) (360 * seconds / layout.period(burning));
+            var animation = ModelRitualAnimations.runtime(layout, com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, pos), level.getGameTime() + partialTick);
+            var bone = animation.locator(slot.id());
+            double[] translation = animation.position(bone);
+            float yaw = animation.offeringYaw(bone);
             poseStack.pushPose();
             poseStack.translate(.5 + slot.x() / 16 - link.offset().getX() + translation[0] / 16,
                     slot.y() / 16 - link.offset().getY() + translation[1] / 16,

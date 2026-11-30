@@ -130,18 +130,17 @@ public final class RitualMigration {
         ServerLevel level = player.serverLevel();
         BlockPos anchor = core.getBlockPos();
         if (core.getLevel() != level || core.isRemoved() || core.migrationBlocked()
-                || !com.bitsson.gensokyou.block.ChinkonMonumentAssembly.withinReach(player, anchor) || !player.mayBuild()) throw new IllegalArgumentException("permission");
+                || !com.bitsson.gensokyou.block.ModelRitualAssembly.withinReach(player, anchor) || !player.mayBuild()) throw new IllegalArgumentException("permission");
         RitualMatch old = core.activeMatch();
         if (old == null) throw new IllegalArgumentException("structure_changed");
-        var pattern = RitualPatternLoader.byId(old.patternId()).orElseThrow(() -> new IllegalArgumentException("template_changed"));
         RitualMatch match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("structure_changed"));
         if (!old.patternId().equals(match.patternId()) || old.level() != match.level()) throw new IllegalArgumentException("structure_changed");
         if (!old.representation().equals(match.representation()) || old.layoutVersion() != match.layoutVersion()) throw new IllegalArgumentException("structure_changed");
         if (!WujinzangRecovery.get(level).unresolved(level, anchor).isEmpty()) throw new IllegalArgumentException("legacy_pending");
         if (core.existingBehaviorState(RitualBehaviors.WUJINZANG) instanceof WujinzangState history
                 && history.rawVault() != null && !history.rawVault().getCompound("Orp").isEmpty()) throw new IllegalArgumentException("legacy_pending");
-        CompoundTag structure = MigrationStructure.capture(level, pattern, match);
-        Map<BlockPos, BlockState> cells = MigrationStructure.resolve(pattern, structure, anchor);
+        CompoundTag structure = MigrationStructure.capture(level, match);
+        Map<BlockPos, BlockState> cells = MigrationStructure.resolve(structure, anchor);
         cells.entrySet().removeIf(entry -> entry.getValue().isAir());
         if (match.patternId().equals(RitualBehaviors.WUJINZANG)) {
             var vault = WujinzangStorage.segments(level, old, core.getWujinzangVault());
@@ -321,7 +320,7 @@ public final class RitualMigration {
                 if (current.isAir()) continue;
                 if (current.hasBlockEntity() || current.getDestroySpeed(level, pos) < 0
                         || current.is(ModBlocks.RITUAL_CORE.get()) || current.is(ModBlocks.RITUAL_PEDESTAL.get())
-                        || com.bitsson.gensokyou.block.ChinkonMonumentAssembly.isPart(current)) throw new IllegalArgumentException("protected_obstacle");
+                        || com.bitsson.gensokyou.block.ModelRitualAssembly.isPart(current)) throw new IllegalArgumentException("protected_obstacle");
                 obstacles.add(pos);
             }
             rejectShared(level, anchor, targets.keySet()); checkSupport(level, targets);
@@ -359,8 +358,10 @@ public final class RitualMigration {
     public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record) {
         CompoundTag data = record.data();
         var token = record.token();
-        var pattern = RitualPatternLoader.byId(token.pattern()).orElseThrow(() -> new IllegalArgumentException("template_changed"));
-        Map<BlockPos, BlockState> targets = MigrationStructure.resolve(pattern, data.getCompound("Structure"), anchor);
+        var structure = data.getCompound("Structure");
+        if (!token.pattern().toString().equals(structure.getString("Pattern")) || token.level() != structure.getInt("Level"))
+            throw new IllegalArgumentException("template_changed");
+        Map<BlockPos, BlockState> targets = MigrationStructure.resolve(structure, anchor);
         CompoundTag configs = data.getCompound("Cells");
         for (String key : configs.getAllKeys()) {
             BlockPos relative = BlockPos.of(Long.parseLong(key));
@@ -405,7 +406,7 @@ public final class RitualMigration {
             for (var entry : targets.entrySet()) write(level, entry.getKey(), entry.getValue(), null);
             if (data.getCompound("Structure").getString("Representation").equals("model")) {
                 var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
-                com.bitsson.gensokyou.block.ChinkonMonumentAssembly.bind(level, anchor, layout);
+                com.bitsson.gensokyou.block.ModelRitualAssembly.bind(level, anchor, layout);
             }
             phase = tracePhase("expand.blocksAndBind", phase);
             var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);

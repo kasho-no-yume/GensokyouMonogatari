@@ -44,6 +44,7 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou_wujinzang/**'
     exclude 'data/gensokyou_migration/**'
     exclude 'data/gensokyou_models/**'
+    exclude 'data/gensokyou_model_only/**'
     exclude 'data/gensokyou_mirror/**'
 }
 
@@ -194,16 +195,19 @@ neoForge {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             type = "gameTestServer"
-            if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()) {
+            if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()
+                    || providers.gradleProperty('modelRitualNoLegacy').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
-                    providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                    providers.gradleProperty('modelRitualNoLegacy').isPresent()
+                            ? 'build/model-ritual-independent-run' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
                             ? 'build/model-ritual-gametest-run' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                             ? 'build/mirror-sample-test' : providers.gradleProperty('migrationTestsOnly').isPresent()
                             ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('ritualRegressionAll').isPresent()
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualNoLegacy').isPresent()
+                    ? 'gensokyou_model_only' : providers.gradleProperty('ritualRegressionAll').isPresent()
                     ? 'gensokyou_models,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
                     ? 'gensokyou_models' : providers.gradleProperty('migrationTestsOnly').isPresent()
                     ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
@@ -350,7 +354,8 @@ tasks.register('verifyNoTestContent') {
         def forbiddenPrefixes = ['data/gs_test/', 'data/gs_autotest/', 'data/gs_yume/',
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
-                                   'data/gensokyou_wujinzang/', 'data/gensokyou_migration/']
+                                   'data/gensokyou_wujinzang/', 'data/gensokyou_migration/',
+                                   'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_mirror/']
         def forbiddenExact = [
                 'data/gensokyou/structure/haiden.nbt',
                 'data/gensokyou/structure/min_test.nbt',

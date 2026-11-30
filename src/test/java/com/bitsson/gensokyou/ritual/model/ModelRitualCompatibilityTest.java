@@ -1,0 +1,83 @@
+package com.bitsson.gensokyou.ritual.model;
+
+import com.bitsson.gensokyou.ritual.RitualMatch;
+import com.bitsson.gensokyou.ritual.behavior.WujinzangRecovery;
+import com.bitsson.gensokyou.testkit.ModelRitualBaselineSnapshot;
+import com.google.gson.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.stream.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** These expectations were captured from a269b806 before any production refactor. */
+class ModelRitualCompatibilityTest {
+    static Stream<ModelRitualLayout> layouts() { return ModelRitualLayout.all().stream(); }
+
+    @Test void registeredSetExactlyMatchesFrozenBaseline() {
+        var ids = layouts().map(l -> l.id().toString()).collect(Collectors.toCollection(LinkedHashSet::new));
+        assertEquals(ModelRitualLayout.all().size(), ids.size(), "duplicate layout id");
+        assertEquals(ModelRitualBaselineSnapshot.expected().keySet(), ids,
+                "new content needs an explicit reviewed baseline, never silent fixture regeneration");
+    }
+
+    @ParameterizedTest(name = "{index}: frozen layout {0}") @MethodSource("layouts")
+    void identityGeometryShapesSlotsAndAnimationStayByteEquivalent(ModelRitualLayout layout) {
+        assertEquals(ModelRitualBaselineSnapshot.expected().getAsJsonObject(layout.id().toString()),
+                ModelRitualBaselineSnapshot.layout(layout), layout.id().toString());
+    }
+
+    @ParameterizedTest @MethodSource("layouts")
+    void originalMatchAndPersistedIdentityResolveExactly(ModelRitualLayout layout) {
+        var model = new RitualMatch(layout.pattern(), layout.level(), BlockPos.ZERO, Map.of(), layout.level(), "model", layout.version());
+        assertSame(layout, ModelRitualLayout.forMatch(model));
+        assertSame(layout, ModelRitualLayout.byId(layout.id().toString()));
+        assertSame(layout, ModelRitualLayout.persisted(layout.id().toString(), layout.level(), layout.version()));
+        assertSame(layout, ModelRitualLayout.fromStructure(layout.structure()));
+        assertNull(ModelRitualLayout.persisted(layout.id().toString(), layout.level(), layout.version() + 1));
+        assertNull(ModelRitualLayout.persisted(layout.id().toString(), layout.level() + 1, layout.version()));
+        assertNull(ModelRitualLayout.persisted("missing:layout", layout.level(), layout.version()));
+        for (String field : List.of("Layout", "Fingerprint", "Representation", "Pattern")) {
+            var tag = layout.structure(); tag.putString(field, "missing:changed");
+            assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.fromStructure(tag), field);
+        }
+        var unknownVersion = layout.structure(); unknownVersion.putInt("LayoutVersion", layout.version() + 1);
+        assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.fromStructure(unknownVersion));
+        var legacy = new RitualMatch(layout.pattern(), layout.level(), BlockPos.ZERO, Map.of(), layout.level());
+        assertEquals("legacy", legacy.representation()); assertEquals(0, legacy.layoutVersion());
+        assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.forMatch(legacy));
+    }
+
+    @ParameterizedTest @MethodSource("layouts")
+    void fingerprintStillConsumesOriginalJsonNotDecodedDefaults(ModelRitualLayout layout) throws Exception {
+        String resource = "/data/" + layout.id().getNamespace() + "/model_rituals/" + layout.id().getPath() + ".json";
+        try (var reader = new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream(resource)), StandardCharsets.UTF_8)) {
+            JsonObject original = JsonParser.parseReader(reader).getAsJsonObject();
+            CompoundTag canonical = new CompoundTag(); canonical.putString("Layout", original.toString());
+            assertEquals(layout.fingerprint(), WujinzangRecovery.fingerprint(canonical));
+            if (layout.pattern().getPath().equals("chinkon_hanshou_circle")) {
+                assertFalse(original.has("atlas")); assertFalse(original.has("blockFamily")); assertFalse(original.has("bounds"));
+                assertEquals("gensokyou:block/chinkon_hanshou_atlas", layout.atlas().toString());
+                assertSame(layout, ModelRitualLayout.persisted("", layout.level(), layout.version()));
+                assertEquals(List.of(3, 2, 0, 1), layout.slotOrder());
+                assertEquals(layout.bones(false), layout.bones(true), "missing burning retains idle fallback");
+            } else {
+                assertEquals(List.of(0, 1, 2, 3), layout.slotOrder());
+            }
+        }
+    }
+
+    @Test void missingOwnershipIdNeverClaimsFlameTierZero() {
+        assertNull(ModelRitualLayout.persisted("", 0, 1));
+        assertSame(ModelRitualLayout.chinkon(1), ModelRitualLayout.persisted("", 1, 1));
+        assertNotSame(ModelRitualLayout.kagutsuchi(1), ModelRitualLayout.persisted("", 1, 1));
+        assertNull(ModelRitualLayout.persisted("", 1, 0));
+    }
+}

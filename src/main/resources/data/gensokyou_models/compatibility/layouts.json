@@ -1,0 +1,1023 @@
+{
+  "gensokyou:chinkon_monument": {
+    "id": "gensokyou:chinkon_monument",
+    "pattern": "gensokyou:chinkon_hanshou_circle",
+    "level": 1,
+    "version": 1,
+    "fingerprint": "7a302a5acbaf1431447342ac287859c53db014bf228dda52291b6d5ce906d7dd",
+    "structure": "{Fingerprint:\"7a302a5acbaf1431447342ac287859c53db014bf228dda52291b6d5ce906d7dd\",Layout:\"gensokyou:chinkon_monument\",LayoutVersion:1,Level:1,Pattern:\"gensokyou:chinkon_hanshou_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/chinkon_hanshou_atlas",
+    "bounds": [
+      -2.0,
+      0.0,
+      -1.1,
+      3.0,
+      5.0,
+      3.0
+    ],
+    "slotOrder": [
+      3,
+      2,
+      0,
+      1
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          -1,
+          1,
+          1
+        ],
+        "locator": [
+          -16.0,
+          19.6,
+          16.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          1,
+          1,
+          1
+        ],
+        "locator": [
+          16.0,
+          19.6,
+          16.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          1,
+          1,
+          -1
+        ],
+        "locator": [
+          16.0,
+          19.6,
+          -16.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          -1,
+          1,
+          -1
+        ],
+        "locator": [
+          -16.0,
+          19.6,
+          -16.0
+        ]
+      }
+    ],
+    "cellCount": 42,
+    "cellsAndShapesSha256": "b854a809aaf19d4c66635381e4b8ecfd9ac0938fc179d8a7597b09e70291bc99",
+    "idle": {
+      "period": 6.0,
+      "bonesTracksAndSamplesSha256": "58baf893d17421a3230e6def00947b882ff5f30ee21bc3b98c535220741d7cbc",
+      "meshBones": [
+        "body",
+        "cold_flame_0",
+        "cold_flame_1",
+        "banner_sway_2",
+        "cold_flame_2",
+        "banner_sway_3",
+        "cold_flame_3",
+        "bound_tome",
+        "stardust_ring"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 6.0,
+      "bonesTracksAndSamplesSha256": "58baf893d17421a3230e6def00947b882ff5f30ee21bc3b98c535220741d7cbc",
+      "meshBones": [
+        "body",
+        "cold_flame_0",
+        "cold_flame_1",
+        "banner_sway_2",
+        "cold_flame_2",
+        "banner_sway_3",
+        "cold_flame_3",
+        "bound_tome",
+        "stardust_ring"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:chinkon_monument_t2": {
+    "id": "gensokyou:chinkon_monument_t2",
+    "pattern": "gensokyou:chinkon_hanshou_circle",
+    "level": 2,
+    "version": 1,
+    "fingerprint": "6217beba54c774c9f67470e8ace230dcd73a8b96bf8560f1cfed7e6e743109f8",
+    "structure": "{Fingerprint:\"6217beba54c774c9f67470e8ace230dcd73a8b96bf8560f1cfed7e6e743109f8\",Layout:\"gensokyou:chinkon_monument_t2\",LayoutVersion:1,Level:2,Pattern:\"gensokyou:chinkon_hanshou_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/chinkon_hanshou_atlas",
+    "bounds": [
+      -3.0,
+      0.0,
+      -3.0,
+      4.0,
+      8.0,
+      4.0
+    ],
+    "slotOrder": [
+      3,
+      2,
+      0,
+      1
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          -2,
+          1,
+          2
+        ],
+        "locator": [
+          -28.0,
+          21.24,
+          28.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          2,
+          1,
+          2
+        ],
+        "locator": [
+          28.0,
+          21.24,
+          28.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          2,
+          1,
+          -2
+        ],
+        "locator": [
+          28.0,
+          21.24,
+          -28.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          -2,
+          1,
+          -2
+        ],
+        "locator": [
+          -28.0,
+          21.24,
+          -28.0
+        ]
+      }
+    ],
+    "cellCount": 164,
+    "cellsAndShapesSha256": "fc84a8e45e47beb3855d9ad6efcdf82369292ae92808417c02270e81a48746a3",
+    "idle": {
+      "period": 8.0,
+      "bonesTracksAndSamplesSha256": "18f457b6aef4c2e111874090b039b1f6a1c5c2a4d4fab61a6595fb856ab9c0ed",
+      "meshBones": [
+        "body",
+        "t2_banner_-1_-1",
+        "t2_banner_-1_1",
+        "t2_banner_1_-1",
+        "t2_banner_1_1",
+        "t2_soul_bell",
+        "t2_bound_tome"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 8.0,
+      "bonesTracksAndSamplesSha256": "18f457b6aef4c2e111874090b039b1f6a1c5c2a4d4fab61a6595fb856ab9c0ed",
+      "meshBones": [
+        "body",
+        "t2_banner_-1_-1",
+        "t2_banner_-1_1",
+        "t2_banner_1_-1",
+        "t2_banner_1_1",
+        "t2_soul_bell",
+        "t2_bound_tome"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:chinkon_monument_t3": {
+    "id": "gensokyou:chinkon_monument_t3",
+    "pattern": "gensokyou:chinkon_hanshou_circle",
+    "level": 3,
+    "version": 1,
+    "fingerprint": "33993d8d34888355c0f192b45a12885f1cad4a31dd4562f297fdf351ea9cfa89",
+    "structure": "{Fingerprint:\"33993d8d34888355c0f192b45a12885f1cad4a31dd4562f297fdf351ea9cfa89\",Layout:\"gensokyou:chinkon_monument_t3\",LayoutVersion:1,Level:3,Pattern:\"gensokyou:chinkon_hanshou_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/chinkon_hanshou_atlas",
+    "bounds": [
+      -4.0,
+      0.0,
+      -4.0,
+      5.0,
+      13.0,
+      5.0
+    ],
+    "slotOrder": [
+      3,
+      2,
+      0,
+      1
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          -2,
+          1,
+          2
+        ],
+        "locator": [
+          -38.0,
+          23.72,
+          38.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          2,
+          1,
+          2
+        ],
+        "locator": [
+          38.0,
+          23.72,
+          38.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          2,
+          1,
+          -2
+        ],
+        "locator": [
+          38.0,
+          23.72,
+          -38.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          -2,
+          1,
+          -2
+        ],
+        "locator": [
+          -38.0,
+          23.72,
+          -38.0
+        ]
+      }
+    ],
+    "cellCount": 253,
+    "cellsAndShapesSha256": "2f5991c49b37d1a94c532c0ca4c78dee1c3ef2aebf29d1999090ad10186f9fea",
+    "idle": {
+      "period": 10.0,
+      "bonesTracksAndSamplesSha256": "6b4809cbbd1d50a4c8fadb5abd83a16b946f935fb4c79c70fec34477c2413f56",
+      "meshBones": [
+        "body",
+        "t3_ring_outer",
+        "t3_ring_inner",
+        "t3_core_stele"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 10.0,
+      "bonesTracksAndSamplesSha256": "6b4809cbbd1d50a4c8fadb5abd83a16b946f935fb4c79c70fec34477c2413f56",
+      "meshBones": [
+        "body",
+        "t3_ring_outer",
+        "t3_ring_inner",
+        "t3_core_stele"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:chinkon_monument_t4": {
+    "id": "gensokyou:chinkon_monument_t4",
+    "pattern": "gensokyou:chinkon_hanshou_circle",
+    "level": 4,
+    "version": 1,
+    "fingerprint": "195e74cffe0f0ae4f2d3cb3c100e1cd05e0905ea3af37b701f0b8bd88878317b",
+    "structure": "{Fingerprint:\"195e74cffe0f0ae4f2d3cb3c100e1cd05e0905ea3af37b701f0b8bd88878317b\",Layout:\"gensokyou:chinkon_monument_t4\",LayoutVersion:1,Level:4,Pattern:\"gensokyou:chinkon_hanshou_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/chinkon_hanshou_atlas",
+    "bounds": [
+      -6.0,
+      0.0,
+      -5.3,
+      7.0,
+      19.0,
+      6.3
+    ],
+    "slotOrder": [
+      3,
+      2,
+      0,
+      1
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          -2,
+          1,
+          3
+        ],
+        "locator": [
+          -34.0,
+          24.16,
+          44.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          2,
+          1,
+          3
+        ],
+        "locator": [
+          34.0,
+          24.16,
+          44.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          3,
+          1,
+          -2
+        ],
+        "locator": [
+          42.0,
+          24.16,
+          -28.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          -3,
+          1,
+          -2
+        ],
+        "locator": [
+          -42.0,
+          24.16,
+          -28.0
+        ]
+      }
+    ],
+    "cellCount": 753,
+    "cellsAndShapesSha256": "1a419b3ba9ec172c2097d0cca1c8e41ea4845c0967bca3f751b7d9b285aae93e",
+    "idle": {
+      "period": 12.0,
+      "bonesTracksAndSamplesSha256": "0e2f6216242b1354b54d4293075af7a9cb08bde812d2be42fa9811cb7fd66758",
+      "meshBones": [
+        "body",
+        "t4_banner_-1",
+        "t4_banner_1",
+        "t4_astro_outer",
+        "t4_astro_mid"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 12.0,
+      "bonesTracksAndSamplesSha256": "0e2f6216242b1354b54d4293075af7a9cb08bde812d2be42fa9811cb7fd66758",
+      "meshBones": [
+        "body",
+        "t4_banner_-1",
+        "t4_banner_1",
+        "t4_astro_outer",
+        "t4_astro_mid"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:chinkon_monument_t5": {
+    "id": "gensokyou:chinkon_monument_t5",
+    "pattern": "gensokyou:chinkon_hanshou_circle",
+    "level": 5,
+    "version": 1,
+    "fingerprint": "484f8804e673b5191c414c52c4ef1590c9d22770c6ef0115b27a365c64d3015d",
+    "structure": "{Fingerprint:\"484f8804e673b5191c414c52c4ef1590c9d22770c6ef0115b27a365c64d3015d\",Layout:\"gensokyou:chinkon_monument_t5\",LayoutVersion:1,Level:5,Pattern:\"gensokyou:chinkon_hanshou_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/chinkon_hanshou_atlas",
+    "bounds": [
+      -7.1,
+      0.0,
+      -7.1,
+      8.1,
+      30.0,
+      8.1
+    ],
+    "slotOrder": [
+      3,
+      2,
+      0,
+      1
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          -3,
+          1,
+          3
+        ],
+        "locator": [
+          -42.0,
+          29.0,
+          42.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          3,
+          1,
+          3
+        ],
+        "locator": [
+          42.0,
+          29.0,
+          42.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          3,
+          1,
+          -3
+        ],
+        "locator": [
+          42.0,
+          29.0,
+          -42.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          -3,
+          1,
+          -3
+        ],
+        "locator": [
+          -42.0,
+          29.0,
+          -42.0
+        ]
+      }
+    ],
+    "cellCount": 1136,
+    "cellsAndShapesSha256": "59f37b2eb34826f79a623987a4675ca1c388c3a4268b03f8455deee6ad562934",
+    "idle": {
+      "period": 16.0,
+      "bonesTracksAndSamplesSha256": "1eb0290ad62c2157015d3792c7528cf0eef31cd149f86ad58f3f7c98be179754",
+      "meshBones": [
+        "body",
+        "t5_floating_cloister",
+        "t5_star_wheel",
+        "t5_imperial_canopy"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 16.0,
+      "bonesTracksAndSamplesSha256": "1eb0290ad62c2157015d3792c7528cf0eef31cd149f86ad58f3f7c98be179754",
+      "meshBones": [
+        "body",
+        "t5_floating_cloister",
+        "t5_star_wheel",
+        "t5_imperial_canopy"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:kagutsuchi_hearth": {
+    "id": "gensokyou:kagutsuchi_hearth",
+    "pattern": "gensokyou:kagutsuchi_flame_circle",
+    "level": 0,
+    "version": 1,
+    "fingerprint": "e86aac50a1f4767ab00b17858c77802560b35d873fadf168746878e9c718d9ae",
+    "structure": "{Fingerprint:\"e86aac50a1f4767ab00b17858c77802560b35d873fadf168746878e9c718d9ae\",Layout:\"gensokyou:kagutsuchi_hearth\",LayoutVersion:1,Level:0,Pattern:\"gensokyou:kagutsuchi_flame_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/kagutsuchi_atlas",
+    "bounds": [
+      -1.9035000000000002,
+      -0.25,
+      -1.9035000000000002,
+      2.9035,
+      2.8695,
+      2.9375
+    ],
+    "slotOrder": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          0,
+          1,
+          -2
+        ],
+        "locator": [
+          0.0,
+          17.248,
+          -29.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          -2,
+          1,
+          0
+        ],
+        "locator": [
+          -29.0,
+          17.248,
+          0.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          2,
+          1,
+          0
+        ],
+        "locator": [
+          29.0,
+          17.248,
+          0.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          0,
+          1,
+          2
+        ],
+        "locator": [
+          0.0,
+          17.248,
+          29.0
+        ]
+      }
+    ],
+    "cellCount": 37,
+    "cellsAndShapesSha256": "c19c5fb795257e3c6d8358290555144d31addf2c2d0043d959c0ade106ee343e",
+    "idle": {
+      "period": 6.0,
+      "bonesTracksAndSamplesSha256": "acfc15d75b27957708494cd6fd3487380111295296e184397dc4b0760e5df508",
+      "meshBones": [
+        "body",
+        "t0_lantern_swing",
+        "t0_flame_core",
+        "t0_fire_tongues"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 3.0,
+      "bonesTracksAndSamplesSha256": "f5bcf98988fc2c978d575ee4b552193b1163d0542f687737fa53d0ae9c9af763",
+      "meshBones": [
+        "body",
+        "t0_lantern_swing",
+        "t0_flame_core",
+        "t0_fire_tongues"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t1": {
+    "id": "gensokyou:kagutsuchi_hearth_t1",
+    "pattern": "gensokyou:kagutsuchi_flame_circle",
+    "level": 1,
+    "version": 1,
+    "fingerprint": "d4d38514e0912a27da1311f23866c172572083f77cbd03f018c3a7a4b3d18476",
+    "structure": "{Fingerprint:\"d4d38514e0912a27da1311f23866c172572083f77cbd03f018c3a7a4b3d18476\",Layout:\"gensokyou:kagutsuchi_hearth_t1\",LayoutVersion:1,Level:1,Pattern:\"gensokyou:kagutsuchi_flame_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/kagutsuchi_atlas",
+    "bounds": [
+      -3.0,
+      -0.25,
+      -3.0,
+      4.0,
+      5.9375,
+      4.4375
+    ],
+    "slotOrder": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          0,
+          1,
+          -3
+        ],
+        "locator": [
+          0.0,
+          22.62,
+          -45.5
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          -3,
+          1,
+          0
+        ],
+        "locator": [
+          -45.5,
+          22.62,
+          0.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          3,
+          1,
+          0
+        ],
+        "locator": [
+          45.5,
+          22.62,
+          0.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          0,
+          1,
+          3
+        ],
+        "locator": [
+          0.0,
+          22.62,
+          45.5
+        ]
+      }
+    ],
+    "cellCount": 175,
+    "cellsAndShapesSha256": "c3f32bc8e737579968958fd8030534357cc355787e6f570bb1db7318fa7ff882",
+    "idle": {
+      "period": 8.0,
+      "bonesTracksAndSamplesSha256": "439c94a912ec6765be00b74c4e16fcd07dd95d6da1d60fa5fa5be30914eea4a3",
+      "meshBones": [
+        "body",
+        "t1_fire_ring",
+        "t1_flame_orb",
+        "t1_blaze_crown",
+        "t1_shide_sway"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 3.0,
+      "bonesTracksAndSamplesSha256": "103a3d21f00a8ad2beb19908da7160777f3986d56d26b67673389f9d2645bd84",
+      "meshBones": [
+        "body",
+        "t1_fire_ring",
+        "t1_flame_orb",
+        "t1_blaze_crown",
+        "t1_shide_sway"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t2": {
+    "id": "gensokyou:kagutsuchi_hearth_t2",
+    "pattern": "gensokyou:kagutsuchi_flame_circle",
+    "level": 2,
+    "version": 1,
+    "fingerprint": "cc871af70108e60472233e96ea60ca732fe7175a19bd62010d9914f1d18b3396",
+    "structure": "{Fingerprint:\"cc871af70108e60472233e96ea60ca732fe7175a19bd62010d9914f1d18b3396\",Layout:\"gensokyou:kagutsuchi_hearth_t2\",LayoutVersion:1,Level:2,Pattern:\"gensokyou:kagutsuchi_flame_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/kagutsuchi_atlas",
+    "bounds": [
+      -5.0,
+      -0.25,
+      -5.0,
+      6.0,
+      8.466394753478797,
+      6.0
+    ],
+    "slotOrder": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          0,
+          1,
+          -3
+        ],
+        "locator": [
+          0.0,
+          27.08,
+          -52.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          -3,
+          1,
+          0
+        ],
+        "locator": [
+          -52.0,
+          27.08,
+          0.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          3,
+          1,
+          0
+        ],
+        "locator": [
+          52.0,
+          27.08,
+          0.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          0,
+          1,
+          3
+        ],
+        "locator": [
+          0.0,
+          27.08,
+          52.0
+        ]
+      }
+    ],
+    "cellCount": 253,
+    "cellsAndShapesSha256": "277aa0733d3137979947514548fe404e6f0e559cfc97c02b9021ebc44da7e61e",
+    "idle": {
+      "period": 10.0,
+      "bonesTracksAndSamplesSha256": "97b51d257468d38c5c7ddd8a283adf63238fc5fe9a43b0c0eda02605f5e8b7b6",
+      "meshBones": [
+        "body",
+        "t2_lotus_petals",
+        "t2_magma_core",
+        "t2_fire_plume",
+        "t2_censer"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 3.5,
+      "bonesTracksAndSamplesSha256": "21a52134166fd79aef67f31d26d85dc33f75a412be4898a4cfd8310ea00824c1",
+      "meshBones": [
+        "body",
+        "t2_lotus_petals",
+        "t2_magma_core",
+        "t2_fire_plume",
+        "t2_censer"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t3": {
+    "id": "gensokyou:kagutsuchi_hearth_t3",
+    "pattern": "gensokyou:kagutsuchi_flame_circle",
+    "level": 3,
+    "version": 1,
+    "fingerprint": "c1b2be018dd73688de9ae4aa4f056ce8fd2b251d4ddbeaf5c7acff8294189dc5",
+    "structure": "{Fingerprint:\"c1b2be018dd73688de9ae4aa4f056ce8fd2b251d4ddbeaf5c7acff8294189dc5\",Layout:\"gensokyou:kagutsuchi_hearth_t3\",LayoutVersion:1,Level:3,Pattern:\"gensokyou:kagutsuchi_flame_circle\",Representation:\"model\"}",
+    "atlas": "gensokyou:block/kagutsuchi_atlas",
+    "bounds": [
+      -6.875,
+      -0.25,
+      -6.875,
+      7.875,
+      12.247586378378799,
+      7.875
+    ],
+    "slotOrder": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "cell": [
+          0,
+          1,
+          -4
+        ],
+        "locator": [
+          0.0,
+          31.04,
+          -62.0
+        ]
+      },
+      {
+        "id": 1,
+        "cell": [
+          -4,
+          1,
+          0
+        ],
+        "locator": [
+          -62.0,
+          31.04,
+          0.0
+        ]
+      },
+      {
+        "id": 2,
+        "cell": [
+          4,
+          1,
+          0
+        ],
+        "locator": [
+          62.0,
+          31.04,
+          0.0
+        ]
+      },
+      {
+        "id": 3,
+        "cell": [
+          0,
+          1,
+          4
+        ],
+        "locator": [
+          0.0,
+          31.04,
+          62.0
+        ]
+      }
+    ],
+    "cellCount": 552,
+    "cellsAndShapesSha256": "9ee4676b3b123dca09f6dc3353751b25b9be88ea106c02aee1ccb7076457bbac",
+    "idle": {
+      "period": 14.0,
+      "bonesTracksAndSamplesSha256": "0272f4906eb00d868eec5d0a3d7dd93a4269f9a5dda1c268ed3a30fb3a97c33f",
+      "meshBones": [
+        "body",
+        "t3_ember_orbit",
+        "t3_solar_flare",
+        "t3_torii_shide"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    },
+    "burning": {
+      "period": 4.0,
+      "bonesTracksAndSamplesSha256": "abbb9fd60ff922e7ebf23fc20ee0ef6e177425dcd63629c6f6888f2696c2d577",
+      "meshBones": [
+        "body",
+        "t3_ember_orbit",
+        "t3_solar_flare",
+        "t3_torii_shide"
+      ],
+      "locators": [
+        "slot_0",
+        "slot_1",
+        "slot_2",
+        "slot_3"
+      ]
+    }
+  }
+}

@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.client.renderer;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
+import com.bitsson.gensokyou.ritual.model.ModelRitualAnimation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -11,20 +12,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
 
 /** All meshes are baked once; the authored linear idle tracks advance locally without network ticks. */
-public final class ChinkonMonumentRenderer {
+public final class ModelRitualRenderer {
     private static final boolean PERF = Boolean.getBoolean("gensokyou.modelRitualPerf");
     private static ModelResourceLocation model(ModelRitualLayout layout, ModelRitualLayout.Bone bone) {
-        return ModelResourceLocation.standalone(Gensokyou.id("block/" + layout.id().getPath() + "/" + bone.name()));
+        return ModelResourceLocation.standalone(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                layout.id().getNamespace(), "block/" + layout.id().getPath() + "/" + bone.name()));
+    }
+    private static java.util.Collection<ModelRitualLayout.Bone> meshBones(ModelRitualLayout layout) {
+        var bones = new java.util.LinkedHashMap<String, ModelRitualLayout.Bone>();
+        for (var name : layout.clipNames()) for (var bone : layout.clip(name).bones())
+            if (bone.mesh()) bones.putIfAbsent(bone.name(), bone);
+        return bones.values();
     }
     public static void register(ModelEvent.RegisterAdditional event) {
-        for (var layout : ModelRitualLayout.all()) for (var bone : layout.bones()) if (bone.mesh()) event.register(model(layout, bone));
+        for (var layout : ModelRitualLayout.all()) for (var bone : meshBones(layout)) event.register(model(layout, bone));
     }
     public static void verifyBake(ModelEvent.BakingCompleted event) {
         if (net.neoforged.fml.loading.FMLEnvironment.production) return;
         for (var layout : ModelRitualLayout.all()) {
             int faces = 0;
-            for (var bone : layout.bones()) {
-                if (!bone.mesh()) continue;
+            for (var bone : meshBones(layout)) {
                 var mesh = event.getModels().get(model(layout, bone));
                 if (mesh == null) throw new IllegalStateException("Missing model mesh " + model(layout, bone));
                 var quads = mesh.getQuads(null, null, net.minecraft.util.RandomSource.create(0));
@@ -41,25 +48,19 @@ public final class ChinkonMonumentRenderer {
     }
     public static void render(ModelRitualLayout layout, BlockState state, double ticks, PoseStack pose,
                               MultiBufferSource buffers, int light, int overlay, RenderType type) {
-        render(layout, state, ticks, pose, buffers, light, overlay, type, false);
+        render(ModelRitualAnimations.preview(layout, ticks), state, pose, buffers, light, overlay, type);
     }
-    public static boolean burning(com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity core) {
-        if (core == null) return false;
-        var state = core.renderState();
-        return state.enabled() && state.kind() == com.bitsson.gensokyou.ritual.RitualRenderState.KIND_KAGUTSUICHI
-                && (state.movingMask() & com.bitsson.gensokyou.ritual.RitualRenderState.MASK_KAGUTSUCHI_BURNING) != 0;
-    }
-    public static void render(ModelRitualLayout layout, BlockState state, double ticks, PoseStack pose,
-                              MultiBufferSource buffers, int light, int overlay, RenderType type, boolean burning) {
+    public static void render(ModelRitualAnimation animation, BlockState state, PoseStack pose,
+                              MultiBufferSource buffers, int light, int overlay, RenderType type) {
         if (PERF) com.bitsson.gensokyou.testkit.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
-        double seconds = (ticks / 20) % layout.period(burning);
+        var layout = animation.layout();
         var consumer = buffers.getBuffer(type);
-        for (var bone : layout.bones(burning)) {
+        for (var bone : animation.clip().bones()) {
             if (!bone.mesh()) continue;
             pose.pushPose();
             double x = .5 + bone.x() / 16, y = bone.y() / 16, z = .5 + bone.z() / 16;
-            double[] position = bone.sample("position", seconds), rotation = bone.sample("rotation", seconds), scale = bone.sample("scale", seconds);
+            double[] position = animation.position(bone), rotation = animation.rotation(bone), scale = animation.scale(bone);
             pose.translate(position[0] / 16, position[1] / 16, position[2] / 16);
             pose.translate(x, y, z);
             pose.mulPose(Axis.ZP.rotationDegrees((float) rotation[2]));
@@ -73,5 +74,5 @@ public final class ChinkonMonumentRenderer {
             pose.popPose();
         }
     }
-    private ChinkonMonumentRenderer() {}
+    private ModelRitualRenderer() {}
 }

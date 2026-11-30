@@ -1,13 +1,8 @@
 package com.bitsson.gensokyou.ritual;
 
 import com.bitsson.gensokyou.registry.ModBlocks;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -16,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * 仪式结构定义（schema v5：JSON 按 `{level, adds}` 逐级增量存储，加载期累积为全量切片）。
@@ -30,7 +24,7 @@ public record RitualPattern(ResourceLocation id, char anchorKey,
                             List<LevelSlice> levels,
                             List<Offering> requirements,
                             boolean toggleable,
-                            List<Integer> tiers) {
+                            List<Integer> tiers) implements RitualRules {
 
     /** 全品阶 0-5（图案未显式声明 tiers 时的缺省，保持向后兼容）。 */
     public static final List<Integer> ALL_TIERS = List.of(0, 1, 2, 3, 4, 5);
@@ -99,48 +93,4 @@ public record RitualPattern(ResourceLocation id, char anchorKey,
         }
     }
 
-    public enum ConsumeMode { NONE, ON_ACTIVATE, PERIODIC }
-
-    /**
-     * 单个祭品台要求。slot 为该 key 全部格位在规范序下的序号
-     * （规范序 = 层自下而上、z 自北向南、x 自西向东）。
-     * 祭品台单件不变量：单条要求恒为 1 个物品，多件需求以多条 requirement 绑定不同台位。
-     */
-    public record Offering(char key, int slot, ItemRequirement item,
-                           ConsumeMode consume, int period) {
-
-        public boolean periodic() {
-            return consume == ConsumeMode.PERIODIC;
-        }
-    }
-
-    /** 物品要求：精确物品或 #物品标签。 */
-    public record ItemRequirement(@Nullable Item item, @Nullable TagKey<Item> tag) {
-
-        public boolean matches(ItemStack stack) {
-            if (stack.isEmpty()) {
-                return false;
-            }
-            if (tag != null) {
-                return stack.is(tag);
-            }
-            return item != null && stack.is(item);
-        }
-
-        /** 代表物品（标签取首个有效成员），用于 UI/JEI 展示。 */
-        public ItemStack representative() {
-            if (item != null) {
-                return new ItemStack(item);
-            }
-            if (tag != null) {
-                Optional<HolderSet.Named<Item>> holders = BuiltInRegistries.ITEM.getTag(tag);
-                if (holders.isPresent()) {
-                    for (Holder<Item> holder : holders.get()) {
-                        return new ItemStack(holder.value());
-                    }
-                }
-            }
-            return ItemStack.EMPTY;
-        }
-    }
 }

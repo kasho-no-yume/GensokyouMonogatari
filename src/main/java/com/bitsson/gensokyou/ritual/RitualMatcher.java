@@ -23,7 +23,7 @@ public final class RitualMatcher {
 
     public static Optional<RitualMatch> matchAt(Level level, BlockPos anchorPos) {
         if (com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(level.getBlockState(anchorPos)) != null) {
-            return Optional.ofNullable(com.bitsson.gensokyou.block.ChinkonMonumentAssembly.match(level, anchorPos));
+            return Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(level, anchorPos));
         }
         for (RitualPattern pattern : RitualPatternLoader.all()) {
             Optional<RitualMatch> match = tryPattern(level, anchorPos, pattern);

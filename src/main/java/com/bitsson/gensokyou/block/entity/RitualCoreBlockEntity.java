@@ -16,8 +16,8 @@ import com.bitsson.gensokyou.ritual.RitualMatcher;
 import com.bitsson.gensokyou.ritual.RitualCoreRegistry;
 import com.bitsson.gensokyou.ritual.RitualLink;
 import com.bitsson.gensokyou.ritual.RitualOfferings;
-import com.bitsson.gensokyou.ritual.RitualPattern;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
+import com.bitsson.gensokyou.ritual.RitualRules;
+import com.bitsson.gensokyou.ritual.RitualRulesResolver;
 import com.bitsson.gensokyou.ritual.RitualPedestals;
 import com.bitsson.gensokyou.ritual.RitualRecipe;
 import com.bitsson.gensokyou.ritual.RitualRecipeLoader;
@@ -1429,11 +1429,11 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (!(level instanceof ServerLevel serverLevel) || activeMatch == null || enabled) {
             return false;
         }
-        Optional<RitualPattern> patternOpt = RitualPatternLoader.byId(activeMatch.patternId());
+        Optional<RitualRules> patternOpt = RitualRulesResolver.forMatch(activeMatch);
         if (patternOpt.isEmpty()) {
             return false;
         }
-        RitualPattern pattern = patternOpt.get();
+        RitualRules pattern = patternOpt.get();
         if (!pattern.requirements().isEmpty()) {
             RitualOfferings.Result result = RitualOfferings.check(pattern, activeMatch, serverLevel);
             if (!result.satisfied()) {
@@ -1664,7 +1664,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         boolean rescan = core.ageTicks % 20 == 1L || core.activeMatch == null;
         RitualMatch previous = core.activeMatch;
         if (rescan) {
-            com.bitsson.gensokyou.block.ChinkonMonumentAssembly.upgradePrototype(serverLevel, pos);
+            com.bitsson.gensokyou.block.ChinkonPrototypeCompatibility.upgradePrototype(serverLevel, pos);
             core.activeMatch = RitualMatcher.matchAt(serverLevel, pos).orElse(null);
             RitualCoreRegistry registry = RitualCoreRegistry.forLevel(serverLevel);
             if (core.activeMatch != null) {
@@ -1727,7 +1727,7 @@ public class RitualCoreBlockEntity extends BlockEntity
             core.syncRenderState();
             return;
         }
-        Optional<RitualPattern> pattern = RitualPatternLoader.byId(core.activeMatch.patternId());
+        Optional<RitualRules> pattern = RitualRulesResolver.forMatch(core.activeMatch);
         pattern.ifPresent(value -> tickPassiveRecipes(serverLevel, pos, core, value));
         // 被动行为通道（产能注灵等）：成型即走，不经 enabled 门控
         RitualBehaviors.get(core.activeMatch.patternId()).ifPresent(
@@ -1781,7 +1781,7 @@ public class RitualCoreBlockEntity extends BlockEntity
 
     /** 持续型配方循环：成型即可运行（不受 enabled 门控），成功一条即结束本周期。 */
     private static void tickPassiveRecipes(ServerLevel level, BlockPos pos,
-                                           RitualCoreBlockEntity core, RitualPattern pattern) {
+                                           RitualCoreBlockEntity core, RitualRules pattern) {
         if (core.ageTicks % BalanceNumbers.PASSIVE_CYCLE_TICKS != 0) {
             return;
         }

@@ -151,13 +151,13 @@ public final class GensokyouClient {
 
 
     @SubscribeEvent
-    public static void registerChinkonModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
-        com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.register(event);
+    public static void registerModelRitualModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.register(event);
     }
 
     @SubscribeEvent
-    public static void verifyChinkonModels(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted event) {
-        com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.verifyBake(event);
+    public static void verifyModelRitualModels(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted event) {
+        com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.verifyBake(event);
     }
 
     @SubscribeEvent

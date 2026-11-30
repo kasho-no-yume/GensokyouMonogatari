@@ -1,0 +1,113 @@
+{
+  "gensokyou:chinkon_monument": {
+    "anchor": "Block{gensokyou:chinkon_monument}[tier=1]",
+    "item": "gensokyou:chinkon_monument",
+    "targetCount": 42,
+    "targetsSha256": "8a3f4e17a684025c20042bd7a1efc3127a616cff372314da4c1965280f795a7a",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:chinkon_monument": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:chinkon_monument_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:chinkon_monument_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:chinkon_monument_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:chinkon_monument_t2": {
+    "anchor": "Block{gensokyou:chinkon_monument}[tier=2]",
+    "item": "gensokyou:chinkon_monument_t2",
+    "targetCount": 164,
+    "targetsSha256": "ecd38529f9faa7eb9770df623f28ba414fa35893d6b421471cc10d373fac2616",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:chinkon_monument": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:chinkon_monument_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:chinkon_monument_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:chinkon_monument_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:chinkon_monument_t3": {
+    "anchor": "Block{gensokyou:chinkon_monument}[tier=3]",
+    "item": "gensokyou:chinkon_monument_t3",
+    "targetCount": 253,
+    "targetsSha256": "1eb00d3b45432be1b52c9de835fe6950f6fde99ea48b20f70d9324633ac46029",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:chinkon_monument": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:chinkon_monument_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:chinkon_monument_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:chinkon_monument_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:chinkon_monument_t4": {
+    "anchor": "Block{gensokyou:chinkon_monument}[tier=4]",
+    "item": "gensokyou:chinkon_monument_t4",
+    "targetCount": 753,
+    "targetsSha256": "66832ca31f76898085174a249949bcd7325739ecc40b1a6af19d702e71f475e5",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:chinkon_monument": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:chinkon_monument_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:chinkon_monument_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:chinkon_monument_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:chinkon_monument_t5": {
+    "anchor": "Block{gensokyou:chinkon_monument}[tier=5]",
+    "item": "gensokyou:chinkon_monument_t5",
+    "targetCount": 1136,
+    "targetsSha256": "be0746414a1dedf346e96b53bf1e24e509a5a92ae26075698c546b4ec2b0316a",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:chinkon_monument": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:chinkon_monument_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:chinkon_monument_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:chinkon_monument_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:kagutsuchi_hearth": {
+    "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=0]",
+    "item": "gensokyou:kagutsuchi_hearth",
+    "targetCount": 45,
+    "targetsSha256": "be77b340f60bbb803923328e29f6e9e363adfb7db2486efe1d3ebd7bff1eb870",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:kagutsuchi_hearth": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t1": {
+    "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=1]",
+    "item": "gensokyou:kagutsuchi_hearth_t1",
+    "targetCount": 237,
+    "targetsSha256": "4d06a8ae9e5bb417d5da09e96d3ec531e0902532a7341eb436c939ce19536ec2",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:kagutsuchi_hearth": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air"
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t2": {
+    "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=2]",
+    "item": "gensokyou:kagutsuchi_hearth_t2",
+    "targetCount": 384,
+    "targetsSha256": "d2b1c88eca1a94c6834e83fa49a06074b54ddb23e2d4c443ce060c2084022575",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:kagutsuchi_hearth": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "gensokyou:kagutsuchi_hearth_t3": {
+    "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=3]",
+    "item": "gensokyou:kagutsuchi_hearth_t3",
+    "targetCount": 1025,
+    "targetsSha256": "f43a43f72ab775ef7902f65b1288aa0031bab123a9c8f8ab83156bbb8faa398b",
+    "blockEntityTypesAndBlockItems": {
+      "gensokyou:kagutsuchi_hearth": "gensokyou:ritual_core;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_part": "gensokyou:model_ritual_part;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_pedestal": "gensokyou:ritual_pedestal;item=minecraft:air",
+      "gensokyou:kagutsuchi_hearth_tray": "gensokyou:model_ritual_part;item=minecraft:air"
+    }
+  },
+  "legacyStructures": {
+    "gensokyou:chinkon_hanshou_circle": "{Differences:[{Pos:-8193L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:549755805695L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:-549755813889L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:1099511627775L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:-824633712641L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:824633729023L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:-274877890561L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:274877923327L,State:{Name:\"gensokyou:ritual_stone_1\"}},{Pos:-274877915136L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:824633712640L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:-549755805696L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:549755822080L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}}],Fingerprint:\"8557ef07947f77838a05743407fcc429c531b582aa6be7f844696d10231acfa0\",Level:1,Pattern:\"gensokyou:chinkon_hanshou_circle\",Rotation:0}",
+    "gensokyou:kagutsuchi_flame_circle": "{Differences:[{Pos:274877898751L,State:{Name:\"gensokyou:ritual_stone_0\"}},{Pos:-824633716737L,State:{Name:\"gensokyou:ritual_stone_0\"}},{Pos:824633724927L,State:{Name:\"gensokyou:ritual_stone_0\"}},{Pos:16383L,State:{Name:\"gensokyou:ritual_stone_0\"}},{Pos:274877894656L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:-824633720832L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:824633720832L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}},{Pos:12288L,State:{Name:\"gensokyou:ritual_pedestal\",Properties:{tier:\"0\"}}}],Fingerprint:\"3f6cdfca079b94c41da6954b23fd7fb62ad5dd0ac97383f313dcad6dddfd752e\",Level:0,Pattern:\"gensokyou:kagutsuchi_flame_circle\",Rotation:0}"
+  }
+}

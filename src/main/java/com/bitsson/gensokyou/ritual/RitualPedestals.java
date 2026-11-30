@@ -23,7 +23,7 @@ public final class RitualPedestals {
     public static List<BlockPos> positions(RitualMatch match) {
         if (match.isModel()) {
             var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match);
-            return layout.slotOrder().stream().map(id -> match.anchorPos().offset(layout.slot(id).cell())).toList();
+            return layout.pedestalPositions(match.anchorPos());
         }
         return RitualPatternLoader.byId(match.patternId())
                 .map(pattern -> collect(pattern, match))

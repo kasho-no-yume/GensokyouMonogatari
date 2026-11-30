@@ -1,7 +1,7 @@
 package com.bitsson.gensokyou.testkit;
 
 import com.bitsson.gensokyou.Gensokyou;
-import com.bitsson.gensokyou.block.ChinkonMonumentAssembly;
+import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import com.bitsson.gensokyou.block.entity.*;
 import com.bitsson.gensokyou.item.codex.BossResidualData;
 import com.bitsson.gensokyou.registry.*;
@@ -50,7 +50,7 @@ public final class ChinkonMonumentPreview {
                     world.setDayTime(1000); world.setWeatherParameters(0, 6000, false, false);
                     for (var offset : layout.cells().keySet()) {
                         BlockPos pos = at.offset(offset); world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-                        if (ChinkonMonumentAssembly.isPart(world.getBlockState(pos)) || world.getBlockEntity(pos) instanceof PackedRitualBlockEntity) {
+                        if (ModelRitualAssembly.isPart(world.getBlockState(pos)) || world.getBlockEntity(pos) instanceof PackedRitualBlockEntity) {
                             world.removeBlockEntity(pos); world.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
                         }
                     }

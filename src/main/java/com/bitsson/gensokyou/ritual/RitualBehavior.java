@@ -152,7 +152,7 @@ public interface RitualBehavior {
                                         SpiritPowerAccess core) {
         List<InfoLine> lines = new ArrayList<>();
         // 祭品核对：按 slot 规范序，图标 + ✓/✗（单条要求恒 1 件，见 ritual-offerings）
-        var patternOpt = RitualPatternLoader.byId(match.patternId());
+        var patternOpt = RitualRulesResolver.forMatch(match);
         if (patternOpt.isPresent()) {
             RitualOfferings.Result result = RitualOfferings.check(patternOpt.get(), match, level);
             for (RitualOfferings.SlotStatus status : result.slots()) {

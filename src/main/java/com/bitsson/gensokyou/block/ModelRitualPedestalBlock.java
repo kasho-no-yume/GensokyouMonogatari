@@ -9,8 +9,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Ritual pedestal behavior/BE with monument-wide teardown on independent removal. */
-public final class ChinkonMonumentPedestalBlock extends RitualPedestalBlock {
-    public ChinkonMonumentPedestalBlock(Properties properties) {
+public final class ModelRitualPedestalBlock extends RitualPedestalBlock {
+    public ModelRitualPedestalBlock(Properties properties) {
         super(properties);
     }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
@@ -21,13 +21,13 @@ public final class ChinkonMonumentPedestalBlock extends RitualPedestalBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos,
                                   CollisionContext context) {
-        return ChinkonMonumentAssembly.shape(level, pos);
+        return ModelRitualAssembly.shape(level, pos);
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                            CollisionContext context) {
-        return ChinkonMonumentAssembly.collisionShape(level, pos);
+        return ModelRitualAssembly.collisionShape(level, pos);
     }
 
     @Override

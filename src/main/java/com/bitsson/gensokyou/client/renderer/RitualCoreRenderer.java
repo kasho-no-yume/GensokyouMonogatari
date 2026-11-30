@@ -233,9 +233,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         boolean effects = VisualPreferences.enabled();
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
         if (model != null) {
-            ChinkonMonumentRenderer.render(model, blockEntity.getBlockState(), level.getGameTime() + partialTick,
-                    poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
-                    ChinkonMonumentRenderer.burning(blockEntity));
+            ModelRitualRenderer.render(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
+                    poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
         } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
         RitualRenderState state = blockEntity.renderState();

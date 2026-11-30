@@ -1,7 +1,6 @@
 package com.bitsson.gensokyou.block;
 
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
-import com.bitsson.gensokyou.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,14 +17,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Invisible per-cell proxy for the monument mesh's picking/collision geometry. */
-public final class ChinkonMonumentPartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
-    public ChinkonMonumentPartBlock(Properties properties) {
+public final class ModelRitualPartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
+    public ModelRitualPartBlock(Properties properties) {
         super(properties);
     }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
-        if (ChinkonMonumentAssembly.offeringSlot(level, pos) >= 0) return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
-        var link = ChinkonMonumentAssembly.link(level, pos);
+        if (ModelRitualAssembly.offeringSlot(level, pos) >= 0) return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
+        var link = ModelRitualAssembly.link(level, pos);
         return link == null ? ItemStack.EMPTY : new ItemStack(link.layout().coreItem());
     }
 
@@ -36,13 +35,13 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos,
                                   CollisionContext context) {
-        return ChinkonMonumentAssembly.shape(level, pos);
+        return ModelRitualAssembly.shape(level, pos);
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                            CollisionContext context) {
-        return ChinkonMonumentAssembly.collisionShape(level, pos);
+        return ModelRitualAssembly.collisionShape(level, pos);
     }
 
     @Override
@@ -64,8 +63,8 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
                                               BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hitResult) {
-        BlockPos offset = ChinkonMonumentAssembly.offsetAt(level, pos);
-        if (offset != null && ChinkonMonumentAssembly.offeringSlot(level, pos) < 0) {
+        BlockPos offset = ModelRitualAssembly.offsetAt(level, pos);
+        if (offset != null && ModelRitualAssembly.offeringSlot(level, pos) < 0) {
             BlockPos anchor = pos.subtract(offset);
             return level.getBlockState(anchor).useItemOn(stack, level, player, hand, hitResult.withPosition(anchor));
         }
@@ -75,8 +74,8 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
         if (level.isClientSide) {
             return ItemInteractionResult.SUCCESS;
         }
-        BlockPos pedestalPos = ChinkonMonumentAssembly.pedestalAt(level, pos);
-        if (pedestalPos == null || ChinkonMonumentAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;
+        BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos);
+        if (pedestalPos == null || ModelRitualAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;
         if (level.getBlockEntity(pedestalPos) instanceof RitualPedestalBlockEntity) {
             RitualPedestalBlock.handleInteraction(level, pedestalPos, player, stack);
         }
@@ -86,8 +85,8 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
-        BlockPos offset = ChinkonMonumentAssembly.offsetAt(level, pos);
-        if (offset != null && ChinkonMonumentAssembly.offeringSlot(level, pos) < 0) {
+        BlockPos offset = ModelRitualAssembly.offsetAt(level, pos);
+        if (offset != null && ModelRitualAssembly.offeringSlot(level, pos) < 0) {
             BlockPos anchor = pos.subtract(offset);
             return level.getBlockState(anchor).useWithoutItem(level, player, hitResult.withPosition(anchor));
         }
@@ -95,8 +94,8 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            BlockPos pedestalPos = ChinkonMonumentAssembly.pedestalAt(level, pos);
-            if (pedestalPos == null || ChinkonMonumentAssembly.core(level, pos) == null) return InteractionResult.FAIL;
+            BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos);
+            if (pedestalPos == null || ModelRitualAssembly.core(level, pos) == null) return InteractionResult.FAIL;
             if (level.getBlockEntity(pedestalPos) instanceof RitualPedestalBlockEntity) {
                 RitualPedestalBlock.handleInteraction(level, pedestalPos, player, ItemStack.EMPTY);
             }
@@ -108,14 +107,6 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     protected void onRemove(BlockState state, Level level, BlockPos pos,
                             BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-
-    public static boolean isOfferingTray(BlockPos offset) {
-        return offset.getY() == 0 && Math.abs(offset.getX()) == 1 && Math.abs(offset.getZ()) == 1;
-    }
-
-    public static boolean isPedestalOffset(BlockPos offset) {
-        return offset.getY() == 1 && Math.abs(offset.getX()) == 1 && Math.abs(offset.getZ()) == 1;
     }
 
 }

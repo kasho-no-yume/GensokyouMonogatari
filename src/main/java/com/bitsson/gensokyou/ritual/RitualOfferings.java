@@ -18,7 +18,7 @@ public final class RitualOfferings {
     private RitualOfferings() {
     }
 
-    public record SlotStatus(RitualPattern.Offering requirement, ItemStack held, boolean satisfied) {
+    public record SlotStatus(RitualRules.Offering requirement, ItemStack held, boolean satisfied) {
     }
 
     public record Result(List<SlotStatus> slots) {
@@ -32,9 +32,9 @@ public final class RitualOfferings {
         }
     }
 
-    public static Result check(RitualPattern pattern, RitualMatch match, Level level) {
+    public static Result check(RitualRules pattern, RitualMatch match, Level level) {
         List<SlotStatus> list = new ArrayList<>();
-        for (RitualPattern.Offering requirement : pattern.requirements()) {
+        for (RitualRules.Offering requirement : pattern.requirements()) {
             ItemStack held = heldAt(match, requirement, level);
             // 单件不变量：满足 = 台面持有匹配物品（恒 1 件）
             boolean ok = !held.isEmpty() && requirement.item().matches(held);
@@ -44,13 +44,13 @@ public final class RitualOfferings {
     }
 
     /** 启动瞬间扣减全部 on_activate 要求；任一不足则整体不动（全有全无）。 */
-    public static boolean consumeActivations(RitualPattern pattern, RitualMatch match, Level level) {
+    public static boolean consumeActivations(RitualRules pattern, RitualMatch match, Level level) {
         Result result = check(pattern, match, level);
         if (!result.satisfied()) {
             return false;
         }
         for (SlotStatus status : result.slots()) {
-            if (status.requirement().consume() != RitualPattern.ConsumeMode.ON_ACTIVATE) {
+            if (status.requirement().consume() != RitualRules.ConsumeMode.ON_ACTIVATE) {
                 continue;
             }
             shrink(level, match, status.requirement());
@@ -62,27 +62,27 @@ public final class RitualOfferings {
      * 周期供给：本 tick 到期的 PERIODIC 要求逐一足额扣减；
      * 存在到期且无法满足时返回 false（调用方应停机），无到期条目返回 true。
      */
-    public static boolean upkeepTick(long ageTicks, RitualPattern pattern, RitualMatch match, Level level) {
-        List<RitualPattern.Offering> due = pattern.requirements().stream()
-                .filter(RitualPattern.Offering::periodic)
+    public static boolean upkeepTick(long ageTicks, RitualRules pattern, RitualMatch match, Level level) {
+        List<RitualRules.Offering> due = pattern.requirements().stream()
+                .filter(RitualRules.Offering::periodic)
                 .filter(requirement -> ageTicks % requirement.period() == 0)
                 .toList();
         if (due.isEmpty()) {
             return true;
         }
-        for (RitualPattern.Offering requirement : due) {
+        for (RitualRules.Offering requirement : due) {
             ItemStack held = heldAt(match, requirement, level);
             if (held.isEmpty() || !requirement.item().matches(held)) {
                 return false;
             }
         }
-        for (RitualPattern.Offering requirement : due) {
+        for (RitualRules.Offering requirement : due) {
             shrink(level, match, requirement);
         }
         return true;
     }
 
-    private static ItemStack heldAt(RitualMatch match, RitualPattern.Offering requirement, Level level) {
+    private static ItemStack heldAt(RitualMatch match, RitualRules.Offering requirement, Level level) {
         BlockPos pos = slotPos(match, requirement);
         if (pos == null) {
             return ItemStack.EMPTY;
@@ -93,7 +93,7 @@ public final class RitualOfferings {
         return ItemStack.EMPTY;
     }
 
-    private static void shrink(Level level, RitualMatch match, RitualPattern.Offering requirement) {
+    private static void shrink(Level level, RitualMatch match, RitualRules.Offering requirement) {
         BlockPos pos = slotPos(match, requirement);
         if (pos == null || !(level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal)) {
             return;
@@ -105,7 +105,7 @@ public final class RitualOfferings {
     }
 
     @Nullable
-    private static BlockPos slotPos(RitualMatch match, RitualPattern.Offering requirement) {
+    private static BlockPos slotPos(RitualMatch match, RitualRules.Offering requirement) {
         List<BlockPos> positions = match.positionsOf(requirement.key());
         if (requirement.slot() < 0 || requirement.slot() >= positions.size()) {
             return null;

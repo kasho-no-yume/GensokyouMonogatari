@@ -72,7 +72,7 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
         if (RitualGhostRenderTypes.ritualGhostShader != null) {
             RitualPreviewRenderer.setTint(WHITE);
             if (modelLayout != null) {
-                com.bitsson.gensokyou.client.renderer.ChinkonMonumentRenderer.render(modelLayout,
+                com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.render(modelLayout,
                         packed.preview().get(BlockPos.ZERO), level.getGameTime(), pose, buffers,
                         net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, RitualGhostRenderTypes.GHOST);
             }

@@ -22,6 +22,7 @@ public final class ModelRitualPartBlockEntity extends BlockEntity {
     }
     public BlockPos offset() { return offset; }
     public ModelRitualLayout layout() { return ModelRitualLayout.persisted(layoutId, tier, version); }
+    public ModelRitualLayout layout(com.bitsson.gensokyou.ritual.model.ModelRitualRegistry registry) { return registry.persisted(layoutId, tier, version); }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = new CompoundTag(); saveAdditional(tag, registries); return tag; }
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

@@ -21,7 +21,7 @@ public final class MigrationStructure {
         var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(world.getBlockState(anchor));
         if (modelLayout != null) {
             if (modelLayout.cells().keySet().stream().anyMatch(offset -> !world.hasChunkAt(anchor.offset(offset)))) throw new IllegalArgumentException("unloaded");
-            return Optional.ofNullable(com.bitsson.gensokyou.block.ChinkonMonumentAssembly.match(world, anchor));
+            return Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(world, anchor));
         }
         for (RitualPattern pattern : RitualPatternLoader.all()) {
             for (int tier = pattern.levels().size() - 1; tier >= 0; tier--) {
@@ -93,6 +93,25 @@ public final class MigrationStructure {
             return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match).structure();
         }
         return capture(world::getBlockState, pattern, match);
+    }
+
+    /** Model migration needs no legacy template; resolve old geometry only in the legacy branch. */
+    public static CompoundTag capture(Level world, RitualMatch match) {
+        if (match.isModel()) {
+            var current = matchLoaded(world, match.anchorPos()).orElseThrow(() -> new IllegalArgumentException("structure_changed"));
+            if (!current.equals(match)) throw new IllegalArgumentException("structure_changed");
+            return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match).structure();
+        }
+        var pattern = RitualPatternLoader.byId(match.patternId()).orElseThrow(() -> new IllegalArgumentException("template_changed"));
+        return capture(world, pattern, match);
+    }
+
+    public static Map<BlockPos, BlockState> resolve(CompoundTag data, BlockPos anchor) {
+        if (data.getString("Representation").equals("model"))
+            return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data).targets(anchor);
+        var id = net.minecraft.resources.ResourceLocation.tryParse(data.getString("Pattern"));
+        var pattern = RitualPatternLoader.byId(id).orElseThrow(() -> new IllegalArgumentException("template_changed"));
+        return resolve(pattern, data, anchor);
     }
 
     public static CompoundTag capture(java.util.function.Function<BlockPos, BlockState> states, RitualPattern pattern, RitualMatch match) {

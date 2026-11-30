@@ -1,6 +1,6 @@
 package com.bitsson.gensokyou.ritual.model;
 
-import com.bitsson.gensokyou.block.ChinkonMonumentAssembly;
+import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -13,13 +13,13 @@ public final class ModelRitualItemHandler implements IItemHandler {
     private Endpoint endpoint() {
         var level = part.getLevel(); var pos = part.getBlockPos();
         if (part.isRemoved() || level == null || !level.hasChunkAt(pos) || level.getBlockEntity(pos) != part) return null;
-        var core = ChinkonMonumentAssembly.core(level, pos);
-        var link = ChinkonMonumentAssembly.link(level, pos);
+        var core = ModelRitualAssembly.core(level, pos);
+        var link = ModelRitualAssembly.link(level, pos);
         if (core == null || link == null || core.activeMatch() == null || !core.activeMatch().isModel()
                 || ModelRitualLayout.forMatch(core.activeMatch()) != link.layout()) return null;
         if (!link.layout().chunksLoaded(level, core.getBlockPos())) return null;
         int authoredSlot = link.layout().cells().get(link.offset()).slot();
-        return new Endpoint(core.itemHandler(), authoredSlot < 0 ? -1 : link.layout().slotOrder().indexOf(authoredSlot));
+        return new Endpoint(core.itemHandler(), authoredSlot < 0 ? -1 : link.layout().logicalSlot(authoredSlot));
     }
     private static int index(Endpoint endpoint, int slot) {
         if (endpoint == null || slot < 0) return -1;
