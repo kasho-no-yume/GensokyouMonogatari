@@ -27,7 +27,7 @@ public final class ChinkonMonumentPedestalBlock extends RitualPedestalBlock {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                            CollisionContext context) {
-        return getShape(state, level, pos, context);
+        return ChinkonMonumentAssembly.collisionShape(level, pos);
     }
 
     @Override

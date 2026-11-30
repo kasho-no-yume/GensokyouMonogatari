@@ -26,7 +26,7 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         if (ChinkonMonumentAssembly.offeringSlot(level, pos) >= 0) return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
         var link = ChinkonMonumentAssembly.link(level, pos);
-        return link == null ? ItemStack.EMPTY : new ItemStack(com.bitsson.gensokyou.registry.ModItems.chinkonModelCores().get(link.layout().level() - 1).get());
+        return link == null ? ItemStack.EMPTY : new ItemStack(link.layout().coreItem());
     }
 
     @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -42,7 +42,7 @@ public final class ChinkonMonumentPartBlock extends Block implements net.minecra
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                            CollisionContext context) {
-        return getShape(state, level, pos, context);
+        return ChinkonMonumentAssembly.collisionShape(level, pos);
     }
 
     @Override

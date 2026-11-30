@@ -57,19 +57,20 @@ public final class PackedRitualBlockEntity extends BlockEntity {
             structure = record != null && record.token().equals(token)
                     ? record.data().getCompound("Structure") : new CompoundTag();
         }
-        int tier = structure.getString("Representation").equals("model") ? structure.getInt("Level") : 0;
+        boolean model = structure.getString("Representation").equals("model");
+        int tier = model ? structure.getInt("Level") : 0;
         if (tier < 1 || tier > 5) tier = 0;
         var state = getBlockState();
         var property = com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_TIER;
-        if (state.is(ModBlocks.PACKED_RITUAL.get()) && state.getValue(property) != tier)
-            server.setBlock(worldPosition, state.setValue(property, tier), 2);
+        var flag = com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_CORE;
+        if (state.is(ModBlocks.PACKED_RITUAL.get()) && (state.getValue(property) != tier || state.getValue(flag) != model))
+            server.setBlock(worldPosition, state.setValue(property, tier).setValue(flag, model), 2);
     }
     public net.minecraft.world.item.ItemStack packageStack() {
         if (token != null) return RitualMigration.voucher(token);
         if (!freshStructure.isEmpty()) {
-            int tier = freshStructure.getInt("Level");
-            if (tier >= 1 && tier <= 5 && freshStructure.getString("Pattern").equals("gensokyou:chinkon_hanshou_circle"))
-                return new net.minecraft.world.item.ItemStack(ModItems.chinkonModelCores().get(tier - 1).get());
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.byId(freshStructure.getString("Layout"));
+            if (layout != null) return new net.minecraft.world.item.ItemStack(layout.coreItem());
         }
         return net.minecraft.world.item.ItemStack.EMPTY;
     }

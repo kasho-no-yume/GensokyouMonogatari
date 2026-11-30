@@ -35,14 +35,16 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     private ItemStack held = ItemStack.EMPTY;
     private BlockPos modelOffset;
     private int modelTier;
+    private int modelVersion;
+    private String modelLayoutId = "";
     private final net.neoforged.neoforge.items.IItemHandler modelItemHandler = new com.bitsson.gensokyou.ritual.model.ModelRitualItemHandler(this);
     public net.neoforged.neoforge.items.IItemHandler modelItemHandler() { return modelItemHandler; }
     public BlockPos modelOffset() { return modelOffset; }
     public com.bitsson.gensokyou.ritual.model.ModelRitualLayout modelLayout() {
-        return modelTier >= 1 && modelTier <= 5 ? com.bitsson.gensokyou.ritual.model.ModelRitualLayout.chinkon(modelTier) : null;
+        return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.persisted(modelLayoutId, modelTier, modelVersion);
     }
     public void bindModel(com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout, BlockPos anchor) {
-        modelOffset = worldPosition.subtract(anchor); modelTier = layout.level(); setChanged(); syncToClients();
+        modelOffset = worldPosition.subtract(anchor); modelTier = layout.level(); modelVersion = layout.version(); modelLayoutId = layout.id().toString(); setChanged(); syncToClients();
     }
     /** 所属仪式是否处于激活态（纯渲染态，由核心广播；MUST NOT 持久化——唯一事实源为核心）。 */
     private boolean ritualActive;
@@ -160,7 +162,8 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (modelOffset != null) {
-            tag.putLong("ModelOffset", modelOffset.asLong()); tag.putInt("ModelTier", modelTier); tag.putInt("ModelVersion", 1);
+            tag.putLong("ModelOffset", modelOffset.asLong()); tag.putInt("ModelTier", modelTier); tag.putInt("ModelVersion", modelVersion);
+            if (!modelLayoutId.isEmpty()) tag.putString("ModelLayout", modelLayoutId);
         }
         if (ensureDollIdentity()) setChanged();
         if (!held.isEmpty()) {
@@ -171,8 +174,9 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        modelOffset = tag.contains("ModelOffset") && tag.getInt("ModelVersion") == 1 ? BlockPos.of(tag.getLong("ModelOffset")) : null;
+        modelOffset = tag.contains("ModelOffset") ? BlockPos.of(tag.getLong("ModelOffset")) : null;
         modelTier = modelOffset == null ? 0 : tag.getInt("ModelTier");
+        modelVersion = tag.getInt("ModelVersion"); modelLayoutId = tag.getString("ModelLayout");
         held = tag.contains(TAG_HELD)
                 ? ItemStack.parse(registries, tag.getCompound(TAG_HELD)).orElse(ItemStack.EMPTY)
                 : ItemStack.EMPTY;

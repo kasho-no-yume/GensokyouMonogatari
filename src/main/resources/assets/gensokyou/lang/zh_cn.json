@@ -1,4 +1,12 @@
 {
+  "block.gensokyou.kagutsuchi_hearth": "迦具土炎祭",
+  "block.gensokyou.kagutsuchi_hearth_part": "迦具土炎祭",
+  "block.gensokyou.kagutsuchi_hearth_pedestal": "祭品台",
+  "block.gensokyou.kagutsuchi_hearth_tray": "祭品台",
+  "item.gensokyou.kagutsuchi_hearth": "迦具土炎祭（零阶核心）",
+  "item.gensokyou.kagutsuchi_hearth_t1": "迦具土炎祭（一阶核心）",
+  "item.gensokyou.kagutsuchi_hearth_t2": "迦具土炎祭（二阶核心）",
+  "item.gensokyou.kagutsuchi_hearth_t3": "迦具土炎祭（三阶核心）",
   "block.gensokyou.chinkon_monument": "镇魂返照之仪",
   "block.gensokyou.chinkon_monument_part": "镇魂返照之仪",
   "block.gensokyou.chinkon_monument_pedestal": "祭品台",

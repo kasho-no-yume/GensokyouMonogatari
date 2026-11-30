@@ -32,7 +32,8 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
     public void render(PackedRitualBlockEntity packed, float partialTick, PoseStack pose,
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         int tier = packed.getBlockState().getValue(com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_TIER);
-        if (tier > 0) com.bitsson.gensokyou.client.renderer.RitualCoreRenderer.renderDormantCrystal(pose, bufferSource, tier, packedOverlay);
+        if (tier > 0 || packed.getBlockState().getValue(com.bitsson.gensokyou.block.PackedRitualBlock.MODEL_CORE))
+            com.bitsson.gensokyou.client.renderer.RitualCoreRenderer.renderDormantCrystal(pose, bufferSource, tier, packedOverlay);
         if (!packed.preview().isEmpty()) FRAME_PREVIEWS.add(packed);
     }
 

@@ -306,6 +306,7 @@ public final class RitualMigration {
 
     /** Fresh empty cores share the same obstacle confirmation and durable expansion transaction as vouchers. */
     public static void useFresh(ServerPlayer player, BlockPos anchor, PackedRitualBlockEntity packed) {
+        long phase = traceStart();
         try {
             ServerLevel level = player.serverLevel();
             if (packed.isRemoved() || packed.getLevel() != level || !packed.getBlockPos().equals(anchor)
@@ -338,6 +339,7 @@ public final class RitualMigration {
                 }
             }
             confirmations(level).remove(player.getUUID());
+            phase = tracePhase("fresh.preflight", phase);
             CompoundTag plan = new CompoundTag(); plan.putString("SourceDim", level.dimension().location().toString()); plan.putLong("Source", anchor.asLong());
             plan.put("Structure", layout.structure()); plan.put("SourceBefore", new CompoundTag());
             CompoundTag configs = new CompoundTag(), core = new CompoundTag();
@@ -345,9 +347,11 @@ public final class RitualMigration {
             configs.put(Long.toString(BlockPos.ZERO.asLong()), core); plan.put("Cells", configs);
             var ledger = MigrationLedger.get(level); var record = ledger.begin(level, plan);
             ledger.transition(level, record, MigrationLedger.Stage.SEALED);
+            phase = tracePhase("fresh.ledger", phase);
             // From this boundary onwards recovery uses a unique voucher, even if expansion rolls back.
             packed.setToken(record.token());
             persistWorld(level, MigrationContents.snapshot(level, List.of(anchor)));
+            tracePhase("fresh.sealWorld", phase);
             expand(player, anchor, record, targets, obstacles, stage -> {});
         } catch (RuntimeException failure) { report(player, failure); }
     }
@@ -376,6 +380,7 @@ public final class RitualMigration {
     /** Test seam interrupts the real persistence boundaries, not a parallel mock transaction. */
     public static void expand(ServerPlayer player, BlockPos anchor, MigrationLedger.Record record,
                               Map<BlockPos, BlockState> targets, List<BlockPos> obstacles, Consumer<String> checkpoint) {
+        long phase = traceStart();
         ServerLevel level = player.serverLevel();
         MigrationLedger ledger = MigrationLedger.get(level);
         if (record.stage() != MigrationLedger.Stage.SEALED) throw new IllegalArgumentException("invalid_token");
@@ -392,6 +397,7 @@ public final class RitualMigration {
         }
         data.put("UnpackDrops", MigrationContents.writeDrops(drops, level));
         ledger.transition(level, record, MigrationLedger.Stage.APPLYING);
+        phase = tracePhase("expand.reserve", phase);
         checkpoint.accept("target_reserved");
         WRITING.set(level);
         boolean publishing = false;
@@ -401,6 +407,7 @@ public final class RitualMigration {
                 var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
                 com.bitsson.gensokyou.block.ChinkonMonumentAssembly.bind(level, anchor, layout);
             }
+            phase = tracePhase("expand.blocksAndBind", phase);
             var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);
             var match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("support"));
             if (!match.patternId().equals(record.token().pattern()) || match.level() != record.token().level()) throw new IllegalArgumentException("support");
@@ -438,8 +445,10 @@ public final class RitualMigration {
                 }
             }
             data.put("TargetAfter", MigrationContents.snapshot(level, targets.keySet()));
+            phase = tracePhase("expand.validateAndSnapshot", phase);
             checkpoint.accept("target_written");
             persistWorld(level, data.getCompound("TargetAfter"));
+            phase = tracePhase("expand.commitWorld", phase);
             checkpoint.accept("target_persisted");
             ledger.transition(level, record, MigrationLedger.Stage.RESTORED);
             checkpoint.accept("target_committed");
@@ -447,11 +456,13 @@ public final class RitualMigration {
             ledger.transition(level, record, MigrationLedger.Stage.UNPACK_PUBLISHING);
             checkpoint.accept("unpack_publish_reserved");
             publish(level, anchor, record.id(), "unpack", drops);
+            phase = tracePhase("expand.ledgerAndPublish", phase);
             checkpoint.accept("unpack_drops_spawned");
             persistWorld(level, data.getCompound("TargetAfter"));
             ledger.transition(level, record, MigrationLedger.Stage.COMPLETED);
             checkpoint.accept("completed");
             targets.keySet().forEach(level::invalidateCapabilities);
+            tracePhase("expand.finish", phase);
         } catch (RuntimeException failure) {
             if (publishing || record.stage() == MigrationLedger.Stage.FROZEN) ledger.freeze(level, record, "uncertain_unpack_commit");
             else rollback(level, ledger, record, "TargetBefore", MigrationLedger.Stage.SEALED);
@@ -497,9 +508,23 @@ public final class RitualMigration {
         level.invalidateCapabilities(pos);
     }
 
+    private static final boolean TRACE_PERSISTENCE = Boolean.getBoolean("gensokyou.modelRitualPerfSupplement");
+
+    private static long traceStart() { return TRACE_PERSISTENCE ? System.nanoTime() : 0; }
+
+    private static long tracePhase(String name, long start) {
+        if (!TRACE_PERSISTENCE) return 0;
+        long end = System.nanoTime();
+        Gensokyou.LOGGER.info("[RITUAL-PERF] migration phase={} ms={}", name, (end - start) / 1e6);
+        return System.nanoTime();
+    }
+
     public static void persistWorld(ServerLevel level, CompoundTag expected) {
+        long phase = traceStart();
         level.save(null, true, false);
+        phase = tracePhase("persist.levelSave", phase);
         level.getChunkSource().chunkMap.flushWorker();
+        phase = tracePhase("persist.flush", phase);
         Map<ChunkPos, CompoundTag> chunks = new HashMap<>();
         for (BlockPos pos : positions(expected)) {
             CompoundTag chunk = chunks.computeIfAbsent(new ChunkPos(pos), key -> level.getChunkSource().chunkMap.read(key).join()
@@ -519,6 +544,7 @@ public final class RitualMigration {
                         + cell.getCompound("BE").getAllKeys() + ", saved keys " + (savedBE == null ? Set.of() : savedBE.getAllKeys()));
             }
         }
+        tracePhase("persist.readVerify", phase);
     }
 
     static CompoundTag savedState(CompoundTag chunk, BlockPos pos) {

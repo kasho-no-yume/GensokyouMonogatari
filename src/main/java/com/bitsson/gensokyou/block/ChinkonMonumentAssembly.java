@@ -21,8 +21,9 @@ public final class ChinkonMonumentAssembly {
     private ChinkonMonumentAssembly() {}
 
     public static boolean isPart(BlockState state) {
-        return state.is(ModBlocks.CHINKON_MONUMENT.get()) || state.is(ModBlocks.CHINKON_MONUMENT_PART.get()) || state.is(ModBlocks.CHINKON_MONUMENT_TRAY.get())
-                || state.is(ModBlocks.CHINKON_MONUMENT_PEDESTAL.get());
+        return state.is(ModBlocks.CHINKON_MONUMENT.get()) || state.is(ModBlocks.KAGUTSUCHI_HEARTH.get()) || state.is(ModBlocks.CHINKON_MONUMENT_PART.get()) || state.is(ModBlocks.CHINKON_MONUMENT_TRAY.get())
+                || state.is(ModBlocks.CHINKON_MONUMENT_PEDESTAL.get()) || state.is(ModBlocks.KAGUTSUCHI_HEARTH_PART.get())
+                || state.is(ModBlocks.KAGUTSUCHI_HEARTH_TRAY.get()) || state.is(ModBlocks.KAGUTSUCHI_HEARTH_PEDESTAL.get());
     }
     private static boolean loaded(BlockGetter world, BlockPos pos) { return !(world instanceof Level level) || level.hasChunkAt(pos); }
     public static Link link(BlockGetter world, BlockPos pos) {
@@ -35,6 +36,11 @@ public final class ChinkonMonumentAssembly {
         if (be instanceof RitualPedestalBlockEntity pedestal && pedestal.modelOffset() != null && pedestal.modelLayout() != null)
             return validLink(pedestal.modelLayout(), pedestal.modelOffset());
         // Compatibility for the T1 interaction prototype only. Reject ambiguous old ownership.
+        if (be instanceof ModelRitualPartBlockEntity part && part.offset() != null
+                || be instanceof RitualPedestalBlockEntity pedestal && pedestal.modelOffset() != null) return null;
+        BlockState unbound = world.getBlockState(pos);
+        if (!unbound.is(ModBlocks.CHINKON_MONUMENT_PART.get()) && !unbound.is(ModBlocks.CHINKON_MONUMENT_TRAY.get())
+                && !unbound.is(ModBlocks.CHINKON_MONUMENT_PEDESTAL.get())) return null;
         Link found = null;
         var old = ModelRitualLayout.chinkon(1);
         for (BlockPos offset : old.cells().keySet()) {
@@ -53,6 +59,10 @@ public final class ChinkonMonumentAssembly {
     public static VoxelShape shape(BlockGetter world, BlockPos pos) {
         Link link = link(world, pos);
         return link == null ? Shapes.empty() : link.layout().cells().get(link.offset()).shape();
+    }
+    public static VoxelShape collisionShape(BlockGetter world, BlockPos pos) {
+        Link link = link(world, pos);
+        return link == null ? Shapes.empty() : link.layout().cells().get(link.offset()).collisionShape();
     }
     public static int offeringSlot(BlockGetter world, BlockPos pos) {
         Link link = link(world, pos);
@@ -97,16 +107,18 @@ public final class ChinkonMonumentAssembly {
         List<BlockPos> ordinary = new ArrayList<>(), pedestals = new ArrayList<>();
         for (var entry : layout.targets(anchor).entrySet()) {
             BlockPos pos = entry.getKey();
+            if (entry.getValue().isAir()) continue; // Placement clearance is not an entity or a lifecycle dependency.
             if (!world.hasChunkAt(pos)) return null;
             if (world.getBlockState(pos).getBlock() != entry.getValue().getBlock()
-                    && !(layout.level() == 1 && entry.getValue().is(ModBlocks.CHINKON_MONUMENT_TRAY.get()) && world.getBlockState(pos).is(ModBlocks.CHINKON_MONUMENT_PART.get()))) return null;
+                    && !(layout == ModelRitualLayout.chinkon(1) && entry.getValue().is(ModBlocks.CHINKON_MONUMENT_TRAY.get()) && world.getBlockState(pos).is(ModBlocks.CHINKON_MONUMENT_PART.get()))) return null;
             Link link = link(world, pos);
             if (link == null || link.layout() != layout || !link.anchor(pos).equals(anchor)) return null;
             if (world.getBlockEntity(pos) instanceof RitualPedestalBlockEntity) pedestals.add(pos);
             else ordinary.add(pos);
         }
         Map<Character, List<BlockPos>> keyed = new HashMap<>();
-        keyed.put('C', List.of(anchor.immutable())); keyed.put('P', List.copyOf(pedestals));
+        keyed.put('C', List.of(anchor.immutable()));
+        keyed.put('P', layout.slotOrder().stream().map(id -> anchor.offset(layout.slot(id).cell())).toList());
         ordinary.remove(anchor); keyed.put('M', List.copyOf(ordinary));
         return new RitualMatch(layout.pattern(), layout.level(), anchor.immutable(), Map.copyOf(keyed), layout.level(), "model", layout.version());
     }

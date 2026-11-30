@@ -231,8 +231,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         boolean effects = VisualPreferences.enabled();
-        if (blockEntity.getBlockState().is(com.bitsson.gensokyou.registry.ModBlocks.CHINKON_MONUMENT.get())) {
-            ChinkonMonumentRenderer.render(blockEntity.getBlockState(),level.getGameTime()+partialTick,poseStack,bufferSource,packedLight,packedOverlay);
+        var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
+        if (model != null) {
+            ChinkonMonumentRenderer.render(model, blockEntity.getBlockState(), level.getGameTime() + partialTick,
+                    poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet(),
+                    ChinkonMonumentRenderer.burning(blockEntity));
         } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
         RitualRenderState state = blockEntity.renderState();

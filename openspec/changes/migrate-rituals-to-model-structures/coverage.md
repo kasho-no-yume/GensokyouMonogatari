@@ -12,7 +12,7 @@
 | haniyasu_circle | 0、1、2 |
 | houjouno_teihou_circle | 0、1、2 |
 | hyakki_yagyo_circle | 1、2、3 |
-| kagutsuchi_flame_circle | 0、1、2、3 |
+| kagutsuchi_flame_circle | [0、1、2、3：原燃烧行为、槽核、缓存和路由保持；模型与迁移回归通过](kagutsuchi-delivery.md) |
 | kami_no_megumi_circle | 1、2、3、4、5 |
 | kanayamahiko_circle | 0、1、2 |
 | kaya_no_hime_circle | 0、1、2 |

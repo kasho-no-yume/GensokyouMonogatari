@@ -364,8 +364,11 @@ def build_entry(path, icon, no_recipes, sortnum):
             tier_page["show_recipes"] = False
         pages.append(structure_page)
         pages.append(tier_page)
-        if path == "chinkon_hanshou_circle":
-            model_id = "chinkon_monument" if level == 1 else f"chinkon_monument_t{level}"
+        if path in ("chinkon_hanshou_circle", "kagutsuchi_flame_circle"):
+            if path == "chinkon_hanshou_circle":
+                model_id = "chinkon_monument" if level == 1 else f"chinkon_monument_t{level}"
+            else:
+                model_id = "kagutsuchi_hearth" if level == 0 else f"kagutsuchi_hearth_t{level}"
             model_page = {
                 "type": "patchouli:crafting",
                 "recipe": f"gensokyou:{model_id}",

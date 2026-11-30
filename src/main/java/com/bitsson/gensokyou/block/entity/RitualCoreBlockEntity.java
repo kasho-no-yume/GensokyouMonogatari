@@ -1757,7 +1757,7 @@ public class RitualCoreBlockEntity extends BlockEntity
     private static void writeTier(ServerLevel level, BlockPos pos, int tier) {
         BlockState state = level.getBlockState(pos);
         // Model tier selects a physical layout. Partial chunk unload must never recolor it into T1.
-        if (state.is(com.bitsson.gensokyou.registry.ModBlocks.CHINKON_MONUMENT.get())) return;
+        if (com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(state) != null) return;
         if (state.getBlock() instanceof com.bitsson.gensokyou.block.RitualCoreBlock
                 && state.getValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER) != tier) {
             level.setBlock(pos, state.setValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER, tier), 3);

@@ -31,23 +31,25 @@ import java.util.List;
 public final class PackedRitualBlock extends Block implements EntityBlock {
     /** Zero preserves the legacy package; model previews use their tier's existing core frame. */
     public static final IntegerProperty MODEL_TIER = IntegerProperty.create("model_tier", 0, 5);
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty MODEL_CORE =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("model_core");
 
     public PackedRitualBlock(Properties properties) {
         super(properties.noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(MODEL_TIER, 0));
+        registerDefaultState(stateDefinition.any().setValue(MODEL_TIER, 0).setValue(MODEL_CORE, false));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(MODEL_TIER); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(MODEL_TIER, MODEL_CORE); }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PackedRitualBlockEntity(pos, state); }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(MODEL_TIER) == 0 ? super.getShape(state, level, pos, context)
+        return !state.getValue(MODEL_CORE) && state.getValue(MODEL_TIER) == 0 ? super.getShape(state, level, pos, context)
                 : com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get().defaultBlockState().getShape(level, pos, context);
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(MODEL_TIER) == 0 ? super.getCollisionShape(state, level, pos, context)
+        return !state.getValue(MODEL_CORE) && state.getValue(MODEL_TIER) == 0 ? super.getCollisionShape(state, level, pos, context)
                 : com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get().defaultBlockState().getCollisionShape(level, pos, context);
     }
 

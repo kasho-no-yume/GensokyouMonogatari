@@ -1,4 +1,12 @@
 {
+  "block.gensokyou.kagutsuchi_hearth": "Kagutsuchi Flame Rite",
+  "block.gensokyou.kagutsuchi_hearth_part": "Kagutsuchi Flame Rite",
+  "block.gensokyou.kagutsuchi_hearth_pedestal": "Ritual Pedestal",
+  "block.gensokyou.kagutsuchi_hearth_tray": "Ritual Pedestal",
+  "item.gensokyou.kagutsuchi_hearth": "Kagutsuchi Flame Core (Tier 0)",
+  "item.gensokyou.kagutsuchi_hearth_t1": "Kagutsuchi Flame Core (Tier I)",
+  "item.gensokyou.kagutsuchi_hearth_t2": "Kagutsuchi Flame Core (Tier II)",
+  "item.gensokyou.kagutsuchi_hearth_t3": "Kagutsuchi Flame Core (Tier III)",
   "block.gensokyou.chinkon_monument": "Rite of the Pacified Soul's Return",
   "block.gensokyou.chinkon_monument_part": "Rite of the Pacified Soul's Return",
   "block.gensokyou.chinkon_monument_pedestal": "Ritual Pedestal",

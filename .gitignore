@@ -68,4 +68,7 @@ release/
 !.opencode/skills/model-ritual-code-dev/
 .opencode/skills/model-ritual-code-dev/*
 !.opencode/skills/model-ritual-code-dev/SKILL.md
+!.opencode/skills/model-ritual-design/
+.opencode/skills/model-ritual-design/*
+!.opencode/skills/model-ritual-design/SKILL.md
 tools/gensokyou_dev.bat

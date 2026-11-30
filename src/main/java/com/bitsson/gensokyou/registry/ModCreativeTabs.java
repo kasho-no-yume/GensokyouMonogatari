@@ -175,6 +175,7 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.CHINKON_MONUMENT_ITEM.get()))
                     .displayItems((parameters, output) -> {
                         ModItems.chinkonModelCores().forEach(core -> output.accept(core.get()));
+                        ModItems.kagutsuchiModelCores().forEach(core -> output.accept(core.get()));
                     })
                     .build());
 }

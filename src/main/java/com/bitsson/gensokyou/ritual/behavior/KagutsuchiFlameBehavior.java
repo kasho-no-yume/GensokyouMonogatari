@@ -120,7 +120,7 @@ public class KagutsuchiFlameBehavior implements RitualBehavior {
         if (core.getStored() >= core.getCapacity()) {
             return;
         }
-        for (BlockPos pos : match.positionsOf('P')) {
+        for (BlockPos pos : core.pedestalPositions()) {
             if (!(level.getBlockEntity(pos) instanceof RitualPedestalBlockEntity pedestal)) {
                 continue;
             }

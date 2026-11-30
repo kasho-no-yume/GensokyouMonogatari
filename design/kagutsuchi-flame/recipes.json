@@ -1,0 +1,46 @@
+{
+  "kagutsuchi_hearth": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:coal_block",
+    "minecraft:coal_block",
+    "minecraft:copper_block",
+    "minecraft:lantern"
+  ],
+  "kagutsuchi_hearth_t1": [
+    "gensokyou:kagutsuchi_hearth",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:polished_blackstone_bricks",
+    "minecraft:copper_block",
+    "minecraft:copper_block",
+    "minecraft:soul_lantern",
+    "gensokyou:spirit_iron"
+  ],
+  "kagutsuchi_hearth_t2": [
+    "gensokyou:kagutsuchi_hearth_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "minecraft:crying_obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:polished_basalt",
+    "minecraft:glowstone",
+    "gensokyou:refined_cinnabar",
+    "gensokyou:refined_cinnabar"
+  ],
+  "kagutsuchi_hearth_t3": [
+    "gensokyou:kagutsuchi_hearth_t2",
+    "gensokyou:ritual_stone_3",
+    "gensokyou:ritual_stone_3",
+    "minecraft:crying_obsidian",
+    "minecraft:crying_obsidian",
+    "gensokyou:star_silver",
+    "gensokyou:star_silver",
+    "gensokyou:broken_spell_card_star",
+    "gensokyou:sacred_wood"
+  ]
+}

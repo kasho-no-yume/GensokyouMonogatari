@@ -13,10 +13,11 @@ public final class ChinkonMonumentBlock extends RitualCoreBlock {
     public ChinkonMonumentBlock(Properties properties) { super(properties); }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
-        return new ItemStack(com.bitsson.gensokyou.registry.ModItems.chinkonModelCores().get(Math.max(1, state.getValue(TIER)) - 1).get());
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(state);
+        return layout == null ? ItemStack.EMPTY : new ItemStack(layout.coreItem());
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return ChinkonMonumentAssembly.shape(level, pos); }
-    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return getShape(state, level, pos, context); }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return ChinkonMonumentAssembly.collisionShape(level, pos); }
     @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) { return Shapes.empty(); }
     @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
     @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }

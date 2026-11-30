@@ -12,23 +12,25 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ModelRitualPartBlockEntity extends BlockEntity {
     private BlockPos offset;
     private int tier, version;
+    private String layoutId = "";
     private final net.neoforged.neoforge.items.IItemHandler itemHandler = new com.bitsson.gensokyou.ritual.model.ModelRitualItemHandler(this);
     public net.neoforged.neoforge.items.IItemHandler itemHandler() { return itemHandler; }
     public ModelRitualPartBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.MODEL_RITUAL_PART.get(), pos, state); }
     public void bind(ModelRitualLayout layout, BlockPos anchor) {
-        offset = worldPosition.subtract(anchor); tier = layout.level(); version = layout.version(); setChanged();
+        offset = worldPosition.subtract(anchor); tier = layout.level(); version = layout.version(); layoutId = layout.id().toString(); setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
     public BlockPos offset() { return offset; }
-    public ModelRitualLayout layout() { return tier >= 1 && tier <= 5 && version == 1 ? ModelRitualLayout.chinkon(tier) : null; }
+    public ModelRitualLayout layout() { return ModelRitualLayout.persisted(layoutId, tier, version); }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = new CompoundTag(); saveAdditional(tag, registries); return tag; }
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        if (offset != null) { tag.putLong("ModelOffset", offset.asLong()); tag.putInt("ModelTier", tier); tag.putInt("ModelVersion", version); }
+        if (offset != null) { tag.putLong("ModelOffset", offset.asLong()); tag.putInt("ModelTier", tier); tag.putInt("ModelVersion", version); if (!layoutId.isEmpty()) tag.putString("ModelLayout", layoutId); }
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries); offset = tag.contains("ModelOffset") ? BlockPos.of(tag.getLong("ModelOffset")) : null;
         tier = tag.getInt("ModelTier"); version = tag.getInt("ModelVersion");
+        layoutId = tag.getString("ModelLayout");
     }
 }

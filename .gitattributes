@@ -3,3 +3,7 @@
 # are changed when only line endings change.
 src/generated/**/.cache/* text eol=lf
 src/generated/**/*.json text eol=lf
+
+# Baked preview baselines are written as LF by Java Files.writeString.
+# Without this, core.autocrlf=true reports them as modified after every export.
+preview/data/*.json text eol=lf

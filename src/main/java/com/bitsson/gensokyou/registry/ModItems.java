@@ -478,8 +478,15 @@ public final class ModItems {
     public static List<DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem>> chinkonModelCores() {
         return List.of(CHINKON_MONUMENT_ITEM, CHINKON_MONUMENT_T2, CHINKON_MONUMENT_T3, CHINKON_MONUMENT_T4, CHINKON_MONUMENT_T5);
     }
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> KAGUTSUCHI_HEARTH_ITEM = modelCore("kagutsuchi_hearth", 0);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> KAGUTSUCHI_HEARTH_T1 = modelCore("kagutsuchi_hearth_t1", 1);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> KAGUTSUCHI_HEARTH_T2 = modelCore("kagutsuchi_hearth_t2", 2);
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> KAGUTSUCHI_HEARTH_T3 = modelCore("kagutsuchi_hearth_t3", 3);
+    public static List<DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem>> kagutsuchiModelCores() {
+        return List.of(KAGUTSUCHI_HEARTH_ITEM, KAGUTSUCHI_HEARTH_T1, KAGUTSUCHI_HEARTH_T2, KAGUTSUCHI_HEARTH_T3);
+    }
     private static DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> modelCore(String id, int tier) {
-        return ITEMS.register(id, () -> new com.bitsson.gensokyou.item.ModelRitualCoreItem(tier, new Item.Properties().stacksTo(1).fireResistant()));
+        return ITEMS.register(id, () -> new com.bitsson.gensokyou.item.ModelRitualCoreItem(id, new Item.Properties().stacksTo(1).fireResistant()));
     }
     public static final DeferredItem<BlockItem> SPIRIT_OXIDIZER_ITEM =
             ITEMS.registerSimpleBlockItem("spirit_oxidizer", ModBlocks.SPIRIT_OXIDIZER);

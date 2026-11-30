@@ -12,6 +12,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 /** All meshes are baked once; the authored linear idle tracks advance locally without network ticks. */
 public final class ChinkonMonumentRenderer {
+    private static final boolean PERF = Boolean.getBoolean("gensokyou.modelRitualPerf");
     private static ModelResourceLocation model(ModelRitualLayout layout, ModelRitualLayout.Bone bone) {
         return ModelResourceLocation.standalone(Gensokyou.id("block/" + layout.id().getPath() + "/" + bone.name()));
     }
@@ -27,11 +28,11 @@ public final class ChinkonMonumentRenderer {
                 var mesh = event.getModels().get(model(layout, bone));
                 if (mesh == null) throw new IllegalStateException("Missing model mesh " + model(layout, bone));
                 var quads = mesh.getQuads(null, null, net.minecraft.util.RandomSource.create(0));
-                if (quads.isEmpty() || quads.stream().anyMatch(q -> !q.getSprite().contents().name().equals(Gensokyou.id("block/chinkon_hanshou_atlas"))))
+                if (quads.isEmpty() || quads.stream().anyMatch(q -> !q.getSprite().contents().name().equals(layout.atlas())))
                     throw new IllegalStateException("Missing textured model quads " + model(layout, bone));
                 faces += quads.size();
             }
-            Gensokyou.LOGGER.info("Chinkon T{}: {} textured authored quads baked", layout.level(), faces);
+            Gensokyou.LOGGER.info("Model ritual {} T{}: {} textured authored quads baked", layout.id(), layout.level(), faces);
         }
     }
     public static void render(BlockState state, double ticks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -40,10 +41,21 @@ public final class ChinkonMonumentRenderer {
     }
     public static void render(ModelRitualLayout layout, BlockState state, double ticks, PoseStack pose,
                               MultiBufferSource buffers, int light, int overlay, RenderType type) {
+        render(layout, state, ticks, pose, buffers, light, overlay, type, false);
+    }
+    public static boolean burning(com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity core) {
+        if (core == null) return false;
+        var state = core.renderState();
+        return state.enabled() && state.kind() == com.bitsson.gensokyou.ritual.RitualRenderState.KIND_KAGUTSUICHI
+                && (state.movingMask() & com.bitsson.gensokyou.ritual.RitualRenderState.MASK_KAGUTSUCHI_BURNING) != 0;
+    }
+    public static void render(ModelRitualLayout layout, BlockState state, double ticks, PoseStack pose,
+                              MultiBufferSource buffers, int light, int overlay, RenderType type, boolean burning) {
+        if (PERF) com.bitsson.gensokyou.testkit.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
-        double seconds = (ticks / 20) % layout.period();
+        double seconds = (ticks / 20) % layout.period(burning);
         var consumer = buffers.getBuffer(type);
-        for (var bone : layout.bones()) {
+        for (var bone : layout.bones(burning)) {
             if (!bone.mesh()) continue;
             pose.pushPose();
             double x = .5 + bone.x() / 16, y = bone.y() / 16, z = .5 + bone.z() / 16;

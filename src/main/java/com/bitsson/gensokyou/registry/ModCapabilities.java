@@ -23,7 +23,7 @@ public final class ModCapabilities {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.MODEL_RITUAL_PART.get(),
                 (part, side) -> com.bitsson.gensokyou.block.ChinkonMonumentAssembly.core(part.getLevel(), part.getBlockPos()) == null ? null : part.itemHandler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.RITUAL_PEDESTAL.get(),
-                (pedestal, side) -> pedestal.getBlockState().is(ModBlocks.CHINKON_MONUMENT_PEDESTAL.get())
+                (pedestal, side) -> pedestal.getBlockState().getBlock() instanceof com.bitsson.gensokyou.block.ChinkonMonumentPedestalBlock
                         && com.bitsson.gensokyou.block.ChinkonMonumentAssembly.core(pedestal.getLevel(), pedestal.getBlockPos()) != null ? pedestal.modelItemHandler() : null);
         // 被仪式绑定的晶块不暴露 capability：自动化必须经仪式核心，避免绕过分区逻辑
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,

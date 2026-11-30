@@ -298,7 +298,7 @@ public final class ModelRitualGameTests {
         var level = test.getLevel(); var tab = ModCreativeTabs.RITUAL_CORES_TAB.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), true, level.registryAccess()));
         List<ItemStack> display = new ArrayList<>(tab.getDisplayItems());
-        test.assertValueEqual(display.size(), 5, "dedicated creative tab has every migrated tier");
+        test.assertValueEqual(display.size(), 9, "dedicated creative tab has all five Chinkon and four Kagutsuchi tiers");
         for (int i = 0; i < 5; i++) {
             var expected = ModItems.chinkonModelCores().get(i).get(); ItemStack stack = display.get(i);
             test.assertTrue(stack.is(expected) && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "creative order and stateless identity");
@@ -353,7 +353,7 @@ public final class ModelRitualGameTests {
         test.assertValueEqual(items(level, anchor, ModItems.BOSS_RESIDUAL_CODEX.get()), 4, "upgraded prototype uses the formal migration transaction");
         test.succeed();
     }
-    private static void reloadBEs(ServerLevel level, Collection<BlockPos> positions) {
+    static void reloadBEs(ServerLevel level, Collection<BlockPos> positions) {
         Map<ChunkPos, CompoundTag> chunks = new HashMap<>();
         for (BlockPos pos : positions) {
             CompoundTag chunk = chunks.computeIfAbsent(new ChunkPos(pos), key -> level.getChunkSource().chunkMap.read(key).join().orElseThrow());
