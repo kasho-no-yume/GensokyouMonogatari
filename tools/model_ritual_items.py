@@ -1,0 +1,65 @@
+"""Shared data-component recipes and inventory model for fresh model ritual cores."""
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / "src/main/resources"
+ITEM = "gensokyou:model_ritual_core"
+COMPONENT = "gensokyou:model_ritual_layout"
+
+
+def sources():
+    result = {}
+    for family in ("chinkon-monument", "kagutsuchi-flame"):
+        result.update(json.loads((ROOT / "design" / family / "recipes.json").read_text(encoding="utf-8")))
+    return result
+
+
+def recipe(name, ingredients):
+    variants = {f"gensokyou:{key}" for key in sources()}
+    return {
+        "type": "minecraft:crafting_shapeless", "category": "misc",
+        "ingredients": [
+            {"type": "neoforge:components", "items": [ITEM, item],
+             "components": {COMPONENT: item}} if item in variants else {"item": item}
+            for item in ingredients
+        ],
+        "result": {"id": ITEM, "count": 1, "components": {COMPONENT: f"gensokyou:{name}"}},
+    }
+
+
+def model_variant(identifier):
+    # Java String.hashCode, reduced to an exactly representable positive float integer.
+    value = 0
+    for char in identifier:
+        value = (31 * value + ord(char)) & 0xffffffff
+    return value % 0xffffff + 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    recipes = sources()
+    values = [model_variant(f"gensokyou:{name}") for name in recipes]
+    assert len(values) == len(set(values)), "Inventory model predicates must be unique"
+    assets = {RES / f"data/gensokyou/recipe/{name}.json": recipe(name, items) for name, items in recipes.items()}
+    assets[RES / "assets/gensokyou/models/item/model_ritual_core.json"] = {
+        "parent": "gensokyou:item/ritual_core",
+        "overrides": [
+            {"predicate": {"gensokyou:ritual_layout": value}, "model": f"gensokyou:item/{name}"}
+            for value, name in sorted(zip(values, recipes))
+        ],
+    }
+    for path, data in assets.items():
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+        if args.check:
+            assert path.read_text(encoding="utf-8") == text, f"Stale core asset: {path}"
+        else:
+            path.write_text(text, encoding="utf-8")
+    print(f"Model ritual items {'PASS' if args.check else 'generated'}: {len(recipes)} component variants, one item")
+
+
+if __name__ == "__main__":
+    main()

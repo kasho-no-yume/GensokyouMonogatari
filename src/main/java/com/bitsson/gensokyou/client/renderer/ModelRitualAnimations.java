@@ -8,6 +8,8 @@ import java.util.Map;
 
 /** Built-in CLIENT content bindings. Common layout/render algorithms do not know business kind/mask. */
 public final class ModelRitualAnimations {
+    private static final java.util.Set<String> REPLACED_FLAMES = java.util.Set.of(
+            "t0_fire_tongues", "t1_blaze_crown", "t2_fire_plume", "t3_solar_flare");
     private static final ModelRitualAnimationSelector SELECTOR = new ModelRitualAnimationSelector(ModelRituals.registry(),
             Map.of(ResourceLocation.parse("gensokyou:kagutsuchi_hearth"), ModelRitualAnimations::flameClip));
     public static String flameClip(RitualRenderState state) {
@@ -19,6 +21,10 @@ public final class ModelRitualAnimations {
     }
     public static ModelRitualAnimation preview(ModelRitualLayout layout, double ticks) {
         return ModelRitualAnimation.sample(layout, "idle", ticks);
+    }
+    public static boolean visible(ModelRitualLayout layout, ModelRitualLayout.Bone bone) {
+        return !layout.pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.KAGUTSUICHI)
+                || !REPLACED_FLAMES.contains(bone.name());
     }
     private ModelRitualAnimations() {}
 }

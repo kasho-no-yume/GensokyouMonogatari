@@ -103,7 +103,7 @@ public class KagutsuchiFlameBehavior implements RitualBehavior {
         if (core.ageTicks() % 20 == 0) {
             settlePerSecond(match, core);
         }
-        // 3) 燃烧中（含空烧期）低频点缀烟柱；火柱主体=客户端网格（ritual-fx-overhaul）
+        // Legacy smoke accents only; model fire is entirely local to the client renderer.
         emitSmokeAccents(level, corePos, match, core);
     }
 
@@ -226,7 +226,7 @@ public class KagutsuchiFlameBehavior implements RitualBehavior {
      */
     private static void emitSmokeAccents(ServerLevel level, BlockPos corePos,
                                           RitualMatch match, SpiritPowerAccess core) {
-        if (!core.isBurning()) {
+        if (match.isModel() || !core.isBurning()) {
             return;
         }
         int l = Math.min(3, Math.max(0, match.level()));

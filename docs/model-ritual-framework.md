@@ -18,10 +18,10 @@
 1. 准备并校验设计源、导出器和运行布局：`data/<namespace>/model_rituals/<layout>.json`、网格、图集及核心物品外观。运行布局自持身份、anchor/blockFamily、bounds、slots/slotOrder 和命名动画，不能套用镇魂缺省。
 2. 在正常内容登记中声明 anchor/body/tray/pedestal 四角色，分别使用 `ModelRitualCoreBlock`、`ModelRitualPartBlock`、`ModelRitualPartBlock`、`ModelRitualPedestalBlock`。保留 `dynamicShape`、无额外掉落和既有保护属性。
 3. 在原核心、代理、真实祭品台 BE 的有效方块登记集合中声明对应角色；不复制 BE 库存，不给装饰代理增加 ticker。能力继续按原 BE 类型挂载。
-4. 登记 `ModelRitualCoreItem` 空核心，每阶一个 layout 引用。不要覆盖共享 packed block 的 block→item 映射。
+4. 所有新空核心共用 `gensokyou:model_ritual_core`（`ModelRitualCoreItem`），以 `gensokyou:model_ritual_layout` 数据组件指向每阶 layout；用 `layout.coreStack()` 创建完整物品栈，不能只 `new ItemStack(layout.coreItem())`，否则丢失身份。不要覆盖共享 packed block 的 block→item 映射。旧的分仪式/阶级物品 ID 只作存档兼容，放置及升级后进入共享物品路径。
 5. 在 `BuiltinModelRituals` 内容入口加入 `ModelRitualDefinition`：业务 ID、四角色 ID、稳定顺序的 `LayoutRef(resource,item,slotCount)`、诊断来源和独立 `RitualRules.Settings`。后者显式声明启停、业务祭品和允许阶级，不能从旧阵几何推导。
 6. 如需非 idle 表现，在客户端 `ModelRitualAnimations` 加 definition→clip 绑定。只在此解释既有业务渲染态；共用 renderer/layout 不认识具体 kind/mask。
-7. 将全部阶级全新空核心加入独立「仪式核心」创造栏，按仪式分组、阶级升序；维护真实配方、JEI/书本和语言入口。创造栏不得夹带世界凭证、库存或缓存。
+7. 将全部阶级的 `coreStack()` 加入独立「仪式核心」创造栏，按仪式分组、阶级升序；维护真实配方、JEI/书本和语言入口。`tools/model_ritual_items.py` 生成带组件的配方及背包模型选择器；升级原料同时校验仪式和阶级，JEI 按 layout 组件区分子类型。创造栏不得夹带世界凭证、库存或缓存。
 
 允许改动的是上述内容登记、资源、必要业务特有绑定及其测试；不应为第三种普通模型修改 assembly、模型分派、通用 handler、供物采样或迁移算法。不要新增另一份运行白名单。
 
@@ -41,6 +41,7 @@
 - `ModelRitualAnimation` 统一 clip 和 `(ticks/20)%period`；主体和真实供物共用。预览固定 idle；仅保留已发布的 missing-burning→idle 回退，任意未知 clip 不静默回退。
 - 旧顶层 bones/period 解码成 idle，`animations` 解码成命名 clip；原始 JSON 仍走原指纹输入，不以新对象重新序列化。
 - idle 在客户端推进，原 `RitualRenderState` 只同步必要变化。动画不能参与服务端扣费或结算。
+- 炎祭的柔软火焰为客户端模型表面附着层，由原 `enabled/burning` 状态驱动并带淡入淡出；沿用骨骼轨道控制炉心、火羽和纸垂。纯位置/旋转/缩放轨道不包含半透明材质或火焰发射器。表面落点只在资源重载后首次使用时缓存，不更改 layout 指纹、占位、碰撞或迁移数据。
 
 ## 可移除的兼容边界
 

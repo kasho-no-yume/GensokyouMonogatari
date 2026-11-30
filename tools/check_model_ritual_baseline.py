@@ -14,13 +14,20 @@ BASELINE = ROOT / "src/test/resources/model_ritual_baseline/assets.json"
 
 
 def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    data = path.read_bytes()
+    # Design scripts/recipe sources have mixed historical checkout line endings.
+    # Runtime layouts, meshes, textures and editable models still compare exact bytes.
+    if path.is_relative_to(ROOT / "design") and path.suffix in {".py", ".json"}:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def assets():
     resources = ROOT / "src/main/resources"
     layouts = sorted((resources / "data/gensokyou/model_rituals").glob("*.json"))
     paths = set(layouts)
+    paths.add(resources / "assets/gensokyou/models/item/model_ritual_core.json")
+    paths.add(ROOT / "tools/model_ritual_items.py")
     paths.add(resources / "data/gensokyou/chinkon_geometry.txt")
     for layout in layouts:
         data = json.loads(layout.read_text(encoding="utf-8"))
@@ -66,7 +73,7 @@ def main():
                    for name in sorted(expected.keys() | actual.keys()) if expected.get(name) != actual.get(name)]
     if differences:
         raise SystemExit("Model asset baseline differs:\n" + "\n".join(differences))
-    print(f"Model asset baseline PASS: {len(actual)} files byte-identical")
+    print(f"Model asset baseline PASS: {len(actual)} files; runtime assets byte-identical, design source newlines normalized")
 
 
 if __name__ == "__main__":

@@ -192,7 +192,7 @@ public final class ModelRitualFrameworkGameTests {
             h.assertValueEqual(packed.freshStructure(), ModelRitualLayout.chinkon(1).structure(), "appearance repair leaves exact original structure untouched");
             h.assertTrue(packed.getBlockState().getValue(PackedRitualBlock.MODEL_CORE), "old collapsed model gets model appearance");
             h.assertValueEqual(packed.getBlockState().getValue(PackedRitualBlock.MODEL_TIER), 1, "old model repairs only appearance tier");
-            h.assertTrue(packed.packageStack().is(ModelRitualLayout.chinkon(1).coreItem()), "old package returns original empty item");
+            h.assertTrue(com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(packed.packageStack()) == ModelRitualLayout.chinkon(1), "old preview returns its original layout on the shared item");
             h.succeed();
         } catch (Exception e) { throw new IllegalStateException("Old format fixture: " + e.getMessage(), e); }
     }

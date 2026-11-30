@@ -68,13 +68,13 @@ public final class KagutsuchiModelGameTests {
         ModelRitualFrameworkGameTests.loadNeighborFixtures(world, at);
         for (BlockPos pos : layout.targets(at).keySet()) world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         world.setBlock(at.below(), Blocks.STONE.defaultBlockState(), FLAGS);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(layout.coreItem()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, layout.coreStack());
         player.gameMode.useItemOn(player, world, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false));
         h.assertTrue(world.getBlockEntity(at) instanceof PackedRitualBlockEntity, "fresh item places preview, not an expanded rite");
         var packed = (PackedRitualBlockEntity) world.getBlockEntity(at);
         h.assertTrue(player.getMainHandItem().isEmpty() && packed.token() == null, "exactly one stateless survival core consumed");
-        h.assertTrue(packed.packageStack().is(layout.coreItem()), "preview can return its original tier's empty item");
+        h.assertTrue(com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(packed.packageStack()) == layout, "preview returns the original ritual and tier component");
         h.assertTrue(packed.getUpdateTag(world.registryAccess()).contains("Preview"), "preview available immediately");
         h.assertTrue(packed.getBlockState().getValue(PackedRitualBlock.MODEL_CORE), "tier zero is also a dormant model core, not a legacy cube");
         h.assertValueEqual(packed.getBlockState().getValue(PackedRitualBlock.MODEL_TIER), tier, "correct collapsed tier");
@@ -213,7 +213,9 @@ public final class KagutsuchiModelGameTests {
         List<ItemStack> display = new ArrayList<>(tab.getDisplayItems()); h.assertValueEqual(display.size(), 9, "all migrated tiers remain registered");
         for (int t = 0; t <= 3; t++) {
             var layout = ModelRitualLayout.kagutsuchi(t); ItemStack stack = display.get(5 + t);
-            h.assertTrue(stack.is(layout.coreItem()) && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "creative order is ritual-grouped, tier-ascending, stateless");
+            h.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "one creative item, ritual-grouped tier components, no world token");
+            var restored = ItemStack.parse(world.registryAccess(), stack.save(world.registryAccess())).orElseThrow();
+            h.assertTrue(com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(restored) == layout, "layout component survives stack save/load");
             var recipe = (net.minecraft.world.item.crafting.ShapelessRecipe) world.getRecipeManager().byKey(layout.id()).orElseThrow().value();
             h.assertValueEqual(recipe.getIngredients().size(), 9, "real JEI-discoverable nine-slot recipe");
             var grid = recipe.getIngredients().stream().map(i -> i.getItems()[0].copy()).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
@@ -221,8 +223,15 @@ public final class KagutsuchiModelGameTests {
             var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
             h.assertTrue(recipe.matches(input, world), "ingredient order irrelevant");
             var result = recipe.assemble(input, world.registryAccess());
-            h.assertTrue(result.is(layout.coreItem()) && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "new empty output never inherits inventory or migration identity");
+            h.assertTrue(result.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(result) == layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "new component output never inherits inventory or migration identity");
             if (t > 0) {
+                int prior = java.util.stream.IntStream.range(0, grid.size()).filter(i -> grid.get(i).is(ModItems.MODEL_RITUAL_CORE.get())).findFirst().orElseThrow();
+                grid.set(prior, ModelRitualLayout.chinkon(t).coreStack());
+                h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "another ritual cannot replace an upgrade ingredient sharing the item ID");
+                grid.set(prior, layout.coreStack());
+                h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "another tier cannot replace the preceding core");
+                grid.set(prior, new ItemStack(ModItems.kagutsuchiModelCores().get(t - 1).get()));
+                h.assertTrue(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "legacy empty cores remain valid upgrade inputs");
                 for (int i = 0; i < grid.size(); i++) if (grid.get(i).getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem)
                     grid.set(i, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), t - 1)));
                 h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "upgrade rejects stateful migration package");

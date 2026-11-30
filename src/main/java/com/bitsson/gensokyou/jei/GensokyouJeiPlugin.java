@@ -131,6 +131,20 @@ public class GensokyouJeiPlugin implements IModPlugin {
     }
 
     @Override
+    public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        registration.registerSubtypeInterpreter(ModItems.MODEL_RITUAL_CORE.get(),
+                new mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter<ItemStack>() {
+                    @Override public Object getSubtypeData(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) {
+                        return stack.get(com.bitsson.gensokyou.registry.ModDataComponents.MODEL_RITUAL_LAYOUT.get());
+                    }
+                    @Override public String getLegacyStringSubtypeInfo(ItemStack stack, mezz.jei.api.ingredients.subtypes.UidContext context) {
+                        var id = stack.get(com.bitsson.gensokyou.registry.ModDataComponents.MODEL_RITUAL_LAYOUT.get());
+                        return id == null ? "" : id.toString();
+                    }
+                });
+    }
+
+    @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
         List<RitualRecipeCategory> categories = new ArrayList<>();

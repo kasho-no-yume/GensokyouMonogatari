@@ -14,7 +14,7 @@ public final class ModelRitualCoreBlock extends RitualCoreBlock {
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(state);
-        return layout == null ? ItemStack.EMPTY : new ItemStack(layout.coreItem());
+        return layout == null ? ItemStack.EMPTY : layout.coreStack();
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return ModelRitualAssembly.shape(level, pos); }
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return ModelRitualAssembly.collisionShape(level, pos); }

@@ -192,3 +192,16 @@
 - 炎祭槽核实测 T0/T1/T2/T3 为 **60/240/960/3000**，T3 缓存 **840**，与原业务/基线相同。24 张新截图时间 **18:20:22–18:21:45**，已复制到 `build/model-framework-final-evidence/kagutsuchi/screenshots/`。
 - 已实际打开新 `kagutsuchi/contact-sheet.png`，与原基线对照四阶 idle/burning、真实供物、燃料 GUI、T3 高阶包络；无缺模型/贴图，idle/burning 表现、原菜单和燃料状态保持。连同镇魂本轮共 **49 张原始截图**，基线另存未覆盖。
 - 以上签收九阶代表镜头和真实业务/迁移回放；不代签全部顶部/边缘射线、低特效、真实卸载重追踪、Jade/第三方管线，相关任务继续未完成。
+
+### 2026-11-30 续接后的最终验证记录
+
+- **环境与边界**：本轮开始前 `git status --short --branch` 为干净，HEAD 为 `3e40a87a614ca7a8e327ac882fb1cf488dd2ae40`；JDK `C:/jdk21`、Java `21.0.12+7-LTS-205`、NeoForge `21.1.248`。所有 Gradle 命令均经 `tools/gradle_task.ps1`，服务端/客户端使用独立 `build/` 目录；运行产生的 tracked `logs/*` 已在收尾时恢复，不覆盖先前工作。
+- **服务端/JUnit**：`test verifyNoTestContent runGameTestServer -PritualRegressionAll -PgameTestDirectory=build/model-framework-final-validation`，日志 `build/agent-logs/20261130-194959-test.log`，退出 0，`249 classes / 1632 tests / 0 failure / 0 error / 1 skipped`，GameTest **91/91 required**；未新增过滤或跳过。
+- **模型独立性**：`verifyNoTestContent runGameTestServer -PmodelRitualNoLegacy -PgameTestDirectory=build/model-framework-no-legacy-validation`，日志 `build/agent-logs/20261130-200152-verifyNoTestContent.log`，退出 0，独立 `gensokyou_model_only` **10/10 required**；镇魂 T1–T5、迦具土 T0–T3 的业务/菜单/迁移路径未补造旧模板。
+- **客户端镇魂**：`runClient -PchinkonMonumentPreview`，日志 `build/agent-logs/20261130-200814-runClient.log`，退出 0；T1–T5 均实际执行原 GUI、迁移和凭证回放并 PASS。25 张新图保存于 `build/model-framework-final-evidence/chinkon/screenshots/`，已直接打开 T1/T5 模型帧与 T5 GUI；T1–T5 frame sample 的 P95 为约 `18.0485/17.9364/17.6868/18.3028/18.0398 ms`。
+- **客户端迦具土**：`runClient -PkagutsuchiModelPreview`，日志 `build/agent-logs/20261130-200953-runClient.log`，退出 0；T0–T3 idle/burning、燃料/槽核 GUI 和迁移回放全部 PASS，实测槽核 `60/240/960/3000`、T3 cache `840`。24 张新图保存于 `build/model-framework-final-evidence/kagutsuchi/screenshots/`，已直接打开 T0 idle、T3 burning 与 T3 burning GUI。
+- **性能第一次**：`runClient -PmodelRitualPerf`，日志 `build/agent-logs/20261130-201357-runClient.log`，GPU `NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2`，1920×1080，view/simulation=12、FOV=95、VSync=false、260 sentinel、每档 12 秒。提交数为 `0/1/10/50/100`（空场/模型 1/10/50/100）；模型 P95 帧时 `17.6879/18.1417/22.6843/43.6756 ms`，服务端 P95/P99 MSPT `2.6035/4.4062/6.0973/9.0842` 与 `4.4852/4.7925/17.1644/38.8499`。
+- **性能重复样本**：相同命令和环境，日志 `build/agent-logs/20261130-201747-runClient.log`，提交数仍为 `0/1/10/50/100`；模型 P95 帧时 `17.8134/18.5028/27.2969/53.0264 ms`，服务端 P95/P99 MSPT `2.7583/3.9141/8.1296/9.3266` 与 `4.3399/5.7076/23.1724/45.6392`。两次样本差异较大，且冻结历史样本 GPU 标识/口径不同；不据此声称前后无劣化，8.3 保持未完成。
+- **资源/规范检查**：两套 `export_runtime.py --check`、`python tools/lang_audit.py` 和 `openspec validate refactor-model-ritual-framework --strict` 通过。`python tools/check_model_ritual_baseline.py --check` 按兼容要求拒绝通过：当前远端 HEAD 已改变 8 个设计源/导出脚本（`build_chinkon.py`、`build_chinkon_tiers.py`、两套 `export_runtime.py`、`preview_t5_slopes.py`、两套 `build/recipes.json`），未用新值覆盖冻结期望，来源保留为审阅项。
+- **矩阵/遗留项**：本轮新增证据闭合 M18–M20、M21–M26 的可执行部分和 M29 独立运行记录；仍不代签完整已成型实例实际卸载→重载/重新追踪（4.6）、顶部/边缘射线与低特效/离开后菜单的全量客户端覆盖（5.5/8.2）、性能前后可比性（8.3）、Jade/第三方管线（M27）。这些边界已同步到 `tasks.md`，不以代表截图或服务端测试替代。
+- **收尾审计**：本轮只更新本 change 的 `delivery.md` / `tasks.md`，没有新增正式模型、经济配置、网络协议、布局版本/指纹或世界升级；测试生成的 tracked 日志不纳入交付 diff。严格 OpenSpec 校验已重新执行通过；本 change 保持可审阅状态，不擅自归档。

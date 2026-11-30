@@ -31,6 +31,7 @@ import java.util.concurrent.CompletableFuture;
 public final class KagutsuchiModelPreview {
     private static final boolean ENABLED = Boolean.getBoolean("gensokyou.kagutsuchiModelPreview");
     private static boolean launched;
+    private static boolean coreModelsVerified;
     private static int tier, stage, age;
     private static CompletableFuture<Void> action;
     private static BlockPos anchor() { return new BlockPos(tier * 48, 100, 0); }
@@ -51,6 +52,24 @@ public final class KagutsuchiModelPreview {
         }
         var server = mc.getSingleplayerServer();
         if (server == null || mc.player == null || mc.level == null || mc.getOverlay() != null) return;
+        if (!coreModelsVerified) {
+            coreModelsVerified = true;
+            var rendered = new java.util.HashSet<java.util.List<String>>();
+            for (var layout : ModelRitualLayout.all()) {
+                var actual = mc.getItemRenderer().getModel(layout.coreStack(), mc.level, null, 0);
+                var legacy = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(layout.id()));
+                var expected = mc.getItemRenderer().getModel(legacy, mc.level, null, 0);
+                var geometry = modelGeometry(actual);
+                var expectedGeometry = modelGeometry(expected);
+                if (geometry.isEmpty() || !geometry.equals(expectedGeometry))
+                    throw new IllegalStateException("Shared core inventory model disagrees: " + layout.id()
+                            + " actual=" + geometry.size() + "/" + geometry.hashCode()
+                            + " expected=" + expectedGeometry.size() + "/" + expectedGeometry.hashCode());
+                rendered.add(geometry);
+                Gensokyou.LOGGER.info("[KAGUTSUCHI-CLIENT] shared core item model/name PASS: {} {}", layout.id(), layout.coreStack().getHoverName().getString());
+            }
+            if (rendered.size() != ModelRitualLayout.all().size()) throw new IllegalStateException("Shared core variants collapsed into the same model");
+        }
         if (action != null) {
             if (!action.isDone()) return;
             try { action.join(); }
@@ -67,7 +86,7 @@ public final class KagutsuchiModelPreview {
                 for (BlockPos pos : layout.targets(at).keySet()) world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
                 world.setBlockAndUpdate(at.below(), Blocks.SMOOTH_STONE.defaultBlockState());
                 var tab = ModCreativeTabs.RITUAL_CORES_TAB.get(); tab.buildContents(new CreativeModeTab.ItemDisplayParameters(world.enabledFeatures(), true, world.registryAccess()));
-                ItemStack core = tab.getDisplayItems().stream().filter(s -> s.is(layout.coreItem())).findFirst().orElseThrow().copy();
+                ItemStack core = tab.getDisplayItems().stream().filter(s -> com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(s) == layout).findFirst().orElseThrow().copy();
                 player.setItemInHand(InteractionHand.MAIN_HAND, core);
                 player.gameMode.useItemOn(player, world, core, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false));
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); overview(player, at, layout);
@@ -154,5 +173,9 @@ public final class KagutsuchiModelPreview {
                 at.getZ() + distance, 150, 12);
     }
     private static void capture(Minecraft mc, String stage) { Screenshot.grab(mc.gameDirectory, "kagutsuchi-t" + tier + "-" + stage + ".png", mc.getMainRenderTarget(), result -> {}); }
+    private static java.util.List<String> modelGeometry(net.minecraft.client.resources.model.BakedModel model) {
+        return model.getQuads(null, null, net.minecraft.util.RandomSource.create(0)).stream()
+                .map(quad -> quad.getSprite().contents().name() + ":" + java.util.Arrays.toString(quad.getVertices())).toList();
+    }
     private KagutsuchiModelPreview() {}
 }

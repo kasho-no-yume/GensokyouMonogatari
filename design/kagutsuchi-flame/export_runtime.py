@@ -18,6 +18,8 @@ RES = HERE.parents[1] / "src/main/resources"
 ASSETS = RES / "assets/gensokyou"
 ATLAS = "gensokyou:block/kagutsuchi_atlas"
 CHECK = "--check" in sys.argv
+sys.path.insert(0, str(HERE.parents[1] / "tools"))
+from model_ritual_items import recipe as core_recipe
 REMOVED = {"t2_outer_ring", "t2_inner_ring", "t3_sun_wheel", "t3_magma_ring", "t3_canopy"}
 
 
@@ -251,9 +253,7 @@ if __name__ == "__main__":
         export(tier)
     for name, ingredients in json.loads((HERE / "recipes.json").read_text(encoding="utf-8")).items():
         assert len(ingredients) <= 9
-        write_json(RES / f"data/gensokyou/recipe/{name}.json", {
-            "type": "minecraft:crafting_shapeless", "category": "misc",
-            "ingredients": [{"item": i} for i in ingredients], "result": {"id": f"gensokyou:{name}", "count": 1}})
+        write_json(RES / f"data/gensokyou/recipe/{name}.json", core_recipe(name, ingredients))
     for role in ("", "_part", "_tray", "_pedestal"):
         write_json(ASSETS / f"blockstates/kagutsuchi_hearth{role}.json", {
             "multipart": [{"apply": {"model": "gensokyou:block/chinkon_monument/empty"}}]})

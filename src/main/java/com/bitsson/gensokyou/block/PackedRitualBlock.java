@@ -57,7 +57,8 @@ public final class PackedRitualBlock extends Block implements EntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level.getBlockEntity(pos) instanceof PackedRitualBlockEntity packed) {
-            if (stack.getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem fresh) packed.setFreshLayout(fresh.layout());
+            var layout = com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack);
+            if (layout != null) packed.setFreshLayout(layout);
             else packed.setToken(stack.get(ModDataComponents.RITUAL_MIGRATION.get()));
         }
     }

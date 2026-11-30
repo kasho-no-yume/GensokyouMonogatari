@@ -70,7 +70,7 @@ public final class PackedRitualBlockEntity extends BlockEntity {
         if (token != null) return RitualMigration.voucher(token);
         if (!freshStructure.isEmpty()) {
             var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.byId(freshStructure.getString("Layout"));
-            if (layout != null) return new net.minecraft.world.item.ItemStack(layout.coreItem());
+            if (layout != null) return layout.coreStack();
         }
         return net.minecraft.world.item.ItemStack.EMPTY;
     }

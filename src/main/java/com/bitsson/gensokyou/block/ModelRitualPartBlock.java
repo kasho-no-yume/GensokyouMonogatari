@@ -25,7 +25,7 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         if (ModelRitualAssembly.offeringSlot(level, pos) >= 0) return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
         var link = ModelRitualAssembly.link(level, pos);
-        return link == null ? ItemStack.EMPTY : new ItemStack(link.layout().coreItem());
+        return link == null ? ItemStack.EMPTY : link.layout().coreStack();
     }
 
     @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

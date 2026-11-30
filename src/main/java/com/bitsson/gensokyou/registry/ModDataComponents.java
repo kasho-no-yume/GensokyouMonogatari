@@ -22,6 +22,12 @@ public final class ModDataComponents {
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENTS =
             DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Gensokyou.MODID);
 
+    /** Fresh model cores share one item; the layout identifies both ritual and tier. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.ResourceLocation>> MODEL_RITUAL_LAYOUT =
+            DATA_COMPONENTS.register("model_ritual_layout", () -> DataComponentType.<net.minecraft.resources.ResourceLocation>builder()
+                    .persistent(net.minecraft.resources.ResourceLocation.CODEC)
+                    .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC).build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.ritual.migration.MigrationToken>> RITUAL_MIGRATION =
             DATA_COMPONENTS.register("ritual_migration", () -> DataComponentType.<com.bitsson.gensokyou.ritual.migration.MigrationToken>builder()
                     .persistent(com.bitsson.gensokyou.ritual.migration.MigrationToken.CODEC)

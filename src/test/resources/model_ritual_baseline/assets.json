@@ -1,8 +1,8 @@
 {
   "sourceHead": "a269b806cdd046e7697c1aa3010631c42532118a",
   "files": {
-    "design/chinkon-monument/build_chinkon.py": "e5dd9a0f78b6abcc5aad4703314e9007a444ff0dc4de355ecb169f1e2b22da3b",
-    "design/chinkon-monument/build_chinkon_tiers.py": "a5d8ad1c7570f9854c6df6118c358017c3a92858873dada5dfb0ada924aff094",
+    "design/chinkon-monument/build_chinkon.py": "08e5dab19ca8ee7f2bfb4bb779f3345d659a8524738db092427f2fe41f24c99e",
+    "design/chinkon-monument/build_chinkon_tiers.py": "31d9356027e1e7889b7686efa79625ed19c75e1a247222319f45eeecadf96958",
     "design/chinkon-monument/chinkon_all_tiers_lineup.bbmodel": "1ee2c88d71a894c4bb813a1416921db3a510c9527632c6e7c1686705ed0c266e",
     "design/chinkon-monument/chinkon_hanshou_atlas.png": "206a2a30e711ee5ac652bc8ee254754438ba4c60ad19cadf52a3ae8d6c469d4f",
     "design/chinkon-monument/chinkon_hanshou_monument.bbmodel": "67545668e2d98986866bc1d1606076782d6cc88e3f43b846415c719db8ae47b7",
@@ -10,7 +10,7 @@
     "design/chinkon-monument/chinkon_tier_3.bbmodel": "a0db31e6e645a2e57928a737d20fd70d2784877389363f8ee524b526c8a0ed9e",
     "design/chinkon-monument/chinkon_tier_4.bbmodel": "05125bf96d081ee4ceb6d331eb83a70454c4b015fb8feb7d94740fb877ee2cee",
     "design/chinkon-monument/chinkon_tier_5.bbmodel": "b0665c9520f8da44f318cb5ab0da21ceb408e7f361b8169450911ac7df6db4c2",
-    "design/chinkon-monument/export_runtime.py": "6ef83c1dd5eae11e0edf8d5245fe485f1930e35f9a1b542fb69d5d7046722001",
+    "design/chinkon-monument/export_runtime.py": "978d77dca76df30c0e84f98f0fbc14681fcb329461a1adcb756c47fdd81fa037",
     "design/chinkon-monument/in-game-gui.png": "31dd539938957eb3a95eaf8c70670fd0512cff93e01072c18d034cc953c99b7c",
     "design/chinkon-monument/in-game.png": "3d6ac74a66537b62fa9f3f54ae6ec7388406f3bf56b52fbf20e11945be2bfc67",
     "design/chinkon-monument/preview_4view.png": "2bb74202fdcbdf262b198c656e9e05f3359f7ffa2693366d5c11585aee5fa9f1",
@@ -20,13 +20,13 @@
     "design/chinkon-monument/preview_tier_3.png": "7ab285239f0240739d39a4bad701619da83a620eca672bdecaffda64029ef7b0",
     "design/chinkon-monument/preview_tier_4.png": "98097ed50269d44a5fd5d09233ecfde2646315691eb360ab5d5b78e81293067d",
     "design/chinkon-monument/preview_tier_5.png": "3d614e04ab995977af9109fc7e76ca86ccd5c7646edb239e8d6395f805894878",
-    "design/chinkon-monument/recipes.json": "49609025466d2b113e291d5fd05fd3c93f2689f83d4b7eb8a0943e67ad17a128",
+    "design/chinkon-monument/recipes.json": "5ea75493d720fa9c961754025c7e4e1723bffdfbb7fad887bf0781029838bcd0",
     "design/chinkon-monument/t5-slope-study/base.png": "f03fe9b01195e975470a3bc7fd0f9f4d9b3dc67bd4be51cd6534eda36a4e8b33",
     "design/chinkon-monument/t5-slope-study/canopy.png": "0e9972b6c26c4480bd6ba466c37b35790d28c4395c28494fef6924594142f08c",
     "design/chinkon-monument/t5-slope-study/chinkon_tier_5_slopes.bbmodel": "a507dc797aa7d10990c243f98f99f69f5041ed604e22f98c0fd91c7fb8156d75",
     "design/chinkon-monument/t5-slope-study/overview.png": "e2f01c59d4479bd011b6dea5471e9c81f97db4b76d65e0662c05bb470df14a2a",
     "design/kagutsuchi-flame/build_kagutsuchi.py": "6e666e009326e6ff678788b6843b36dc337015c043dd3ae506c25d4c5e80342f",
-    "design/kagutsuchi-flame/export_runtime.py": "720956712a37bb774d7d091042e30acc2530eeb9e13db44b3e6700fa44e975d5",
+    "design/kagutsuchi-flame/export_runtime.py": "002cb4a07011583041dce96d1ab8dfe61708904bb9f3257fdb81abf5c14ef4c5",
     "design/kagutsuchi-flame/kagutsuchi_all_tiers_lineup.bbmodel": "a8ee9502ee1771e0f26481871a7c4bba6fe6da49304a0fdd4c113d38119c12cd",
     "design/kagutsuchi-flame/kagutsuchi_atlas.png": "aa8b5f0d62bc88e41f3850e16b006d6916cd07fa740cae6803cb53ee9ca5135d",
     "design/kagutsuchi-flame/kagutsuchi_tier_0.bbmodel": "b134e26994faafdee5203bf265de7623eb49b6b82744b903082eb449944e64a8",
@@ -40,7 +40,7 @@
     "design/kagutsuchi-flame/preview_tier_3.png": "f8240bd9d0b75239fb126d337c519f116000d1c7a2ba1e3c526f701f07c07d74",
     "design/kagutsuchi-flame/recipes.json": "3802169f7ae3dd46e08bebb3e755b864545890c53aa97bac3d7e0c8f7a0fcef4",
     "design/kagutsuchi-flame/slot_map.png": "8ea78b8048d50eae1921a46c26f58e72e46747d0a32eed5cd96e41f3fbe39051",
-    "design/kagutsuchi-flame/stats.json": "8d2d6eb42b9a92d88d07b616600fc2be05e47f1f452cf3a22b202d4ebee69b1b",
+    "design/kagutsuchi-flame/stats.json": "71bc487873900a6c001b338ed98af6bbc1bbac4dfa91e414e7756c4cb92f1e56",
     "src/main/resources/assets/gensokyou/blockstates/chinkon_monument.json": "2c99a07bc9b008a4b89ac7f68a21f1872580d775786a938c3c9934839a76bd4d",
     "src/main/resources/assets/gensokyou/blockstates/chinkon_monument_part.json": "2c99a07bc9b008a4b89ac7f68a21f1872580d775786a938c3c9934839a76bd4d",
     "src/main/resources/assets/gensokyou/blockstates/chinkon_monument_pedestal.json": "2c99a07bc9b008a4b89ac7f68a21f1872580d775786a938c3c9934839a76bd4d",
@@ -171,6 +171,7 @@
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t1.json": "6fba4f2713b556885266f6626c0d7a314b461401c75bc8db6417d314a3f465c9",
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t2.json": "89d4edadb640e37e712bd1df564dd06d81675d700eca4b94a9aac50241ccdd46",
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t3.json": "f698ad11841511169bed6578c7be5a6bb1f2509b19deb6dddf27563b59fbca4f",
+    "src/main/resources/assets/gensokyou/models/item/model_ritual_core.json": "101ac0461e1b84a54acb3e667af5aa1be17d9439c0fbebb56b80af97a503a66c",
     "src/main/resources/assets/gensokyou/textures/block/chinkon_hanshou_atlas.png": "206a2a30e711ee5ac652bc8ee254754438ba4c60ad19cadf52a3ae8d6c469d4f",
     "src/main/resources/assets/gensokyou/textures/block/kagutsuchi_atlas.png": "aa8b5f0d62bc88e41f3850e16b006d6916cd07fa740cae6803cb53ee9ca5135d",
     "src/main/resources/data/gensokyou/chinkon_geometry.txt": "35346d4ec16f5d290793c44df549078fa2c2c7c16fa92ea9dd5b622dcda4400e",
@@ -182,6 +183,7 @@
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth.json": "7e224fb35e1d69cd08c435b551610071c9d02ce9ca7d923136f7506d13a5a99c",
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t1.json": "c27bf8e71a31b77737cb7cfdf351bc5f12f19b0761436da16f2738980ba0e9f7",
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t2.json": "63df9af197c15bd3932677668ee5f473228f852df5cf93118d39f7fea8b301ff",
-    "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t3.json": "5925289f59765fa9be160c53ad23737a93c07917d739dd130da8d254e055e4e2"
+    "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t3.json": "5925289f59765fa9be160c53ad23737a93c07917d739dd130da8d254e055e4e2",
+    "tools/model_ritual_items.py": "ad792c176a96b8b0effabff13b1217156b696d94c03fb78e84961674380409a7"
   }
 }

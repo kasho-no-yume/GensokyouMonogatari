@@ -56,9 +56,17 @@ public final class GensokyouClient {
      */
     @SubscribeEvent
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+        event.enqueueWork(() -> {
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.bitsson.gensokyou.registry.ModItems.MODEL_RITUAL_CORE.get(), Gensokyou.id("ritual_layout"),
+                    (stack, level, entity, seed) -> {
+                        var layout = com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack);
+                        return layout == null ? 0 : com.bitsson.gensokyou.item.ModelRitualCoreItem.modelVariant(layout.id());
+                    });
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                 com.bitsson.gensokyou.registry.ModBlocks.LANDSCAPING.get(),
-                net.minecraft.client.renderer.RenderType.cutout()));
+                net.minecraft.client.renderer.RenderType.cutout());
+        });
     }
 
     /**

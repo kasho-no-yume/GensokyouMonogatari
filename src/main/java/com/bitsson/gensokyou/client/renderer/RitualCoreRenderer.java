@@ -798,6 +798,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         if (env <= 0F) {
             return;
         }
+        var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        if (model != null) {
+            KagutsuchiFlameRenderer.render(model, now, env, poseStack, buffers);
+            return;
+        }
         List<RitualFxLayout.FirePoint> points = RitualFxLayout.fireBed(
                 core, state.linkPos(), tier,
                 VisualPreferences.count(BalanceNumbers.FX_FIRE_DENSITY_BASE),

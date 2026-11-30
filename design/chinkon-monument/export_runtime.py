@@ -16,6 +16,8 @@ RES = HERE.parents[1] / 'src/main/resources'
 ASSETS = RES / 'assets/gensokyou'
 ATLAS = 'gensokyou:block/chinkon_hanshou_atlas'
 CHECK = '--check' in sys.argv
+sys.path.insert(0, str(HERE.parents[1] / 'tools'))
+from model_ritual_items import recipe as core_recipe
 
 
 def write_text(path, text):
@@ -168,10 +170,7 @@ if __name__ == '__main__':
     recipes = json.loads((HERE / 'recipes.json').read_text(encoding='utf-8'))
     for name, ingredients in recipes.items():
         assert len(ingredients) <= 9
-        write_json(RES / f'data/gensokyou/recipe/{name}.json', {
-            'type': 'minecraft:crafting_shapeless', 'category': 'misc',
-            'ingredients': [{'item': item} for item in ingredients], 'result': {'id': f'gensokyou:{name}', 'count': 1},
-        })
+        write_json(RES / f'data/gensokyou/recipe/{name}.json', core_recipe(name, ingredients))
     empty = 'gensokyou:block/chinkon_monument/empty'
     write_json(ASSETS / 'models/block/chinkon_monument/empty.json', dict(textures={'particle': ATLAS}, elements=[]))
     for name in ('chinkon_monument', 'chinkon_monument_part', 'chinkon_monument_tray', 'chinkon_monument_pedestal'):

@@ -172,10 +172,9 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RITUAL_CORES_TAB =
             TABS.register("ritual_cores", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.gensokyou.ritual_cores"))
-                    .icon(() -> new ItemStack(ModItems.CHINKON_MONUMENT_ITEM.get()))
+                    .icon(() -> com.bitsson.gensokyou.ritual.model.ModelRitualLayout.chinkon(1).coreStack())
                     .displayItems((parameters, output) -> {
-                        ModItems.chinkonModelCores().forEach(core -> output.accept(core.get()));
-                        ModItems.kagutsuchiModelCores().forEach(core -> output.accept(core.get()));
+                        com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all().forEach(layout -> output.accept(layout.coreStack()));
                     })
                     .build());
 }

@@ -13,7 +13,7 @@ final class BuiltinModelRituals {
         List<ModelRitualDefinition.LayoutRef> refs = new ArrayList<>();
         for (int level = first; level <= last; level++) {
             var id = id(family + (level == first ? "" : "_t" + level));
-            refs.add(new ModelRitualDefinition.LayoutRef(id, id, 4));
+            refs.add(new ModelRitualDefinition.LayoutRef(id, id("model_ritual_core"), 4));
         }
         return new ModelRitualDefinition(id(family), id(pattern),
                 new ModelRitualDefinition.Roles(id(family), id(family + "_part"), id(family + "_tray"), id(family + "_pedestal")),

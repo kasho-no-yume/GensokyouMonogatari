@@ -135,6 +135,11 @@ public final class ModelRitualLayout {
     ResourceLocation trayBlockId() { return trayBlock; }
     ResourceLocation pedestalBlockId() { return pedestalBlock; }
     public net.minecraft.world.item.Item coreItem() { return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Objects.requireNonNull(ModelRituals.registry().item(id), "Unregistered layout " + id)); }
+    public net.minecraft.world.item.ItemStack coreStack() {
+        var stack = new net.minecraft.world.item.ItemStack(coreItem());
+        stack.set(com.bitsson.gensokyou.registry.ModDataComponents.MODEL_RITUAL_LAYOUT.get(), id);
+        return stack;
+    }
     public BlockState anchorState() { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(anchorBlock).defaultBlockState().setValue(RitualCoreBlock.TIER, level); }
     public AABB bounds() { return bounds; }
     public boolean chunksLoaded(net.minecraft.world.level.Level world, BlockPos anchor) {

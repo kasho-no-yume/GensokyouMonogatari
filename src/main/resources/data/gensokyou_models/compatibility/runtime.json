@@ -1,7 +1,7 @@
 {
   "gensokyou:chinkon_monument": {
     "anchor": "Block{gensokyou:chinkon_monument}[tier=1]",
-    "item": "gensokyou:chinkon_monument",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 42,
     "targetsSha256": "8a3f4e17a684025c20042bd7a1efc3127a616cff372314da4c1965280f795a7a",
     "blockEntityTypesAndBlockItems": {
@@ -13,7 +13,7 @@
   },
   "gensokyou:chinkon_monument_t2": {
     "anchor": "Block{gensokyou:chinkon_monument}[tier=2]",
-    "item": "gensokyou:chinkon_monument_t2",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 164,
     "targetsSha256": "ecd38529f9faa7eb9770df623f28ba414fa35893d6b421471cc10d373fac2616",
     "blockEntityTypesAndBlockItems": {
@@ -25,7 +25,7 @@
   },
   "gensokyou:chinkon_monument_t3": {
     "anchor": "Block{gensokyou:chinkon_monument}[tier=3]",
-    "item": "gensokyou:chinkon_monument_t3",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 253,
     "targetsSha256": "1eb00d3b45432be1b52c9de835fe6950f6fde99ea48b20f70d9324633ac46029",
     "blockEntityTypesAndBlockItems": {
@@ -37,7 +37,7 @@
   },
   "gensokyou:chinkon_monument_t4": {
     "anchor": "Block{gensokyou:chinkon_monument}[tier=4]",
-    "item": "gensokyou:chinkon_monument_t4",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 753,
     "targetsSha256": "66832ca31f76898085174a249949bcd7325739ecc40b1a6af19d702e71f475e5",
     "blockEntityTypesAndBlockItems": {
@@ -49,7 +49,7 @@
   },
   "gensokyou:chinkon_monument_t5": {
     "anchor": "Block{gensokyou:chinkon_monument}[tier=5]",
-    "item": "gensokyou:chinkon_monument_t5",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 1136,
     "targetsSha256": "be0746414a1dedf346e96b53bf1e24e509a5a92ae26075698c546b4ec2b0316a",
     "blockEntityTypesAndBlockItems": {
@@ -61,7 +61,7 @@
   },
   "gensokyou:kagutsuchi_hearth": {
     "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=0]",
-    "item": "gensokyou:kagutsuchi_hearth",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 45,
     "targetsSha256": "be77b340f60bbb803923328e29f6e9e363adfb7db2486efe1d3ebd7bff1eb870",
     "blockEntityTypesAndBlockItems": {
@@ -73,7 +73,7 @@
   },
   "gensokyou:kagutsuchi_hearth_t1": {
     "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=1]",
-    "item": "gensokyou:kagutsuchi_hearth_t1",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 237,
     "targetsSha256": "4d06a8ae9e5bb417d5da09e96d3ec531e0902532a7341eb436c939ce19536ec2",
     "blockEntityTypesAndBlockItems": {
@@ -84,7 +84,7 @@
   },
   "gensokyou:kagutsuchi_hearth_t2": {
     "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=2]",
-    "item": "gensokyou:kagutsuchi_hearth_t2",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 384,
     "targetsSha256": "d2b1c88eca1a94c6834e83fa49a06074b54ddb23e2d4c443ce060c2084022575",
     "blockEntityTypesAndBlockItems": {
@@ -96,7 +96,7 @@
   },
   "gensokyou:kagutsuchi_hearth_t3": {
     "anchor": "Block{gensokyou:kagutsuchi_hearth}[tier=3]",
-    "item": "gensokyou:kagutsuchi_hearth_t3",
+    "item": "gensokyou:model_ritual_core",
     "targetCount": 1025,
     "targetsSha256": "f43a43f72ab775ef7902f65b1288aa0031bab123a9c8f8ab83156bbb8faa398b",
     "blockEntityTypesAndBlockItems": {

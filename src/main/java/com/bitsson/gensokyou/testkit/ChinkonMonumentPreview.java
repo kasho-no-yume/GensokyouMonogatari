@@ -57,7 +57,7 @@ public final class ChinkonMonumentPreview {
                     world.setBlockAndUpdate(at.below(), Blocks.SMOOTH_STONE.defaultBlockState());
                     // Close view of the actual collapsed core underneath its full-size projection.
                     player.teleportTo(world, at.getX() + 1.8, at.getY() + .2, at.getZ() + 2.5, 144, 23);
-                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.chinkonModelCores().get(currentTier - 1).get()));
+                    player.setItemInHand(InteractionHand.MAIN_HAND, layout.coreStack());
                     player.gameMode.useItemOn(player, world, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                             new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false));
                 } catch (RuntimeException failure) { Gensokyou.LOGGER.error("MODEL-CLIENT setup failed", failure); }

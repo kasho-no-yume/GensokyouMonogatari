@@ -469,7 +469,10 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem("treasure_basin", ModBlocks.TREASURE_BASIN);
     public static final DeferredItem<BlockItem> CHINKON_MIRROR_SAMPLE_ITEM =
             ITEMS.registerSimpleBlockItem("chinkon_mirror_sample", ModBlocks.CHINKON_MIRROR_SAMPLE);
-    /** Fresh model cores contain no world ledger token, inventory or spirit buffer. */
+    /** All fresh model ritual variants use this item and a layout component. */
+    public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> MODEL_RITUAL_CORE =
+            ITEMS.register("model_ritual_core", () -> new com.bitsson.gensokyou.item.ModelRitualCoreItem(new Item.Properties().stacksTo(1).fireResistant()));
+    /** Legacy IDs stay loadable; creative, crafting and pick-block use MODEL_RITUAL_CORE. */
     public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_ITEM = modelCore("chinkon_monument", 1);
     public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T2 = modelCore("chinkon_monument_t2", 2);
     public static final DeferredItem<com.bitsson.gensokyou.item.ModelRitualCoreItem> CHINKON_MONUMENT_T3 = modelCore("chinkon_monument_t3", 3);

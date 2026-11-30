@@ -70,7 +70,7 @@ public final class ModelRitualGameTests {
         ModelRitualFrameworkGameTests.loadNeighborFixtures(level, anchor);
         for (BlockPos offset : layout.cells().keySet()) level.getChunk(anchor.offset(offset).getX() >> 4, anchor.offset(offset).getZ() >> 4);
         level.setBlock(anchor.below(), Blocks.STONE.defaultBlockState(), FLAGS);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.chinkonModelCores().get(tier - 1).get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, layout.coreStack());
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atBottomCenterOf(anchor), Direction.UP, anchor.below(), false));
         test.assertTrue(level.getBlockEntity(anchor) instanceof PackedRitualBlockEntity, "fresh core places a shared preview only");
@@ -78,7 +78,7 @@ public final class ModelRitualGameTests {
         var packed = (PackedRitualBlockEntity) level.getBlockEntity(anchor);
         test.assertTrue(packed.token() == null, "fresh core has no copied world credential");
         test.assertTrue(!packed.getUpdateTag(level.registryAccess()).getCompound("Preview").isEmpty(), "preview is ready on placement");
-        test.assertTrue(packed.packageStack().is(ModItems.chinkonModelCores().get(tier - 1).get()), "preview recovers the matching fresh item");
+        test.assertTrue(com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(packed.packageStack()) == layout, "preview recovers the original ritual and tier component");
         test.assertValueEqual(packed.getBlockState().getValue(PackedRitualBlock.MODEL_TIER), tier, "collapsed preview uses its tier's ritual core appearance");
         var originalCore = ModBlocks.RITUAL_CORE.get().defaultBlockState();
         test.assertValueEqual(packed.getBlockState().getShape(level, anchor), originalCore.getShape(level, anchor), "collapsed outline matches the existing core");
@@ -301,9 +301,8 @@ public final class ModelRitualGameTests {
         List<ItemStack> display = new ArrayList<>(tab.getDisplayItems());
         test.assertValueEqual(display.size(), 9, "dedicated creative tab has all five Chinkon and four Kagutsuchi tiers");
         for (int i = 0; i < 5; i++) {
-            var expected = ModItems.chinkonModelCores().get(i).get(); ItemStack stack = display.get(i);
-            test.assertTrue(stack.is(expected) && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "creative order and stateless identity");
-            var layout = expected.layout();
+            var layout = ModelRitualLayout.chinkon(i + 1); ItemStack stack = display.get(i);
+            test.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "shared item, ordered ritual/tier components, stateless identity");
             var holder = level.getRecipeManager().byKey(layout.id()).orElseThrow();
             test.assertTrue(holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe, "all tiers have real vanilla shapeless recipes discoverable by JEI");
             var recipe = (net.minecraft.world.item.crafting.ShapelessRecipe) holder.value();
@@ -314,7 +313,7 @@ public final class ModelRitualGameTests {
             var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
             test.assertTrue(recipe.matches(input, level), "ingredient order is irrelevant");
             ItemStack result = recipe.assemble(input, level.registryAccess());
-            test.assertTrue(result.is(expected) && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "crafting produces a new empty core without copying input state");
+            test.assertTrue(result.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(result) == layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "crafting produces a fresh component core without copying input state");
             if (i > 0) {
                 int previous = -1; for (int j = 0; j < grid.size(); j++) if (grid.get(j).getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem) previous = j;
                 test.assertTrue(previous >= 0, "higher tiers require the preceding fresh core");

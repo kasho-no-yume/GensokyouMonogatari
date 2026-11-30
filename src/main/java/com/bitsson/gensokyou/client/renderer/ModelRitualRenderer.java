@@ -28,6 +28,7 @@ public final class ModelRitualRenderer {
         for (var layout : ModelRitualLayout.all()) for (var bone : meshBones(layout)) event.register(model(layout, bone));
     }
     public static void verifyBake(ModelEvent.BakingCompleted event) {
+        KagutsuchiFlameRenderer.clear();
         if (net.neoforged.fml.loading.FMLEnvironment.production) return;
         for (var layout : ModelRitualLayout.all()) {
             int faces = 0;
@@ -57,7 +58,7 @@ public final class ModelRitualRenderer {
         var layout = animation.layout();
         var consumer = buffers.getBuffer(type);
         for (var bone : animation.clip().bones()) {
-            if (!bone.mesh()) continue;
+            if (!bone.mesh() || !ModelRitualAnimations.visible(layout, bone)) continue;
             pose.pushPose();
             double x = .5 + bone.x() / 16, y = bone.y() / 16, z = .5 + bone.z() / 16;
             double[] position = animation.position(bone), rotation = animation.rotation(bone), scale = animation.scale(bone);

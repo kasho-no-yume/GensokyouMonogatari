@@ -1,16 +1,38 @@
 package com.bitsson.gensokyou.item;
 
 import com.bitsson.gensokyou.registry.ModBlocks;
+import com.bitsson.gensokyou.registry.ModDataComponents;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import javax.annotation.Nullable;
 import java.util.Map;
 
-/** A craftable, stateless layout selector. Placement creates the shared preview package only. */
+/** One craftable item with a persistent layout component, without inventory or a world ledger token. */
 public final class ModelRitualCoreItem extends BlockItem {
-    private final String layoutId;
-    public ModelRitualCoreItem(String layoutId, Properties properties) { super(ModBlocks.PACKED_RITUAL.get(), properties); this.layoutId = layoutId; }
-    public ModelRitualLayout layout() { return java.util.Objects.requireNonNull(ModelRitualLayout.byId("gensokyou:" + layoutId)); }
-    @Override public String getDescriptionId() { return "item.gensokyou." + layoutId; }
+    public ModelRitualCoreItem(Properties properties) { super(ModBlocks.PACKED_RITUAL.get(), properties); }
+    /** Read-only compatibility registrations for the formerly separate core item IDs. */
+    public ModelRitualCoreItem(String layoutId, Properties properties) {
+        this(properties.component(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), ResourceLocation.fromNamespaceAndPath("gensokyou", layoutId)));
+    }
+    @Nullable public static ModelRitualLayout layout(ItemStack stack) {
+        if (!(stack.getItem() instanceof ModelRitualCoreItem) || stack.has(ModDataComponents.RITUAL_MIGRATION.get())) return null;
+        var id = stack.get(ModDataComponents.MODEL_RITUAL_LAYOUT.get());
+        return id == null ? null : ModelRitualLayout.byId(id.toString());
+    }
+    @Override public String getDescriptionId() { return "item.gensokyou.model_ritual_core"; }
+    @Override public String getDescriptionId(ItemStack stack) {
+        var layout = layout(stack);
+        return layout == null ? getDescriptionId() : "item." + layout.id().getNamespace() + "." + layout.id().getPath();
+    }
+    public static float modelVariant(ResourceLocation id) {
+        return Integer.toUnsignedLong(id.toString().hashCode()) % 0xffffff + 1;
+    }
+    @Nullable @Override protected BlockState getPlacementState(BlockPlaceContext context) {
+        return layout(context.getItemInHand()) == null ? null : super.getPlacementState(context);
+    }
     @Override public void registerBlocks(Map<Block, Item> blockToItemMap, Item item) { /* Do not replace packed_ritual's vanilla block-item mapping. */ }
 }
