@@ -1,15 +1,27 @@
 # 源初造化之仪 模型接入状态
 
-更新时间：2026-12-01；T0–T5 代码接入完成，目标世界测试、无旧模板测试与隔离客户端六阶验收通过；本轮补齐活跃飞行迁移覆盖，模型广集 147/147 通过。
+更新时间：2026-12-01；T0–T5 代码接入完成，目标世界测试、无旧模板测试与隔离客户端六阶验收通过；活跃飞行迁移覆盖和模型广集 147/147 为前轮证据。本轮修复 T5 地下 5×5 错误净空，模型单测 175/175、造化世界测试 27/27、无旧模板回归 24/24 通过，详见地下净空修复记录。
 目标范围：`gensokyou:zaohua_circle`，模型 family `zaohua_orrery`，T0–T5；复用既有业务。
 开发模式：已有业务接入（`ZaohuaCraftingBehavior` / `ZaohuaCraftingService` 已实现，开发侧走 `model-ritual-integration`）。
 
 ## 下一步（续接先读）
 
 - 当前任务：代码接线与本轮自动回归收尾已完成，无已知接入代码阻塞；后续如需第三方管线、批量性能或更多相机角度，再按对应范围续测。
-- 文件/符号：`testkit/scenario/ZaohuaModelGameTests.java`、`testkit/ZaohuaModelPreview.java`、`ritual/behavior/ZaohuaCraftingBehavior.java`、`entity/ZaohuaFlightItem.java`。
+- 文件/符号：`ritual/model/ZaohuaLayoutCompatibility.java`、`ritual/model/ModelRitualLayoutLoader.java`、`testkit/scenario/ZaohuaModelGameTests.java`、`testkit/ZaohuaModelPreview.java`、`ritual/behavior/ZaohuaCraftingBehavior.java`、`entity/ZaohuaFlightItem.java`。
 - 完成判据：`export_runtime.py --check` 通过、`ZaohuaCraftingBehavior` 与红石上升沿/飞行汇聚/防吞件在 T0–T5 模型仪式上通过 JUnit/GameTest 与客户端截图核验。
 - 阻塞/未知：无接入阻塞。第三方管线/Jade、T5 批量性能及远距/低特效/全视角裁剪未专项实测。旧资产全量基线检查器包含其他已接入内容及共享生成器差异，未刷新冻结基线。
+
+## 2026-12-01：T5 地下净空修复
+
+- 原因：`t5_eternal_cherry_trunk_arch` 最低点为模型 Y=-0.4744（约 -0.02965 格），共享导出器按整段树干包围盒向下取整，在相对核心 `X=4..8, Y=-1, Z=3..7` 生成 25 格错误空气目标。T4 同树最低点 Y=+0.3167，无地下净空；T0–T3 也无此问题。
+- 修正：`ZaohuaLayoutCompatibility.correctClearance` 只匹配已发布 T5 v1 的精确 layout ID、版本与完整原始指纹，在解码后移除上述 25 格；`ModelRitualLayoutLoader` 仍由未修改的原始 JSON 计算指纹。原始资源、模型、布局版本、真实代理、槽序与其他净空不变，旧结构身份仍可通过原有完整校验，不放宽未知/修改后布局的障碍或指纹检查。
+- 原始 T5 JSON 的 6519 格净空有意冻结不重写；运行解码后为 6494 格。以后若修改源模型/导出结果，必须从源头消除树根下探并明确版本/迁移，不通过刷新兼容指纹常量放行。六阶无地下占位回归会检测此类变化。
+- 单测新增 12 项：六阶原始身份/旧结构解析/代理不变/精确净空差集，以及修改 ID、pattern、版本、阶级、周期或净空后不应用修正。真实世界新增 T4/T5 各 1 项：在原错误区铺满 5×5 石质地基，首次确认直接展开、正常成形且地基不被清除。
+- 红测：`20261201-162725-test.log` 修正前 30 项仅 T5 净空断言失败；更早 `162550` 的测试夹具错误调用依赖注册方块的 `targets`，已改为纯数据断言，实际世界目标链由 GameTest 验证。
+- 绿测：`.\tools\gradle_task.ps1 test --tests 'com.bitsson.gensokyou.ritual.model.*'` 通过，175 项、0 失败/错误/跳过（造化 30 项）；日志 `build/agent-logs/20261201-162826-test.log`，报告 `build/test-results/test/TEST-com.bitsson.gensokyou.ritual.model.ZaohuaModelTest.xml`。
+- 世界测试：`runGameTestServer -PzaohuaModelTestsOnly -PgameTestDirectory=build/zaohua-ground-clearance` 27/27 required 通过，含新增两个地基场景及原六阶业务/迁移/飞行迁移/中止；日志 `build/agent-logs/20261201-162913-runGameTestServer.log`。
+- 无旧模板回归：叠加 `-PmodelRitualNoLegacy -PgameTestDirectory=build/zaohua-ground-clearance-independent`，原有 24/24 required 通过；日志 `build/agent-logs/20261201-163053-runGameTestServer.log`。此独立套件未枚举新增地基场景，不将其记作 26 项。
+- 本轮未重拍客户端，也未重跑全量 JUnit/全模型世界广集；未改导出器或资产，不刷新冻结基线，前轮外观证据仅沿用未变输入。运行 Java 更新需重启客户端/服务端，单独 `/reload` 不会替换已加载代码。
 
 ## 已核实输入（仅输入变化时复核）
 

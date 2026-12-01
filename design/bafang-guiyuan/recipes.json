@@ -1,0 +1,15 @@
+{
+  "_note": "Draft core recipe suggestions only; progression & exact item IDs pending developer confirmation.",
+  "tier_2": [
+    "待开发核定（≤9格，匹配 T2 进度）"
+  ],
+  "tier_3": [
+    "待开发核定（≤9格，含 T2 核心升级或匹配 T3 进度）"
+  ],
+  "tier_4": [
+    "待开发核定（≤9格，含 T3 核心升级或匹配 T4 进度）"
+  ],
+  "tier_5": [
+    "待开发核定（≤9格，含 T4 核心升级或匹配 T5 进度）"
+  ]
+}

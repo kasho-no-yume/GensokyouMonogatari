@@ -106,10 +106,12 @@ public final class ModelRitualLayoutLoader {
         }
         // Deliberately hash the ORIGINAL JSON, before defaults or internal named clips are represented.
         CompoundTag canonical = new CompoundTag(); canonical.putString("Layout", data.toString());
+        String fingerprint = WujinzangRecovery.fingerprint(canonical);
+        ZaohuaLayoutCompatibility.correctClearance(id, version, fingerprint, clearance);
         return new ModelRitualLayout(new Decoded(id, pattern, level, version, atlas, anchor,
                 ResourceLocation.parse(family + "_part"), ResourceLocation.parse(family + "_tray"), ResourceLocation.parse(family + "_pedestal"),
                 Collections.unmodifiableMap(cells), Collections.unmodifiableSet(clearance), List.copyOf(slots), List.copyOf(order),
-                Collections.unmodifiableMap(clips), bounds, WujinzangRecovery.fingerprint(canonical)));
+                Collections.unmodifiableMap(clips), bounds, fingerprint));
     }
 
     private static ModelRitualLayout.Clip clip(JsonObject data, Set<Integer> slots, String name) {

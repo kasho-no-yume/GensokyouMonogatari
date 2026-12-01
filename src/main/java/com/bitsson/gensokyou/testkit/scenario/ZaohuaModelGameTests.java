@@ -47,6 +47,7 @@ public final class ZaohuaModelGameTests {
             tests.add(new TestFunction("modelRitual", name + "_migration", TEMPLATE, 400, 0, true, h -> migration(h, t)));
             tests.add(new TestFunction("modelRitual", name + "_flight_migration", TEMPLATE, 400, 0, true, h -> flightMigration(h, t)));
             tests.add(new TestFunction("modelRitual", name + "_abort", TEMPLATE, 400, 0, true, h -> abort(h, t)));
+            if (tier >= 4) tests.add(new TestFunction("modelRitual", name + "_ground_clearance", TEMPLATE, 400, 0, true, h -> groundClearance(h, t)));
         }
         tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_recipes_creative", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::recipes));
         return tests;
@@ -90,6 +91,20 @@ public final class ZaohuaModelGameTests {
         return core;
     }
     private static RitualPedestalBlockEntity pedestal(ServerLevel world, BlockPos pos) { return (RitualPedestalBlockEntity) world.getBlockEntity(pos); }
+    private static void groundClearance(GameTestHelper h, int tier) {
+        var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
+        var packed = fresh(h, tier, at, player);
+        for (int x = 4; x <= 8; x++) for (int z = 3; z <= 7; z++)
+            world.setBlock(at.offset(x, -1, z), Blocks.STONE.defaultBlockState(), FLAGS);
+        RitualMigration.useFresh(player, at, packed);
+        h.assertTrue(world.getBlockEntity(at) instanceof RitualCoreBlockEntity,
+                "flat foundation permits first-confirmation expansion without an underground obstacle prompt");
+        var core = (RitualCoreBlockEntity) world.getBlockEntity(at); tick(core, 20);
+        h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "model still forms above the foundation");
+        for (int x = 4; x <= 8; x++) for (int z = 3; z <= 7; z++)
+            h.assertTrue(world.getBlockState(at.offset(x, -1, z)).is(Blocks.STONE), "expansion never clears the foundation");
+        h.succeed();
+    }
     private static List<ItemEntity> drops(ServerLevel world, BlockPos at) { return world.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(16), e -> !(e instanceof ZaohuaFlightItem)); }
     private static List<ZaohuaFlightItem> flights(ServerLevel world, BlockPos at) { return world.getEntitiesOfClass(ZaohuaFlightItem.class, new AABB(at).inflate(16)); }
     public static RitualRecipe recipe(int tier) {

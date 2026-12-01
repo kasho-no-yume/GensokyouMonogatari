@@ -1,0 +1,174 @@
+{
+  "tier_2": {
+    "static_quads": 3008,
+    "dynamic_quads": 564,
+    "total_quads": 3572,
+    "mesh_elements": 125,
+    "cube_elements": 117,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -48.0,
+      0.0,
+      -48.0
+    ],
+    "bbox_max_units": [
+      48.0,
+      291.31,
+      68.16
+    ],
+    "static_size_blocks": [
+      6.0,
+      18.21,
+      7.26
+    ],
+    "anim_max_blocks": [
+      6.4,
+      18.81,
+      7.66
+    ],
+    "clearance_blocks": [
+      7,
+      19,
+      8
+    ],
+    "slots": [],
+    "active_envelope_blocks": [
+      6.0,
+      18.21,
+      7.26
+    ],
+    "animations": [
+      "idle",
+      "active"
+    ]
+  },
+  "tier_3": {
+    "static_quads": 4776,
+    "dynamic_quads": 832,
+    "total_quads": 5608,
+    "mesh_elements": 187,
+    "cube_elements": 172,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -94.88,
+      0.0,
+      -94.88
+    ],
+    "bbox_max_units": [
+      94.88,
+      484.71,
+      94.88
+    ],
+    "static_size_blocks": [
+      11.86,
+      30.29,
+      11.86
+    ],
+    "anim_max_blocks": [
+      12.26,
+      30.89,
+      12.26
+    ],
+    "clearance_blocks": [
+      13,
+      31,
+      13
+    ],
+    "slots": [],
+    "active_envelope_blocks": [
+      11.86,
+      30.29,
+      11.86
+    ],
+    "animations": [
+      "idle",
+      "active"
+    ]
+  },
+  "tier_4": {
+    "static_quads": 6888,
+    "dynamic_quads": 1224,
+    "total_quads": 8112,
+    "mesh_elements": 261,
+    "cube_elements": 252,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -125.6,
+      0.0,
+      -125.6
+    ],
+    "bbox_max_units": [
+      125.6,
+      730.28,
+      125.6
+    ],
+    "static_size_blocks": [
+      15.7,
+      45.64,
+      15.7
+    ],
+    "anim_max_blocks": [
+      16.1,
+      46.24,
+      16.1
+    ],
+    "clearance_blocks": [
+      17,
+      47,
+      17
+    ],
+    "slots": [],
+    "active_envelope_blocks": [
+      15.7,
+      45.64,
+      15.7
+    ],
+    "animations": [
+      "idle",
+      "active"
+    ]
+  },
+  "tier_5": {
+    "static_quads": 9260,
+    "dynamic_quads": 1580,
+    "total_quads": 10840,
+    "mesh_elements": 342,
+    "cube_elements": 324,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -160.32,
+      0.0,
+      -160.32
+    ],
+    "bbox_max_units": [
+      160.32,
+      958.66,
+      160.32
+    ],
+    "static_size_blocks": [
+      20.04,
+      59.92,
+      20.04
+    ],
+    "anim_max_blocks": [
+      20.44,
+      60.52,
+      20.44
+    ],
+    "clearance_blocks": [
+      21,
+      61,
+      21
+    ],
+    "slots": [],
+    "active_envelope_blocks": [
+      20.04,
+      59.92,
+      20.04
+    ],
+    "animations": [
+      "idle",
+      "active"
+    ]
+  }
+}

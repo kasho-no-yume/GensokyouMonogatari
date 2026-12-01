@@ -1,0 +1,46 @@
+{
+  "gensokyou:resonance_relay_t2": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "minecraft:oxidized_copper",
+    "minecraft:amethyst_block",
+    "minecraft:deepslate_bricks",
+    "minecraft:quartz_block",
+    "minecraft:gold_ingot",
+    "gensokyou:spirit_iron"
+  ],
+  "gensokyou:resonance_relay_t3": [
+    "gensokyou:resonance_relay_t2",
+    "gensokyou:ritual_stone_3",
+    "gensokyou:ritual_stone_3",
+    "minecraft:oxidized_copper",
+    "minecraft:amethyst_block",
+    "minecraft:gold_block",
+    "minecraft:obsidian",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ],
+  "gensokyou:resonance_relay_t4": [
+    "gensokyou:resonance_relay_t3",
+    "gensokyou:ritual_stone_4",
+    "gensokyou:ritual_stone_4",
+    "minecraft:amethyst_block",
+    "minecraft:purpur_block",
+    "minecraft:gold_block",
+    "gensokyou:star_silver",
+    "gensokyou:spellcard_star",
+    "gensokyou:magic_wood"
+  ],
+  "gensokyou:resonance_relay_t5": [
+    "gensokyou:resonance_relay_t4",
+    "gensokyou:ritual_stone_5",
+    "gensokyou:ritual_stone_5",
+    "minecraft:amethyst_block",
+    "minecraft:gold_block",
+    "gensokyou:star_silver",
+    "gensokyou:spellcard_star",
+    "gensokyou:dragon_scale",
+    "gensokyou:tide_crystal"
+  ]
+}

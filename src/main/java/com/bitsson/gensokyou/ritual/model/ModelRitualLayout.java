@@ -136,6 +136,7 @@ public final class ModelRitualLayout {
     public double period() { return clip("idle").period(); }
     public String fingerprint() { return fingerprint; }
     public Map<BlockPos, Cell> cells() { return cells; }
+    Set<BlockPos> clearance() { return clearance; }
     public List<Slot> slots() { return slots; }
     public Slot slot(int id) { return Objects.requireNonNull(slotsById.get(id), "Unknown authored slot " + id); }
     public List<Integer> slotOrder() { return slotOrder; }
