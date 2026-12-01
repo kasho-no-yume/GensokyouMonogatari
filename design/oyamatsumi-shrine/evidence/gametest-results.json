@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "required": 65,
+  "failed": 0,
+  "optional_failed": 0,
+  "namespace": "gensokyou_models",
+  "command": ".\\tools\\gradle_task.ps1 -Task runGameTestServer -PmodelRitualTestsOnly -PgameTestDirectory=build/model-oyamatsumi-tests",
+  "log": "build/agent-logs/20261201-090603-runGameTestServer.log",
+  "target_evidence": [
+    "[09:08:01] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T0 slots=4 cost=4000 stone=30 mineral=10 PASS",
+    "[09:08:10] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T0 reload/migration PASS",
+    "[09:08:25] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T1 slots=8 cost=16000 stone=120 mineral=20 PASS",
+    "[09:08:35] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T1 reload/migration PASS",
+    "[09:08:51] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T2 slots=12 cost=64000 stone=480 mineral=40 PASS",
+    "[09:09:01] [Server thread/INFO] [co.bi.ge.Gensokyou/]: [OYAMATSUMI-MODEL] T2 reload/migration PASS"
+  ],
+  "coverage": [
+    "T0/T1/T2 real item preview and confirmation",
+    "4/8/12 named offering insertion and single extraction",
+    "body and tray inventory mappings",
+    "original menu and outer-edge reach",
+    "no-power, stop/restart, exact tool/spirit consumption",
+    "skull, dragon, guide book and nectar tokens",
+    "independent stone/mineral quotas",
+    "client update-tag sacrifice FX",
+    "reload, GUI packing, inventory returns and restore",
+    "stale handler and duplicate voucher rejection",
+    "clearance obstacles and transaction rollback",
+    "creative variants and exact component upgrades",
+    "published Chinkon/Kagutsuchi regression and shared contracts"
+  ]
+}

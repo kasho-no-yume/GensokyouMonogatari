@@ -24,10 +24,15 @@ public final class ModelRitualLayout {
             List<Keyframe> frames = tracks.get(channel);
             double fallback = channel.equals("scale") ? 1 : 0;
             if (frames == null || frames.isEmpty()) return new double[]{fallback, fallback, fallback};
-            Keyframe a = frames.getFirst(), b = frames.getLast();
-            for (int i = 1; i < frames.size(); i++) {
-                if (seconds <= frames.get(i).time()) { a = frames.get(i - 1); b = frames.get(i); break; }
+            // Smooth authored clips can contain baked 20 Hz tracks. Locate the
+            // same bracketing keys without a per-frame linear walk over them.
+            int low = 1, high = frames.size() - 1;
+            while (low < high) {
+                int mid = (low + high) >>> 1;
+                if (seconds <= frames.get(mid).time()) high = mid; else low = mid + 1;
             }
+            Keyframe b = frames.get(Math.min(low, frames.size() - 1));
+            Keyframe a = frames.get(Math.max(0, Math.min(low - 1, frames.size() - 1)));
             double t = b.time() == a.time() ? 0 : Math.clamp((seconds - a.time()) / (b.time() - a.time()), 0, 1);
             return new double[]{a.x() + (b.x() - a.x()) * t, a.y() + (b.y() - a.y()) * t, a.z() + (b.z() - a.z()) * t};
         }
@@ -36,12 +41,32 @@ public final class ModelRitualLayout {
         private final BlockPos offset;
         private final int slot;
         private final JsonArray boxes, collision;
+        private final Map<Integer, List<AABB>> offeringHits;
         private VoxelShape shape, collisionShape;
         Cell(BlockPos offset, int slot, JsonArray boxes, JsonArray collision) {
+            this(offset, slot, boxes, collision, Map.of());
+        }
+        Cell(BlockPos offset, int slot, JsonArray boxes, JsonArray collision, Map<Integer, List<AABB>> offeringHits) {
             this.offset = offset; this.slot = slot; this.boxes = boxes; this.collision = collision;
+            this.offeringHits = Map.copyOf(offeringHits);
         }
         public BlockPos offset() { return offset; }
         public int slot() { return slot; }
+        public Map<Integer, List<AABB>> offeringHits() { return offeringHits; }
+        /** Only called on interaction. Mixed tray cells have no arbitrary single-slot capability. */
+        public int slotAt(double x, double y, double z) {
+            if (offeringHits.isEmpty()) return slot;
+            int found = -1;
+            for (var entry : offeringHits.entrySet()) for (var box : entry.getValue()) {
+                if (x >= box.minX - 1e-6 && x <= box.maxX + 1e-6
+                        && y >= box.minY - 1e-6 && y <= box.maxY + 1e-6
+                        && z >= box.minZ - 1e-6 && z <= box.maxZ + 1e-6) {
+                    if (found >= 0 && found != entry.getKey()) return -1;
+                    found = entry.getKey();
+                }
+            }
+            return found;
+        }
         public VoxelShape shape() {
             if (shape != null) return shape;
             return shape = buildShape(boxes);
@@ -155,7 +180,7 @@ public final class ModelRitualLayout {
         Map<BlockPos, BlockState> result = new LinkedHashMap<>();
         clearance.forEach(offset -> result.put(anchor.offset(offset), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
         cells.values().forEach(cell -> result.put(anchor.offset(cell.offset()),
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(cell.slot() < 0 ? partBlock : trayBlock).defaultBlockState()));
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(cell.slot() < 0 && cell.offeringHits().isEmpty() ? partBlock : trayBlock).defaultBlockState()));
         for (Slot s : slots) result.put(anchor.offset(s.cell()), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(pedestalBlock).defaultBlockState().setValue(com.bitsson.gensokyou.block.RitualPedestalBlock.TIER, level));
         result.put(anchor, anchorState());
         return result;

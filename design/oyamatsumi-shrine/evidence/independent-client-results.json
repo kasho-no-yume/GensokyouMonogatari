@@ -1,0 +1,57 @@
+{
+  "independent": {
+    "status": "PASS",
+    "required": 16,
+    "failed": 0,
+    "log": "build/agent-logs/20261201-091236-runGameTestServer.log",
+    "target_business_and_migration_tiers": [
+      0,
+      1,
+      2
+    ],
+    "legacy_patterns": "temporarily empty inside each independent test"
+  },
+  "client": {
+    "status": "PASS",
+    "tiers": [
+      0,
+      1,
+      2
+    ],
+    "log": "build/agent-logs/20261201-091320-runClient.log",
+    "screenshots": [
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t0-business-gui.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t0-empty-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t0-full-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t0-preview.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t0-restored.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t1-business-gui.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t1-empty-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t1-full-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t1-preview.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t1-restored.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t2-business-gui.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t2-empty-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t2-full-idle.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t2-preview.png",
+      "build/oyamatsumi-model-preview/screenshots/oyamatsumi-t2-restored.png"
+    ],
+    "visually_reviewed": [
+      "T0/T1/T2 full-idle originals",
+      "T0/T1/T2 contact sheets: preview, empty-idle, business-gui, restored"
+    ],
+    "observations": [
+      "Three distinct complete models visible; no missing-texture checkerboard",
+      "Source preview-item placeholders absent from empty pedestals",
+      "Real pickaxes, heads, book and nectar visible on full pedestals",
+      "Original menu shows tier, capacity and 4/8/12 pedestal counts",
+      "Actual tool/spirit debit and original GUI migration/replay passed at all tiers"
+    ],
+    "limits": [
+      "No third-party Jade or external-pipe integration acceptance",
+      "No load/performance benchmark",
+      "No exhaustive far-frustum/top-view/low-effects or walking-route acceptance"
+    ],
+    "preexisting_warning": "gensokyou:sounds/bgm/NOTICE.txt is ignored due to uppercase resource path; unrelated asset untouched"
+  }
+}

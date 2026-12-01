@@ -299,7 +299,7 @@ public final class ModelRitualGameTests {
         var level = test.getLevel(); var tab = ModCreativeTabs.RITUAL_CORES_TAB.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), true, level.registryAccess()));
         List<ItemStack> display = new ArrayList<>(tab.getDisplayItems());
-        test.assertValueEqual(display.size(), 9, "dedicated creative tab has all five Chinkon and four Kagutsuchi tiers");
+        test.assertValueEqual(display.size(), ModelRitualLayout.all().size(), "dedicated creative tab contains every registered model tier");
         for (int i = 0; i < 5; i++) {
             var layout = ModelRitualLayout.chinkon(i + 1); ItemStack stack = display.get(i);
             test.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "shared item, ordered ritual/tier components, stateless identity");

@@ -76,6 +76,11 @@
       "tier": 0
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kukunochi_grove",
+      "text": "gensokyou.book.ritual.model_core.operation"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {
@@ -220,6 +225,12 @@
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:kukunochi_circle",
       "tier": 1,
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kukunochi_grove_t1",
+      "text": "gensokyou.book.ritual.model_core.operation",
       "advancement": "gensokyou:guide/nether_unlock"
     },
     {
@@ -474,11 +485,17 @@
       "advancement": "gensokyou:guide/end_unlock"
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kukunochi_grove_t2",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
       "type": "gensokyou:loot_page",
       "tool_item": "minecraft:wooden_axe",
       "tier": "wood",
       "mode": "tool",
-      "entries": "minecraft:oak_log,20,0;minecraft:spruce_log,12,0;minecraft:birch_log,12,0;minecraft:cherry_log,8.1,0;minecraft:dark_oak_log,8.1,0;minecraft:acacia_log,6.1,0;minecraft:jungle_log,6.1,0;minecraft:mangrove_log,4.1,0;minecraft:oak_planks,12,0;minecraft:stick,8.1,0;minecraft:oak_sapling,1.0,0;minecraft:spruce_sapling,0.51,0;minecraft:cherry_sapling,0.51,0;minecraft:apple,0.50,0;minecraft:crimson_stem,5.2,1;minecraft:warped_stem,5.2,1;minecraft:nether_wart_block,2.6,1;minecraft:shroomlight,0.43,1;minecraft:chorus_flower,1.7,2;minecraft:chorus_fruit,0.84,2"
+      "entries": "minecraft:oak_log,18,0;minecraft:spruce_log,11,0;minecraft:birch_log,11,0;minecraft:cherry_log,7.1,0;minecraft:dark_oak_log,7.1,0;minecraft:acacia_log,5.4,0;minecraft:jungle_log,5.4,0;minecraft:mangrove_log,3.6,0;minecraft:oak_planks,11,0;minecraft:stick,7.1,0;minecraft:oak_sapling,0.89,0;minecraft:spruce_sapling,0.45,0;minecraft:cherry_sapling,0.45,0;minecraft:apple,0.50,0;minecraft:honeycomb,12,0;minecraft:crimson_stem,5.2,1;minecraft:warped_stem,5.2,1;minecraft:nether_wart_block,2.6,1;minecraft:shroomlight,0.43,1;minecraft:chorus_flower,1.7,2;minecraft:chorus_fruit,0.84,2"
     },
     {
       "type": "gensokyou:loot_page",

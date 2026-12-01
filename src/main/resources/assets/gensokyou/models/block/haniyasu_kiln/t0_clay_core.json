@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/haniyasu_kiln/t0_clay_core.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/haniyasu_atlas","atlas":"gensokyou:block/haniyasu_atlas"}}

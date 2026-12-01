@@ -132,6 +132,61 @@ public final class ModBlocks {
             BLOCKS.registerBlock("kagutsuchi_hearth_pedestal", ModelRitualPedestalBlock::new,
                     BlockBehaviour.Properties.of().strength(-1F, 3600000F).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK));
 
+    /** Oyamatsumi T0–T2 reuse the original core/pedestal inventories and sparse model proxies. */
+    public static final DeferredBlock<ModelRitualCoreBlock> OYAMATSUMI_SHRINE =
+            BLOCKS.registerBlock("oyamatsumi_shrine", ModelRitualCoreBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1F, 3600000F)
+                            .sound(SoundType.STONE).noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    public static final DeferredBlock<ModelRitualPartBlock> OYAMATSUMI_SHRINE_PART =
+            BLOCKS.registerBlock("oyamatsumi_shrine_part", ModelRitualPartBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
+                            .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    public static final DeferredBlock<ModelRitualPartBlock> OYAMATSUMI_SHRINE_TRAY =
+            BLOCKS.registerBlock("oyamatsumi_shrine_tray", ModelRitualPartBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(-1F, 3600000F)
+                            .noLootTable().noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK));
+    public static final DeferredBlock<ModelRitualPedestalBlock> OYAMATSUMI_SHRINE_PEDESTAL =
+            BLOCKS.registerBlock("oyamatsumi_shrine_pedestal", ModelRitualPedestalBlock::new,
+                    BlockBehaviour.Properties.of().strength(-1F, 3600000F).noOcclusion().dynamicShape().noLootTable().pushReaction(PushReaction.BLOCK));
+
+    /** Resource-sacrifice models use the same core, inventory and ownership implementation. */
+    public static final DeferredBlock<ModelRitualCoreBlock> KUKUNOCHI_GROVE = modelCore("kukunochi_grove");
+    public static final DeferredBlock<ModelRitualPartBlock> KUKUNOCHI_GROVE_PART = modelPart("kukunochi_grove_part");
+    public static final DeferredBlock<ModelRitualPartBlock> KUKUNOCHI_GROVE_TRAY = modelPart("kukunochi_grove_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> KUKUNOCHI_GROVE_PEDESTAL = modelPedestal("kukunochi_grove_pedestal");
+
+    public static final DeferredBlock<ModelRitualCoreBlock> KAYANOHIME_ARBOR = modelCore("kayanohime_arbor");
+    public static final DeferredBlock<ModelRitualPartBlock> KAYANOHIME_ARBOR_PART = modelPart("kayanohime_arbor_part");
+    public static final DeferredBlock<ModelRitualPartBlock> KAYANOHIME_ARBOR_TRAY = modelPart("kayanohime_arbor_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> KAYANOHIME_ARBOR_PEDESTAL = modelPedestal("kayanohime_arbor_pedestal");
+
+    public static final DeferredBlock<ModelRitualCoreBlock> WATATSUMI_SANCTUARY = modelCore("watatsumi_sanctuary");
+    public static final DeferredBlock<ModelRitualPartBlock> WATATSUMI_SANCTUARY_PART = modelPart("watatsumi_sanctuary_part");
+    public static final DeferredBlock<ModelRitualPartBlock> WATATSUMI_SANCTUARY_TRAY = modelPart("watatsumi_sanctuary_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> WATATSUMI_SANCTUARY_PEDESTAL = modelPedestal("watatsumi_sanctuary_pedestal");
+
+    public static final DeferredBlock<ModelRitualCoreBlock> HANIYASU_KILN = modelCore("haniyasu_kiln");
+    public static final DeferredBlock<ModelRitualPartBlock> HANIYASU_KILN_PART = modelPart("haniyasu_kiln_part");
+    public static final DeferredBlock<ModelRitualPartBlock> HANIYASU_KILN_TRAY = modelPart("haniyasu_kiln_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> HANIYASU_KILN_PEDESTAL = modelPedestal("haniyasu_kiln_pedestal");
+
+    private static BlockBehaviour.Properties modelProperties() {
+        return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
+                .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);
+    }
+
+    private static DeferredBlock<ModelRitualCoreBlock> modelCore(String name) {
+        return BLOCKS.registerBlock(name, ModelRitualCoreBlock::new, modelProperties().mapColor(MapColor.STONE).sound(SoundType.STONE));
+    }
+
+    private static DeferredBlock<ModelRitualPartBlock> modelPart(String name) {
+        return BLOCKS.registerBlock(name, ModelRitualPartBlock::new, modelProperties().mapColor(MapColor.NONE));
+    }
+
+    private static DeferredBlock<ModelRitualPedestalBlock> modelPedestal(String name) {
+        return BLOCKS.registerBlock(name, ModelRitualPedestalBlock::new, modelProperties());
+    }
+
     public static final DeferredBlock<com.bitsson.gensokyou.block.PackedRitualBlock> PACKED_RITUAL =
             BLOCKS.registerBlock("packed_ritual", com.bitsson.gensokyou.block.PackedRitualBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2F, 1200F));

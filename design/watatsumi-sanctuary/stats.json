@@ -1,0 +1,167 @@
+{
+  "tier_0": {
+    "static_quads": 284,
+    "dynamic_quads": 36,
+    "total_quads": 320,
+    "mesh_elements": 11,
+    "cube_elements": 4,
+    "pedestal_count": 4,
+    "bbox_min_units": [
+      -35.0,
+      0.0,
+      -35.0
+    ],
+    "bbox_max_units": [
+      35.0,
+      35.26,
+      40.75
+    ],
+    "static_size_blocks": [
+      4.38,
+      2.2,
+      4.73
+    ],
+    "anim_max_blocks": [
+      4.78,
+      2.8,
+      5.13
+    ],
+    "clearance_blocks": [
+      5,
+      3,
+      6
+    ],
+    "slots": [
+      [
+        0.0,
+        23.0,
+        -26.0
+      ],
+      [
+        -26.0,
+        23.0,
+        0.0
+      ],
+      [
+        26.0,
+        23.0,
+        0.0
+      ],
+      [
+        0.0,
+        23.0,
+        26.0
+      ]
+    ]
+  },
+  "tier_1": {
+    "static_quads": 440,
+    "dynamic_quads": 122,
+    "total_quads": 562,
+    "mesh_elements": 22,
+    "cube_elements": 14,
+    "pedestal_count": 4,
+    "bbox_min_units": [
+      -64.0,
+      0.0,
+      -64.0
+    ],
+    "bbox_max_units": [
+      64.0,
+      59.21,
+      64.0
+    ],
+    "static_size_blocks": [
+      8.0,
+      3.7,
+      8.0
+    ],
+    "anim_max_blocks": [
+      8.4,
+      4.3,
+      8.4
+    ],
+    "clearance_blocks": [
+      9,
+      5,
+      9
+    ],
+    "slots": [
+      [
+        0.0,
+        28.1,
+        -38.0
+      ],
+      [
+        -38.0,
+        28.1,
+        0.0
+      ],
+      [
+        38.0,
+        28.1,
+        0.0
+      ],
+      [
+        0.0,
+        28.1,
+        38.0
+      ]
+    ]
+  },
+  "tier_2": {
+    "static_quads": 765,
+    "dynamic_quads": 206,
+    "total_quads": 971,
+    "mesh_elements": 40,
+    "cube_elements": 25,
+    "pedestal_count": 4,
+    "bbox_min_units": [
+      -94.5,
+      0.0,
+      -94.5
+    ],
+    "bbox_max_units": [
+      94.5,
+      105.0,
+      94.5
+    ],
+    "static_size_blocks": [
+      11.81,
+      6.56,
+      11.81
+    ],
+    "anim_max_blocks": [
+      12.21,
+      7.16,
+      12.21
+    ],
+    "clearance_blocks": [
+      13,
+      8,
+      13
+    ],
+    "slots": [
+      [
+        0.0,
+        34.9,
+        -34.0
+      ],
+      [
+        -34.0,
+        34.9,
+        0.0
+      ],
+      [
+        34.0,
+        34.9,
+        0.0
+      ],
+      [
+        0.0,
+        34.9,
+        34.0
+      ]
+    ]
+  }
+}

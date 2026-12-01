@@ -1,0 +1,35 @@
+{
+  "haniyasu_kiln": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:mud_bricks",
+    "minecraft:mud_bricks",
+    "minecraft:clay",
+    "minecraft:lantern"
+  ],
+  "haniyasu_kiln_t1": [
+    "gensokyou:haniyasu_kiln",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:terracotta",
+    "minecraft:packed_mud",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "haniyasu_kiln_t2": [
+    "gensokyou:haniyasu_kiln_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:dripstone_block",
+    "minecraft:calcite",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ]
+}

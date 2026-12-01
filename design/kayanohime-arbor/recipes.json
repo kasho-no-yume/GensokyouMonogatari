@@ -1,0 +1,35 @@
+{
+  "kayanohime_arbor": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:moss_block",
+    "minecraft:oak_log",
+    "minecraft:poppy",
+    "minecraft:lantern"
+  ],
+  "kayanohime_arbor_t1": [
+    "gensokyou:kayanohime_arbor",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:moss_block",
+    "minecraft:cornflower",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "kayanohime_arbor_t2": [
+    "gensokyou:kayanohime_arbor_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:flowering_azalea",
+    "minecraft:lily_of_the_valley",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ]
+}

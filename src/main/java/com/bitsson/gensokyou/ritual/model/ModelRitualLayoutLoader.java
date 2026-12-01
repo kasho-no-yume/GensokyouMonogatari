@@ -48,7 +48,25 @@ public final class ModelRitualLayoutLoader {
             int slot = integer(cell.get("slot"), "cells.slot"); require(slot >= -1, "cells.slot must be -1 or an authored ID");
             var boxes = boxes(array(cell, "boxes"), "cells.boxes");
             var collision = cell.has("collision") ? boxes(array(cell, "collision"), "cells.collision") : boxes;
-            require(cells.putIfAbsent(offset, new ModelRitualLayout.Cell(offset, slot, boxes, collision)) == null, "duplicate cells.offset " + offset);
+            Map<Integer, List<AABB>> offeringHits = new LinkedHashMap<>();
+            if (cell.has("offeringHits")) {
+                require(!offset.equals(BlockPos.ZERO), "anchor cannot contain offeringHits");
+                for (var region : array(cell, "offeringHits")) {
+                    var hit = region.getAsJsonObject(); int target = integer(hit.get("slot"), "offeringHits.slot");
+                    var hitBoxes = boxes(array(hit, "boxes"), "offeringHits.boxes");
+                    require(target >= 0 && !hitBoxes.isEmpty(), "invalid/empty offeringHits region");
+                    List<AABB> volumes = hitBoxes.asList().stream().map(e -> {
+                        var v = vector(e.getAsJsonArray(), 6, "offeringHits.boxes");
+                        return new AABB(v[0]/64, v[1]/64, v[2]/64, v[3]/64, v[4]/64, v[5]/64);
+                    }).toList();
+                    for (var existing : offeringHits.values()) for (var a : existing) for (var b : volumes)
+                        require(!a.intersects(b), "overlapping offeringHits from different slots");
+                    require(offeringHits.putIfAbsent(target, volumes) == null, "duplicate offeringHits.slot");
+                }
+                require(offeringHits.size() >= 2, "offeringHits requires multiple distinct slots");
+                require(slot < 0 || offeringHits.containsKey(slot), "offeringHits must include the cell's own slot");
+            }
+            require(cells.putIfAbsent(offset, new ModelRitualLayout.Cell(offset, slot, boxes, collision, offeringHits)) == null, "duplicate cells.offset " + offset);
         }
         require(cells.containsKey(BlockPos.ZERO), "cells lacks anchor offset [0,0,0]");
         require(cells.get(BlockPos.ZERO).slot() == -1, "anchor cell cannot also be a real pedestal or tray");
@@ -68,7 +86,10 @@ public final class ModelRitualLayoutLoader {
         }
         List<Integer> order = array(data, "slotOrder").asList().stream().map(e -> integer(e, "slotOrder")).toList();
         require(order.size() == ids.size() && new HashSet<>(order).equals(ids), "slotOrder must be a bijection of slots.id");
-        for (var cell : cells.values()) require(cell.slot() < 0 || ids.contains(cell.slot()), "cells.slot references unknown ID " + cell.slot());
+        for (var cell : cells.values()) {
+            require(cell.slot() < 0 || ids.contains(cell.slot()), "cells.slot references unknown ID " + cell.slot());
+            require(ids.containsAll(cell.offeringHits().keySet()), "offeringHits references unknown slot ID");
+        }
         Map<String, ModelRitualLayout.Clip> clips = new LinkedHashMap<>();
         clips.put("idle", clip(data, ids, "idle"));
         if (data.has("animations")) for (var entry : data.getAsJsonObject("animations").entrySet()) {

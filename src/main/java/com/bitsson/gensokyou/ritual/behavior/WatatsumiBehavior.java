@@ -54,6 +54,15 @@ import java.util.Map;
 public class WatatsumiBehavior implements RitualBehavior {
 
     @Override
+    public com.bitsson.gensokyou.ritual.RitualRenderState buildRenderState(RitualMatch match, SpiritPowerAccess core) {
+        if (core.sacrificeFxTicks() <= 0) return null;
+        return new com.bitsson.gensokyou.ritual.RitualRenderState(
+                com.bitsson.gensokyou.ritual.RitualRenderState.KIND_SACRIFICE, core.isEnabled(), match.level(),
+                (int) Math.round(BalanceNumbers.FX_PILLAR_HEIGHT), core.sacrificeFxTicks(),
+                com.bitsson.gensokyou.ritual.RitualBehaviors.sacrificeColorIndex(match.patternId()), new long[0], 0, 0L);
+    }
+
+    @Override
     public long capacity(int level, SpiritPowerAccess core) {
         return RitualCoreBlockEntity.sacrificeCapacity(level);
     }

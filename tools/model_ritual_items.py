@@ -7,21 +7,24 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "src/main/resources"
 ITEM = "gensokyou:model_ritual_core"
 COMPONENT = "gensokyou:model_ritual_layout"
+LEGACY_FAMILIES = ("chinkon-monument", "kagutsuchi-flame")
 
 
-def sources():
+def sources(families=(*LEGACY_FAMILIES, "oyamatsumi-shrine", "kukunochi-grove", "kayanohime-arbor",
+                      "watatsumi-sanctuary", "haniyasu-kiln")):
     result = {}
-    for family in ("chinkon-monument", "kagutsuchi-flame"):
+    for family in families:
         result.update(json.loads((ROOT / "design" / family / "recipes.json").read_text(encoding="utf-8")))
     return result
 
 
 def recipe(name, ingredients):
     variants = {f"gensokyou:{key}" for key in sources()}
+    legacy_variants = {f"gensokyou:{key}" for key in sources(LEGACY_FAMILIES)}
     return {
         "type": "minecraft:crafting_shapeless", "category": "misc",
         "ingredients": [
-            {"type": "neoforge:components", "items": [ITEM, item],
+            {"type": "neoforge:components", "items": [ITEM, item] if item in legacy_variants else [ITEM],
              "components": {COMPONENT: item}} if item in variants else {"item": item}
             for item in ingredients
         ],

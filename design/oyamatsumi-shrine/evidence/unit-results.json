@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "tests": 75,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "com.bitsson.gensokyou.ritual.model.ModelRitualAnimationTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.bitsson.gensokyou.ritual.model.ModelRitualCompatibilityTest",
+      "tests": "35",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.bitsson.gensokyou.ritual.model.ModelRitualRegistryTest",
+      "tests": "23",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.bitsson.gensokyou.ritual.model.OyamatsumiModelTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "book_pages": 22,
+  "book_loot_pages": 12,
+  "log": "build/agent-logs/20261201-091716-compileJava_test.log"
+}

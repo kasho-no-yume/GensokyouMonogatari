@@ -7,6 +7,7 @@
 | 本次修改 | 必需验证 |
 |---|---|
 | 导出器/模型运行资源 | 目标导出器 `--check`；差异及 ID/槽序/clip/占位摘要；涉及旧资产时基线检查 |
+| 网格绕序/背面剔除 | 几何绕序回归、实际骨骼与背包 OBJ 的有向顶点/UV 核对、布局/旧资源哈希保护；隔离客户端按相关面取景 |
 | definition、角色/BE 登记、核心物品/配方 | 编译、目标相关 JUnit、组件配方生成检查、全阶创造栏身份/顺序 |
 | 业务/库存/交互/代理 | 对应真实世界 GameTest；各台不同物品取回、真实业务、权限/距离、并发与旧 handler |
 | 展开/存档/迁移 | 对应预览、确认、重载、分账守恒和失败回滚测试；验证旧模板为空时模型仍工作 |
@@ -21,6 +22,7 @@ Windows 示例均经 wrapper，Linux 改为 `bash tools/gradle_task.sh`。以下
 
 ```powershell
 python design/<目标>/export_runtime.py --check
+python -m unittest tools.test_mesh_winding -v
 python tools/model_ritual_items.py --check
 python tools/check_model_ritual_baseline.py --check
 python tools/lang_audit.py
@@ -38,6 +40,7 @@ python tools/lang_audit.py
 - `-PmodelRitualNoLegacy` 在独立 `gensokyou_model_only` 测试命名空间验证旧模板集合为空；不要临时清空生产表模拟独立性。
 - 改到旧兼容/迁移公共边界时，再跑 `-PritualRegressionAll`，并使用自己的 `-PgameTestDirectory`。旧兼容回归不能代替模型独立测试。
 - 基线变化必须明确评审；`check_model_ritual_baseline.py --check` 失败时不自动刷新期望或篡改指纹。
+- 绕序修复核对 `tools/test_mesh_winding.py` 的 `MODELS`/阶级确实包含目标。覆盖整壳/局部反转、断开壳体、敞口不封闭、管道内壁、封盖无重叠且 UV 保持、非原地修改/幂等性，以及实际导出输出；只测辅助函数不算链路通过。客户端选择正/背面、俯/仰视、弯管内侧、敞口盘腔和背包视图，按故障范围取景；单一总览只签该视角，不能代表全视角无剔除错误。
 - `runClient -PchinkonMonumentPreview` 是镇魂专项入口。新仪式先定位现有预览/bootstrap 的目标支持，不照抄此参数就声称测了新模型。
 
 ## 每阶签收要点

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/kayanohime_arbor_t2/t2_gate_ribbons.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/kayanohime_atlas","atlas":"gensokyou:block/kayanohime_atlas"}}

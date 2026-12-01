@@ -23,8 +23,9 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
     }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
-        if (ModelRitualAssembly.offeringSlot(level, pos) >= 0) return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
         var link = ModelRitualAssembly.link(level, pos);
+        if (link != null && (link.layout().cells().get(link.offset()).slot() >= 0 || !link.layout().cells().get(link.offset()).offeringHits().isEmpty()))
+            return new ItemStack(com.bitsson.gensokyou.registry.ModItems.RITUAL_PEDESTAL_ITEM.get());
         return link == null ? ItemStack.EMPTY : link.layout().coreStack();
     }
 
@@ -64,7 +65,9 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
                                               BlockPos pos, Player player, InteractionHand hand,
                                               BlockHitResult hitResult) {
         BlockPos offset = ModelRitualAssembly.offsetAt(level, pos);
-        if (offset != null && ModelRitualAssembly.offeringSlot(level, pos) < 0) {
+        if (offset != null && ModelRitualAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;
+        BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos, hitResult.getLocation());
+        if (offset != null && pedestalPos == null) {
             BlockPos anchor = pos.subtract(offset);
             return level.getBlockState(anchor).useItemOn(stack, level, player, hand, hitResult.withPosition(anchor));
         }
@@ -74,7 +77,6 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
         if (level.isClientSide) {
             return ItemInteractionResult.SUCCESS;
         }
-        BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos);
         if (pedestalPos == null || ModelRitualAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;
         if (level.getBlockEntity(pedestalPos) instanceof RitualPedestalBlockEntity) {
             RitualPedestalBlock.handleInteraction(level, pedestalPos, player, stack);
@@ -86,7 +88,9 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
         BlockPos offset = ModelRitualAssembly.offsetAt(level, pos);
-        if (offset != null && ModelRitualAssembly.offeringSlot(level, pos) < 0) {
+        if (offset != null && ModelRitualAssembly.core(level, pos) == null) return InteractionResult.FAIL;
+        BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos, hitResult.getLocation());
+        if (offset != null && pedestalPos == null) {
             BlockPos anchor = pos.subtract(offset);
             return level.getBlockState(anchor).useWithoutItem(level, player, hitResult.withPosition(anchor));
         }
@@ -94,7 +98,6 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
-            BlockPos pedestalPos = ModelRitualAssembly.pedestalAt(level, pos);
             if (pedestalPos == null || ModelRitualAssembly.core(level, pos) == null) return InteractionResult.FAIL;
             if (level.getBlockEntity(pedestalPos) instanceof RitualPedestalBlockEntity) {
                 RitualPedestalBlock.handleInteraction(level, pedestalPos, player, ItemStack.EMPTY);

@@ -57,14 +57,17 @@ public final class KagutsuchiModelPreview {
             var rendered = new java.util.HashSet<java.util.List<String>>();
             for (var layout : ModelRitualLayout.all()) {
                 var actual = mc.getItemRenderer().getModel(layout.coreStack(), mc.level, null, 0);
-                var legacy = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(layout.id()));
-                var expected = mc.getItemRenderer().getModel(legacy, mc.level, null, 0);
                 var geometry = modelGeometry(actual);
-                var expectedGeometry = modelGeometry(expected);
-                if (geometry.isEmpty() || !geometry.equals(expectedGeometry))
-                    throw new IllegalStateException("Shared core inventory model disagrees: " + layout.id()
-                            + " actual=" + geometry.size() + "/" + geometry.hashCode()
-                            + " expected=" + expectedGeometry.size() + "/" + expectedGeometry.hashCode());
+                if (geometry.isEmpty()) throw new IllegalStateException("Missing shared core inventory model: " + layout.id());
+                // New families have no historical per-tier item; never compare their model to air.
+                if (net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(layout.id())) {
+                    var legacy = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(layout.id()));
+                    var expectedGeometry = modelGeometry(mc.getItemRenderer().getModel(legacy, mc.level, null, 0));
+                    if (!geometry.equals(expectedGeometry))
+                        throw new IllegalStateException("Shared core inventory model disagrees: " + layout.id()
+                                + " actual=" + geometry.size() + "/" + geometry.hashCode()
+                                + " expected=" + expectedGeometry.size() + "/" + expectedGeometry.hashCode());
+                }
                 rendered.add(geometry);
                 Gensokyou.LOGGER.info("[KAGUTSUCHI-CLIENT] shared core item model/name PASS: {} {}", layout.id(), layout.coreStack().getHoverName().getString());
             }

@@ -90,6 +90,18 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('resourceModelPreview').isPresent()) {
+                gameDirectory = project.file('build/resource-model-preview')
+                systemProperty 'gensokyou.resourceModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
+            if (providers.gradleProperty('oyamatsumiModelPreview').isPresent()) {
+                gameDirectory = project.file('build/oyamatsumi-model-preview')
+                systemProperty 'gensokyou.oyamatsumiModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('chinkonMonumentPreview').isPresent()) {
                 gameDirectory = project.file('build/chinkon-monument-preview')
                 systemProperty 'gensokyou.chinkonMonumentPreview', 'true'

@@ -92,6 +92,11 @@
       "tier": 0
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:oyamatsumi_shrine",
+      "text": "gensokyou.book.ritual.model_core.operation"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {
@@ -229,6 +234,12 @@
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:oyamatsumi_circle",
       "tier": 1,
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:oyamatsumi_shrine_t1",
+      "text": "gensokyou.book.ritual.model_core.operation",
       "advancement": "gensokyou:guide/nether_unlock"
     },
     {
@@ -449,6 +460,12 @@
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:oyamatsumi_circle",
       "tier": 2,
+      "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:oyamatsumi_shrine_t2",
+      "text": "gensokyou.book.ritual.model_core.operation",
       "advancement": "gensokyou:guide/end_unlock"
     },
     {

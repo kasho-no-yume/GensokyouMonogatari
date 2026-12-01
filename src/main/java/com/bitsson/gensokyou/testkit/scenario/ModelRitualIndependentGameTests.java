@@ -22,6 +22,20 @@ public final class ModelRitualIndependentGameTests {
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:flame_t" + t, TEMPLATE, 400, 0, true,
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> KagutsuchiModelGameTests.fuel(h, t))));
         }
+        for (int tier = 0; tier <= 2; tier++) {
+            int t = tier;
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:oyamatsumi_t" + t, TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> OyamatsumiModelGameTests.business(h, t))));
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:oyamatsumi_t" + t + "_migration", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> OyamatsumiModelGameTests.migration(h, t))));
+        }
+        for (var family : ResourceSacrificeModelGameTests.Family.values()) for (int tier=0;tier<=2;tier++) {
+            int t=tier;
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:"+family.id+"_t"+t+"_business", TEMPLATE,400,0,true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ResourceSacrificeModelGameTests.business(h,family,t))));
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:"+family.id+"_t"+t+"_migration", TEMPLATE,400,0,true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ResourceSacrificeModelGameTests.migration(h,family,t))));
+        }
         tests.add(new TestFunction("modelOnly", "gensokyou_model_only:migration", TEMPLATE, 400, 0, true,
                 h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, ModelRitualLayout.kagutsuchi(0)))));
         return tests;

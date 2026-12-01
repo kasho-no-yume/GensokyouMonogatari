@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/haniyasu_kiln_t2/t2_gate_shide.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/haniyasu_atlas","atlas":"gensokyou:block/haniyasu_atlas"}}

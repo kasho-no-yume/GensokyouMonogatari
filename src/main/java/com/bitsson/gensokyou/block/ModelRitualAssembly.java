@@ -74,6 +74,13 @@ public final class ModelRitualAssembly {
         int slot = link.layout().cells().get(link.offset()).slot();
         return slot < 0 ? null : link.anchor(pos).offset(link.layout().slot(slot).cell());
     }
+    /** Resolve sub-cell tray rims on click, without changing stable automation endpoints. */
+    public static BlockPos pedestalAt(BlockGetter world, BlockPos pos, net.minecraft.world.phys.Vec3 hit) {
+        Link link = link(world, pos);
+        if (link == null) return null;
+        int slot = link.layout().cells().get(link.offset()).slotAt(hit.x - pos.getX(), hit.y - pos.getY(), hit.z - pos.getZ());
+        return slot < 0 ? null : link.anchor(pos).offset(link.layout().slot(slot).cell());
+    }
     public static RitualCoreBlockEntity core(BlockGetter world, BlockPos pos) {
         return core(world, pos, ModelRituals.registry());
     }

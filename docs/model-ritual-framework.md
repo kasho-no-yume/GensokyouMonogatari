@@ -39,6 +39,7 @@
 
 - authored slot ID 唯一且非负，可不连续。`slotOrder` 必须与全部 ID 双射；零槽和六槽均合法。anchor 不得兼作台位。
 - 每槽有唯一真实 pedestal cell；全部盘沿/显示区代理引用同一个 ID，每个 clip 有对应 `slot_<id>` locator，无 mesh 也必须保留。
+- 两个供盘的不同边沿同落一格时，可选 `cells[].offeringHits: [{slot, boxes}]` 显式划分格内点击区域（boxes 同样使用 0–64 单位）。不同槽区域不得相交，必须引用已声明槽；锚点禁止此字段。仅在交互时判断区域，不新增 ticker、BE 或同步。混合代理的 `slot=-1`，自动化仍走核心全槽接口；真实祭品台的 `slot` 保留其自有库存，点击可按区域分流，空白处回到原核心菜单。旧布局无此字段时保持原单槽命中、指纹和接口。
 - `logicalSlotAt`、`logicalSlot`、`pedestalPositions` 是业务索引/ID/世界位置的转换入口。不要在 BE、自动化或迁移侧按坐标再排序。
 - `ModelRitualAnimation` 统一 clip 和 `(ticks/20)%period`；主体和真实供物共用。预览固定 idle；仅保留已发布的 missing-burning→idle 回退，任意未知 clip 不静默回退。
 - 旧顶层 bones/period 解码成 idle，`animations` 解码成命名 clip；原始 JSON 仍走原指纹输入，不以新对象重新序列化。

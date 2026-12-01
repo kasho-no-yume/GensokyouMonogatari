@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/oyamatsumi_shrine/t0_shide_sway.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/oyamatsumi_atlas","atlas":"gensokyou:block/oyamatsumi_atlas"}}

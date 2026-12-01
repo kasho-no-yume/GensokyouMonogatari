@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/kukunochi_grove_t2/t2_gate_banners.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/kukunochi_atlas","atlas":"gensokyou:block/kukunochi_atlas"}}

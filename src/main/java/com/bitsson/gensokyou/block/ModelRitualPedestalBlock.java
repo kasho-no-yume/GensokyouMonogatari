@@ -1,9 +1,15 @@
 package com.bitsson.gensokyou.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -28,6 +34,37 @@ public final class ModelRitualPedestalBlock extends RitualPedestalBlock {
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
                                            CollisionContext context) {
         return ModelRitualAssembly.collisionShape(level, pos);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        var link = ModelRitualAssembly.link(level, pos);
+        if (link == null || link.layout().cells().get(link.offset()).offeringHits().isEmpty())
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (ModelRitualAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;
+        var target = ModelRitualAssembly.pedestalAt(level, pos, hit.getLocation());
+        if (target == null) {
+            var anchor = link.anchor(pos);
+            return level.getBlockState(anchor).useItemOn(stack, level, player, hand, hit.withPosition(anchor));
+        }
+        if (!level.isClientSide && ModelRitualAssembly.core(level, pos) != null) handleInteraction(level, target, player, stack);
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        var link = ModelRitualAssembly.link(level, pos);
+        if (link == null || link.layout().cells().get(link.offset()).offeringHits().isEmpty())
+            return super.useWithoutItem(state, level, pos, player, hit);
+        if (ModelRitualAssembly.core(level, pos) == null) return InteractionResult.FAIL;
+        var target = ModelRitualAssembly.pedestalAt(level, pos, hit.getLocation());
+        if (target == null) {
+            var anchor = link.anchor(pos);
+            return level.getBlockState(anchor).useWithoutItem(level, player, hit.withPosition(anchor));
+        }
+        if (!level.isClientSide && ModelRitualAssembly.core(level, pos) != null) handleInteraction(level, target, player, ItemStack.EMPTY);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

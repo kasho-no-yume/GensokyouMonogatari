@@ -94,6 +94,11 @@
       "tier": 0
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:haniyasu_kiln",
+      "text": "gensokyou.book.ritual.model_core.operation"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {
@@ -211,6 +216,12 @@
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:haniyasu_circle",
       "tier": 1,
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:haniyasu_kiln_t1",
+      "text": "gensokyou.book.ritual.model_core.operation",
       "advancement": "gensokyou:guide/nether_unlock"
     },
     {
@@ -361,11 +372,17 @@
       "advancement": "gensokyou:guide/end_unlock"
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:haniyasu_kiln_t2",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
       "type": "gensokyou:loot_page",
       "tool_item": "minecraft:wooden_shovel",
       "tier": "wood",
       "mode": "tool",
-      "entries": "minecraft:dirt,30,0;minecraft:coarse_dirt,12,0;minecraft:rooted_dirt,12,0;minecraft:mud,10.0,0;minecraft:sand,12,0;minecraft:red_sand,8.0,0;minecraft:gravel,10.0,0;minecraft:moss_block,6.0,0;minecraft:clay_ball,0.50,0;minecraft:soul_sand,0.40,1;minecraft:soul_soil,0.30,1"
+      "entries": "minecraft:dirt,30,0;minecraft:coarse_dirt,12,0;minecraft:rooted_dirt,12,0;minecraft:mud,9.9,0;minecraft:sand,12,0;minecraft:red_sand,8.0,0;minecraft:gravel,9.9,0;minecraft:moss_block,6.0,0;minecraft:clay_ball,0.50,0;minecraft:soul_sand,0.40,1;minecraft:soul_soil,0.30,1"
     },
     {
       "type": "gensokyou:loot_page",

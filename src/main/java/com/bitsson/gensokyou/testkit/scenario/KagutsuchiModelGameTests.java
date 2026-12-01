@@ -210,7 +210,7 @@ public final class KagutsuchiModelGameTests {
     private static void creativeRecipes(GameTestHelper h) {
         var world = h.getLevel(); var tab = ModCreativeTabs.RITUAL_CORES_TAB.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(world.enabledFeatures(), true, world.registryAccess()));
-        List<ItemStack> display = new ArrayList<>(tab.getDisplayItems()); h.assertValueEqual(display.size(), 9, "all migrated tiers remain registered");
+        List<ItemStack> display = new ArrayList<>(tab.getDisplayItems()); h.assertValueEqual(display.size(), ModelRitualLayout.all().size(), "all migrated tiers remain registered");
         for (int t = 0; t <= 3; t++) {
             var layout = ModelRitualLayout.kagutsuchi(t); ItemStack stack = display.get(5 + t);
             h.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "one creative item, ritual-grouped tier components, no world token");

@@ -1,0 +1,35 @@
+{
+  "kukunochi_grove": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:dark_oak_log",
+    "minecraft:stone_bricks",
+    "minecraft:mossy_cobblestone",
+    "minecraft:lantern"
+  ],
+  "kukunochi_grove_t1": [
+    "gensokyou:kukunochi_grove",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:cherry_log",
+    "minecraft:deepslate_tiles",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "kukunochi_grove_t2": [
+    "gensokyou:kukunochi_grove_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:cherry_sapling",
+    "minecraft:sea_lantern",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ]
+}

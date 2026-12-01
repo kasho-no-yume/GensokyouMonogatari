@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/haniyasu_kiln/t0_lantern_swing.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/haniyasu_atlas","atlas":"gensokyou:block/haniyasu_atlas"}}

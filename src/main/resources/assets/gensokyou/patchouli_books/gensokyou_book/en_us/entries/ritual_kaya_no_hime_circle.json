@@ -102,6 +102,11 @@
       "tier": 0
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kayanohime_arbor",
+      "text": "gensokyou.book.ritual.model_core.operation"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {
@@ -218,6 +223,12 @@
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:kaya_no_hime_circle",
       "tier": 1,
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kayanohime_arbor_t1",
+      "text": "gensokyou.book.ritual.model_core.operation",
       "advancement": "gensokyou:guide/nether_unlock"
     },
     {
@@ -397,6 +408,12 @@
       "advancement": "gensokyou:guide/end_unlock"
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:kayanohime_arbor_t2",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
       "type": "gensokyou:loot_page",
       "tool_item": "minecraft:wooden_hoe",
       "tier": "wood",
@@ -408,7 +425,7 @@
       "tool_item": "minecraft:wooden_hoe",
       "tier": "wood",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     },
     {
       "type": "gensokyou:loot_page",
@@ -422,7 +439,7 @@
       "tool_item": "minecraft:stone_hoe",
       "tier": "stone",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     },
     {
       "type": "gensokyou:loot_page",
@@ -436,7 +453,7 @@
       "tool_item": "minecraft:golden_hoe",
       "tier": "gold",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     },
     {
       "type": "gensokyou:loot_page",
@@ -450,7 +467,7 @@
       "tool_item": "minecraft:iron_hoe",
       "tier": "iron",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     },
     {
       "type": "gensokyou:loot_page",
@@ -464,7 +481,7 @@
       "tool_item": "minecraft:diamond_hoe",
       "tier": "diamond",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     },
     {
       "type": "gensokyou:loot_page",
@@ -478,7 +495,7 @@
       "tool_item": "minecraft:netherite_hoe",
       "tier": "netherite",
       "mode": "tool",
-      "entries": "gensokyou:spirit_herb,0.97,3;gensokyou:gentian,0.78,3;gensokyou:higanbana,0.78,3;gensokyou:magic_mushroom,0.30,4"
+      "entries": "gensokyou:spirit_herb_seeds,0.97,3;gensokyou:gentian_seeds,0.78,3;gensokyou:higanbana_seeds,0.78,3;gensokyou:magic_mushroom_spores,0.30,4"
     }
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "watatsumi_sanctuary": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:prismarine_bricks",
+    "minecraft:blue_ice",
+    "minecraft:fishing_rod",
+    "minecraft:lantern"
+  ],
+  "watatsumi_sanctuary_t1": [
+    "gensokyou:watatsumi_sanctuary",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "minecraft:dark_prismarine",
+    "minecraft:sea_lantern",
+    "minecraft:waxed_oxidized_copper",
+    "minecraft:chain",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "watatsumi_sanctuary_t2": [
+    "gensokyou:watatsumi_sanctuary_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "minecraft:quartz_block",
+    "minecraft:gold_block",
+    "minecraft:sea_lantern",
+    "minecraft:waxed_copper_block",
+    "gensokyou:star_silver",
+    "gensokyou:refined_cinnabar"
+  ]
+}
