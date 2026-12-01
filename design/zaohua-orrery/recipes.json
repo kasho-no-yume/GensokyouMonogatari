@@ -1,0 +1,68 @@
+{
+  "zaohua_orrery": [
+    "gensokyou:ritual_core",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_stone_0",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:deepslate_bricks",
+    "minecraft:chiseled_stone_bricks",
+    "minecraft:lantern",
+    "minecraft:copper_block"
+  ],
+  "zaohua_orrery_t1": [
+    "gensokyou:zaohua_orrery",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_stone_1",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:quartz_block",
+    "minecraft:sea_lantern",
+    "gensokyou:spirit_iron",
+    "gensokyou:spirit_iron"
+  ],
+  "zaohua_orrery_t2": [
+    "gensokyou:zaohua_orrery_t1",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_stone_2",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:purpur_block",
+    "minecraft:end_stone_bricks",
+    "minecraft:amethyst_block",
+    "gensokyou:refined_cinnabar"
+  ],
+  "zaohua_orrery_t3": [
+    "gensokyou:zaohua_orrery_t2",
+    "gensokyou:ritual_stone_3",
+    "gensokyou:ritual_stone_3",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:obsidian",
+    "minecraft:gold_block",
+    "gensokyou:star_silver",
+    "gensokyou:broken_spell_card_star"
+  ],
+  "zaohua_orrery_t4": [
+    "gensokyou:zaohua_orrery_t3",
+    "gensokyou:ritual_stone_4",
+    "gensokyou:ritual_stone_4",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "minecraft:cherry_log",
+    "gensokyou:star_silver",
+    "gensokyou:spellcard_star",
+    "gensokyou:magic_wood"
+  ],
+  "zaohua_orrery_t5": [
+    "gensokyou:zaohua_orrery_t4",
+    "gensokyou:ritual_stone_5",
+    "gensokyou:ritual_stone_5",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:ritual_pedestal",
+    "gensokyou:eternal_wood",
+    "gensokyou:spellcard_star",
+    "gensokyou:dragon_scale",
+    "gensokyou:tide_crystal"
+  ]
+}

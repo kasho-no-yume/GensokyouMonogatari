@@ -103,6 +103,11 @@
       "show_recipes": false
     },
     {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery",
+      "text": "gensokyou.book.ritual.model_core.operation"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {
@@ -238,6 +243,12 @@
       "tier": 1,
       "advancement": "gensokyou:guide/nether_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery_t1",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/nether_unlock"
     },
     {
       "type": "patchouli:multiblock",
@@ -428,6 +439,12 @@
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery_t2",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/end_unlock"
     },
     {
       "type": "patchouli:multiblock",
@@ -683,6 +700,12 @@
       "tier": 3,
       "advancement": "gensokyou:guide/gensokyo_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery_t3",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/gensokyo_unlock"
     },
     {
       "type": "patchouli:multiblock",
@@ -1015,6 +1038,12 @@
       "tier": 4,
       "advancement": "gensokyou:guide/tier_4",
       "show_recipes": false
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery_t4",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/tier_4"
     },
     {
       "type": "patchouli:multiblock",
@@ -1497,6 +1526,12 @@
       "tier": 5,
       "advancement": "gensokyou:guide/tier_5",
       "show_recipes": false
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:zaohua_orrery_t5",
+      "text": "gensokyou.book.ritual.model_core.operation",
+      "advancement": "gensokyou:guide/tier_5"
     }
   ]
 }

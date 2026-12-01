@@ -372,6 +372,7 @@ def build_entry(path, icon, no_recipes, sortnum):
             "kaya_no_hime_circle": ("kayanohime_arbor", 0),
             "watatsumi_circle": ("watatsumi_sanctuary", 0),
             "haniyasu_circle": ("haniyasu_kiln", 0),
+            "zaohua_circle": ("zaohua_orrery", 0),
         }.get(path)
         if model_family:
             family, first_level = model_family

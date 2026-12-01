@@ -2,8 +2,10 @@ package com.bitsson.gensokyou.entity;
 
 import com.bitsson.gensokyou.balance.BalanceNumbers;
 
+import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.registry.ModEntityTypes;
+import com.bitsson.gensokyou.ritual.model.ModelRitualAnimation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,9 +35,12 @@ public class ZaohuaFlightItem extends ItemEntity {
     private static final String TAG_DURATION = "Duration";
     private static final String TAG_SESSION = "Session";
     private static final String TAG_START = "StartGameTime";
+    private static final String TAG_OFFSET_X = "OriginOffsetX";
+    private static final String TAG_OFFSET_Y = "OriginOffsetY";
+    private static final String TAG_OFFSET_Z = "OriginOffsetZ";
 
     /** 曲线版本：两端不一致时最坏为视觉差，掉落以服务端解算为准。 */
-    public static final int PATH_VERSION = 1;
+    public static final int PATH_VERSION = 2;
 
     /** 全程绕核圈数。 */
     private static final double ROTATIONS = 1.5D;
@@ -55,6 +60,12 @@ public class ZaohuaFlightItem extends ItemEntity {
             SynchedEntityData.defineId(ZaohuaFlightItem.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> DATA_START =
             SynchedEntityData.defineId(ZaohuaFlightItem.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> DATA_OFFSET_X =
+            SynchedEntityData.defineId(ZaohuaFlightItem.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_OFFSET_Y =
+            SynchedEntityData.defineId(ZaohuaFlightItem.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_OFFSET_Z =
+            SynchedEntityData.defineId(ZaohuaFlightItem.class, EntityDataSerializers.FLOAT);
 
     public ZaohuaFlightItem(EntityType<? extends ItemEntity> type, Level level) {
         super(type, level);
@@ -65,7 +76,6 @@ public class ZaohuaFlightItem extends ItemEntity {
                             long startGameTime, ItemStack stack) {
         this(ModEntityTypes.ZAOHUA_FLIGHT_ITEM.get(), level);
         setItem(stack);
-        setPos(origin.getX() + 0.5D, origin.getY() + 1.1D, origin.getZ() + 0.5D);
         entityData.set(DATA_ORIGIN, origin.asLong());
         entityData.set(DATA_CORE, corePos.asLong());
         entityData.set(DATA_INDEX, index);
@@ -73,6 +83,13 @@ public class ZaohuaFlightItem extends ItemEntity {
         entityData.set(DATA_DURATION, durationTicks);
         entityData.set(DATA_SESSION, sessionId);
         entityData.set(DATA_START, startGameTime);
+        // Freeze the real animated locator once. Both sides and emergency drops use this
+        // same origin even after the offering is consumed or its model is dismantled.
+        Vec3 offset = modelOriginOffset(level, origin, startGameTime);
+        entityData.set(DATA_OFFSET_X, (float) offset.x);
+        entityData.set(DATA_OFFSET_Y, (float) offset.y);
+        entityData.set(DATA_OFFSET_Z, (float) offset.z);
+        setPos(pathPosition(0));
         setNoGravity(true);
         setInvulnerable(true);
         setPickUpDelay(durationTicks + 40);
@@ -88,6 +105,25 @@ public class ZaohuaFlightItem extends ItemEntity {
         builder.define(DATA_DURATION, 100);
         builder.define(DATA_SESSION, 0L);
         builder.define(DATA_START, 0L);
+        builder.define(DATA_OFFSET_X, 0F);
+        builder.define(DATA_OFFSET_Y, 0F);
+        builder.define(DATA_OFFSET_Z, 0F);
+    }
+
+    private static Vec3 modelOriginOffset(Level level, BlockPos origin, long ticks) {
+        var link = ModelRitualAssembly.link(level, origin);
+        if (link == null) return Vec3.ZERO; // Original pedestals and old saved flights retain their curve.
+        var slot = link.layout().slots().stream().filter(s -> s.cell().equals(link.offset())).findFirst().orElseThrow();
+        var animation = ModelRitualAnimation.sample(link.layout(), "idle", ticks);
+        double[] translation = animation.position(animation.locator(slot.id()));
+        return new Vec3((slot.x() + translation[0]) / 16 - link.offset().getX(),
+                (slot.y() + translation[1]) / 16 - link.offset().getY() - 1.1D,
+                (slot.z() + translation[2]) / 16 - link.offset().getZ());
+    }
+
+    public Vec3 pathPosition(double progress) {
+        return pathPos(entityData.get(DATA_CORE), entityData.get(DATA_ORIGIN),
+                new Vec3(entityData.get(DATA_OFFSET_X), entityData.get(DATA_OFFSET_Y), entityData.get(DATA_OFFSET_Z)), progress);
     }
 
     /**
@@ -95,14 +131,19 @@ public class ZaohuaFlightItem extends ItemEntity {
      * progress∈[0,1]。
      */
     public static Vec3 pathPos(long coreLong, long originLong, double progress) {
+        return pathPos(coreLong, originLong, Vec3.ZERO, progress);
+    }
+
+    /** Offset is relative to the old pedestal origin, so migration can still translate block positions. */
+    public static Vec3 pathPos(long coreLong, long originLong, Vec3 offset, double progress) {
         BlockPos core = BlockPos.of(coreLong);
         BlockPos origin = BlockPos.of(originLong);
         double cx = core.getX() + 0.5D;
         double cz = core.getZ() + 0.5D;
         double cy = core.getY();
-        double px = origin.getX() + 0.5D;
-        double pz = origin.getZ() + 0.5D;
-        double py = origin.getY() + 1.1D;
+        double px = origin.getX() + 0.5D + offset.x;
+        double pz = origin.getZ() + 0.5D + offset.z;
+        double py = origin.getY() + 1.1D + offset.y;
         double t = Mth.clamp(progress, 0.0D, 1.0D);
         double r0 = Math.max(0.2D, Math.hypot(px - cx, pz - cz));
         double theta0 = Math.atan2(pz - cz, px - cx);
@@ -145,7 +186,7 @@ public class ZaohuaFlightItem extends ItemEntity {
         // 不调 super.tick：无重力/无合并/无寿命衰减，位置由确定性曲线接管
         // （tickCount 由 Level#tickNonPassenger 两端统一自增，此处不重复）
         if (level().isClientSide) {
-            Vec3 p = pathPos(entityData.get(DATA_CORE), entityData.get(DATA_ORIGIN), progress());
+            Vec3 p = pathPosition(progress());
             setPos(p.x, p.y, p.z);
             setYRot((float) (level().getGameTime() * 8.0D % 360.0D));
             if (tickCount % 2 == 0) {
@@ -180,7 +221,7 @@ public class ZaohuaFlightItem extends ItemEntity {
 
     /** 异常终止（结构破坏/会话换代/超时）：按曲线解算当前位置，就地掉落真实物品。 */
     private void emergencyDrop() {
-        Vec3 p = pathPos(entityData.get(DATA_CORE), entityData.get(DATA_ORIGIN), progress());
+        Vec3 p = pathPosition(progress());
         ItemStack stack = getItem().copy();
         if (!stack.isEmpty()) {
             ItemEntity drop = new ItemEntity(level(), p.x, p.y, p.z, stack);
@@ -211,6 +252,9 @@ public class ZaohuaFlightItem extends ItemEntity {
         tag.putInt(TAG_DURATION, entityData.get(DATA_DURATION));
         tag.putLong(TAG_SESSION, entityData.get(DATA_SESSION));
         tag.putLong(TAG_START, entityData.get(DATA_START));
+        tag.putFloat(TAG_OFFSET_X, entityData.get(DATA_OFFSET_X));
+        tag.putFloat(TAG_OFFSET_Y, entityData.get(DATA_OFFSET_Y));
+        tag.putFloat(TAG_OFFSET_Z, entityData.get(DATA_OFFSET_Z));
     }
 
     @Override
@@ -223,5 +267,8 @@ public class ZaohuaFlightItem extends ItemEntity {
         entityData.set(DATA_DURATION, tag.getInt(TAG_DURATION));
         entityData.set(DATA_SESSION, tag.getLong(TAG_SESSION));
         entityData.set(DATA_START, tag.getLong(TAG_START));
+        entityData.set(DATA_OFFSET_X, tag.getFloat(TAG_OFFSET_X));
+        entityData.set(DATA_OFFSET_Y, tag.getFloat(TAG_OFFSET_Y));
+        entityData.set(DATA_OFFSET_Z, tag.getFloat(TAG_OFFSET_Z));
     }
 }

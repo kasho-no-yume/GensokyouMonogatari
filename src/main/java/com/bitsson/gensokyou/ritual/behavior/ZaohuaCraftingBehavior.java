@@ -99,7 +99,10 @@ public class ZaohuaCraftingBehavior implements RitualBehavior {
     public void onStructureLost(ServerLevel level, BlockPos corePos) {
         if (level.getBlockEntity(corePos) instanceof SpiritPowerAccess core) {
             // 在飞实体经会话判据自行就地掉落（防吞件），此处仅清态
-            craft(core).clear(); core.setActiveRecipeId(null); core.markDirty();
+            // The host has already cleared/replaced activeMatch before this callback.
+            // Resolve our retained state by identity, not the new active behavior.
+            if (core.existingBehaviorState(com.bitsson.gensokyou.ritual.RitualBehaviors.ZAOHUA) instanceof CraftSession session) session.clear();
+            core.setActiveRecipeId(null); core.markDirty();
         }
     }
 

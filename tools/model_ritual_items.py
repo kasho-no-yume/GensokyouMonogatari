@@ -11,7 +11,7 @@ LEGACY_FAMILIES = ("chinkon-monument", "kagutsuchi-flame")
 
 
 def sources(families=(*LEGACY_FAMILIES, "oyamatsumi-shrine", "kukunochi-grove", "kayanohime-arbor",
-                      "watatsumi-sanctuary", "haniyasu-kiln")):
+                      "watatsumi-sanctuary", "haniyasu-kiln", "zaohua-orrery")):
     result = {}
     for family in families:
         result.update(json.loads((ROOT / "design" / family / "recipes.json").read_text(encoding="utf-8")))

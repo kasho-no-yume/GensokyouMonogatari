@@ -170,6 +170,12 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> HANIYASU_KILN_TRAY = modelPart("haniyasu_kiln_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> HANIYASU_KILN_PEDESTAL = modelPedestal("haniyasu_kiln_pedestal");
 
+    /** Zaohua T0–T5 retain the original crafting/redstone lifecycle and real offering inventories. */
+    public static final DeferredBlock<ModelRitualCoreBlock> ZAOHUA_ORRERY = modelCore("zaohua_orrery");
+    public static final DeferredBlock<ModelRitualPartBlock> ZAOHUA_ORRERY_PART = modelPart("zaohua_orrery_part");
+    public static final DeferredBlock<ModelRitualPartBlock> ZAOHUA_ORRERY_TRAY = modelPart("zaohua_orrery_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> ZAOHUA_ORRERY_PEDESTAL = modelPedestal("zaohua_orrery_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

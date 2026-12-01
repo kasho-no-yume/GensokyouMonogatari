@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-01",
+  "family": "gensokyou:zaohua_orrery",
+  "tiers": [0, 1, 2, 3, 4, 5],
+  "scope": "Test coverage and verification closeout; production behavior, recipes and model assets unchanged in this pass.",
+  "coverageAdded": [
+    "Legacy flight NBT without OriginOffsetX/Y/Z retains the original curve",
+    "Real paid model flights require migration loss confirmation",
+    "Failure after source removal restores the same session, frozen origins and battery remainder",
+    "Retained handler cannot access the replacement core after rollback",
+    "Committed migration consumes invested flights without refunding inputs or completing the recipe",
+    "Committed flight tombstones survive ledger serialization and reject late-loaded flight refunds",
+    "Expanded model retains its tier but starts idle with empty physical inventories",
+    "No-legacy suite includes all six tiers of business, idle migration, flight migration and abort"
+  ],
+  "checks": [
+    {"command": "python design/zaohua-orrery/export_runtime.py --check", "exitCode": 0, "tiersChecked": 6},
+    {"command": "python tools/model_ritual_items.py --check", "exitCode": 0, "componentVariants": 30},
+    {"command": "python -m unittest tools.test_mesh_winding -v", "exitCode": 0, "tests": 10, "failures": 0},
+    {"command": "python tools/lang_audit.py", "exitCode": 0},
+    {"command": ".\\tools\\gradle_task.ps1 compileJava", "exitCode": 0, "log": "build/agent-logs/20261201-150610-compileJava.log"},
+    {"command": ".\\tools\\gradle_task.ps1 test", "exitCode": 0, "tests": 1732, "failures": 0, "errors": 0, "skipped": 1, "log": "build/agent-logs/20261201-151151-test.log", "report": "build/reports/tests/test/index.html"},
+    {"command": ".\\tools\\gradle_task.ps1 runGameTestServer -PzaohuaModelTestsOnly -PgameTestDirectory=build/zaohua-model-closeout", "exitCode": 0, "required": 25, "passed": 25, "failed": 0, "skipped": 0, "log": "build/agent-logs/20261201-151802-runGameTestServer.log"},
+    {"command": ".\\tools\\gradle_task.ps1 runGameTestServer -PzaohuaModelTestsOnly -PmodelRitualNoLegacy -PgameTestDirectory=build/zaohua-model-closeout-independent", "exitCode": 0, "required": 24, "passed": 24, "failed": 0, "skipped": 0, "log": "build/agent-logs/20261201-152139-runGameTestServer.log"},
+    {"command": ".\\tools\\gradle_task.ps1 runGameTestServer -PmodelRitualTestsOnly -PgameTestDirectory=build/zaohua-model-closeout-regression", "exitCode": 0, "required": 147, "passed": 147, "failed": 0, "skipped": 0, "log": "build/agent-logs/20261201-152338-runGameTestServer.log"}
+  ],
+  "failedAttempt": {
+    "log": "build/agent-logs/20261201-151620-runGameTestServer.log",
+    "exitCode": 1,
+    "required": 25,
+    "failed": 6,
+    "cause": "Test helper counted live ZaohuaFlightItem subclasses as ordinary dropped-item refunds.",
+    "fix": "Exclude flight entities from ordinary drop queries; preserve all accounting assertions. Subsequent focused, no-legacy and broad suites passed."
+  },
+  "clientEvidence": {"reused": "design/zaohua-orrery/evidence/client-contact-sheet.jpg", "screenshots": 42, "rerunInThisPass": false},
+  "notVerified": ["Jade and third-party pipes", "T5 multi-instance performance", "Dedicated full-angle/distant/low-effects culling acceptance"],
+  "frozenBaseline": "Not refreshed; historical all-assets baseline differences remain outside this pass."
+}

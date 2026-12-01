@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/zaohua_orrery_t5/t5_mid_armillary.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/zaohua_atlas","atlas":"gensokyou:block/zaohua_atlas"}}

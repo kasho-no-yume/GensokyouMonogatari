@@ -17,8 +17,9 @@
 
 ## 模型仪式与读取范围
 
+- 仅做模型外形/动画设计：用 `model-ritual-design`，仅读 `docs/model-ritual-design-briefs.md` 的使用说明、共通硬约束与目标仪式一行；不预读源码、旧 pattern、完整 spec 或其他仪式设计。表内已有模型源的仪式转目标交接续接，不重复建模。
 - 从零新增模型仪式或业务尚未实现：用 `model-ritual-code-dev`；已有模型且业务已实现：用 `model-ritual-integration`。新仪式不要求旧多方块/旧 pattern，行为与模型按新玩法开发。
-- 优先读目标的 `design/<目录>/integration-status.md`（若有），再定位当前待办涉及的源码；缺少事实时只补目标设计交接的对应小节。各 skill 的参考页按触发条件读取，不递归通读整套手册、spec、旧 change 或设计目录。
+- 开发接入或续接时，优先读目标的 `design/<目录>/integration-status.md`（若有），再定位当前待办涉及的源码；缺少事实时只补目标设计交接的对应小节。各 skill 的参考页按触发条件读取，不递归通读整套手册、spec、旧 change 或设计目录。
 - 不整读大型 `.bbmodel`、运行布局/网格或历史交付日志来熟悉项目；先用字段摘要、导出器 `--check`、符号定位。相关源代码和必要验证仍须按改动范围核实。
 
 ## 本机

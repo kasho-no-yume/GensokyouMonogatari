@@ -12,7 +12,8 @@ final class BuiltinModelRituals {
                 definition("kukunochi_grove", "kukunochi_circle", 0, true, 4, 8, 12),
                 definition("kayanohime_arbor", "kaya_no_hime_circle", 0, true, 4, 8, 12),
                 definition("watatsumi_sanctuary", "watatsumi_circle", 0, true, 4, 4, 4),
-                definition("haniyasu_kiln", "haniyasu_circle", 0, true, 4, 8, 12));
+                definition("haniyasu_kiln", "haniyasu_circle", 0, true, 4, 8, 12),
+                definition("zaohua_orrery", "zaohua_circle", 0, false, 8, 16, 24, 32, 40, 48));
     }
     private static ModelRitualDefinition definition(String family, String pattern, int first, boolean toggleable, int... slotCounts) {
         List<ModelRitualDefinition.LayoutRef> refs = new ArrayList<>();

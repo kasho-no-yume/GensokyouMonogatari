@@ -32,6 +32,7 @@ class ModelRitualCompatibilityTest {
         expected.addAll(List.of("gensokyou:oyamatsumi_shrine", "gensokyou:oyamatsumi_shrine_t1", "gensokyou:oyamatsumi_shrine_t2"));
         for (String family : List.of("kukunochi_grove", "kayanohime_arbor", "watatsumi_sanctuary", "haniyasu_kiln"))
             for (int tier = 0; tier <= 2; tier++) expected.add("gensokyou:" + family + (tier == 0 ? "" : "_t" + tier));
+        for (int tier = 0; tier <= 5; tier++) expected.add("gensokyou:zaohua_orrery" + (tier == 0 ? "" : "_t" + tier));
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 
