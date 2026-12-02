@@ -44,6 +44,8 @@ public final class SpiritOrbRenderTypes extends RenderStateShard {
     public static Uniform fillUniform;
     /** Density uniform：焦点核体内基础不透明度。 */
     public static Uniform densityUniform;
+    /** 焦点核雾噪声时间相位。 */
+    public static Uniform coreTimeUniform;
 
     private static final ShaderStateShard SPIRIT_ORB_SHADER = new ShaderStateShard(() -> spiritOrbShader);
     private static final ShaderStateShard SPIRIT_CORE_SHADER = new ShaderStateShard(() -> spiritCoreShader);

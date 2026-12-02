@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/bafang_guiyuan_t3/inventory.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/bafang_guiyuan_atlas","atlas":"gensokyou:block/bafang_guiyuan_atlas"}}

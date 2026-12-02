@@ -176,6 +176,18 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> ZAOHUA_ORRERY_TRAY = modelPart("zaohua_orrery_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> ZAOHUA_ORRERY_PEDESTAL = modelPedestal("zaohua_orrery_pedestal");
 
+    /** Resonance relay model roles; the existing relay behavior and core inventories remain authoritative. */
+    public static final DeferredBlock<ModelRitualCoreBlock> RESONANCE_RELAY = modelCore("resonance_relay");
+    public static final DeferredBlock<ModelRitualPartBlock> RESONANCE_RELAY_PART = modelPart("resonance_relay_part");
+    public static final DeferredBlock<ModelRitualPartBlock> RESONANCE_RELAY_TRAY = modelPart("resonance_relay_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> RESONANCE_RELAY_PEDESTAL = modelPedestal("resonance_relay_pedestal");
+
+    /** 八方归元 reuses its existing SpiritBank behavior and real pedestal inventories. */
+    public static final DeferredBlock<ModelRitualCoreBlock> BAFANG_GUIYUAN = modelCore("bafang_guiyuan");
+    public static final DeferredBlock<ModelRitualPartBlock> BAFANG_GUIYUAN_PART = modelPart("bafang_guiyuan_part");
+    public static final DeferredBlock<ModelRitualPartBlock> BAFANG_GUIYUAN_TRAY = modelPart("bafang_guiyuan_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> BAFANG_GUIYUAN_PEDESTAL = modelPedestal("bafang_guiyuan_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

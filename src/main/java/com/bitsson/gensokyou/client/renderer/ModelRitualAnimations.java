@@ -11,10 +11,20 @@ public final class ModelRitualAnimations {
     private static final java.util.Set<String> REPLACED_FLAMES = java.util.Set.of(
             "t0_fire_tongues", "t1_blaze_crown", "t2_fire_plume", "t3_solar_flare");
     private static final ModelRitualAnimationSelector SELECTOR = new ModelRitualAnimationSelector(ModelRituals.registry(),
-            Map.of(ResourceLocation.parse("gensokyou:kagutsuchi_hearth"), ModelRitualAnimations::flameClip));
+            Map.of(ResourceLocation.parse("gensokyou:kagutsuchi_hearth"), ModelRitualAnimations::flameClip,
+                    ResourceLocation.parse("gensokyou:resonance_relay"), ModelRitualAnimations::relayClip,
+                    ResourceLocation.parse("gensokyou:bafang_guiyuan"), ModelRitualAnimations::bafangClip));
     public static String flameClip(RitualRenderState state) {
         return state.enabled() && state.kind() == RitualRenderState.KIND_KAGUTSUICHI
                 && (state.movingMask() & RitualRenderState.MASK_KAGUTSUCHI_BURNING) != 0 ? "burning" : "idle";
+    }
+
+    public static String relayClip(RitualRenderState state) {
+        return state.enabled() && state.kind() == RitualRenderState.KIND_RELAY ? "active" : "idle";
+    }
+
+    public static String bafangClip(RitualRenderState state) {
+        return state.enabled() && state.kind() == RitualRenderState.KIND_BAFANG ? "active" : "idle";
     }
     public static ModelRitualAnimation runtime(ModelRitualLayout layout, RitualCoreBlockEntity core, double ticks) {
         return SELECTOR.sample(layout, core == null ? null : core.renderState(), ticks);

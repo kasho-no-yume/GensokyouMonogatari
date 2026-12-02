@@ -344,6 +344,43 @@ def add_core_hearth(m: ModelBuilder, y_deck: float, radius: float = 20.0):
             sides=6,
         )
 
+    # Compact receiver node at the actual transfer endpoint. It is a visual
+    # terminal, not a second Spirit-Core storage slot or a giant battery crystal.
+    m.profile_mesh(
+        "core_receiver_socket",
+        center=(0.0, y_deck, 0.0),
+        sides=8,
+        rings=[(0.0, 9.0), (1.2, 7.2), (2.2, 6.0)],
+        materials=["slate_chiseled", "brass_trim"],
+        caps=("slate_dark", "socket_plate"),
+    )
+    gem_bottom = y_deck + 2.2
+    gem_top = 24.0  # meets the lower edge of the currently configured focus sphere
+    gem_half_h = max(2.0, (gem_top - gem_bottom) * 0.5)
+    gem_center_y = (gem_bottom + gem_top) * 0.5
+    gem_radius = max(3.0, radius * 0.18)
+    m.crystal_mesh(
+        "core_receiver_prism",
+        (0.0, gem_center_y, 0.0),
+        gem_radius,
+        gem_half_h,
+        "amethyst_glow",
+        sides=6,
+    )
+    add_hollow_ring(
+        m,
+        "core_receiver_clamp",
+        center=(0.0, gem_center_y, 0.0),
+        r_in=gem_radius + 0.5,
+        r_out=gem_radius + 1.7,
+        height=1.0,
+        sides=8,
+        side_mat="brass_body",
+        top_mat="brass_trim",
+        bot_mat="brass_body",
+        inner_mat="amethyst_deep",
+    )
+
 
 def add_core_cradle(
     m: ModelBuilder,

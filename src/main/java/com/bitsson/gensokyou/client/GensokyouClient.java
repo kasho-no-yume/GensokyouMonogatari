@@ -203,6 +203,7 @@ public final class GensokyouClient {
                 shader -> {
                     SpiritOrbRenderTypes.spiritCoreShader = shader;
                     SpiritOrbRenderTypes.densityUniform = shader.getUniform("Density");
+                    SpiritOrbRenderTypes.coreTimeUniform = shader.getUniform("Time");
                 });
     }
 

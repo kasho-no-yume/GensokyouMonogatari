@@ -58,8 +58,18 @@ public class ResonanceRelayBehavior implements RitualBehavior {
             if (filled >= cap) break;
             links[filled++] = link.corePos().asLong();
         }
+        int minY = core.structureMinY();
+        int maxY = core.structureMaxY();
+        var modelLayout = match.isModel()
+                ? com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(match) : null;
+        if (modelLayout != null) {
+            var bounds = modelLayout.bounds();
+            int anchorY = core.getBlockPos().getY();
+            minY = anchorY + (int) Math.floor(Math.max(0.0D, bounds.minY));
+            maxY = anchorY + (int) Math.floor(bounds.maxY);
+        }
         return new com.bitsson.gensokyou.ritual.RitualRenderState(com.bitsson.gensokyou.ritual.RitualRenderState.KIND_RELAY, core.isEnabled(), match.level(),
-                core.structureMinY(), core.structureMaxY(),
+                minY, maxY,
                 Math.max(1, BalanceNumbers.SETTLE_PERIOD_TICKS), links, inCount,
                 com.bitsson.gensokyou.ritual.RitualRenderState.clampMask(core.resoMovingMask(), total));
     }

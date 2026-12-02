@@ -10,7 +10,8 @@
 | 四角色方块 | `registry/ModBlocks.java` | anchor 用 `ModelRitualCoreBlock`，body/tray 用 `ModelRitualPartBlock`，真实台用 `ModelRitualPedestalBlock` |
 | BE 有效方块集合 | `registry/ModBlockEntities.java` | 核心集合加入 anchor，代理集合加入 body/tray，真实台集合加入 pedestal；不复制 BE |
 | 核心物品、创造栏 | `registry/ModItems.java`、`ModCreativeTabs.java` | 复用共享核心；栏内已按 layout 枚举，核对新登记全阶是否出现 |
-| 配方及背包外观 | `tools/model_ritual_items.py`、目标 `recipes.json` / 导出器 | 生成含组件的配方和模型选择器；检查工具当前的内容名单 |
+| 背包外观 | `tools/model_ritual_items.py`、目标导出器 | 生成 layout 组件对应的模型选择器；不依赖配方源 |
+| 配方（仅当本次任务已确认） | `tools/model_ritual_items.py`、独立玩法配方数据 | 仅使用已确认的材料成本与升级链生成配方；不要求模型设计阶段提供 `recipes.json` |
 | 非 idle 业务表现 | `client/renderer/ModelRitualAnimations.java` | 在客户端把 definition 绑定到已有状态→clip；不把 kind/mask 解释塞到通用 renderer |
 | 翻译/JEI/指导书 | 对应 `assets/gensokyou/` 资源和现有入口 | 准确显示身份/阶级与真实配方；文案变化后 lang audit |
 
@@ -35,16 +36,16 @@
 - body/tray 不分配第二份库存、不新增每格 ticker。沿用原 BE 类型挂的 capability，先核对当前 `ModCapabilities`，不为每种新模型复制一套接口注册。
 - 注册新模型角色对应的 blockstate 和空壳模型资源；确认资源来源而非借用某个无意的旧模型默认路径。
 
-## 全新核心与配方
+## 全新核心及可选配方
 
 现行核心只有共享 item：`gensokyou:model_ritual_core`。layout 身份存 `gensokyou:model_ritual_layout` 数据组件。
 
 - 用 `layout.coreStack()` 创建可用核心。`new ItemStack(layout.coreItem())` 会丢组件，不能代表某仪式/阶级。
 - 历史分阶 item ID 只供旧档读取；新模型不再新增同类 ID。放置及升级走共享物品路径。
 - 全新核心是空包，不能复制世界实例、库存、缓存、会话或迁移凭证。生存升级的输入只匹配身份/阶级，不把其库存带入输出。
-- `tools/model_ritual_items.py` 的 `sources()` 目前显式列出 `chinkon-monument`、`kagutsuchi-flame`。接入新内容时将目标配方源加入这一**资源生成器输入**，这是已知内容登记点，不是新增运行白名单。
-- 工具生成无序配方、带 layout 组件的 `neoforge:components` 升级原料和背包模型 predicate；新内容需有相应外观模型。核对 recipe 总格数≤9、材料数量/标签替代及阶段可得性。
-- 生成后跑 `python tools/model_ritual_items.py --check`；它核对已列源的产物，不会自动发现漏加的新内容。
+- 背包模型选择器应能独立于配方源登记新 layout 变体；需新增配方时，才将经确认的玩法配方源加入 `tools/model_ritual_items.py` 的配方生成输入。
+- 配方生成只属于已确认的配方任务：升级原料须带 layout 组件，产物是全新空核心；核对工作台格数≤9、材料数量/标签替代及阶段可得性。模型设计阶段不决定这些数值。
+- 生成配方后跑 `python tools/model_ritual_items.py --check`；未纳入本次范围时只验证外观选择器，不创建或推测配方。
 - JEI 子类型按 layout 组件区分；检查其通用处理是否已覆盖新内容。指导书必须能发现真实核心/配方，不因旧结构页存在就视作已支持模型。
 
 ## 创造栏

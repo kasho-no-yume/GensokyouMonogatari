@@ -8,6 +8,11 @@ RES = ROOT / "src/main/resources"
 ITEM = "gensokyou:model_ritual_core"
 COMPONENT = "gensokyou:model_ritual_layout"
 LEGACY_FAMILIES = ("chinkon-monument", "kagutsuchi-flame")
+# Layouts whose inventory models exist without adding a crafting recipe.
+MODEL_ONLY_VARIANTS = (
+    "bafang_guiyuan_t2", "bafang_guiyuan_t3", "bafang_guiyuan_t4", "bafang_guiyuan_t5",
+    "resonance_relay_t2", "resonance_relay_t3", "resonance_relay_t4", "resonance_relay_t5",
+)
 
 
 def sources(families=(*LEGACY_FAMILIES, "oyamatsumi-shrine", "kukunochi-grove", "kayanohime-arbor",
@@ -45,14 +50,15 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     recipes = sources()
-    values = [model_variant(f"gensokyou:{name}") for name in recipes]
+    variants = sorted({*recipes, *MODEL_ONLY_VARIANTS})
+    values = [model_variant(f"gensokyou:{name}") for name in variants]
     assert len(values) == len(set(values)), "Inventory model predicates must be unique"
     assets = {RES / f"data/gensokyou/recipe/{name}.json": recipe(name, items) for name, items in recipes.items()}
     assets[RES / "assets/gensokyou/models/item/model_ritual_core.json"] = {
         "parent": "gensokyou:item/ritual_core",
         "overrides": [
             {"predicate": {"gensokyou:ritual_layout": value}, "model": f"gensokyou:item/{name}"}
-            for value, name in sorted(zip(values, recipes))
+            for value, name in sorted(zip(values, variants))
         ],
     }
     for path, data in assets.items():
@@ -61,7 +67,7 @@ def main():
             assert path.read_text(encoding="utf-8") == text, f"Stale core asset: {path}"
         else:
             path.write_text(text, encoding="utf-8")
-    print(f"Model ritual items {'PASS' if args.check else 'generated'}: {len(recipes)} component variants, one item")
+    print(f"Model ritual items {'PASS' if args.check else 'generated'}: {len(variants)} model variants, {len(recipes)} recipes, one item")
 
 
 if __name__ == "__main__":

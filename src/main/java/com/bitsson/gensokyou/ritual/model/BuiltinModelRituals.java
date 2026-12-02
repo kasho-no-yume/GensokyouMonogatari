@@ -13,8 +13,38 @@ final class BuiltinModelRituals {
                 definition("kayanohime_arbor", "kaya_no_hime_circle", 0, true, 4, 8, 12),
                 definition("watatsumi_sanctuary", "watatsumi_circle", 0, true, 4, 4, 4),
                 definition("haniyasu_kiln", "haniyasu_circle", 0, true, 4, 8, 12),
-                definition("zaohua_orrery", "zaohua_circle", 0, false, 8, 16, 24, 32, 40, 48));
+                definition("zaohua_orrery", "zaohua_circle", 0, false, 8, 16, 24, 32, 40, 48),
+                resonanceRelay(), bafangGuiyuan());
     }
+
+    private static ModelRitualDefinition resonanceRelay() {
+        var pattern = id("resonance_relay");
+        var tiers = List.of(2, 3, 4, 5);
+        var layouts = tiers.stream().map(tier -> new ModelRitualDefinition.LayoutRef(
+                id("resonance_relay_t" + tier), id("model_ritual_core"), 0)).toList();
+        return new ModelRitualDefinition(id("resonance_relay"), pattern,
+                new ModelRitualDefinition.Roles(id("resonance_relay"), id("resonance_relay_part"),
+                        id("resonance_relay_tray"), id("resonance_relay_pedestal")),
+                layouts, "BuiltinModelRituals/resonance_relay",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), true, tiers));
+    }
+
+    private static ModelRitualDefinition bafangGuiyuan() {
+        var pattern = id("bafang_guiyuan_circle");
+        var tiers = List.of(2, 3, 4, 5);
+        var slotCounts = List.of(4, 8, 16, 24);
+        List<ModelRitualDefinition.LayoutRef> layouts = new ArrayList<>();
+        for (int i = 0; i < tiers.size(); i++) {
+            layouts.add(new ModelRitualDefinition.LayoutRef(
+                    id("bafang_guiyuan_t" + tiers.get(i)), id("model_ritual_core"), slotCounts.get(i)));
+        }
+        return new ModelRitualDefinition(id("bafang_guiyuan"), pattern,
+                new ModelRitualDefinition.Roles(id("bafang_guiyuan"), id("bafang_guiyuan_part"),
+                        id("bafang_guiyuan_tray"), id("bafang_guiyuan_pedestal")),
+                layouts, "BuiltinModelRituals/bafang_guiyuan",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), true, tiers));
+    }
+
     private static ModelRitualDefinition definition(String family, String pattern, int first, boolean toggleable, int... slotCounts) {
         List<ModelRitualDefinition.LayoutRef> refs = new ArrayList<>();
         int last = first + slotCounts.length - 1;

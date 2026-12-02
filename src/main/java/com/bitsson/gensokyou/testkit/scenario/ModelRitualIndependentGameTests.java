@@ -40,6 +40,17 @@ public final class ModelRitualIndependentGameTests {
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:"+family.id+"_t"+t+"_migration", TEMPLATE,400,0,true,
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ResourceSacrificeModelGameTests.migration(h,family,t))));
         }
+        var resonanceLayouts = ModelRitualLayout.all().stream()
+                .filter(layout -> layout.pattern().toString().equals("gensokyou:resonance_relay"))
+                .sorted(Comparator.comparingInt(ModelRitualLayout::level))
+                .toList();
+        if (resonanceLayouts.size() != 4) {
+            throw new IllegalStateException("Expected resonance relay layouts T2-T5, found " + resonanceLayouts.size());
+        }
+        for (var layout : resonanceLayouts) {
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:" + layout.id().getPath(), TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, layout))));
+        }
         addZaohua(tests);
         tests.add(new TestFunction("modelOnly", "gensokyou_model_only:migration", TEMPLATE, 400, 0, true,
                 h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, ModelRitualLayout.kagutsuchi(0)))));

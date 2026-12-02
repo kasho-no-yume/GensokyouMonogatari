@@ -1,6 +1,6 @@
 ---
 name: model-ritual-integration
-description: 为业务已实现的已有仪式模型完成接入：运行导出、内容登记、槽序、核心配方、创造栏与验收。全新仪式的业务与模型开发走 model-ritual-code-dev。
+description: 为业务已实现的已有仪式模型完成接入：运行导出、内容登记、槽序、核心外观、创造栏与验收；配方仅在玩法成本已确认且纳入任务时处理。全新仪式的业务与模型开发走 model-ritual-code-dev。
 metadata:
   version: "1.2"
 ---
@@ -12,7 +12,7 @@ metadata:
 ## 最短开工路径
 
 1. `git status --short` 确认已有工作；读目标 `design/<目录>/integration-status.md`（若有），从“下一步”续接。
-2. 没有记录时，仅从目标 `design-spec.md` / 槽位图 / `recipes.json` 提取：业务 ID、阶级、槽数与逻辑顺序、额外槽/特殊宿主、动画、源文件/导出器路径、配方。不要整读大型模型或全目录。按 [状态模板](templates/integration-status.md) 建短记录。
+2. 没有记录时，仅从目标 `design-spec.md` / 槽位图 / 模型统计提取：业务 ID、阶级、槽数与逻辑顺序、额外槽/特殊宿主、动画、源文件/导出器路径。模型设计交接不要求 `recipes.json` 或配方成本；只有本次明确包含配方开发且玩法成本已确认时，才读取独立的配方输入。不要整读大型模型或全目录。按 [状态模板](templates/integration-status.md) 建短记录。
 3. 定位当前待办涉及的源码/导出函数，读相关段落后实施。普通接入从 `ritual/model/BuiltinModelRituals.java` 与 `registry/ModBlocks.java` 开始（相对 `src/main/java/com/bitsson/gensokyou/`）。
 4. 完成当前任务就更新记录：改了什么、下一步、验证与证据。未核实项明确标未知，不把推测写成事实。
 
@@ -24,7 +24,7 @@ metadata:
 - 四角色为 anchor/body/tray/pedestal；代理仅保存归属，不复制库存、不独立 tick。跨格形状保留 `dynamicShape()`。
 - authored 槽 ID 与业务索引由 `slotOrder` 对应；行为、自动化、供物和迁移共用映射。槽数按目标交接，不照抄四槽；各 clip 保留无网格 `slot_<id>` locator。
 - 全新核心共用 `gensokyou:model_ritual_core`，layout 身份在 `gensokyou:model_ritual_layout` 组件；使用 **`layout.coreStack()`**，不能裸建 `coreItem()` 的栈或再造逐阶物品 ID。
-- 全阶进入 `gensokyou:ritual_cores` 创造栏（当前自动枚举 layout，核对即可），配方/升级必须匹配组件身份，产物是全新空包。
+- 全阶进入 `gensokyou:ritual_cores` 创造栏（当前自动枚举 layout，核对即可）。若本次另行实现配方/升级，必须匹配组件身份且产物为全新空包；配方成本不由模型设计决定。
 - 放下走 packed→预览/冲突→服务端确认→原展开事务；正常收回走原 GUI 迁移。未知布局/版本/归属失败关闭；不改已发布指纹去放行、不覆盖障碍、不强载区块。
 - 真实供物与主体共用动画时钟；idle 客户端本地推进，只同步必要变化。视觉、命中、碰撞、净空分别导出，包围盒覆盖动画与原业务特效。
 - mesh 的正反面是导出契约：检查实际骨骼与背包网格的绕序，不以关闭剔除、贴图存在或面数正常代替；修正渲染面时不得顺带改变布局采样与指纹。
@@ -35,7 +35,7 @@ metadata:
 | 当前待办 | 读取 |
 |---|---|
 | 导出器、布局字段、槽序、动画交接或正反面剔除异常 | [导出与槽位](references/export-and-slots.md)，剔除异常读“网格绕序与背面剔除” |
-| 新 definition、四角色、BE 登记、核心配方/创造栏 | [内容接线](references/content-wiring.md) |
+| 新 definition、四角色、BE 登记、核心外观/创造栏；或已确认的配方 | [内容接线](references/content-wiring.md) |
 | 交互/自动化、同步、存档/迁移或框架故障 | [运行约束与踩坑](references/runtime-contracts.md) 的对应小节 |
 | 本阶段测试与最终验收 | [验证与证据](references/verification.md) 的对应层 |
 | 首次建立任务记录 | [状态模板](templates/integration-status.md)；续接只读已建立的记录 |

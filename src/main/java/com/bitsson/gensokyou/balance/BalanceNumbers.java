@@ -448,21 +448,21 @@ public final class BalanceNumbers {
     /** 由原 COMMON 配置迁移（键名 FX_ORB_BREATH_AMP）。 */
     public static final Double FX_ORB_BREATH_AMP = 0.06D;
     /** 由原 COMMON 配置迁移（键名 FX_ORB_BREATH_PERIOD_TICKS）。 */
-    public static final Integer FX_ORB_BREATH_PERIOD_TICKS = 40;
+    public static final Integer FX_ORB_BREATH_PERIOD_TICKS = 60;
     /** 由原 COMMON 配置迁移（键名 FX_FIELD_FILL）。 */
-    public static final Double FX_FIELD_FILL = 0.08D;
+    public static final Double FX_FIELD_FILL = 0.18D;
     /** 由原 COMMON 配置迁移（键名 FX_FIELD_ALPHA）。 */
     public static final Double FX_FIELD_ALPHA = 0.6D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_RADIUS）。 */
-    public static final Double FX_FOCUS_RADIUS = 1.0D;
+    public static final Double FX_FOCUS_RADIUS = 0.78D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_HEIGHT）。 */
     public static final Double FX_FOCUS_HEIGHT = 1.5D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_DENSITY）。 */
-    public static final Double FX_FOCUS_DENSITY = 0.72D;
+    public static final Double FX_FOCUS_DENSITY = 0.88D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_BREATH_AMP）。 */
-    public static final Double FX_FOCUS_BREATH_AMP = 0.10D;
+    public static final Double FX_FOCUS_BREATH_AMP = 0.07D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_BREATH_PERIOD_TICKS）。 */
-    public static final Integer FX_FOCUS_BREATH_PERIOD_TICKS = 30;
+    public static final Integer FX_FOCUS_BREATH_PERIOD_TICKS = 48;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_BEAM_WIDTH）。 */
     public static final Double FX_FOCUS_BEAM_WIDTH = 0.16D;
     /** 由原 COMMON 配置迁移（键名 FX_FOCUS_BEAM_ALPHA）。 */

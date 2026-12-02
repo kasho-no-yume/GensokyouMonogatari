@@ -24,7 +24,7 @@ metadata:
 | 外形/动画/材质设计 | `model-ritual-design`，仅设计阶段使用 |
 | 新行为、供能、额外槽或 GUI | `ritual-code-dev`，仅当前业务主题 |
 | 运行资产、槽位/动画导出 | [共享导出参考](../model-ritual-integration/references/export-and-slots.md) |
-| definition、角色、核心配方、创造栏 | [共享内容接线](../model-ritual-integration/references/content-wiring.md) |
+| definition、角色、核心外观/创造栏；或已确认的配方 | [共享内容接线](../model-ritual-integration/references/content-wiring.md) |
 | 能力/同步/存档/迁移 | [共享运行约束](../model-ritual-integration/references/runtime-contracts.md) 的对应小节 |
 | 自动测试与实机交付 | [共享验收参考](../model-ritual-integration/references/verification.md) 的对应层 |
 

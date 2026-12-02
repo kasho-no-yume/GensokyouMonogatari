@@ -1,9 +1,9 @@
 {
   "tier_2": {
-    "static_quads": 928,
+    "static_quads": 996,
     "dynamic_quads": 176,
-    "total_quads": 1104,
-    "mesh_elements": 36,
+    "total_quads": 1172,
+    "mesh_elements": 39,
     "cube_elements": 36,
     "pedestal_count": 4,
     "bbox_min_units": [
@@ -69,13 +69,13 @@
       "NW",
       "SW"
     ],
-    "meshes_verified_outward": 44
+    "meshes_verified_outward": 47
   },
   "tier_3": {
-    "static_quads": 1240,
+    "static_quads": 1308,
     "dynamic_quads": 552,
-    "total_quads": 1792,
-    "mesh_elements": 58,
+    "total_quads": 1860,
+    "mesh_elements": 61,
     "cube_elements": 68,
     "pedestal_count": 8,
     "bbox_min_units": [
@@ -169,13 +169,13 @@
       "B6",
       "B7"
     ],
-    "meshes_verified_outward": 74
+    "meshes_verified_outward": 77
   },
   "tier_4": {
-    "static_quads": 2280,
+    "static_quads": 2348,
     "dynamic_quads": 856,
-    "total_quads": 3136,
-    "mesh_elements": 96,
+    "total_quads": 3204,
+    "mesh_elements": 99,
     "cube_elements": 112,
     "pedestal_count": 16,
     "bbox_min_units": [
@@ -325,13 +325,13 @@
       "O6",
       "O7"
     ],
-    "meshes_verified_outward": 128
+    "meshes_verified_outward": 131
   },
   "tier_5": {
-    "static_quads": 3312,
+    "static_quads": 3380,
     "dynamic_quads": 1032,
-    "total_quads": 4344,
-    "mesh_elements": 127,
+    "total_quads": 4412,
+    "mesh_elements": 130,
     "cube_elements": 152,
     "pedestal_count": 24,
     "bbox_min_units": [
@@ -537,6 +537,6 @@
       "C6",
       "C7"
     ],
-    "meshes_verified_outward": 175
+    "meshes_verified_outward": 178
   }
 }

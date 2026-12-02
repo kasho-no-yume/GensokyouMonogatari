@@ -231,13 +231,21 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         boolean effects = VisualPreferences.enabled();
+        RitualRenderState state = blockEntity.renderState();
+        boolean bafangEffects = effects && state.kind() == RitualRenderState.KIND_BAFANG;
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
         if (model != null) {
             ModelRitualRenderer.render(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
+            // The model uses the block atlas sheet, which may be held in a fixed
+            // buffer. Flush it before Bafang's translucent focus sphere so the
+            // sphere is submitted after the model rather than being overwritten
+            // by a later block-sheet batch.
+            if (bafangEffects && bufferSource instanceof MultiBufferSource.BufferSource source) {
+                source.endBatch(net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
+            }
         } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
-        RitualRenderState state = blockEntity.renderState();
         double now = level.getGameTime() + partialTick;
         // ⚠️ camRot MUST 在**分发之前**每帧设一次。camera-facing billboard（灵浴灵气、
         // 召唤降柱、召唤烟圈）要靠它把面片转向相机；早前它只在 renderOrb / renderSummon
@@ -1092,12 +1100,18 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                                  int active, int total, PoseStack poseStack,
                                  MultiBufferSource buffers) {
         float glow = focusGlow(active, total);
+        if (SpiritOrbRenderTypes.coreTimeUniform != null) {
+            SpiritOrbRenderTypes.coreTimeUniform.set((float) (now % 1000000.0D));
+        }
         if (SpiritOrbRenderTypes.densityUniform != null) {
             SpiritOrbRenderTypes.densityUniform.set(
                     BalanceNumbers.FX_FOCUS_DENSITY.floatValue());
         }
         poseStack.pushPose();
         poseStack.translate(0.5D, focusLocalY(), 0.5D);
+        // The sphere carries the noise texture with it: slow rotation makes the
+        // internal mist visibly curl around the nucleus without adding particles.
+        poseStack.mulPose(Axis.YP.rotationDegrees((float) (now * 0.72D)));
         FxGeometry.emitUnitSphere(buffers.getBuffer(SpiritOrbRenderTypes.CORE), poseStack.last(),
                 focusRadius(now), (int) (255 * glow), 255, (int) (255 * glow), (int) (255 * env));
         poseStack.popPose();
@@ -1165,6 +1179,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
         poseStack.pushPose();
         poseStack.translate(0.5D, bob, 0.5D);
+        // Rotate the spherical noise field on two gently varying axes so it reads
+        // as circulating vapor rather than a static translucent shell.
+        poseStack.mulPose(Axis.YP.rotationDegrees((float) (now * 0.42D)));
+        poseStack.mulPose(Axis.XP.rotationDegrees(3.0F * (float) Math.sin(now * 0.025D)));
         if (SpiritOrbRenderTypes.timeUniform != null) {
             SpiritOrbRenderTypes.timeUniform.set((float) (now % 1000000.0D));
         }
@@ -1172,7 +1190,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             SpiritOrbRenderTypes.fillUniform.set(BalanceNumbers.FX_FIELD_FILL.floatValue());
         }
         FxGeometry.emitUnitSphere(buffers.getBuffer(SpiritOrbRenderTypes.ORB), poseStack.last(),
-                scale, 255, 255, 255, alpha);
+                scale * 0.90F, 255, 255, 255, alpha);
         poseStack.popPose();
     }
 

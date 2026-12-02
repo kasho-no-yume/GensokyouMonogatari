@@ -392,19 +392,19 @@ def add_sanctum_foundation(
             (cx, 0.0, cz),
             width=ramp_w,
             length=ramp_len,
-            h_low=1.0,
-            h_high=plinth_h * 0.76,
+            h_low=0.0,
+            h_high=plinth_h,
             direction=d,
             top_mat="moon_marble" if d == "+Z" else "carved_indigo",
             side_mat="night_stone",
         )
 
 
-def add_arcane_lectern_core(b: ModelBuilder, tier: int):
-    """Clickable core spell-lectern at anchor (0, 0, 0) facing +Z — NO battery slot."""
+def add_arcane_lectern_core(b: ModelBuilder, tier: int, plinth_h: float):
+    """Visible lectern stands on the plinth top; the business core remains at anchor (0, 0, 0)."""
     b.profile_mesh(
         f"t{tier}_core_altar",
-        (0.0, 0.0, 0.0),
+        (0.0, plinth_h, 0.0),
         sides=8,
         rings=[
             (0.0, 12.5),
@@ -419,21 +419,21 @@ def add_arcane_lectern_core(b: ModelBuilder, tier: int):
     # South-facing (+Z) arcane astrolabe lectern
     b.cube(
         f"t{tier}_lectern_pillar",
-        (0.0, 11.5, 11.5),
+        (0.0, plinth_h + 11.5, 11.5),
         (9.5, 14.0, 5.8),
         "carved_indigo",
         top_mat="antique_gold",
     )
     b.cube(
         f"t{tier}_lectern_tablet",
-        (0.0, 16.5, 14.5),
+        (0.0, plinth_h + 16.5, 14.5),
         (8.8, 8.8, 1.5),
         "rune_lectern",
         rotation=(-26.0, 0.0, 0.0),
     )
     # Small intake (aqua) -> emit (violet) crystal studs on lectern
-    b.crystal_mesh(f"t{tier}_lectern_in_gem", (0.0, 7.2, 15.2), 2.0, 2.8, "intake_mana", sides=4)
-    b.crystal_mesh(f"t{tier}_lectern_out_gem", (0.0, 22.8, 12.2), 2.2, 3.2, "arcane_violet", sides=4)
+    b.crystal_mesh(f"t{tier}_lectern_in_gem", (0.0, plinth_h + 7.2, 15.2), 2.0, 2.8, "intake_mana", sides=4)
+    b.crystal_mesh(f"t{tier}_lectern_out_gem", (0.0, plinth_h + 22.8, 12.2), 2.2, 3.2, "arcane_violet", sides=4)
 
 
 def add_intake_monolith_ring(
@@ -1171,8 +1171,8 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
         cfg["ramp_len"],
     )
 
-    # Clickable arcane lectern core at anchor (0, 0, 0)
-    add_arcane_lectern_core(b, tier)
+    # The block anchor stays at (0, 0, 0); the visible lectern sits on the plinth.
+    add_arcane_lectern_core(b, tier, cfg["plinth_h"])
 
     # Ring of carved jade-verdigris intake runestone monoliths around lower sanctum
     mcnt, mr, my, mh, mrad, mph = cfg["monoliths"]
@@ -1607,54 +1607,6 @@ def build_4tier_lineup(docs: dict[int, dict], atlas: np.ndarray, atlas_b64: str)
     canvas.save(OUT / "preview_all_tiers_lineup.png")
 
 
-RECIPES = {
-    "gensokyou:resonance_relay_t2": [
-        "gensokyou:ritual_core",
-        "gensokyou:ritual_stone_2",
-        "gensokyou:ritual_stone_2",
-        "minecraft:oxidized_copper",
-        "minecraft:amethyst_block",
-        "minecraft:deepslate_bricks",
-        "minecraft:quartz_block",
-        "minecraft:gold_ingot",
-        "gensokyou:spirit_iron",
-    ],
-    "gensokyou:resonance_relay_t3": [
-        "gensokyou:resonance_relay_t2",
-        "gensokyou:ritual_stone_3",
-        "gensokyou:ritual_stone_3",
-        "minecraft:oxidized_copper",
-        "minecraft:amethyst_block",
-        "minecraft:gold_block",
-        "minecraft:obsidian",
-        "gensokyou:star_silver",
-        "gensokyou:refined_cinnabar",
-    ],
-    "gensokyou:resonance_relay_t4": [
-        "gensokyou:resonance_relay_t3",
-        "gensokyou:ritual_stone_4",
-        "gensokyou:ritual_stone_4",
-        "minecraft:amethyst_block",
-        "minecraft:purpur_block",
-        "minecraft:gold_block",
-        "gensokyou:star_silver",
-        "gensokyou:spellcard_star",
-        "gensokyou:magic_wood",
-    ],
-    "gensokyou:resonance_relay_t5": [
-        "gensokyou:resonance_relay_t4",
-        "gensokyou:ritual_stone_5",
-        "gensokyou:ritual_stone_5",
-        "minecraft:amethyst_block",
-        "minecraft:gold_block",
-        "gensokyou:star_silver",
-        "gensokyou:spellcard_star",
-        "gensokyou:dragon_scale",
-        "gensokyou:tide_crystal",
-    ],
-}
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     atlas_img = build_atlas()
@@ -1693,7 +1645,6 @@ def main():
     render_4tier_layout_map(all_stats, OUT / "layout_map.png")
     build_4tier_lineup(docs, atlas_np, atlas_b64)
     (OUT / "stats.json").write_text(json.dumps(all_stats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (OUT / "recipes.json").write_text(json.dumps(RECIPES, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[{PREFIX}] Done! All T2-T5 Arcane Spire assets generated in {OUT}")
 
 

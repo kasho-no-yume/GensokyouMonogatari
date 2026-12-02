@@ -171,7 +171,7 @@
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t1.json": "6fba4f2713b556885266f6626c0d7a314b461401c75bc8db6417d314a3f465c9",
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t2.json": "89d4edadb640e37e712bd1df564dd06d81675d700eca4b94a9aac50241ccdd46",
     "src/main/resources/assets/gensokyou/models/item/kagutsuchi_hearth_t3.json": "f698ad11841511169bed6578c7be5a6bb1f2509b19deb6dddf27563b59fbca4f",
-    "src/main/resources/assets/gensokyou/models/item/model_ritual_core.json": "101ac0461e1b84a54acb3e667af5aa1be17d9439c0fbebb56b80af97a503a66c",
+    "src/main/resources/assets/gensokyou/models/item/model_ritual_core.json": "a0001aceec32089fc19302ecb09d4d7559fc44be33a301186502b1983e23e669",
     "src/main/resources/assets/gensokyou/textures/block/chinkon_hanshou_atlas.png": "206a2a30e711ee5ac652bc8ee254754438ba4c60ad19cadf52a3ae8d6c469d4f",
     "src/main/resources/assets/gensokyou/textures/block/kagutsuchi_atlas.png": "aa8b5f0d62bc88e41f3850e16b006d6916cd07fa740cae6803cb53ee9ca5135d",
     "src/main/resources/data/gensokyou/chinkon_geometry.txt": "35346d4ec16f5d290793c44df549078fa2c2c7c16fa92ea9dd5b622dcda4400e",
@@ -184,6 +184,6 @@
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t1.json": "c27bf8e71a31b77737cb7cfdf351bc5f12f19b0761436da16f2738980ba0e9f7",
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t2.json": "63df9af197c15bd3932677668ee5f473228f852df5cf93118d39f7fea8b301ff",
     "src/main/resources/data/gensokyou/model_rituals/kagutsuchi_hearth_t3.json": "5925289f59765fa9be160c53ad23737a93c07917d739dd130da8d254e055e4e2",
-    "tools/model_ritual_items.py": "ad792c176a96b8b0effabff13b1217156b696d94c03fb78e84961674380409a7"
+    "tools/model_ritual_items.py": "fb832e482b6b639abd102cd91074552dd7a5177619ebcc9473890ad58b7f3168"
   }
 }
