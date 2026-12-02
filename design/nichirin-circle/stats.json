@@ -1,0 +1,91 @@
+{
+  "tier_0": {
+    "static_quads": 552,
+    "dynamic_quads": 212,
+    "total_quads": 764,
+    "mesh_elements": 17,
+    "cube_elements": 33,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -33.0,
+      0.0,
+      -33.0
+    ],
+    "bbox_max_units": [
+      33.0,
+      65.7,
+      37.0
+    ],
+    "static_size_blocks": [
+      4.12,
+      4.11,
+      4.38
+    ],
+    "anim_max_blocks": [
+      4.53,
+      4.71,
+      4.78
+    ],
+    "clearance_blocks": [
+      5,
+      5,
+      5
+    ],
+    "slots": []
+  },
+  "tier_1": {
+    "static_quads": 1478,
+    "dynamic_quads": 484,
+    "total_quads": 1962,
+    "mesh_elements": 34,
+    "cube_elements": 73,
+    "pedestal_count": 4,
+    "bbox_min_units": [
+      -59.0,
+      0.0,
+      -59.0
+    ],
+    "bbox_max_units": [
+      59.0,
+      108.92,
+      63.0
+    ],
+    "static_size_blocks": [
+      7.38,
+      6.81,
+      7.62
+    ],
+    "anim_max_blocks": [
+      7.78,
+      7.41,
+      8.03
+    ],
+    "clearance_blocks": [
+      8,
+      8,
+      9
+    ],
+    "slots": [
+      [
+        -34.0,
+        28.0,
+        -34.0
+      ],
+      [
+        34.0,
+        28.0,
+        -34.0
+      ],
+      [
+        -34.0,
+        28.0,
+        34.0
+      ],
+      [
+        34.0,
+        28.0,
+        34.0
+      ]
+    ]
+  }
+}
