@@ -86,3 +86,28 @@ release/
 .opencode/skills/model-ritual-design/*
 !.opencode/skills/model-ritual-design/SKILL.md
 tools/gensokyou_dev.bat
+
+# Generated design previews and comparison-only model collections.
+# Keep individual tier models, source atlases, scripts and design documents tracked.
+/design/**/preview*.png
+/design/**/slot_map.png
+/design/**/layout_map.png
+/design/**/*lineup.bbmodel
+
+# Keep historical client screenshots local; retain evidence Markdown/JSON reports.
+/design/**/evidence/**/*.png
+/design/**/evidence/**/*.jpg
+/design/**/evidence/**/*.jpeg
+/design/**/evidence/**/*.webp
+/design/**/evidence/**/*.gif
+
+# Root-level captured build/server output and crash/installer logs.
+/build_err.txt
+/build_out.txt
+/compile_out.txt
+/server_boot.txt
+/server_out.txt
+/test_out.txt
+/hs_err_pid*.log
+/neoforge-installer.jar.log
+/run_kg.log
