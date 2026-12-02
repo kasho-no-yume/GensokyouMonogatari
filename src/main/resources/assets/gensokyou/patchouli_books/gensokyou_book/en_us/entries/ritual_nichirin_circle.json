@@ -9,6 +9,10 @@
       "text": "gensokyou.book.entry.ritual.nichirin_circle.text"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.ritual.daycycle.model"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.0",
       "multiblock": {

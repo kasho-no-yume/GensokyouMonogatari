@@ -90,6 +90,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('dayCycleModelPreview').isPresent()) {
+                gameDirectory = project.file('build/daycycle-model-preview')
+                systemProperty 'gensokyou.dayCycleModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('zaohuaModelPreview').isPresent()) {
                 gameDirectory = project.file('build/zaohua-model-preview')
                 systemProperty 'gensokyou.zaohuaModelPreview', 'true'
@@ -214,23 +220,27 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()
-                    || providers.gradleProperty('modelRitualNoLegacy').isPresent() || providers.gradleProperty('zaohuaModelTestsOnly').isPresent()) {
+                    || providers.gradleProperty('modelRitualNoLegacy').isPresent() || providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
+                    || providers.gradleProperty('dayCycleModelTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
                     providers.gradleProperty('modelRitualNoLegacy').isPresent()
-                            ? 'build/model-ritual-independent-run' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
+                            ? 'build/model-ritual-independent-run' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
+                            ? 'build/daycycle-model-gametest-run' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                             ? 'build/zaohua-model-gametest-run' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
                             ? 'build/model-ritual-gametest-run' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                             ? 'build/mirror-sample-test' : providers.gradleProperty('migrationTestsOnly').isPresent()
                             ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
             systemProperty 'gensokyou.zaohuaModelTestsOnly', providers.gradleProperty('zaohuaModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.dayCycleModelTestsOnly', providers.gradleProperty('dayCycleModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualNoLegacy').isPresent()
-                    ? 'gensokyou_model_only' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
+                    ? 'gensokyou_model_only' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
+                    ? 'gensokyou_daycycle' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                     ? 'gensokyou_zaohua' : providers.gradleProperty('ritualRegressionAll').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua' : providers.gradleProperty('migrationTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle' : providers.gradleProperty('migrationTestsOnly').isPresent()
                     ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                     ? 'gensokyou_mirror' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                     ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang,gensokyou_mirror"

@@ -340,6 +340,8 @@ def build_entry(path, icon, no_recipes, sortnum):
     if not intro_keys:
         MISSING_TEXT.append(path)
     pages = [{"type": "patchouli:text", "text": key} for key in intro_keys]
+    if path in ("nichirin_circle", "tsukikage_circle"):
+        pages.append({"type": "patchouli:text", "text": "gensokyou.book.ritual.daycycle.model"})
 
     for level in levels:
         multiblock = build_multiblock(cumulative_cells(data, level), palette, anchor)

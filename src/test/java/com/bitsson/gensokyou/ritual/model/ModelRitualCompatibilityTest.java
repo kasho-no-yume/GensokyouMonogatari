@@ -33,6 +33,10 @@ class ModelRitualCompatibilityTest {
         for (String family : List.of("kukunochi_grove", "kayanohime_arbor", "watatsumi_sanctuary", "haniyasu_kiln"))
             for (int tier = 0; tier <= 2; tier++) expected.add("gensokyou:" + family + (tier == 0 ? "" : "_t" + tier));
         for (int tier = 0; tier <= 5; tier++) expected.add("gensokyou:zaohua_orrery" + (tier == 0 ? "" : "_t" + tier));
+        for (String family : List.of("resonance_relay", "bafang_guiyuan"))
+            for (int tier = 2; tier <= 5; tier++) expected.add("gensokyou:" + family + "_t" + tier);
+        for (String family : List.of("nichirin_circle", "tsukikage_circle"))
+            for (int tier = 0; tier <= 1; tier++) expected.add("gensokyou:" + family + (tier == 0 ? "" : "_t1"));
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 

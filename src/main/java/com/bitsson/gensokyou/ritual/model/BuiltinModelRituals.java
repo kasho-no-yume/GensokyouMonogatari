@@ -14,7 +14,9 @@ final class BuiltinModelRituals {
                 definition("watatsumi_sanctuary", "watatsumi_circle", 0, true, 4, 4, 4),
                 definition("haniyasu_kiln", "haniyasu_circle", 0, true, 4, 8, 12),
                 definition("zaohua_orrery", "zaohua_circle", 0, false, 8, 16, 24, 32, 40, 48),
-                resonanceRelay(), bafangGuiyuan());
+                resonanceRelay(), bafangGuiyuan(),
+                definition("nichirin_circle", "nichirin_circle", 0, true, 0, 4),
+                definition("tsukikage_circle", "tsukikage_circle", 0, true, 0, 4));
     }
 
     private static ModelRitualDefinition resonanceRelay() {

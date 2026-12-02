@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/nichirin_circle/t0_solar_dial.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/nichirin_circle_atlas","atlas":"gensokyou:block/nichirin_circle_atlas"}}

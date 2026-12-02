@@ -188,6 +188,17 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> BAFANG_GUIYUAN_TRAY = modelPart("bafang_guiyuan_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> BAFANG_GUIYUAN_PEDESTAL = modelPedestal("bafang_guiyuan_pedestal");
 
+    /** Day-cycle generators retain T0's zero slots and T1's four real offerings. */
+    public static final DeferredBlock<ModelRitualCoreBlock> NICHIRIN_CIRCLE = modelCore("nichirin_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> NICHIRIN_CIRCLE_PART = modelPart("nichirin_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> NICHIRIN_CIRCLE_TRAY = modelPart("nichirin_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> NICHIRIN_CIRCLE_PEDESTAL = modelPedestal("nichirin_circle_pedestal");
+
+    public static final DeferredBlock<ModelRitualCoreBlock> TSUKIKAGE_CIRCLE = modelCore("tsukikage_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> TSUKIKAGE_CIRCLE_PART = modelPart("tsukikage_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> TSUKIKAGE_CIRCLE_TRAY = modelPart("tsukikage_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> TSUKIKAGE_CIRCLE_PEDESTAL = modelPedestal("tsukikage_circle_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

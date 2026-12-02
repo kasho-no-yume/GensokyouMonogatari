@@ -10,6 +10,7 @@ COMPONENT = "gensokyou:model_ritual_layout"
 LEGACY_FAMILIES = ("chinkon-monument", "kagutsuchi-flame")
 # Layouts whose inventory models exist without adding a crafting recipe.
 MODEL_ONLY_VARIANTS = (
+    "nichirin_circle", "nichirin_circle_t1", "tsukikage_circle", "tsukikage_circle_t1",
     "bafang_guiyuan_t2", "bafang_guiyuan_t3", "bafang_guiyuan_t4", "bafang_guiyuan_t5",
     "resonance_relay_t2", "resonance_relay_t3", "resonance_relay_t4", "resonance_relay_t5",
 )

@@ -20,7 +20,13 @@ MODELS = (
     ("watatsumi-sanctuary", "watatsumi", "watatsumi_sanctuary"),
     ("haniyasu-kiln", "haniyasu", "haniyasu_kiln"),
     ("zaohua-orrery", "zaohua", "zaohua_orrery"),
+    ("nichirin-circle", "nichirin_circle", "nichirin_circle"),
+    ("tsukikage-circle", "tsukikage_circle", "tsukikage_circle"),
 )
+
+
+def tiers(stem):
+    return range({"zaohua": 6, "nichirin_circle": 2, "tsukikage_circle": 2}.get(stem, 3))
 
 
 def mesh(vertices, faces):
@@ -192,7 +198,7 @@ class WindingTest(unittest.TestCase):
 
     def test_all_delivered_meshes_are_nonmutating_consistent_and_idempotent(self):
         for directory, stem, _ in MODELS:
-            for tier in range(6 if stem == "zaohua" else 3):
+            for tier in tiers(stem):
                 doc = json.loads((ROOT / "design" / directory / f"{stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
                 for element in doc["elements"]:
                     if element["type"] != "mesh" or element["name"].startswith("preview_item_"):
@@ -210,7 +216,7 @@ class WindingTest(unittest.TestCase):
 
     def test_all_exported_bones_and_inventory_use_corrected_faces_and_uvs(self):
         for directory, stem, family in MODELS:
-            for tier in range(6 if stem == "zaohua" else 3):
+            for tier in tiers(stem):
                 name = family + (f"_t{tier}" if tier else "")
                 doc = json.loads((ROOT / "design" / directory / f"{stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
                 elements = {e["uuid"]: e for e in doc["elements"]}

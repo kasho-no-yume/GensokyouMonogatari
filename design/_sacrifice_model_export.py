@@ -111,9 +111,19 @@ class Exporter:
     def json(self, path, value):
         self.write(path, json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=int) + "\n")
 
+    def source_document(self, tier):
+        return json.loads((self.here / f"{self.stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
+
+    def interactive(self, element):
+        return not any(k in element["name"] for k in (
+            "arch", "crown", "canopy", "roof", "eave", "shimenawa", "rope", "bloom", "glow_ring"))
+
+    def offering_owner(self, element, pedestal_id):
+        return pedestal_id
+
     def export(self, tier):
         name = self.family + (f"_t{tier}" if tier else "")
-        doc = json.loads((self.here / f"{self.stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
+        doc = self.source_document(tier)
         elements = {e["uuid"]: e for e in doc["elements"]}
         assert len(doc["animations"]) == 1 and doc["animations"][0]["name"] == "idle"
         idle = doc["animations"][0]
@@ -160,14 +170,15 @@ class Exporter:
                     reserve(moved(vertices, np.array(groups[part]["origin"]), animators[part], seconds))
                 return
             # High crowns, vine/wave arches, hanging decoration and roofs are not solid walls.
-            if any(k in element["name"] for k in ("arch", "crown", "canopy", "roof", "eave", "shimenawa", "rope", "bloom", "glow_ring")):
+            if not self.interactive(element):
                 return
+            owner = self.offering_owner(element, pedestal_id)
             for points, _ in faces:
                 accessible = {v for v in surface_voxels(points) if 0 <= v[1] < 24}
                 picking.update(accessible)
                 collision.update(accessible)
-                if pedestal_id is not None:
-                    pedestal_voxels[pedestal_id].update(accessible)
+                if owner is not None:
+                    pedestal_voxels[owner].update(accessible)
 
         for node in doc["outliner"]:
             walk(node, [], "body")
@@ -268,7 +279,7 @@ class Exporter:
 
     def run(self):
         self.write(self.assets / f"textures/block/{self.stem}_atlas.png", (self.here / f"{self.stem}_atlas.png").read_bytes())
-        for tier in range(3):
+        for tier in range(len(self.slot_counts)):
             self.export(tier)
         self.json(self.assets / f"models/block/{self.family}/empty.json", {"textures": {"particle": self.atlas}, "elements": []})
         for role in ("", "_part", "_tray", "_pedestal"):

@@ -12,6 +12,10 @@ public final class ModelRitualIndependentGameTests {
     private static final String TEMPLATE = "gensokyou_model_only:test/model_ritual";
     @GameTestGenerator public static Collection<TestFunction> modelOnly() {
         List<TestFunction> tests = new ArrayList<>();
+        if (Boolean.getBoolean("gensokyou.dayCycleModelTestsOnly")) {
+            addDayCycle(tests);
+            return tests;
+        }
         if (Boolean.getBoolean("gensokyou.zaohuaModelTestsOnly")) {
             addZaohua(tests);
             return tests;
@@ -51,10 +55,23 @@ public final class ModelRitualIndependentGameTests {
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:" + layout.id().getPath(), TEMPLATE, 400, 0, true,
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, layout))));
         }
+        addDayCycle(tests);
         addZaohua(tests);
         tests.add(new TestFunction("modelOnly", "gensokyou_model_only:migration", TEMPLATE, 400, 0, true,
                 h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, ModelRitualLayout.kagutsuchi(0)))));
         return tests;
+    }
+    private static void addDayCycle(List<TestFunction> tests) {
+        for (var family : DayCycleModelGameTests.FAMILIES) for (int tier = 0; tier <= 1; tier++) {
+            int t = tier;
+            String name = "gensokyou_model_only:" + family + "_t" + tier;
+            tests.add(new TestFunction("dayCycleModelOnly", name + "_business", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> DayCycleModelGameTests.business(h, family, t))));
+            tests.add(new TestFunction("dayCycleModelOnly", name + "_migration", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> DayCycleModelGameTests.migration(h, family, t))));
+            tests.add(new TestFunction("dayCycleModelOnly", name + "_protection", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> DayCycleModelGameTests.protection(h, family, t))));
+        }
     }
     private static void addZaohua(List<TestFunction> tests) {
         for (int tier = 0; tier <= 5; tier++) {
