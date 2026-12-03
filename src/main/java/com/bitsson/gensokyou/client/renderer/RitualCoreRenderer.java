@@ -218,6 +218,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     private static final int LANTERN_LIT_R = 150, LANTERN_LIT_G = 205, LANTERN_LIT_B = 255;
     private static final int LANTERN_OUT_R = 255, LANTERN_OUT_G = 110, LANTERN_OUT_B = 110;
     private static final int LANTERN_GOLD_R = 255, LANTERN_GOLD_G = 226, LANTERN_GOLD_B = 150;
+    /** Red locator pillars should remain legible without overpowering the altar. */
+    private static final float LANTERN_BEACON_ALPHA_SCALE = 0.72F;
+    private static final float LANTERN_BEACON_BASE_ALPHA = 0.12F;
+    private static final float LANTERN_BEACON_HEIGHT_PULSE = 0.04F;
 
     public RitualCoreRenderer(BlockEntityRendererProvider.Context context) {
         this.dispatcher = context.getBlockEntityRenderDispatcher();
@@ -234,9 +238,18 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         RitualRenderState state = blockEntity.renderState();
         boolean bafangEffects = effects && state.kind() == RitualRenderState.KIND_BAFANG;
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
+        if (state.kind() == RitualRenderState.KIND_BOUSEN
+                || (model != null && model.pattern().equals(RitualBehaviors.BOUSEN))) {
+            BousenRenderProbe.recordRender(blockEntity.getBlockPos(), state.kind(), state.movingMask(),
+                    effects, dispatcher.camera.rotation());
+        }
         if (model != null) {
             ModelRitualRenderer.render(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
+            if (model.pattern().equals(RitualBehaviors.REIYOKU)
+                    && bufferSource instanceof MultiBufferSource.BufferSource source) {
+                source.endBatch(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
+            }
             // The model uses the block atlas sheet, which may be held in a fixed
             // buffer. Flush it before Bafang's translucent focus sphere so the
             // sphere is submitted after the model rather than being overwritten
@@ -510,9 +523,21 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     public AABB getRenderBoundingBox(RitualCoreBlockEntity blockEntity) {
         BlockPos p = blockEntity.getBlockPos();
         var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
-        if (modelLayout != null && blockEntity.renderState().kind() == RitualRenderState.KIND_NONE)
-            return modelLayout.bounds().inflate(1).move(p.getX(), p.getY(), p.getZ());
         int kind = blockEntity.renderState().kind();
+        if (modelLayout != null && kind == RitualRenderState.KIND_NONE) {
+            AABB box = modelLayout.bounds().inflate(1).move(p.getX(), p.getY(), p.getZ());
+            if (modelLayout.pattern().equals(RitualBehaviors.BOUSEN)) {
+                BousenRenderProbe.recordBounds(p, kind, blockEntity.renderState().movingMask(),
+                        box, dispatcher.camera.rotation());
+            }
+            return box;
+        }
+        if (kind == RitualRenderState.KIND_BOUSEN) {
+            AABB box = AABB.INFINITE;
+            BousenRenderProbe.recordBounds(p, kind, blockEntity.renderState().movingMask(),
+                    box, dispatcher.camera.rotation());
+            return box;
+        }
         double r = kind == RitualRenderState.KIND_RELAY ? 96.0D
                 : kind == RitualRenderState.KIND_WUJINZANG ? 32.0D : 16.0D;
         // 煅炉火星场铺满结构水平半径（maxY 即半径），L2 约 20 格，向上抬到火柱顶
@@ -575,8 +600,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return new AABB(p.getX() - reach, p.getY() - drop, p.getZ() - reach,
                     p.getX() + reach, p.getY() + top, p.getZ() + reach);
         }
-        return new AABB(p.getX() - radius, p.getY() - 16.0D, p.getZ() - radius,
+        AABB box = new AABB(p.getX() - radius, p.getY() - 16.0D, p.getZ() - radius,
                 p.getX() + radius, p.getY() + up, p.getZ() + radius);
+        return box;
     }
 
     /** 距离上限放宽：共鸣塔链接半径最高 ±80，且特效本体远大于核心，取宽松值。 */
@@ -1590,7 +1616,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float breath = 1.0F + BalanceNumbers.FX_REIYOKU_WATER_BREATH_AMP.floatValue()
                 * (float) Mth.sin((float) (now * (Math.PI * 2.0D / period)));
 
-        if (!surface.cells().isEmpty()) {
+        var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        boolean modelWater = modelLayout != null && modelLayout.pattern().equals(RitualBehaviors.REIYOKU);
+        if (!modelWater && !surface.cells().isEmpty()) {
             float waterH = BalanceNumbers.FX_REIYOKU_WATER_HEIGHT.floatValue() * breath;
             int r = BalanceNumbers.FX_REIYOKU_WATER_R;
             int g = BalanceNumbers.FX_REIYOKU_WATER_G;
@@ -2424,7 +2452,15 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      */
     private void renderTsukumogami(RitualCoreBlockEntity be, RitualRenderState state, double now,
                                    PoseStack poseStack, MultiBufferSource buffers) {
-        List<BlockPos> columns = tsukumogamiFieldColumns(state.tier());
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        List<net.minecraft.world.phys.Vec3> columns;
+        if (layout != null) {
+            var origin = layout.bones().stream().filter(b -> b.name().equals("burn_origin")).findFirst().orElseThrow();
+            columns = List.of(new net.minecraft.world.phys.Vec3(origin.x() / 16 + .5, origin.y() / 16, origin.z() / 16 + .5));
+        } else {
+            columns = tsukumogamiFieldColumns(state.tier()).stream()
+                    .map(p -> new net.minecraft.world.phys.Vec3(p.getX() + .5, p.getY() + 1, p.getZ() + .5)).toList();
+        }
         if (columns.isEmpty()) {
             return;
         }
@@ -2439,7 +2475,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float tierScale = 1.0F + 0.25F * state.tier();
         // 整座仪式布气：每根结构柱顶都冒，形成一片黑气而非只在祭品台
         for (int i = 0; i < columns.size(); i++) {
-            BlockPos off = columns.get(i);
+            var off = columns.get(i);
             for (int p = 0; p < puffs; p++) {
                 // 每个 puff 按固定相位上升再消失；循环周期与帧错开避免同步感
                 double phase = ((now * 0.02D + p / (double) puffs + i * 0.137D) % 1.0D + 1.0D) % 1.0D;
@@ -2455,7 +2491,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                 float jx = ((i * 3 + p) % 5 - 2) * 0.14F;
                 float jz = ((i * 5 + p * 2) % 5 - 2) * 0.14F;
                 FxGeometry.emitBillboard(smoke, poseStack.last(), this.camRot,
-                        off.getX() + 0.5F + jx, off.getY() + 1.0F + (float) y, off.getZ() + 0.5F + jz,
+                        (float) off.x + jx, (float) (off.y + y), (float) off.z + jz,
                         halfSz, halfSz, TSUKU_R, TSUKU_G, TSUKU_B, alpha);
             }
         }
@@ -2474,8 +2510,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      *   <li><b>熄灭态冲天光柱</b>：淡红十字面片向上拉伸，滚动 UV。这是"找得到"的主手段——3 阶要在
      *       20×20 坛面上找到那一根，平面 billboard 在 50 格外已是亚像素。熄灭后系统自我冻结、
      *       不会连锁恶化，故同时出现的光柱期望 &lt; 1，不会退化成信号弹。</li>
-     *   <li><b>产灵铺光</b>：坛面一层淡金。<b>仅在 {@code enabled ∧ 全亮}</b> 时出现——停机或有灯灭着
-     *       即消失（"有产灵才有金光"）。刻意用<b>贴地铺光</b>而非升腾光柱：忘川是水平大坛，
+     *   <li><b>产灵铺光</b>：坛面一层淡金。<b>仅在 {@code enabled ∧ 亮灯过半}</b> 时出现——停机或
+     *       亮灯不多于半数即消失（"有产灵才有金光"）。刻意用<b>贴地铺光</b>而非升腾光柱：忘川是水平大坛，
      *       升腾光柱是百鬼夜行/灵浴在用，会读成另一个仪式。</li>
      * </ol>
      *
@@ -2484,13 +2520,18 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      */
     private void renderLanterns(RitualCoreBlockEntity be, RitualRenderState state, double now,
                                 PoseStack poseStack, MultiBufferSource buffers) {
-        List<BlockPos> offsets = bousenLanternOffsets(state.tier());
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        boolean modelBousen = layout != null && layout.pattern().equals(RitualBehaviors.BOUSEN);
+        List<BlockPos> offsets = modelBousen
+                ? BousenLanterns.offsets(layout) : bousenLanternOffsets(state.tier());
+        long mask = state.movingMask();
         int total = offsets.size();
         if (total == 0) {
+            BousenRenderProbe.recordBatch(0, 0, 0);
             return;
         }
-        long mask = state.movingMask();
         long full = BousenBehavior.fullMask(total);
+        int unlit = total - Long.bitCount(mask & full);
         // 坛面铺光（第三段）：只认「已启动 ∧ 点亮过半（服务端 rate>0）」，停机/半灭以下不画。
         // 客户端仅凭掩码置位数判定，与服务端产灵 gate 同判据（lit > total/2），无需新渲染态字段。
         boolean producing = Long.bitCount(mask) > total / 2;
@@ -2522,6 +2563,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float pulseAmt = BalanceNumbers.BOUSEN_FX_PULSE_AMOUNT.floatValue();
         int litA = (int) (litAlpha * 255.0F);
         if (litA <= 0 && outAlpha <= 0.0F) {
+            BousenRenderProbe.recordBatch(total, unlit, 0);
             return;
         }
         VertexConsumer halo = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(LANTERN_HALO_TEXTURE));
@@ -2550,14 +2592,22 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float beaconH = BalanceNumbers.BOUSEN_FX_BEACON_HEIGHT.floatValue();
         float beaconA = BalanceNumbers.BOUSEN_FX_BEACON_ALPHA.floatValue();
         if (beaconH <= 0.0F || beaconA <= 0.0F || mask == full) {
+            BousenRenderProbe.recordBatch(total, unlit, 0);
             return;
         }
-        int beaconAlpha = (int) (beaconA * 255.0F);
+        int beaconAlpha = (int) (beaconA * LANTERN_BEACON_ALPHA_SCALE * 255.0F);
         if (beaconAlpha <= 0) {
+            BousenRenderProbe.recordBatch(total, unlit, 0);
             return;
+        }
+        // Submit this altar's cutout model before its translucent beacon batch. The explicit
+        // flush makes depth ownership deterministic when BufferSource mixes fixed and shared buffers.
+        if (buffers instanceof MultiBufferSource.BufferSource source) {
+            source.endBatch(net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
         }
         VertexConsumer beacon = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(BOLT_GLOW_TEXTURE));
         float scroll = (float) (now * 0.55D);
+        int emitted = 0;
         for (int i = 0; i < total; i++) {
             if ((mask & (1L << i)) != 0L) {
                 continue;
@@ -2567,11 +2617,13 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             poseStack.pushPose();
             poseStack.translate(off.getX() + 0.5D, off.getY() + 0.15D, off.getZ() + 0.5D);
             FxGeometry.emitCrossPlanes(poseStack, beacon, 2,
-                    0.12F, beaconH * (1.0F + 0.10F * wave),
+                    0.12F, beaconH * (1.0F + LANTERN_BEACON_HEIGHT_PULSE * wave),
                     scroll + i * 0.7F, scroll + i * 0.7F + beaconH * 0.10F,
                     LANTERN_OUT_R, LANTERN_OUT_G, LANTERN_OUT_B,
-                    (int) (beaconAlpha * 0.25F), beaconAlpha);
+                    (int) (beaconAlpha * LANTERN_BEACON_BASE_ALPHA), beaconAlpha);
+            emitted++;
             poseStack.popPose();
         }
+        BousenRenderProbe.recordBatch(total, unlit, emitted);
     }
 }

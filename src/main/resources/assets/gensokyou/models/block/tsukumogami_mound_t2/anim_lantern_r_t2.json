@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/tsukumogami_mound_t2/anim_lantern_r_t2.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/tsukumogami_atlas","atlas":"gensokyou:block/tsukumogami_atlas"}}

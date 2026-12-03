@@ -13,6 +13,10 @@ MODEL_ONLY_VARIANTS = (
     "nichirin_circle", "nichirin_circle_t1", "tsukikage_circle", "tsukikage_circle_t1",
     "bafang_guiyuan_t2", "bafang_guiyuan_t3", "bafang_guiyuan_t4", "bafang_guiyuan_t5",
     "resonance_relay_t2", "resonance_relay_t3", "resonance_relay_t4", "resonance_relay_t5",
+    "yumewatari_circle", "yumewatari_circle_t1", "yumewatari_circle_t2",
+    "tsukumogami_mound", "tsukumogami_mound_t1", "tsukumogami_mound_t2",
+    "bousen_circle", "bousen_circle_t2", "bousen_circle_t3",
+    "reiyoku_circle", "reiyoku_circle_t2", "reiyoku_circle_t3", "reiyoku_circle_t4", "reiyoku_circle_t5",
 )
 
 

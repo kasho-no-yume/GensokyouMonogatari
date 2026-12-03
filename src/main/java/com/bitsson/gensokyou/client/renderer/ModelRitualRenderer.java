@@ -56,9 +56,11 @@ public final class ModelRitualRenderer {
         if (PERF) com.bitsson.gensokyou.testkit.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
         var layout = animation.layout();
-        var consumer = buffers.getBuffer(type);
         for (var bone : animation.clip().bones()) {
             if (!bone.mesh() || !ModelRitualAnimations.visible(layout, bone)) continue;
+            var renderType = bone.name().equals("visual_water")
+                    ? Sheets.translucentCullBlockSheet() : type;
+            var consumer = buffers.getBuffer(renderType);
             pose.pushPose();
             double x = .5 + bone.x() / 16, y = bone.y() / 16, z = .5 + bone.z() / 16;
             double[] position = animation.position(bone), rotation = animation.rotation(bone), scale = animation.scale(bone);

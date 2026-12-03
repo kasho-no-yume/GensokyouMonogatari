@@ -121,6 +121,12 @@ class Exporter:
     def offering_owner(self, element, pedestal_id):
         return pedestal_id
 
+    def interaction_voxels(self, element, faces):
+        return {v for points, _ in faces for v in surface_voxels(points) if 0 <= v[1] < 24}
+
+    def add_layout_voxels(self, tier, picking, collision, clearance):
+        """Hook for model-specific walkable support or other authored occupancy."""
+
     def export(self, tier):
         name = self.family + (f"_t{tier}" if tier else "")
         doc = self.source_document(tier)
@@ -173,12 +179,11 @@ class Exporter:
             if not self.interactive(element):
                 return
             owner = self.offering_owner(element, pedestal_id)
-            for points, _ in faces:
-                accessible = {v for v in surface_voxels(points) if 0 <= v[1] < 24}
-                picking.update(accessible)
-                collision.update(accessible)
-                if owner is not None:
-                    pedestal_voxels[owner].update(accessible)
+            accessible = self.interaction_voxels(element, faces)
+            picking.update(accessible)
+            collision.update(accessible)
+            if owner is not None:
+                pedestal_voxels[owner].update(accessible)
 
         for node in doc["outliner"]:
             walk(node, [], "body")
@@ -200,6 +205,7 @@ class Exporter:
             slot_cells[i] = local_cells(swept)
             picking.update(swept)
         picking.update(box_voxels(np.array([-4, 0, -4]), np.array([4, 2, 4])))
+        self.add_layout_voxels(tier, picking, collision, clearance)
         hit_cells, solid_cells = local_cells(picking), local_cells(collision)
         cells = []
         for cell, voxels in sorted(hit_cells.items()):
@@ -287,8 +293,8 @@ class Exporter:
                 "multipart": [{"apply": {"model": f"gensokyou:block/{self.family}/empty"}}]})
 
 
-def main(source, stem, family, pattern, slot_counts, clearance_sizes):
+def main(source, stem, family, pattern, slot_counts, clearance_sizes, exporter_type=Exporter):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare every generated asset byte-for-byte without writing")
     args = parser.parse_args()
-    Exporter(Path(source).resolve().parent, stem, family, pattern, slot_counts, clearance_sizes, args.check).run()
+    exporter_type(Path(source).resolve().parent, stem, family, pattern, slot_counts, clearance_sizes, args.check).run()

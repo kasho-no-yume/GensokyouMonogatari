@@ -121,6 +121,16 @@ public class BousenBehavior implements RitualBehavior {
         return Math.max(0, total) / 2;
     }
 
+    /** Fixed physical candle-seat capacity per supported level, including empty model seats. */
+    public static int lanternCapacity(int level) {
+        return switch (level) {
+            case 1 -> 16;
+            case 2 -> 32;
+            case 3 -> 64;
+            default -> 0;
+        };
+    }
+
     /** 是否仍有产出：点亮数严格大于半阈值（等价于 {@code rate > 0}）。 */
     public static boolean isProducing(int lit, int total) {
         return lit > halfThreshold(total);
@@ -247,6 +257,18 @@ public class BousenBehavior implements RitualBehavior {
         return state.is(Blocks.CANDLE) && state.getValue(CandleBlock.LIT);
     }
 
+    /** One mask bit per occupied seat; candle block CANDLES count never multiplies a seat. */
+    public static long litMask(Iterable<BlockState> seats) {
+        long mask = 0L;
+        int index = 0;
+        for (BlockState state : seats) {
+            if (index >= Long.SIZE) break;
+            if (isLit(state)) mask |= 1L << index;
+            index++;
+        }
+        return mask;
+    }
+
     /** 分阶表取值：索引 = 等级 - 1，越界夹到最近的有效档，MUST NOT 抛异常。 */
     public static double tableValue(List<? extends Double> table, int level) {
         if (table == null || table.isEmpty()) {
@@ -364,12 +386,7 @@ public class BousenBehavior implements RitualBehavior {
     /** 全量重扫蜡烛点亮态 → 瞬态掩码。唯一读取蜡烛的地方。 */
     private static void rescan(ServerLevel level, RitualMatch match, SpiritPowerAccess core) {
         List<BlockPos> candles = BousenLanterns.positions(match);
-        long mask = 0L;
-        for (int i = 0; i < candles.size() && i < Long.SIZE; i++) {
-            if (isLit(level.getBlockState(candles.get(i)))) {
-                mask |= 1L << i;
-            }
-        }
+        long mask = litMask(candles.stream().map(level::getBlockState).toList());
         bousen(core).setLanterns(mask, Long.bitCount(mask), candles.size());
     }
     /**

@@ -90,6 +90,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('tsukumogamiModelPreview').isPresent()) {
+                gameDirectory = project.file('build/tsukumogami-model-preview')
+                systemProperty 'gensokyou.tsukumogamiModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('dayCycleModelPreview').isPresent()) {
                 gameDirectory = project.file('build/daycycle-model-preview')
                 systemProperty 'gensokyou.dayCycleModelPreview', 'true'
@@ -221,7 +227,8 @@ neoForge {
             type = "gameTestServer"
             if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()
                     || providers.gradleProperty('modelRitualNoLegacy').isPresent() || providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
-                    || providers.gradleProperty('dayCycleModelTestsOnly').isPresent()) {
+                    || providers.gradleProperty('dayCycleModelTestsOnly').isPresent() || providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
+                    || providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent() || providers.gradleProperty('bousenModelTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
@@ -229,18 +236,22 @@ neoForge {
                             ? 'build/model-ritual-independent-run' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
                             ? 'build/daycycle-model-gametest-run' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                             ? 'build/zaohua-model-gametest-run' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
-                            ? 'build/model-ritual-gametest-run' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
+                            ? 'build/model-ritual-gametest-run' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
+                            ? 'build/bousen-model-gametest-run' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                             ? 'build/mirror-sample-test' : providers.gradleProperty('migrationTestsOnly').isPresent()
                             ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
             systemProperty 'gensokyou.zaohuaModelTestsOnly', providers.gradleProperty('zaohuaModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.dayCycleModelTestsOnly', providers.gradleProperty('dayCycleModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualNoLegacy').isPresent()
-                    ? 'gensokyou_model_only' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
+                    ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
+                    ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
+                    ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
+                    ? 'gensokyou_bousen' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
                     ? 'gensokyou_daycycle' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                     ? 'gensokyou_zaohua' : providers.gradleProperty('ritualRegressionAll').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle' : providers.gradleProperty('migrationTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen' : providers.gradleProperty('migrationTestsOnly').isPresent()
                     ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                     ? 'gensokyou_mirror' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                     ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang,gensokyou_mirror"

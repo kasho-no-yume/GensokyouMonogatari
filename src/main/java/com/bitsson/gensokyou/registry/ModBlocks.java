@@ -199,6 +199,30 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> TSUKIKAGE_CIRCLE_TRAY = modelPart("tsukikage_circle_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> TSUKIKAGE_CIRCLE_PEDESTAL = modelPedestal("tsukikage_circle_pedestal");
 
+    /** Yumewatari reuses the passive sleep-production behavior and supports 0/4/8 slots. */
+    public static final DeferredBlock<ModelRitualCoreBlock> YUMEWATARI_CIRCLE = modelCore("yumewatari_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> YUMEWATARI_CIRCLE_PART = modelPart("yumewatari_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> YUMEWATARI_CIRCLE_TRAY = modelPart("yumewatari_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> YUMEWATARI_CIRCLE_PEDESTAL = modelPedestal("yumewatari_circle_pedestal");
+
+    /** Tsukumogami keeps one serial burn batch and 4/8/12 real offering inventories. */
+    public static final DeferredBlock<ModelRitualCoreBlock> TSUKUMOGAMI_MOUND = modelCore("tsukumogami_mound");
+    public static final DeferredBlock<ModelRitualPartBlock> TSUKUMOGAMI_MOUND_PART = modelPart("tsukumogami_mound_part");
+    public static final DeferredBlock<ModelRitualPartBlock> TSUKUMOGAMI_MOUND_TRAY = modelPart("tsukumogami_mound_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> TSUKUMOGAMI_MOUND_PEDESTAL = modelPedestal("tsukumogami_mound_pedestal");
+
+    /** Bousen uses its 16/32/64 model seats as optional real-candle hosts. */
+    public static final DeferredBlock<ModelRitualCoreBlock> BOUSEN_CIRCLE = modelCore("bousen_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> BOUSEN_CIRCLE_PART = modelPart("bousen_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> BOUSEN_CIRCLE_TRAY = modelPart("bousen_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> BOUSEN_CIRCLE_PEDESTAL = modelPedestal("bousen_circle_pedestal");
+
+    /** Reiyoku bath models keep the original zero-offering, player-in-bath behavior. */
+    public static final DeferredBlock<ModelRitualCoreBlock> REIYOKU_CIRCLE = modelCore("reiyoku_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> REIYOKU_CIRCLE_PART = modelPart("reiyoku_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> REIYOKU_CIRCLE_TRAY = modelPart("reiyoku_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> REIYOKU_CIRCLE_PEDESTAL = modelPedestal("reiyoku_circle_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

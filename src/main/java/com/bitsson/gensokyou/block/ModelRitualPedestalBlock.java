@@ -1,11 +1,14 @@
 package com.bitsson.gensokyou.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,6 +43,14 @@ public final class ModelRitualPedestalBlock extends RitualPedestalBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state,
             Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         var link = ModelRitualAssembly.link(level, pos);
+        if (stack.is(Items.CANDLE) && hit.getDirection() == Direction.UP && link != null
+                && link.layout().pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.BOUSEN)
+                && link.layout().cells().get(link.offset()).slot() >= 0) {
+            // Run the vanilla candle item against this real support block, placing above it and
+            // preserving CandleItem's normal stacking and item-consumption behavior.
+            var result = stack.useOn(new UseOnContext(level, player, hand, stack, hit));
+            return result.consumesAction() ? ItemInteractionResult.SUCCESS : ItemInteractionResult.FAIL;
+        }
         if (link == null || link.layout().cells().get(link.offset()).offeringHits().isEmpty())
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (ModelRitualAssembly.core(level, pos) == null) return ItemInteractionResult.FAIL;

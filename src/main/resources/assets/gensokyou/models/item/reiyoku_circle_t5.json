@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/reiyoku_circle_t5/inventory.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/reiyoku_circle_atlas","atlas":"gensokyou:block/reiyoku_circle_atlas"}}

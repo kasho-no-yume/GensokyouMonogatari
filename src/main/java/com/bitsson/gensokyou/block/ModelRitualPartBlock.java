@@ -21,6 +21,11 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
     public ModelRitualPartBlock(Properties properties) {
         super(properties);
     }
+    @Override
+    protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                        net.minecraft.util.RandomSource random) {
+        com.bitsson.gensokyou.ritual.model.YumewatariDeckRepair.removeObsoletePart(level, pos);
+    }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         var link = ModelRitualAssembly.link(level, pos);

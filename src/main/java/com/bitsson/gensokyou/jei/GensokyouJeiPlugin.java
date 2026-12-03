@@ -198,6 +198,11 @@ public class GensokyouJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalysts(SpiritTreatmentCategory.OXIDATION, ModBlocks.SPIRIT_OXIDIZER.get());
         registration.addRecipeCatalysts(SpiritTreatmentCategory.FREEZING, ModBlocks.SPIRIT_FREEZER.get());
+        for (var layout : com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all()) {
+            if (layout.pattern().equals(RitualBehaviors.TSUKUMOGAMI)) {
+                registration.addRecipeCatalyst(layout.coreStack(), TsukumogamiFuelCategory.typeFor(layout.pattern()));
+            }
+        }
     }
 
     @Override

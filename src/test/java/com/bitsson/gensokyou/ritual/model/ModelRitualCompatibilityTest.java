@@ -37,6 +37,8 @@ class ModelRitualCompatibilityTest {
             for (int tier = 2; tier <= 5; tier++) expected.add("gensokyou:" + family + "_t" + tier);
         for (String family : List.of("nichirin_circle", "tsukikage_circle"))
             for (int tier = 0; tier <= 1; tier++) expected.add("gensokyou:" + family + (tier == 0 ? "" : "_t1"));
+        for (String family : List.of("yumewatari_circle", "tsukumogami_mound"))
+            for (int tier = 0; tier <= 2; tier++) expected.add("gensokyou:" + family + (tier == 0 ? "" : "_t" + tier));
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 

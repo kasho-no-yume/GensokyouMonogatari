@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/yumewatari_circle/anim_veil_west.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/yumewatari_circle_atlas","atlas":"gensokyou:block/yumewatari_circle_atlas"}}

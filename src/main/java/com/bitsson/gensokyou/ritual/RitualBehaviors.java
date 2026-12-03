@@ -70,9 +70,9 @@ public final class RitualBehaviors {
      */
     public static final ResourceLocation REIYOKU = Gensokyou.id("reiyoku_circle");
     /**
-     * 忘川灯坛：全亮门控产灵。启停门控（pattern {@code toggleable:true}）、非会话型。
-     * 产灵判据 = {@code enabled} ∧ 结构内全部蜡烛点亮；熄灭<b>不</b>停机（补灯即自动恢复），
-     * 熄灭后<b>自我冻结</b>（不再产灵也不再继续随机熄灭）。蜡烛是结构的一部分——打掉即散坛。
+     * 忘川灯坛：启停门控（pattern {@code toggleable:true}）、非会话型。
+     * 灵力按亮灯数相对灯座总数衰减，亮灯不多于半数时停产并冻结熄灭结算；补灯后自动恢复。
+     * 旧阵要求蜡烛参与成型，模型版灯座可空置；空座按熄灭计，多根蜡烛占同一座也只计一根。
      */
     public static final ResourceLocation BOUSEN = Gensokyou.id("bousen_circle");
     /**

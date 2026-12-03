@@ -27,7 +27,8 @@ public final class ModBlockEntities {
                     Set.of(ModBlocks.RITUAL_CORE.get(), ModBlocks.CHINKON_MONUMENT.get(), ModBlocks.KAGUTSUCHI_HEARTH.get(), ModBlocks.OYAMATSUMI_SHRINE.get(),
                             ModBlocks.KUKUNOCHI_GROVE.get(), ModBlocks.KAYANOHIME_ARBOR.get(), ModBlocks.WATATSUMI_SANCTUARY.get(), ModBlocks.HANIYASU_KILN.get(), ModBlocks.ZAOHUA_ORRERY.get(),
                             ModBlocks.RESONANCE_RELAY.get(), ModBlocks.BAFANG_GUIYUAN.get(),
-                            ModBlocks.NICHIRIN_CIRCLE.get(), ModBlocks.TSUKIKAGE_CIRCLE.get()), null));
+                            ModBlocks.NICHIRIN_CIRCLE.get(), ModBlocks.TSUKIKAGE_CIRCLE.get(), ModBlocks.YUMEWATARI_CIRCLE.get(), ModBlocks.TSUKUMOGAMI_MOUND.get(),
+                            ModBlocks.BOUSEN_CIRCLE.get(), ModBlocks.REIYOKU_CIRCLE.get()), null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity>> PACKED_RITUAL =
             BLOCK_ENTITIES.register("packed_ritual", () -> new BlockEntityType<>(
@@ -45,7 +46,11 @@ public final class ModBlockEntities {
                             ModBlocks.RESONANCE_RELAY_PART.get(), ModBlocks.RESONANCE_RELAY_TRAY.get(),
                             ModBlocks.BAFANG_GUIYUAN_PART.get(), ModBlocks.BAFANG_GUIYUAN_TRAY.get(),
                             ModBlocks.NICHIRIN_CIRCLE_PART.get(), ModBlocks.NICHIRIN_CIRCLE_TRAY.get(),
-                            ModBlocks.TSUKIKAGE_CIRCLE_PART.get(), ModBlocks.TSUKIKAGE_CIRCLE_TRAY.get()), null));
+                            ModBlocks.TSUKIKAGE_CIRCLE_PART.get(), ModBlocks.TSUKIKAGE_CIRCLE_TRAY.get(),
+                            ModBlocks.YUMEWATARI_CIRCLE_PART.get(), ModBlocks.YUMEWATARI_CIRCLE_TRAY.get(),
+                            ModBlocks.TSUKUMOGAMI_MOUND_PART.get(), ModBlocks.TSUKUMOGAMI_MOUND_TRAY.get(),
+                            ModBlocks.BOUSEN_CIRCLE_PART.get(), ModBlocks.BOUSEN_CIRCLE_TRAY.get(),
+                            ModBlocks.REIYOKU_CIRCLE_PART.get(), ModBlocks.REIYOKU_CIRCLE_TRAY.get()), null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualPedestalBlockEntity>> RITUAL_PEDESTAL =
             BLOCK_ENTITIES.register("ritual_pedestal", () -> new BlockEntityType<>(
@@ -54,7 +59,9 @@ public final class ModBlockEntities {
                             ModBlocks.KUKUNOCHI_GROVE_PEDESTAL.get(), ModBlocks.KAYANOHIME_ARBOR_PEDESTAL.get(),
                             ModBlocks.WATATSUMI_SANCTUARY_PEDESTAL.get(), ModBlocks.HANIYASU_KILN_PEDESTAL.get(), ModBlocks.ZAOHUA_ORRERY_PEDESTAL.get(),
                             ModBlocks.RESONANCE_RELAY_PEDESTAL.get(), ModBlocks.BAFANG_GUIYUAN_PEDESTAL.get(),
-                            ModBlocks.NICHIRIN_CIRCLE_PEDESTAL.get(), ModBlocks.TSUKIKAGE_CIRCLE_PEDESTAL.get()),
+                            ModBlocks.NICHIRIN_CIRCLE_PEDESTAL.get(), ModBlocks.TSUKIKAGE_CIRCLE_PEDESTAL.get(),
+                            ModBlocks.YUMEWATARI_CIRCLE_PEDESTAL.get(), ModBlocks.TSUKUMOGAMI_MOUND_PEDESTAL.get(),
+                            ModBlocks.BOUSEN_CIRCLE_PEDESTAL.get(), ModBlocks.REIYOKU_CIRCLE_PEDESTAL.get()),
                     null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SukimaBlockEntity>> SUKIMA =

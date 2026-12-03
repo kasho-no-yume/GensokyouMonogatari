@@ -16,7 +16,24 @@ final class BuiltinModelRituals {
                 definition("zaohua_orrery", "zaohua_circle", 0, false, 8, 16, 24, 32, 40, 48),
                 resonanceRelay(), bafangGuiyuan(),
                 definition("nichirin_circle", "nichirin_circle", 0, true, 0, 4),
-                definition("tsukikage_circle", "tsukikage_circle", 0, true, 0, 4));
+                definition("tsukikage_circle", "tsukikage_circle", 0, true, 0, 4),
+                definition("yumewatari_circle", "yumewatari_circle", 0, false, 0, 4, 8),
+                definition("tsukumogami_mound", "tsukumogami_no_tsuka", 0, true, 4, 8, 12),
+                definition("bousen_circle", "bousen_circle", 1, true, 16, 32, 64),
+                reiyokuCircle());
+    }
+
+    private static ModelRitualDefinition reiyokuCircle() {
+        var pattern = id("reiyoku_circle");
+        var tiers = List.of(1, 2, 3, 4, 5);
+        var layouts = tiers.stream().map(tier -> new ModelRitualDefinition.LayoutRef(
+                id(tier == 1 ? "reiyoku_circle" : "reiyoku_circle_t" + tier),
+                id("model_ritual_core"), 0)).toList();
+        return new ModelRitualDefinition(id("reiyoku_circle"), pattern,
+                new ModelRitualDefinition.Roles(id("reiyoku_circle"), id("reiyoku_circle_part"),
+                        id("reiyoku_circle_tray"), id("reiyoku_circle_pedestal")),
+                layouts, "BuiltinModelRituals/reiyoku_circle",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), true, tiers));
     }
 
     private static ModelRitualDefinition resonanceRelay() {

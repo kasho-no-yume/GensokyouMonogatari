@@ -16,6 +16,13 @@ public final class ModelRitualPartBlockEntity extends BlockEntity {
     private final net.neoforged.neoforge.items.IItemHandler itemHandler = new com.bitsson.gensokyou.ritual.model.ModelRitualItemHandler(this);
     public net.neoforged.neoforge.items.IItemHandler itemHandler() { return itemHandler; }
     public ModelRitualPartBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.MODEL_RITUAL_PART.get(), pos, state); }
+    @Override public void onLoad() {
+        super.onLoad();
+        if (level instanceof net.minecraft.server.level.ServerLevel server
+                && com.bitsson.gensokyou.ritual.model.YumewatariDeckRepair.obsolete(this)) {
+            server.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
+    }
     public void bind(ModelRitualLayout layout, BlockPos anchor) {
         offset = worldPosition.subtract(anchor); tier = layout.level(); version = layout.version(); layoutId = layout.id().toString(); setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);

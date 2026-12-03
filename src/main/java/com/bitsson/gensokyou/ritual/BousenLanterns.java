@@ -1,5 +1,6 @@
 package com.bitsson.gensokyou.ritual;
 
+import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
@@ -38,9 +39,21 @@ public final class BousenLanterns {
 
     /** 全部蜡烛世界坐标（规范序 {@code y, z, x}；跨 key 天然互斥，无重复）。 */
     public static List<BlockPos> positions(RitualMatch match) {
+        if (match.isModel()) {
+            ModelRitualLayout layout = ModelRitualLayout.forMatch(match);
+            return offsets(layout).stream().map(match.anchorPos()::offset).toList();
+        }
         return RitualPatternLoader.byId(match.patternId())
                 .map(pattern -> collect(match, pattern))
                 .orElse(List.of());
+    }
+
+    /** Model candles occupy the block directly above each authored support slot, in logical slot order. */
+    public static List<BlockPos> offsets(ModelRitualLayout layout) {
+        return layout.slotOrder().stream()
+                .map(layout::slot)
+                .map(slot -> slot.cell().above())
+                .toList();
     }
 
     /**

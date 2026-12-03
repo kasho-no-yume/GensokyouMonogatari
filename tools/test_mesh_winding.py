@@ -22,6 +22,7 @@ MODELS = (
     ("zaohua-orrery", "zaohua", "zaohua_orrery"),
     ("nichirin-circle", "nichirin_circle", "nichirin_circle"),
     ("tsukikage-circle", "tsukikage_circle", "tsukikage_circle"),
+    ("tsukumogami-mound", "tsukumogami", "tsukumogami_mound"),
 )
 
 
@@ -226,7 +227,7 @@ class WindingTest(unittest.TestCase):
                 def walk(node, parents, part):
                     if isinstance(node, dict):
                         if node["name"] in animated:
-                            part = node["name"]
+                            part = node["name"].lower() if stem == "tsukumogami" else node["name"]
                         for child in node["children"]:
                             walk(child, parents + [node], part)
                     else:

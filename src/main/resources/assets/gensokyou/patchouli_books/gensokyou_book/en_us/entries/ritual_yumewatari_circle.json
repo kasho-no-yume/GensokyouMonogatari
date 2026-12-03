@@ -9,6 +9,10 @@
       "text": "gensokyou.book.entry.ritual.yumewatari_circle.text"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.ritual.yumewatari.model"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.0",
       "multiblock": {

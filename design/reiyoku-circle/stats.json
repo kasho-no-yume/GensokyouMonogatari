@@ -1,0 +1,202 @@
+{
+  "tier_1": {
+    "static_quads": 458,
+    "dynamic_quads": 60,
+    "total_quads": 518,
+    "mesh_elements": 16,
+    "cube_elements": 17,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -54.3,
+      0.0,
+      -59.68
+    ],
+    "bbox_max_units": [
+      51.2,
+      43.85,
+      60.0
+    ],
+    "static_size_blocks": [
+      6.59,
+      2.74,
+      7.48
+    ],
+    "anim_max_blocks": [
+      6.99,
+      3.34,
+      7.88
+    ],
+    "clearance_blocks": [
+      7,
+      4,
+      8
+    ],
+    "slots": [],
+    "bath_zone_radius_blocks": 3,
+    "bath_zone_feet_y_offset": [
+      0,
+      2
+    ],
+    "slot_order": []
+  },
+  "tier_2": {
+    "static_quads": 855,
+    "dynamic_quads": 166,
+    "total_quads": 1021,
+    "mesh_elements": 23,
+    "cube_elements": 61,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -70.0,
+      0.0,
+      -81.9
+    ],
+    "bbox_max_units": [
+      69.0,
+      91.0,
+      61.0
+    ],
+    "static_size_blocks": [
+      8.69,
+      5.69,
+      8.93
+    ],
+    "anim_max_blocks": [
+      9.09,
+      6.29,
+      9.33
+    ],
+    "clearance_blocks": [
+      10,
+      7,
+      10
+    ],
+    "slots": [],
+    "bath_zone_radius_blocks": 3,
+    "bath_zone_feet_y_offset": [
+      0,
+      2
+    ],
+    "slot_order": []
+  },
+  "tier_3": {
+    "static_quads": 1045,
+    "dynamic_quads": 274,
+    "total_quads": 1319,
+    "mesh_elements": 33,
+    "cube_elements": 56,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -100.0,
+      0.0,
+      -108.6
+    ],
+    "bbox_max_units": [
+      92.59,
+      116.24,
+      95.0
+    ],
+    "static_size_blocks": [
+      12.04,
+      7.26,
+      12.72
+    ],
+    "anim_max_blocks": [
+      12.44,
+      7.86,
+      13.12
+    ],
+    "clearance_blocks": [
+      13,
+      8,
+      14
+    ],
+    "slots": [],
+    "bath_zone_radius_blocks": 3,
+    "bath_zone_feet_y_offset": [
+      0,
+      2
+    ],
+    "slot_order": []
+  },
+  "tier_4": {
+    "static_quads": 1527,
+    "dynamic_quads": 274,
+    "total_quads": 1801,
+    "mesh_elements": 40,
+    "cube_elements": 93,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -114.38,
+      0.0,
+      -124.5
+    ],
+    "bbox_max_units": [
+      119.0,
+      179.24,
+      121.9
+    ],
+    "static_size_blocks": [
+      14.59,
+      11.2,
+      15.4
+    ],
+    "anim_max_blocks": [
+      14.99,
+      11.8,
+      15.8
+    ],
+    "clearance_blocks": [
+      15,
+      12,
+      16
+    ],
+    "slots": [],
+    "bath_zone_radius_blocks": 3,
+    "bath_zone_feet_y_offset": [
+      0,
+      2
+    ],
+    "slot_order": []
+  },
+  "tier_5": {
+    "static_quads": 1978,
+    "dynamic_quads": 450,
+    "total_quads": 2428,
+    "mesh_elements": 57,
+    "cube_elements": 109,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -147.32,
+      0.0,
+      -151.3
+    ],
+    "bbox_max_units": [
+      154.81,
+      262.0,
+      148.6
+    ],
+    "static_size_blocks": [
+      18.88,
+      16.38,
+      18.74
+    ],
+    "anim_max_blocks": [
+      19.28,
+      16.98,
+      19.14
+    ],
+    "clearance_blocks": [
+      20,
+      17,
+      20
+    ],
+    "slots": [],
+    "bath_zone_radius_blocks": 3,
+    "bath_zone_feet_y_offset": [
+      0,
+      2
+    ],
+    "slot_order": []
+  }
+}

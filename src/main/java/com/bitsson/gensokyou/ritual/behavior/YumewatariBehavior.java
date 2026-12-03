@@ -9,6 +9,7 @@ import com.bitsson.gensokyou.network.InfoLine;
 import com.bitsson.gensokyou.network.ModNetworking;
 import com.bitsson.gensokyou.ritual.RitualBehavior;
 import com.bitsson.gensokyou.ritual.RitualMatch;
+import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.bitsson.gensokyou.spirit.SpiritCoreItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -127,8 +128,23 @@ public class YumewatariBehavior implements RitualBehavior {
         return unit;
     }
 
-    /** 结构全量格位 → XZ 包围盒；y = 核心所在层（床头脚同层，天然满足等高）。 */
+    /** 真实床区：模型用平坦台基顶面（coreY+1）和该阶台基 XZ；旧阵保留核心同层结构包围盒。 */
     public static Rect scanRect(RitualMatch match, BlockPos corePos) {
+        if (match.isModel()) {
+            ModelRitualLayout layout = ModelRitualLayout.forMatch(match);
+            if (layout != null) {
+                int radius = switch (layout.id().getPath()) {
+                    case "yumewatari_circle" -> 2;
+                    case "yumewatari_circle_t1" -> 3;
+                    case "yumewatari_circle_t2" -> 4;
+                    default -> -1;
+                };
+                if (radius >= 0) {
+                    return new Rect(corePos.getX() - radius, corePos.getX() + radius,
+                            corePos.getZ() - radius, corePos.getZ() + radius, corePos.getY() + 1);
+                }
+            }
+        }
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
         int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
         for (List<BlockPos> positions : match.keyedPositions().values()) {

@@ -2,7 +2,7 @@
 name: model-ritual-code-dev
 description: 从零新增模型仪式（无旧多方块、可无现成业务）或扩展模型仪式框架时使用。涵盖玩法契约、独立规则、行为与模型交付；业务已存在的已有模型接入走 model-ritual-integration。
 metadata:
-  version: "2.0"
+  version: "2.1"
 ---
 
 # 模型仪式代码开发
@@ -24,6 +24,7 @@ metadata:
 | 外形/动画/材质设计 | `model-ritual-design`，仅设计阶段使用 |
 | 新行为、供能、额外槽或 GUI | `ritual-code-dev`，仅当前业务主题 |
 | 运行资产、槽位/动画导出 | [共享导出参考](../model-ritual-integration/references/export-and-slots.md) |
+| 模型表面需放床、箱子等真实方块 | 必须声明支撑面与目标格，并执行 [表面放置导出约束](../model-ritual-integration/references/export-and-slots.md#模型表面放置真实方块) 和 [真实物品放置验收](../model-ritual-integration/references/verification.md#模型表面放置验收) |
 | definition、角色、核心外观/创造栏；或已确认的配方 | [共享内容接线](../model-ritual-integration/references/content-wiring.md) |
 | 能力/同步/存档/迁移 | [共享运行约束](../model-ritual-integration/references/runtime-contracts.md) 的对应小节 |
 | 自动测试与实机交付 | [共享验收参考](../model-ritual-integration/references/verification.md) 的对应层 |

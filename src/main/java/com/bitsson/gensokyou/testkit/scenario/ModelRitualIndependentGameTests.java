@@ -20,6 +20,10 @@ public final class ModelRitualIndependentGameTests {
             addZaohua(tests);
             return tests;
         }
+        if (Boolean.getBoolean("gensokyou.reiyokuModelTestsOnly")) {
+            tests.addAll(ReiyokuModelGameTests.tiers());
+            return tests;
+        }
         for (int tier = 1; tier <= 5; tier++) {
             int t = tier;
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:chinkon_t" + t, TEMPLATE, 400, 0, true,
@@ -37,6 +41,7 @@ public final class ModelRitualIndependentGameTests {
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:oyamatsumi_t" + t + "_migration", TEMPLATE, 400, 0, true,
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> OyamatsumiModelGameTests.migration(h, t))));
         }
+        tests.addAll(ReiyokuModelGameTests.tiers());
         for (var family : ResourceSacrificeModelGameTests.Family.values()) for (int tier=0;tier<=2;tier++) {
             int t=tier;
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:"+family.id+"_t"+t+"_business", TEMPLATE,400,0,true,
@@ -54,6 +59,15 @@ public final class ModelRitualIndependentGameTests {
         for (var layout : resonanceLayouts) {
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:" + layout.id().getPath(), TEMPLATE, 400, 0, true,
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> ModelRitualFrameworkGameTests.sharedContract(h, layout))));
+        }
+        for (int tier = 0; tier <= 2; tier++) {
+            int t = tier;
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:tsukumogami_t" + t + "_business", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> TsukumogamiModelGameTests.business(h, t))));
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:tsukumogami_t" + t + "_migration", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> TsukumogamiModelGameTests.migration(h, t))));
+            tests.add(new TestFunction("modelOnly", "gensokyou_model_only:tsukumogami_t" + t + "_protection", TEMPLATE, 400, 0, true,
+                    h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> TsukumogamiModelGameTests.protection(h, t))));
         }
         addDayCycle(tests);
         addZaohua(tests);
