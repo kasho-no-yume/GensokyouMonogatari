@@ -20,6 +20,8 @@ ATLAS = "gensokyou:block/kagutsuchi_atlas"
 CHECK = "--check" in sys.argv
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
 from model_ritual_items import recipe as core_recipe
+sys.path.insert(0, str(HERE.parent))
+from _model_ritual_inventory import export_inventory
 REMOVED = {"t2_outer_ring", "t2_inner_ring", "t3_sun_wheel", "t3_magma_ring", "t3_canopy"}
 
 
@@ -214,9 +216,13 @@ def export(tier):
         text += "\n" + "\n".join("vt %g %g" % t for t in uvs) + "\nusemtl hearth\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                           "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                           "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, HERE / "kagutsuchi_atlas.png", ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "hearth.mtl", "newmtl hearth\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

@@ -1,5 +1,6 @@
 """Render-only winding regressions: python -m unittest tools.test_mesh_winding."""
 import copy
+import importlib.util
 import json
 import sys
 import unittest
@@ -10,8 +11,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "design"))
-from _bbmodel_kit import cube_world_faces, mesh_world_faces
+from _bbmodel_kit import cube_world_faces, extract_scene_faces, mesh_world_faces
 from _mesh_winding import outward_mesh
+
+_houjouno_spec = importlib.util.spec_from_file_location(
+    "houjouno_export_runtime", ROOT / "design/houjouno-teihou/export_runtime.py")
+_houjouno_export = importlib.util.module_from_spec(_houjouno_spec)
+_houjouno_spec.loader.exec_module(_houjouno_export)
 
 MODELS = (
     ("oyamatsumi-shrine", "oyamatsumi", "oyamatsumi_shrine"),
@@ -23,10 +29,18 @@ MODELS = (
     ("nichirin-circle", "nichirin_circle", "nichirin_circle"),
     ("tsukikage-circle", "tsukikage_circle", "tsukikage_circle"),
     ("tsukumogami-mound", "tsukumogami", "tsukumogami_mound"),
+    ("houjouno-teihou", "houjouno", "houjouno_teihou"),
+    ("shujou-yoroku", "shujou_yoroku", "shujou_yoroku"),
+    ("reiyoku-circle", "reiyoku_circle", "reiyoku_circle"),
+    ("bousen-lantern-altar", "bousen_circle", "bousen_circle"),
 )
 
 
 def tiers(stem):
+    if stem == "reiyoku_circle":
+        return range(1, 6)
+    if stem == "bousen_circle":
+        return range(1, 4)
     return range({"zaohua": 6, "nichirin_circle": 2, "tsukikage_circle": 2}.get(stem, 3))
 
 
@@ -36,6 +50,12 @@ def mesh(vertices, faces):
                 str(i): {"vertices": keys, "texture": 0,
                          "uv": {k: [j * 7, j * 11] for j, k in enumerate(keys)}}
                 for i, keys in enumerate(faces)}}
+
+
+def render_mesh(element, stem):
+    if stem == "houjouno":
+        return _houjouno_export.HoujounoExporter.render_mesh(element)
+    return outward_mesh(element)
 
 
 def cube():
@@ -197,6 +217,31 @@ class WindingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unresolved non-manifold"):
             outward_mesh(source)
 
+    def test_houjouno_halo_has_a_downward_annulus_in_bone_and_inventory(self):
+        doc = json.loads((ROOT / "design/houjouno-teihou/houjouno_tier_2.bbmodel").read_text(encoding="utf-8"))
+        points = np.vstack([p for p, _ in extract_scene_faces(doc, hide_preview=True)])
+        inventory_scale = max(80, np.ptp(points, axis=0).max() + 16)
+        folder = ROOT / "src/main/resources/assets/gensokyou/models/block/houjouno_teihou_t2"
+        expected_area = 12 * np.tan(np.pi / 12) * (17 ** 2 - 13.8 ** 2)
+        expected_radii = np.array([13.8, 13.8, 17, 17]) / np.cos(np.pi / 12)
+        for part, scale, offset in (("t2_harvest_halo", 16, [.5, 0, .5]),
+                                    ("inventory", inventory_scale, [.5, .04, .5])):
+            faces = [(np.array(face)[:, :3] - offset) * scale for face in read_obj(folder / f"{part}.obj")]
+            for y, direction in ((74.2, -1), (77.8, 1)):
+                with self.subTest(part=part, surface="bottom" if direction < 0 else "top"):
+                    annulus = [p for p in faces if np.allclose(p[:, 1], y, atol=.001, rtol=0)]
+                    self.assertEqual(12, len(annulus), "The halo must have both annular surfaces")
+                    area = 0
+                    for p in annulus:
+                        self.assertEqual(4, len(p))
+                        np.testing.assert_allclose(np.sort(np.linalg.norm(p[:, [0, 2]], axis=1)),
+                                                   expected_radii, atol=.001, rtol=0)
+                        for i in range(1, len(p) - 1):
+                            n = normal(p[[0, i, i + 1]])
+                            self.assertGreater(direction * n[1], 0, "Surface faces the wrong side")
+                            area += np.linalg.norm(n) / 2
+                    self.assertAlmostEqual(expected_area, area, delta=.02)
+
     def test_all_delivered_meshes_are_nonmutating_consistent_and_idempotent(self):
         for directory, stem, _ in MODELS:
             for tier in tiers(stem):
@@ -206,11 +251,11 @@ class WindingTest(unittest.TestCase):
                         continue
                     with self.subTest(model=stem, tier=tier, mesh=element["name"]):
                         before = copy.deepcopy(element)
-                        result, _ = outward_mesh(element)
+                        result, _ = render_mesh(element, stem)
                         self.assertEqual(before, element)
                         self.assertEqual(before["vertices"], result["vertices"])
                         self.assert_consistent(result)
-                        again, report = outward_mesh(result)
+                        again, report = render_mesh(result, stem)
                         self.assertEqual(result, again)
                         self.assertEqual(0, report.reversed_faces)
                         self.assertEqual(0, report.repaired_caps)
@@ -218,7 +263,8 @@ class WindingTest(unittest.TestCase):
     def test_all_exported_bones_and_inventory_use_corrected_faces_and_uvs(self):
         for directory, stem, family in MODELS:
             for tier in tiers(stem):
-                name = family + (f"_t{tier}" if tier else "")
+                first = 1 if stem in ("reiyoku_circle", "bousen_circle") else 0
+                name = family + (f"_t{tier}" if tier != first else "")
                 doc = json.loads((ROOT / "design" / directory / f"{stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
                 elements = {e["uuid"]: e for e in doc["elements"]}
                 animated = {a["name"] for a in doc["animations"][0]["animators"].values()}
@@ -228,6 +274,8 @@ class WindingTest(unittest.TestCase):
                     if isinstance(node, dict):
                         if node["name"] in animated:
                             part = node["name"].lower() if stem == "tsukumogami" else node["name"]
+                        elif stem == "reiyoku_circle" and node["name"] == "visual_water":
+                            part = "visual_water"
                         for child in node["children"]:
                             walk(child, parents + [node], part)
                     else:
@@ -235,7 +283,7 @@ class WindingTest(unittest.TestCase):
                         if element["name"].startswith("preview_item_"):
                             return
                         if element["type"] == "mesh":
-                            parts[part].extend(mesh_world_faces(outward_mesh(element)[0], parents))
+                            parts[part].extend(mesh_world_faces(render_mesh(element, stem)[0], parents))
                         else:
                             parts[part].extend(cube_world_faces(element, parents))
 

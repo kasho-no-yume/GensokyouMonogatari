@@ -9,6 +9,7 @@ import com.bitsson.gensokyou.registry.*;
 import com.bitsson.gensokyou.ritual.*;
 import com.bitsson.gensokyou.ritual.behavior.*;
 import com.bitsson.gensokyou.ritual.doll.*;
+import com.bitsson.gensokyou.ritual.model.ModelRitualPlayerSafety;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -402,6 +403,7 @@ public final class RitualMigration {
         checkpoint.accept("target_reserved");
         WRITING.set(level);
         boolean publishing = false;
+        List<ModelRitualPlayerSafety.Relocation> relocations = List.of();
         try {
             for (var entry : targets.entrySet()) write(level, entry.getKey(), entry.getValue(), null);
             if (data.getCompound("Structure").getString("Representation").equals("model")) {
@@ -445,6 +447,10 @@ public final class RitualMigration {
                     }
                 }
             }
+            if (match.isModel()) {
+                var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
+                relocations = ModelRitualPlayerSafety.plan(level, anchor, layout, player);
+            }
             data.put("TargetAfter", MigrationContents.snapshot(level, targets.keySet()));
             phase = tracePhase("expand.validateAndSnapshot", phase);
             checkpoint.accept("target_written");
@@ -469,6 +475,7 @@ public final class RitualMigration {
             else rollback(level, ledger, record, "TargetBefore", MigrationLedger.Stage.SEALED);
             throw failure;
         } finally { WRITING.remove(); }
+        relocations.forEach(ModelRitualPlayerSafety.Relocation::apply);
     }
 
     private static void rollback(ServerLevel level, MigrationLedger ledger, MigrationLedger.Record record, String key, MigrationLedger.Stage next) {
@@ -730,6 +737,7 @@ public final class RitualMigration {
             case "unsupported_block_entity" -> Component.translatable("msg.gensokyou.migration.unsupported_block_entity");
             case "invalid_token" -> Component.translatable("msg.gensokyou.migration.invalid_token");
             case "support" -> Component.translatable("msg.gensokyou.migration.support");
+            case "unsafe_player_position" -> Component.translatable("msg.gensokyou.migration.unsafe_player_position");
             case "protected_obstacle" -> Component.translatable("msg.gensokyou.migration.protected_obstacle");
             case "structure_changed", "confirmation_changed" -> Component.translatable("msg.gensokyou.migration.structure_changed");
             default -> Component.translatable("msg.gensokyou.migration.persistence_failed");

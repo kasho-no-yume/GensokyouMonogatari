@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from _bbmodel_kit import cube_world_faces, mesh_world_faces, rot_matrix_zyx  # noqa: E402
 from _mesh_winding import outward_mesh  # noqa: E402
+from _model_ritual_inventory import export_inventory  # noqa: E402
 from _sacrifice_model_export import box_voxels, local_cells, merge_boxes, moved, sample, surface_voxels  # noqa: E402
 
 RES = ROOT / "src/main/resources"
@@ -27,7 +28,9 @@ CHECK = False
 def write(path, content):
     data = content if isinstance(content, bytes) else content.encode("utf-8")
     if CHECK:
-        assert path.is_file() and path.read_bytes() == data, f"Stale asset: {path}"
+        actual = path.read_bytes() if isinstance(content, bytes) else path.read_text(encoding="utf-8")
+        expected = data if isinstance(content, bytes) else content
+        assert actual == expected, f"Stale asset: {path}"
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -166,9 +169,13 @@ def export(tier):
         text += "\nusemtl reiyoku_circle\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                            "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                            "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, runtime_atlas(), ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "reiyoku_circle.mtl", "newmtl reiyoku_circle\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

@@ -19,6 +19,8 @@ final class BuiltinModelRituals {
                 definition("tsukikage_circle", "tsukikage_circle", 0, true, 0, 4),
                 definition("yumewatari_circle", "yumewatari_circle", 0, false, 0, 4, 8),
                 definition("tsukumogami_mound", "tsukumogami_no_tsuka", 0, true, 4, 8, 12),
+                definition("houjouno_teihou", "houjouno_teihou_circle", 0, true, 4, 8, 12),
+                definition("shujou_yoroku", "shujou_yoroku_circle", 0, true, 4, 8, 12),
                 definition("bousen_circle", "bousen_circle", 1, true, 16, 32, 64),
                 reiyokuCircle());
     }

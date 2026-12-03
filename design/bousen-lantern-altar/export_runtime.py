@@ -12,8 +12,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 
-from _bbmodel_kit import cube_world_faces, mesh_world_faces
+from _bbmodel_kit import ModelBuilder, cube_world_faces, mesh_world_faces
 from _mesh_winding import outward_mesh
+from _model_ritual_inventory import export_inventory
 from _sacrifice_model_export import box_voxels, local_cells, merge_boxes, moved, sample, surface_voxels
 
 TIERS = (1, 2, 3)
@@ -50,6 +51,24 @@ def runtime_track(animator, channel, period):
     if frames[-1]["time"] < period:
         times.add(float(period))
     return [[float(t), *[float(value) for value in sample(animator, channel, t)]] for t in sorted(times)]
+
+
+def pedestal_layout_faces(element, parents, faces):
+    """Keep the published v1 interaction profile separate from redesigned stonework."""
+    name = element["name"]
+    if name.endswith("_foot_top"):
+        return []
+    if not name.endswith(("_foot_base", "_shaft")):
+        return faces
+    proxy = ModelBuilder("bousen_v1_collision", "bousen_circle", {"stone": (0, 0, 16, 16)})
+    cx, cy, cz = element["origin"]
+    if name.endswith("_foot_base"):
+        legacy = proxy.cube(name, (cx, cy + 1, cz), (13.6, 4.0, 13.6), "stone")
+        return cube_world_faces(legacy, parents)
+    legacy = proxy.profile_mesh(name, (cx, cy, cz), sides=8,
+                                rings=[(0.0, 5.2), (2.0, 4.2), (6.5, 4.2), (8.5, 5.8)],
+                                materials=["stone"] * 3, caps=("stone", None))
+    return mesh_world_faces(outward_mesh(legacy)[0], parents)
 
 
 def export(tier):
@@ -110,7 +129,9 @@ def export(tier):
         walkable = area in ("static_base", "front_walkway", "core_pedestal") or area.startswith("candle_pedestal_")
         if not walkable:
             return
-        exposed = {voxel for points, _ in raw_faces for voxel in surface_voxels(points)}
+        layout_faces = (pedestal_layout_faces(element, parents, raw_faces)
+                        if area.startswith("candle_pedestal_") else raw_faces)
+        exposed = {voxel for points, _ in layout_faces for voxel in surface_voxels(points)}
         picking.update(exposed)
         collision.update(exposed)
 
@@ -188,9 +209,13 @@ def export(tier):
         text += "\nusemtl bousen_circle\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                            "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                            "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, HERE / "bousen_circle_atlas.png", ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "bousen_circle.mtl", "newmtl bousen_circle\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

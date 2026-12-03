@@ -384,20 +384,27 @@ def add_candle_pedestal(m: ModelBuilder, idx: int, bx: int, h_blocks: int, bz: i
 
     # Top 1-block candle stand section: [top_y - 16.0, top_y]
     y0 = top_y - 16.0
-    # Base plinth of the candle stand
+    # Base plinth of the candle stand (Stepped design)
     m.cube(
-        f"ped_{idx}_foot",
-        (cx, y0 + 2.0, cz),
-        (13.6, 4.0, 13.6),
+        f"ped_{idx}_foot_base",
+        (cx, y0 + 1.0, cz),
+        (15.0, 2.0, 15.0),
         "dark_slate",
         top_mat="weathered_stone",
     )
-    # Tapered octagonal stone shaft
+    m.cube(
+        f"ped_{idx}_foot_top",
+        (cx, y0 + 3.0, cz),
+        (12.0, 2.0, 12.0),
+        "weathered_stone",
+        top_mat="dark_slate",
+    )
+    # Tapered octagonal stone shaft (Increased complexity)
     m.profile_mesh(
         f"ped_{idx}_shaft",
         (cx, y0 + 4.0, cz),
         sides=8,
-        rings=[(0.0, 5.2), (2.0, 4.2), (6.5, 4.2), (8.5, 5.8)],
+        rings=[(0.0, 4.0), (3.0, 3.0), (6.0, 3.0), (9.0, 4.0)],
         materials=["weathered_stone", "weathered_stone", "verdigris_bronze"],
         caps=("dark_slate", None),
     )

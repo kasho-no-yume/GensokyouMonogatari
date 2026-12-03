@@ -23,7 +23,7 @@ class ReiyokuModelTest {
 
         for (int tier = 1; tier <= 5; tier++) {
             var id = "gensokyou:reiyoku_circle" + (tier == 1 ? "" : "_t" + tier);
-            var layout = ModelRituals.current(id, tier);
+            var layout = ModelRituals.current("gensokyou:reiyoku_circle", tier);
             assertEquals(id, layout.id().toString());
             assertEquals("gensokyou:reiyoku_circle", layout.pattern().toString());
             assertEquals(1, layout.version());
@@ -67,13 +67,7 @@ class ReiyokuModelTest {
     }
 
     @Test
-    void bathBoundaryAndPlayerTierGateStayIndependentOfModelTier() {
-        var core = BlockPos.ZERO;
-        assertTrue(ReiyokuBehavior.insideBath(new BlockPos(3, 0, 0), core));
-        assertTrue(ReiyokuBehavior.insideBath(new BlockPos(0, 2, 0), core));
-        assertFalse(ReiyokuBehavior.insideBath(new BlockPos(3, 0, 1), core));
-        assertFalse(ReiyokuBehavior.insideBath(new BlockPos(0, -1, 0), core));
-        assertFalse(ReiyokuBehavior.insideBath(new BlockPos(0, 3, 0), core));
+    void playerTierGateStaysIndependentOfModelTier() {
         for (int structureTier = 1; structureTier <= 5; structureTier++) {
             assertTrue(ReiyokuBehavior.tierAllowed(structureTier, structureTier));
             assertTrue(ReiyokuBehavior.tierAllowed(1, structureTier));

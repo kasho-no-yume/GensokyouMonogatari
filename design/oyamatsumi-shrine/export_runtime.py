@@ -16,6 +16,7 @@ from build_oyamatsumi import cube_world_faces, mesh_world_faces, rot_matrix_zyx
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from _mesh_winding import outward_mesh
+from _model_ritual_inventory import export_inventory
 
 RES = HERE.parents[1] / "src/main/resources"
 ASSETS = RES / "assets/gensokyou"
@@ -27,7 +28,8 @@ CHECK = "--check" in sys.argv
 def write(path, content):
     data = content if isinstance(content, bytes) else content.encode("utf-8")
     if CHECK:
-        assert path.is_file() and path.read_bytes() == data, f"Stale asset: {path}"
+        actual = path.read_bytes() if isinstance(content, bytes) else path.read_text(encoding="utf-8")
+        assert actual == content, f"Stale asset: {path}"
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -221,9 +223,13 @@ def export(tier):
         text += "\n" + "\n".join("vt %g %g" % t for t in uvs) + "\nusemtl shrine\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                           "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                           "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, HERE / "oyamatsumi_atlas.png", ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "shrine.mtl", "newmtl shrine\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

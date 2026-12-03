@@ -8,6 +8,7 @@ import itertools
 import json
 import math
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -23,6 +24,8 @@ SLOT_COUNTS = {2: 4, 3: 8, 4: 16, 5: 24}
 CHECK = False
 
 from build_bafang_guiyuan import cube_world_faces, mesh_world_faces, rot_matrix_zyx
+sys.path.insert(0, str(HERE.parent))
+from _model_ritual_inventory import export_inventory
 
 
 def write(path, content):
@@ -262,9 +265,13 @@ def export(tier):
         text += "\nusemtl bafang_guiyuan\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                            "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                            "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, HERE / "bafang_guiyuan_atlas.png", ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "bafang_guiyuan.mtl", "newmtl bafang_guiyuan\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

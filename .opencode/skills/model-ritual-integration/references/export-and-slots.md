@@ -47,6 +47,7 @@
 - 目标已有 `design/<目标>/export_runtime.py` 时先用它，仅查看要改的函数。
 - 需要 mesh、旋转 cube、多 clip、稀疏交互时，可定位 `design/kagutsuchi-flame/export_runtime.py` 对应函数；仅 idle/已发布镇魂兼容参考 `design/chinkon-monument/export_runtime.py`。不要整读两个导出器再开始，也不要照搬镇魂缺省。
 - 可编辑源→运行网格/材质/轨道/layout 必须可复现。`python design/<目标>/export_runtime.py --check` 应逐字节核对，不写文件；先检查目标脚本确实支持此参数。
+- 背包三维 OBJ 生成后，必须调用 `design/_model_ritual_inventory.py::export_inventory` 同步烘焙 64×64 GUI 缩略图与 `separate_transforms` 物品模型。GUI 使用共享固定两面父模型，非 GUI 保留 OBJ；图片从本次实际网格/运行图集生成，`--check` 核对 PNG 内容及模型接线。全库补生成/校验使用 `python tools/model_ritual_thumbnails.py [--check]`，不要手工改完 JSON 后留下会覆盖它的旧导出器。
 - 不为了“重导一遍”重绘源资产。新增/改绘 PNG 才触发 `gen-textures`；纯复用图集不加载贴图 skill。
 - 导出总结只打印每阶 ID/version、台数/槽序、clip 名、面数、代理/净空计数、bounds、差异文件；模型全文留在磁盘。
 

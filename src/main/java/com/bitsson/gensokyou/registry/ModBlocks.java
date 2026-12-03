@@ -211,6 +211,18 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> TSUKUMOGAMI_MOUND_TRAY = modelPart("tsukumogami_mound_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> TSUKUMOGAMI_MOUND_PEDESTAL = modelPedestal("tsukumogami_mound_pedestal");
 
+    /** Houjouno retains the original non-consuming harvest business and 4/8/12 mother-seed slots. */
+    public static final DeferredBlock<ModelRitualCoreBlock> HOUJOUNO_TEIHOU = modelCore("houjouno_teihou");
+    public static final DeferredBlock<ModelRitualPartBlock> HOUJOUNO_TEIHOU_PART = modelPart("houjouno_teihou_part");
+    public static final DeferredBlock<ModelRitualPartBlock> HOUJOUNO_TEIHOU_TRAY = modelPart("houjouno_teihou_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> HOUJOUNO_TEIHOU_PEDESTAL = modelPedestal("houjouno_teihou_pedestal");
+
+    /** Shujou reuses the non-consuming codex business with 4/8/12 real reading desks. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SHUJOU_YOROKU = modelCore("shujou_yoroku");
+    public static final DeferredBlock<ModelRitualPartBlock> SHUJOU_YOROKU_PART = modelPart("shujou_yoroku_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SHUJOU_YOROKU_TRAY = modelPart("shujou_yoroku_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SHUJOU_YOROKU_PEDESTAL = modelPedestal("shujou_yoroku_pedestal");
+
     /** Bousen uses its 16/32/64 model seats as optional real-candle hosts. */
     public static final DeferredBlock<ModelRitualCoreBlock> BOUSEN_CIRCLE = modelCore("bousen_circle");
     public static final DeferredBlock<ModelRitualPartBlock> BOUSEN_CIRCLE_PART = modelPart("bousen_circle_part");

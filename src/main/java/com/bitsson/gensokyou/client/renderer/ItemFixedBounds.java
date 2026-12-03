@@ -3,7 +3,6 @@ package com.bitsson.gensokyou.client.renderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -66,6 +65,10 @@ final class ItemFixedBounds {
         if (model == null || model.isCustomRenderer()) {
             return FALLBACK;
         }
+        // Context wrappers select their actual mesh and transform here, as ItemRenderer does.
+        PoseStack pose = new PoseStack();
+        model = model.applyTransform(ItemDisplayContext.FIXED, pose, false);
+        if (model.isCustomRenderer()) return FALLBACK;
         RandomSource random = RandomSource.create();
         List<BakedQuad> quads = new ArrayList<>();
         for (Direction direction : Direction.values()) {
@@ -95,10 +98,7 @@ final class ItemFixedBounds {
                 maxZ = Math.max(maxZ, z);
             }
         }
-        // 复刻原版 inner 变换：display.fixed → translate(-0.5)
-        PoseStack pose = new PoseStack();
-        ItemTransform fixed = model.getTransforms().getTransform(ItemDisplayContext.FIXED);
-        fixed.apply(false, pose);
+        // Apply the remaining vanilla inner translation after the FIXED context transform.
         pose.translate(-0.5F, -0.5F, -0.5F);
 
         float bMinY = Float.MAX_VALUE, bMaxY = -Float.MAX_VALUE;

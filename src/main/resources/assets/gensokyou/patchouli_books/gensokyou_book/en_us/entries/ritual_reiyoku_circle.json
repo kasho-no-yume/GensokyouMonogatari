@@ -13,6 +13,10 @@
       "text": "gensokyou.book.entry.ritual.reiyoku_circle.p2"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.ritual.reiyoku.model"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {

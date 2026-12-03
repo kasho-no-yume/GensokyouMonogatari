@@ -18,6 +18,8 @@ ATLAS = 'gensokyou:block/chinkon_hanshou_atlas'
 CHECK = '--check' in sys.argv
 sys.path.insert(0, str(HERE.parents[1] / 'tools'))
 from model_ritual_items import recipe as core_recipe
+sys.path.insert(0, str(HERE.parent))
+from _model_ritual_inventory import export_inventory
 
 
 def write_text(path, text):
@@ -125,9 +127,13 @@ def export(tier):
         text += '\n' + '\n'.join('vt %g %g' % uv for uv in uvs) + '\nusemtl monument\n' + '\n'.join(faces) + '\n'
         write_text(folder / (part + '.obj'), text)
         target = ASSETS / f'models/item/{name}.json' if item else folder / (part + '.json')
-        write_json(target, dict(parent='minecraft:block/block', loader='neoforge:obj',
-                               model=f'gensokyou:models/block/{name}/{part}.obj', automatic_culling=False,
-                               textures={'particle': ATLAS, 'atlas': ATLAS}))
+        base = dict(parent='minecraft:block/block', loader='neoforge:obj',
+                    model=f'gensokyou:models/block/{name}/{part}.obj', automatic_culling=False,
+                    textures={'particle': ATLAS, 'atlas': ATLAS})
+        if item:
+            export_inventory(name, base, text, HERE / 'chinkon_hanshou_atlas.png', ASSETS, CHECK)
+        else:
+            write_json(target, base)
 
     write_text(folder / 'monument.mtl', 'newmtl monument\nKd 1 1 1\nmap_Kd #atlas\n')
     for part, quads in parts.items():

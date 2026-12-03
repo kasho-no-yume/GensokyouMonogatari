@@ -32,7 +32,7 @@ import java.util.UUID;
 @GameTestHolder("gensokyou_bousen")
 @PrefixGameTestTemplate(false)
 public final class BousenModelGameTests {
-    private static final String TEMPLATE = "gensokyou_models:test/model_ritual";
+    private static final String TEMPLATE = "gensokyou_bousen:test/model_ritual";
     private static final BlockPos ANCHOR = new BlockPos(16, 3, 16);
     private static final int FLAGS = 2 | 16 | 32;
 

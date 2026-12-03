@@ -14,6 +14,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from _bbmodel_kit import cube_world_faces, mesh_world_faces, rot_matrix_zyx
+from _model_ritual_inventory import export_inventory
 
 RES = HERE.parents[1] / "src/main/resources"
 ASSETS = RES / "assets/gensokyou"
@@ -217,9 +218,13 @@ def export(tier):
         text += "\n" + "\n".join("vt %g %g" % t for t in uvs) + "\nusemtl resonance_relay\n" + "\n".join(rows) + "\n"
         write(folder / f"{part}.obj", text)
         target = ASSETS / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-        write_json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                            "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                            "textures": {"particle": ATLAS, "atlas": ATLAS}})
+        model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                 "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                 "textures": {"particle": ATLAS, "atlas": ATLAS}}
+        if inventory:
+            export_inventory(name, model, text, HERE / "resonance_relay_atlas.png", ASSETS, CHECK)
+        else:
+            write_json(target, model)
 
     write(folder / "resonance_relay.mtl", "newmtl resonance_relay\nKd 1 1 1\nmap_Kd #atlas\n")
     for part, faces in parts.items():

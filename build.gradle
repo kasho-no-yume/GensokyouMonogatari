@@ -45,6 +45,8 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou_migration/**'
     exclude 'data/gensokyou_models/**'
     exclude 'data/gensokyou_model_only/**'
+    exclude 'data/gensokyou_model_safety/**'
+    exclude 'data/gensokyou_bousen/**'
     exclude 'data/gensokyou_mirror/**'
 }
 
@@ -90,6 +92,30 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('modelRitualInventoryPreview').isPresent()) {
+                gameDirectory = project.file('build/model-ritual-inventory-preview')
+                systemProperty 'gensokyou.modelRitualInventoryPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1600', '--height', '900'
+            }
+            if (providers.gradleProperty('shujouModelPreview').isPresent()) {
+                gameDirectory = project.file('build/shujou-model-preview')
+                systemProperty 'gensokyou.shujouModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
+            if (providers.gradleProperty('houjounoModelPreview').isPresent()) {
+                gameDirectory = project.file('build/houjouno-model-preview')
+                systemProperty 'gensokyou.houjounoModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
+            if (providers.gradleProperty('reiyokuModelPreview').isPresent()) {
+                gameDirectory = project.file('build/reiyoku-model-preview')
+                systemProperty 'gensokyou.reiyokuModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('tsukumogamiModelPreview').isPresent()) {
                 gameDirectory = project.file('build/tsukumogami-model-preview')
                 systemProperty 'gensokyou.tsukumogamiModelPreview', 'true'
@@ -228,11 +254,21 @@ neoForge {
             if (providers.gradleProperty('modelRitualTestsOnly').isPresent() || providers.gradleProperty('ritualRegressionAll').isPresent()
                     || providers.gradleProperty('modelRitualNoLegacy').isPresent() || providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                     || providers.gradleProperty('dayCycleModelTestsOnly').isPresent() || providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
-                    || providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent() || providers.gradleProperty('bousenModelTestsOnly').isPresent()) {
+                    || providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent() || providers.gradleProperty('bousenModelTestsOnly').isPresent()
+                    || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
+                    || providers.gradleProperty('shujouModelTestsOnly').isPresent()
+                    || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
-                    providers.gradleProperty('modelRitualNoLegacy').isPresent()
+                    providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
+                            ? 'build/model-player-safety-gametest-run' :
+                    providers.gradleProperty('shujouModelTestsOnly').isPresent()
+                            ? 'build/shujou-model-gametest-run' :
+                    providers.gradleProperty('houjounoModelTestsOnly').isPresent()
+                            ? 'build/houjouno-model-gametest-run' :
+                    providers.gradleProperty('reiyokuModelTestsOnly').isPresent()
+                            ? 'build/reiyoku-model-gametest-run' : providers.gradleProperty('modelRitualNoLegacy').isPresent()
                             ? 'build/model-ritual-independent-run' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
                             ? 'build/daycycle-model-gametest-run' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                             ? 'build/zaohua-model-gametest-run' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
@@ -243,15 +279,21 @@ neoForge {
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
             systemProperty 'gensokyou.zaohuaModelTestsOnly', providers.gradleProperty('zaohuaModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.dayCycleModelTestsOnly', providers.gradleProperty('dayCycleModelTestsOnly').isPresent().toString()
-            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualNoLegacy').isPresent()
+            systemProperty 'gensokyou.reiyokuModelTestsOnly', providers.gradleProperty('reiyokuModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.houjounoModelTestsOnly', providers.gradleProperty('houjounoModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.shujouModelTestsOnly', providers.gradleProperty('shujouModelTestsOnly').isPresent().toString()
+            systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
+                    ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
+                    || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
+                    || providers.gradleProperty('shujouModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
                     ? 'gensokyou_bousen' : providers.gradleProperty('dayCycleModelTestsOnly').isPresent()
                     ? 'gensokyou_daycycle' : providers.gradleProperty('zaohuaModelTestsOnly').isPresent()
                     ? 'gensokyou_zaohua' : providers.gradleProperty('ritualRegressionAll').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
-                    ? 'gensokyou_models,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen' : providers.gradleProperty('migrationTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_model_safety,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen,gensokyou_migration,gensokyou_mirror' : providers.gradleProperty('modelRitualTestsOnly').isPresent()
+                    ? 'gensokyou_models,gensokyou_model_safety,gensokyou_zaohua,gensokyou_daycycle,gensokyou_yumewatari,gensokyou_tsukumogami,gensokyou_bousen' : providers.gradleProperty('migrationTestsOnly').isPresent()
                     ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                     ? 'gensokyou_mirror' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                     ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang,gensokyou_mirror"
@@ -397,7 +439,7 @@ tasks.register('verifyNoTestContent') {
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
                                    'data/gensokyou_wujinzang/', 'data/gensokyou_migration/',
-                                   'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_mirror/']
+                                     'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/']
         def forbiddenExact = [
                 'data/gensokyou/structure/haiden.nbt',
                 'data/gensokyou/structure/min_test.nbt',
@@ -428,6 +470,70 @@ tasks.register('verifyNoTestContent') {
 
 tasks.named('check') {
     dependsOn 'verifyNoTestContent'
+}
+
+if (providers.gradleProperty('modelRitualInventoryPreview').isPresent()) {
+    def inventoryPassFile = layout.projectDirectory.file('build/model-ritual-inventory-preview/ritual-inventory-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (inventoryPassFile.exists() && !inventoryPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous ritual inventory acceptance marker')
+            }
+        }
+        doLast {
+            if (!inventoryPassFile.exists() || !inventoryPassFile.getText('UTF-8').startsWith('RITUAL_INVENTORY PASS layouts=')) {
+                throw new GradleException('Ritual inventory acceptance failed; inspect build/model-ritual-inventory-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('shujouModelPreview').isPresent()) {
+    def shujouClientPassFile = layout.projectDirectory.file('build/shujou-model-preview/shujou-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (shujouClientPassFile.exists() && !shujouClientPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Shujou client acceptance marker')
+            }
+        }
+        doLast {
+            if (!shujouClientPassFile.exists() || shujouClientPassFile.getText('UTF-8').trim() != 'SHUJOU_CLIENT PASS layouts=3') {
+                throw new GradleException('Shujou client acceptance failed; inspect build/shujou-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('houjounoModelPreview').isPresent()) {
+    def houjounoClientPassFile = layout.projectDirectory.file('build/houjouno-model-preview/houjouno-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (houjounoClientPassFile.exists() && !houjounoClientPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Houjouno client acceptance marker')
+            }
+        }
+        doLast {
+            if (!houjounoClientPassFile.exists() || houjounoClientPassFile.getText('UTF-8').trim() != 'HOUJOUNO_CLIENT PASS layouts=3') {
+                throw new GradleException('Houjouno client acceptance failed; inspect build/houjouno-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('reiyokuModelPreview').isPresent()) {
+    def reiyokuClientPassFile = layout.projectDirectory.file('build/reiyoku-model-preview/reiyoku-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (reiyokuClientPassFile.exists() && !reiyokuClientPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Reiyoku client acceptance marker')
+            }
+        }
+        doLast {
+            if (!reiyokuClientPassFile.exists() || reiyokuClientPassFile.getText('UTF-8').trim() != 'REIYOKU_CLIENT PASS layouts=5') {
+                throw new GradleException('Reiyoku client acceptance failed; inspect build/reiyoku-model-preview/logs/latest.log')
+            }
+        }
+    }
 }
 
 // Minecraft may exit with code zero after a caught startup assertion; require the actual probe artifact.

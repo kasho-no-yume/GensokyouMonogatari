@@ -9,6 +9,10 @@
       "text": "gensokyou.book.entry.ritual.houjouno_teihou_circle.text"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.houjouno_teihou_circle.model"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.0",
       "multiblock": {

@@ -54,9 +54,13 @@
 
 不要在普通 `onFormed` 中展开模型或转换旧阵。放置、预览、两次确认及原 GUI 迁移继续走公共事务。
 
+展开时检查与模型占用格重叠的玩家（包含建造者及附近玩家，不含旁观者），在事务成功提交后传送到模型最高碰撞面的安全落脚点，并保留朝向、清除惯性和坠落距离。落脚点须有完整站立净空、位于已加载区块及世界边界内且不含液体；顶部无安全空间时回滚并保留可重试的封装。预览、障碍确认和失败回滚均不传送玩家。
+
 ## 验收
 
 所有 Gradle 命令经 `tools/gradle_task.ps1` / `.sh`，隔离 `gameTestDirectory`，不覆盖玩家存档。
+
+玩家防卡可单独运行 `runGameTestServer -PmodelRitualPlayerSafetyTestsOnly -PgameTestDirectory=build/<独立目录>`，覆盖 T1–T5 祭品台占位、障碍确认、附近玩家/旁观者、顶部净空不足、提交失败回滚及凭证重试；也包含在 `-PmodelRitualTestsOnly` 和 `-PritualRegressionAll` 中。
 
 1. `test`：自动枚举正式布局、原 fingerprint/几何/结构快照、坏输入、登记冲突、非四槽和命名 clip。新增正式内容显式评审基线，不自动刷新旧期望。
 2. `runGameTestServer -PmodelRitualTestsOnly -PgameTestDirectory=build/<独立目录>`：真实业务、组件槽序、模拟/陈旧 handler、归属、预览、确认和迁移，以及独立测试 registry 的第三定义零/六槽世界寻址。另以 `-PmodelRitualNoLegacy` 在专用 `gensokyou_model_only` 命名空间/独立世界执行旧模板集合为空的业务与迁移验收，避免临时清空参考表或批次残留干扰其他测试。

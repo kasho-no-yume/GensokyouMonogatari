@@ -12,6 +12,14 @@ public final class ModelRitualIndependentGameTests {
     private static final String TEMPLATE = "gensokyou_model_only:test/model_ritual";
     @GameTestGenerator public static Collection<TestFunction> modelOnly() {
         List<TestFunction> tests = new ArrayList<>();
+        if (Boolean.getBoolean("gensokyou.shujouModelTestsOnly")) {
+            tests.addAll(ShujouModelGameTests.tiers());
+            return tests;
+        }
+        if (Boolean.getBoolean("gensokyou.houjounoModelTestsOnly")) {
+            tests.addAll(HoujounoModelGameTests.tiers());
+            return tests;
+        }
         if (Boolean.getBoolean("gensokyou.dayCycleModelTestsOnly")) {
             addDayCycle(tests);
             return tests;
@@ -42,6 +50,8 @@ public final class ModelRitualIndependentGameTests {
                     h -> ModelRitualFrameworkGameTests.withoutLegacy(() -> OyamatsumiModelGameTests.migration(h, t))));
         }
         tests.addAll(ReiyokuModelGameTests.tiers());
+        tests.addAll(HoujounoModelGameTests.tiers());
+        tests.addAll(ShujouModelGameTests.tiers());
         for (var family : ResourceSacrificeModelGameTests.Family.values()) for (int tier=0;tier<=2;tier++) {
             int t=tier;
             tests.add(new TestFunction("modelOnly", "gensokyou_model_only:"+family.id+"_t"+t+"_business", TEMPLATE,400,0,true,

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/shujou_yoroku_t1/anim_t1_lantern_2.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/shujou_yoroku_atlas","atlas":"gensokyou:block/shujou_yoroku_atlas"}}

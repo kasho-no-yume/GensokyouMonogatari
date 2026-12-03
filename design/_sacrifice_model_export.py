@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from _bbmodel_kit import cube_world_faces, mesh_world_faces, rot_matrix_zyx
 from _mesh_winding import outward_mesh
+from _model_ritual_inventory import export_inventory
 
 
 def sample(animator, channel, seconds):
@@ -103,7 +104,9 @@ class Exporter:
     def write(self, path, content):
         data = content if isinstance(content, bytes) else content.encode("utf-8")
         if self.check:
-            assert path.is_file() and path.read_bytes() == data, f"Stale asset: {path}"
+            # Git may check text assets out with native CRLF; binary atlases stay exact.
+            actual = path.read_bytes() if isinstance(content, bytes) else path.read_text(encoding="utf-8")
+            assert actual == content, f"Stale asset: {path}"
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
@@ -113,6 +116,11 @@ class Exporter:
 
     def source_document(self, tier):
         return json.loads((self.here / f"{self.stem}_tier_{tier}.bbmodel").read_text(encoding="utf-8"))
+
+    @staticmethod
+    def render_mesh(element):
+        """Render-only repairs; layout sampling continues to use the source mesh."""
+        return outward_mesh(element)
 
     def interactive(self, element):
         return not any(k in element["name"] for k in (
@@ -163,7 +171,7 @@ class Exporter:
                 return
             faces = (mesh_world_faces if element["type"] == "mesh" else cube_world_faces)(element, parents)
             if element["type"] == "mesh":
-                render_element, report = outward_mesh(element)
+                render_element, report = self.render_mesh(element)
                 winding_reports.append(report)
                 parts[part].extend(mesh_world_faces(render_element, parents))
             else:
@@ -249,9 +257,14 @@ class Exporter:
             text += "\n" + "\n".join("vt %g %g" % t for t in uvs) + "\nusemtl ritual\n" + "\n".join(rows) + "\n"
             self.write(folder / f"{part}.obj", text)
             target = self.assets / f"models/item/{name}.json" if inventory else folder / f"{part}.json"
-            self.json(target, {"parent": "minecraft:block/block", "loader": "neoforge:obj",
-                               "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
-                               "textures": {"particle": self.atlas, "atlas": self.atlas}})
+            model = {"parent": "minecraft:block/block", "loader": "neoforge:obj",
+                     "model": f"gensokyou:models/block/{name}/{part}.obj", "automatic_culling": False,
+                     "textures": {"particle": self.atlas, "atlas": self.atlas}}
+            if inventory:
+                export_inventory(name, model, text, self.here / f"{self.stem}_atlas.png", self.assets,
+                                 self.check, writer=self.write)
+            else:
+                self.json(target, model)
 
         self.write(folder / "ritual.mtl", "newmtl ritual\nKd 1 1 1\nmap_Kd #atlas\n")
         for part, faces in parts.items():

@@ -15,6 +15,8 @@ MODEL_ONLY_VARIANTS = (
     "resonance_relay_t2", "resonance_relay_t3", "resonance_relay_t4", "resonance_relay_t5",
     "yumewatari_circle", "yumewatari_circle_t1", "yumewatari_circle_t2",
     "tsukumogami_mound", "tsukumogami_mound_t1", "tsukumogami_mound_t2",
+    "houjouno_teihou", "houjouno_teihou_t1", "houjouno_teihou_t2",
+    "shujou_yoroku", "shujou_yoroku_t1", "shujou_yoroku_t2",
     "bousen_circle", "bousen_circle_t2", "bousen_circle_t3",
     "reiyoku_circle", "reiyoku_circle_t2", "reiyoku_circle_t3", "reiyoku_circle_t4", "reiyoku_circle_t5",
 )

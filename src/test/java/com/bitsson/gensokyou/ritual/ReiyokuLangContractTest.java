@@ -55,6 +55,30 @@ class ReiyokuLangContractTest {
         return n;
     }
 
+    @Test
+    void batherTooltipIncludesBothRateAndRoster() throws IOException {
+        assertEquals(2, argCount(zh().get(PREFIX + "bathing.tip").getAsString()),
+                "the behavior supplies per-player rate followed by roster text");
+    }
+
+    @Test
+    void englishGuiAndCoreKeysPreserveTheChineseContract() throws IOException {
+        Path path = Path.of("src", "main", "resources", "assets", "gensokyou", "lang", "en_us.json");
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            var english = JsonParser.parseReader(reader).getAsJsonObject();
+            var chinese = zh();
+            for (String key : chinese.keySet()) {
+                if (!key.startsWith(PREFIX)) continue;
+                assertTrue(english.has(key), "missing English GUI key: " + key);
+                assertEquals(argCount(chinese.get(key).getAsString()), argCount(english.get(key).getAsString()), key);
+            }
+            for (int tier = 1; tier <= 5; tier++) {
+                String key = "item.gensokyou.reiyoku_circle" + (tier == 1 ? "" : "_t" + tier);
+                assertTrue(chinese.has(key) && english.has(key), "missing localized core name: " + key);
+            }
+        }
+    }
+
     /**
      * 越阶提示：**可见行 MUST NOT 带数字**，比较关系 MUST 只在 tooltip 里。
      *

@@ -342,6 +342,12 @@ def build_entry(path, icon, no_recipes, sortnum):
     pages = [{"type": "patchouli:text", "text": key} for key in intro_keys]
     if path in ("nichirin_circle", "tsukikage_circle"):
         pages.append({"type": "patchouli:text", "text": "gensokyou.book.ritual.daycycle.model"})
+    if path == "reiyoku_circle":
+        pages.append({"type": "patchouli:text", "text": "gensokyou.book.ritual.reiyoku.model"})
+    if path == "houjouno_teihou_circle":
+        pages.append({"type": "patchouli:text", "text": "gensokyou.book.entry.ritual.houjouno_teihou_circle.model"})
+    if path == "shujou_yoroku_circle":
+        pages.append({"type": "patchouli:text", "text": "gensokyou.book.entry.ritual.shujou_yoroku_circle.model"})
 
     for level in levels:
         multiblock = build_multiblock(cumulative_cells(data, level), palette, anchor)

@@ -1,6 +1,6 @@
 # 待建模仪式：模型设计速查表
 
-核对日期：2026-12-03。范围是仓库已有业务、但未发现仪式主体模型源的仪式；不是“尚未登记运行模型”的名单。共 **16 个生存仪式待建模 + 1 个创造调试仪式单列**；另有 11 个仪式已有模型源，不重复设计，见末表。
+核对日期：2026-12-03。范围是仓库已有业务、但未发现仪式主体模型源的仪式；不是“尚未登记运行模型”的名单。共 **15 个生存仪式待建模 + 1 个创造调试仪式单列**；另有 12 个仪式已有模型源，不重复设计，见末表。
 
 ## 怎么读最省
 
@@ -19,13 +19,12 @@
 6. 材质/配色词是视觉建议，**不是新增方块清单**。模型设计不制定配方、材料成本或进度门槛；这些由独立玩法/代码任务决定，不凭纹理外观推导。特殊宿主未核实时标待开发核对，不宣称接口已经可用。
 7. 每阶交付可编辑源、共享图集、供位编号图、idle 和简短 `integration-status.md`；记录业务 ID、阶级、台数、槽序、clip、源/导出路径、特殊接口及未完成项。只设计模型时不要求读运行框架、编写 Java 或提供配方文件。
 
-## 待建模主表（16 个生存仪式）
+## 待建模主表（15 个生存仪式）
 
 业务 ID 均省略 `gensokyou:`。同一行的阶级与供位数**按位置一一对应**；名称不作为程序标识。
 
 | 仪式 / 业务 ID | 阶级 | 累计供位数 | 硬约束：用途、操作与特殊接口 | 可选设计意象 / idle 方向 |
 |---|---|---|---|---|
-| 众生余录 `shujou_yoroku_circle` | T0/T1/T2 | 4/8/12 | 满态众生典籍放台上，按记录物种去重并持续产出掉落，典籍不消耗。不是刷出活体怪物的笼子；台位容得下真实书本展示，留紫色产出光柱与落物空间。 | 博物藏书台、图鉴柜、刻录碑、翻页书轮；深木/石英/紫光。idle：装饰页签或书轮轻动，不转移真实典籍。 |
 | 金山彦命煅炉 `kanayamahiko_circle` | T0/T1/T2 | 8/16/32 | 台面是实际加工输入，复用熔炉/烟熏炉/高炉配方；保留逐盘取放、加工显示与落物空间。旧阵原版炉不是新增独立库存的理由；模型改形不改配方、并发和产出。目录里的 `gen_kanayamahiko.py` 只是旧 pattern 生成器。 | 和风锻冶场、煅炉、风箱、铜箍与矿石火道；深板岩/铜/炉橙。idle：风箱或炉饰小幅运动，工作火焰另接状态。 |
 | 少名渡汤 `sunako_circle` | T1/T2/T3 | 4/4/8 | 台上每位放 1 瓶三途川水，产物原位替换；试剂在核心 GUI 额外槽，不占供盘。一次一批、灵力不足可部分产出；不为造型新增真实酿造台/额外试剂盘依赖。 | 渡汤药亭、汤锅、药柜、瓶架与桥；深木/玄石/汤青。idle：锅盖、药签或吊架微动，供瓶位置稳定。 |
 | 思兼神封 `shiken_circle` | T1/T2/T3 | 4/4/4 | **ID 是 `shiken_circle`，不是 `omoikane_circle`**。装备/普通书在核心额外槽；供盘放附魔书/青金石块。附魔书按业务逻辑升序折叠，槽序不能随美术坐标重排；整批足额预检，不把展示书架变成额外槽。 | 议事书案、封印书轮、卷轴、智神印章；木/铜绿/靛青。idle：装饰纸页或印环缓动。 |
@@ -53,7 +52,8 @@
 | 已交付模型、待代码接入 | 源初造化 T0–T5；供位 8/16/24/32/40/48 | [`design/zaohua-orrery/integration-status.md`](../design/zaohua-orrery/integration-status.md)；不要因未登记就重新建模。 |
 | 已交付模型、待代码接入 | 忘川灯坛 `bousen_circle` T1–T3；供位 16/32/64（整数高度平顶烛台 + `idle`/`active` 双动画） | [`design/bousen-lantern-altar/integration-status.md`](../design/bousen-lantern-altar/integration-status.md)；真实蜡烛宿主与运行态绑定待开发接入。 |
 | 已有模型且已登记 | 付丧之冢 `tsukumogami_no_tsuka` T0–T2；供位 4/8/12 | [`design/tsukumogami-mound/integration-status.md`](../design/tsukumogami-mound/integration-status.md)；登记、验收证据与剩余事项见状态单。 |
-| 已交付模型、待代码接入 | 丰穰神的献礼 `houjouno_teihou_circle` T0–T2；供位 4/8/12（田畔种匣坛 → 稻穗注连棚 → 高床谷仓神亭 + `idle` 动画） | [`design/houjouno-teihou/integration-status.md`](../design/houjouno-teihou/integration-status.md)；源模型与图集已交付，待运行导出与代码接入。 |
+| 已有模型且已登记 | 丰穰神的献礼 `houjouno_teihou_circle` T0–T2；供位 4/8/12（田畔种匣坛 → 稻穗注连棚 → 高床谷仓神亭 + `idle` 动画） | [`design/houjouno-teihou/integration-status.md`](../design/houjouno-teihou/integration-status.md)；运行导出、三阶业务/迁移及客户端已验收；模型核心暂无生存配方。 |
+| 已接入模型、验收状态见交接 | 众生余录 `shujou_yoroku_circle` T0–T2；供位 4/8/12（众生抄录台 → 博物典籍阁 → 万象余录殿 + `idle` 动画）；T2 两道装饰环已移除 | [`design/shujou-yoroku/integration-status.md`](../design/shujou-yoroku/integration-status.md)；运行导出、共享核心、原业务与验证入口已接线。 |
 
 ## 维护与事实来源（设计 agent 默认不读）
 
