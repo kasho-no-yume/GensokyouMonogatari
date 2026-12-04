@@ -1,4 +1,13 @@
 {
+  "block.gensokyou.shiken_circle": "思兼神封",
+  "block.gensokyou.shiken_circle_part": "思兼神封",
+  "block.gensokyou.shiken_circle_tray": "思兼封书供案",
+  "block.gensokyou.shiken_circle_pedestal": "思兼封书供案",
+  "item.gensokyou.shiken_circle": "思兼神封（一阶核心）",
+  "item.gensokyou.shiken_circle_t2": "思兼神封（二阶核心）",
+  "item.gensokyou.shiken_circle_t3": "思兼神封（三阶核心）",
+  "gensokyou.book.entry.ritual.shiken_circle.model": "思兼神封已有一至三阶模型核心，可从「仪式核心」创造栏领取，每阶均有四座供案。放下核心预览，空手右击确认展开；右击中央封案打开核心菜单。背廊书架和悬印是装饰。$(br2)从菜单「迁移」收回，供物、封魂槽物品与灵力核心原地退还，缓存随包保存。模型核心暂无生存配方。",
+  "gensokyou.book.entry.ritual.shiken_circle.model_usage": "封魂槽放可附魔装备，供案放附魔书，点击「开始封魂」按同名词条的等级升序合并。全阶允许冲突附魔；一阶消耗有效附魔书，二阶保留书，三阶将有效词条提升至原版上限加一级。$(br2)若封魂槽放普通书、供案放青金石块，则消耗青金石块，在槽内生成随机附魔书。两种模式均须缓存足够支付整批，否则零消耗。",
   "block.gensokyou.sunako_apothecary": "少名渡汤药亭",
   "block.gensokyou.sunako_apothecary_part": "少名渡汤药亭",
   "block.gensokyou.sunako_apothecary_tray": "渡汤药瓶供台",

@@ -92,6 +92,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('shikenModelPreview').isPresent()) {
+                gameDirectory = project.file('build/shiken-model-preview')
+                systemProperty 'gensokyou.shikenModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('sunakoModelPreview').isPresent()) {
                 gameDirectory = project.file('build/sunako-model-preview')
                 systemProperty 'gensokyou.sunakoModelPreview', 'true'
@@ -113,6 +119,7 @@ neoForge {
             if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
                 gameDirectory = project.file('build/model-ritual-selection-preview')
                 systemProperty 'gensokyou.modelRitualSelectionPreview', 'true'
+                systemProperty 'gensokyou.modelRitualSelectionPattern', providers.gradleProperty('modelRitualSelectionPattern').getOrElse('')
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
                 programArguments.addAll '--width', '1280', '--height', '900'
             }
@@ -278,13 +285,15 @@ neoForge {
                     || providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent() || providers.gradleProperty('bousenModelTestsOnly').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
-                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent()
+                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
                     providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                             ? 'build/model-player-safety-gametest-run' :
+                    providers.gradleProperty('shikenModelTestsOnly').isPresent()
+                            ? 'build/shiken-model-gametest-run' :
                     providers.gradleProperty('sunakoModelTestsOnly').isPresent()
                             ? 'build/sunako-model-gametest-run' :
                     providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
@@ -310,11 +319,12 @@ neoForge {
             systemProperty 'gensokyou.shujouModelTestsOnly', providers.gradleProperty('shujouModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.kanayamahikoModelTestsOnly', providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.sunakoModelTestsOnly', providers.gradleProperty('sunakoModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.shikenModelTestsOnly', providers.gradleProperty('shikenModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                     ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
-                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent())
+                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -544,6 +554,22 @@ if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
         doLast {
             if (!selectionPassFile.exists() || !selectionPassFile.getText('UTF-8').startsWith('PEDESTAL_SELECTION PASS layouts=')) {
                 throw new GradleException('Pedestal selection acceptance failed; inspect build/model-ritual-selection-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('shikenModelPreview').isPresent()) {
+    def shikenPassFile = layout.projectDirectory.file('build/shiken-model-preview/shiken-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (shikenPassFile.exists() && !shikenPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Shiken client acceptance marker')
+            }
+        }
+        doLast {
+            if (!shikenPassFile.exists() || shikenPassFile.getText('UTF-8').trim() != 'SHIKEN_CLIENT PASS layouts=3') {
+                throw new GradleException('Shiken client acceptance failed; inspect build/shiken-model-preview/logs/latest.log')
             }
         }
     }

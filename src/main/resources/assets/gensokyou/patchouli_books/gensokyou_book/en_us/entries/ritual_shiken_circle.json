@@ -6,6 +6,14 @@
   "pages": [
     {
       "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.shiken_circle.model"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.shiken_circle.model_usage"
+    },
+    {
+      "type": "patchouli:text",
       "text": "gensokyou.book.entry.ritual.shiken_circle.text"
     },
     {

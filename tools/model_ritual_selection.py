@@ -30,6 +30,7 @@ SOURCES = {
     "shujou_yoroku": ("shujou-yoroku", "shujou_yoroku_tier_{tier}.bbmodel"),
     "kanayamahiko_forge": ("kanayamahiko-forge", "kanayamahiko_t{tier}.bbmodel"),
     "sunako_apothecary": ("sunako-apothecary", "sunako_apothecary_t{tier}.bbmodel"),
+    "shiken_circle": ("shiken-circle", "shiken_circle_t{tier}.bbmodel"),
     "bousen_circle": ("bousen-lantern-altar", "bousen_circle_tier_{tier}.bbmodel"),
 }
 

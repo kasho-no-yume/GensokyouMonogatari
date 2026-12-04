@@ -17,6 +17,7 @@ _ELEMENTS = tuple(re.compile(pattern) for pattern in (
     r"pedestal_(?:body|claw|stud|rim|base|leg|tray|ring)_(\d+)(?:_|$)",
     r"ped_(?:stand|lug)_(\d+)(?:_|$)",
     r"cradle_(?:base|prong)_(\d+)(?:_|$)",
+    r"desk_(\d+)_(?:plinth|base|body|leg|top|rim|cabinet|scrolls|ear|lapis_band)(?:_|$)",
 ))
 
 

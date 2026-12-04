@@ -68,7 +68,10 @@ public final class ModelRitualSelectionPreview {
             if (!launched && (mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen)
                     && mc.getOverlay() == null) {
                 launched = true;
-                layouts = ModelRitualLayout.all().stream().filter(l -> !l.slots().isEmpty()).toList();
+                String pattern = System.getProperty("gensokyou.modelRitualSelectionPattern", "");
+                layouts = ModelRitualLayout.all().stream().filter(l -> !l.slots().isEmpty())
+                        .filter(l -> pattern.isEmpty() || l.pattern().toString().equals(pattern)).toList();
+                if (layouts.isEmpty()) throw new IllegalArgumentException("No pedestal layouts for pattern " + pattern);
                 mc.options.pauseOnLostFocus = false; mc.options.hideGui = false;
                 mc.options.renderDistance().set(4); mc.options.simulationDistance().set(6);
                 mc.options.fov().set(70); mc.options.guiScale().set(3);

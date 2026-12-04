@@ -19,6 +19,7 @@ MODEL_ONLY_VARIANTS = (
     "shujou_yoroku", "shujou_yoroku_t1", "shujou_yoroku_t2",
     "kanayamahiko_forge", "kanayamahiko_forge_t1", "kanayamahiko_forge_t2",
     "sunako_apothecary", "sunako_apothecary_t2", "sunako_apothecary_t3",
+    "shiken_circle", "shiken_circle_t2", "shiken_circle_t3",
     "bousen_circle", "bousen_circle_t2", "bousen_circle_t3",
     "reiyoku_circle", "reiyoku_circle_t2", "reiyoku_circle_t3", "reiyoku_circle_t4", "reiyoku_circle_t5",
 )

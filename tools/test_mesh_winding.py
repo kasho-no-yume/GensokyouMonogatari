@@ -35,18 +35,19 @@ MODELS = (
     ("bousen-lantern-altar", "bousen_circle", "bousen_circle"),
     ("kanayamahiko-forge", "kanayamahiko", "kanayamahiko_forge"),
     ("sunako-apothecary", "sunako_apothecary", "sunako_apothecary"),
+    ("shiken-circle", "shiken_circle", "shiken_circle"),
 )
 
 
 def source_model(directory, stem, tier):
-    name = f"{stem}_t{tier}.bbmodel" if stem in ("kanayamahiko", "sunako_apothecary") else f"{stem}_tier_{tier}.bbmodel"
+    name = f"{stem}_t{tier}.bbmodel" if stem in ("kanayamahiko", "sunako_apothecary", "shiken_circle") else f"{stem}_tier_{tier}.bbmodel"
     return json.loads((ROOT / "design" / directory / name).read_text(encoding="utf-8"))
 
 
 def tiers(stem):
     if stem == "reiyoku_circle":
         return range(1, 6)
-    if stem in ("bousen_circle", "sunako_apothecary"):
+    if stem in ("bousen_circle", "sunako_apothecary", "shiken_circle"):
         return range(1, 4)
     return range({"zaohua": 6, "nichirin_circle": 2, "tsukikage_circle": 2}.get(stem, 3))
 
@@ -270,7 +271,7 @@ class WindingTest(unittest.TestCase):
     def test_all_exported_bones_and_inventory_use_corrected_faces_and_uvs(self):
         for directory, stem, family in MODELS:
             for tier in tiers(stem):
-                first = 1 if stem in ("reiyoku_circle", "bousen_circle", "sunako_apothecary") else 0
+                first = 1 if stem in ("reiyoku_circle", "bousen_circle", "sunako_apothecary", "shiken_circle") else 0
                 name = family + (f"_t{tier}" if tier != first else "")
                 doc = source_model(directory, stem, tier)
                 elements = {e["uuid"]: e for e in doc["elements"]}

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/shiken_circle_t2/eave_banner_4.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/shiken_circle_atlas","atlas":"gensokyou:block/shiken_circle_atlas"}}

@@ -235,6 +235,12 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> SUNAKO_APOTHECARY_TRAY = modelPart("sunako_apothecary_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> SUNAKO_APOTHECARY_PEDESTAL = modelPedestal("sunako_apothecary_pedestal");
 
+    /** Shiken retains one core equipment/book slot and four real offering desks at every tier. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SHIKEN_CIRCLE = modelCore("shiken_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> SHIKEN_CIRCLE_PART = modelPart("shiken_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SHIKEN_CIRCLE_TRAY = modelPart("shiken_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SHIKEN_CIRCLE_PEDESTAL = modelPedestal("shiken_circle_pedestal");
+
     /** Bousen uses its 16/32/64 model seats as optional real-candle hosts. */
     public static final DeferredBlock<ModelRitualCoreBlock> BOUSEN_CIRCLE = modelCore("bousen_circle");
     public static final DeferredBlock<ModelRitualPartBlock> BOUSEN_CIRCLE_PART = modelPart("bousen_circle_part");
