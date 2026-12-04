@@ -5,14 +5,19 @@ import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
+import com.bitsson.gensokyou.client.VisualPreferences;
+import com.bitsson.gensokyou.config.GensokyouClientConfig;
 import com.bitsson.gensokyou.registry.ModBlocks;
 import com.bitsson.gensokyou.registry.ModItems;
+import com.bitsson.gensokyou.client.renderer.ModelRitualStaticMeshes;
 import com.bitsson.gensokyou.ritual.RitualBuilderPlacement;
 import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.migration.RitualMigration;
+import com.bitsson.gensokyou.ritual.migration.MigrationLedger;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
@@ -26,6 +31,7 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -47,14 +53,16 @@ import java.util.concurrent.CompletableFuture;
 public final class ModelRitualPerformance {
     private static final boolean ENABLED = Boolean.getBoolean("gensokyou.modelRitualPerf");
     private static final boolean SUPPLEMENT = Boolean.getBoolean("gensokyou.modelRitualPerfSupplement");
+    private static final boolean OFFERS = !Boolean.getBoolean("gensokyou.modelRitualPerfNoOffers");
     private static final long SECOND = 1_000_000_000L;
     private static final int FLAGS = 2 | 16 | 32;
     private record Stage(String mode, int count) {}
     private record Frame(long ns, int submissions) {}
-    private static final List<Stage> STAGES = SUPPLEMENT ? List.of(new Stage("model", 1), new Stage("preview", 10))
+    private static final List<Stage> STAGES = SUPPLEMENT ? List.of(new Stage("model", 1), new Stage("mixed", 4),
+            new Stage("mixedNight", 4), new Stage("mixedReload", 4), new Stage("preview", 10))
             : List.of(new Stage("empty", 0), new Stage("legacy", 10),
             new Stage("model", 1), new Stage("model", 10), new Stage("model", 50),
-            new Stage("model", 100));
+            new Stage("model", 100), new Stage("mixed", 4), new Stage("mixedTurn", 4));
     private static final List<Frame> frames = new ArrayList<>();
     private static final List<Long> ticks = new ArrayList<>();
     private static final List<BlockPos> anchors = new ArrayList<>(), written = new ArrayList<>();
@@ -63,6 +71,7 @@ public final class ModelRitualPerformance {
     private static int stageIndex, submissions, loaded, formed;
     private static boolean launched, discardFirstFrame;
     private static CompletableFuture<Void> setup;
+    private static ModelRitualStaticMeshes.Stats meshStart, meshEnd, reloadStart;
 
     public static void submitted() { submissions++; }
 
@@ -70,8 +79,13 @@ public final class ModelRitualPerformance {
         if (!ENABLED || event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         long now = System.nanoTime();
         if (now >= sampleStart && now < sampleEnd && lastFrame >= sampleStart) {
-            if (discardFirstFrame) discardFirstFrame = false;
-            else frames.add(new Frame(now - lastFrame, submissions));
+            if (discardFirstFrame) {
+                discardFirstFrame = false;
+                meshStart = ModelRitualStaticMeshes.stats();
+            } else {
+                frames.add(new Frame(now - lastFrame, submissions));
+                meshEnd = ModelRitualStaticMeshes.stats();
+            }
         }
         lastFrame = now;
         submissions = 0;
@@ -102,6 +116,7 @@ public final class ModelRitualPerformance {
             mc.getWindow().updateVsync(false);
             mc.options.framerateLimit().set(260);
             mc.getWindow().setFramerateLimit(260);
+            GensokyouClientConfig.FX_QUALITY.set(System.getProperty("gensokyou.modelRitualPerfFx", "high"));
             var rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -120,7 +135,14 @@ public final class ModelRitualPerformance {
             long end = sampleEnd;
             Stage stage = STAGES.get(stageIndex++);
             sampleEnd = 0;
+            if (stage.mode().startsWith("mixed") || stage.mode().equals("preview")) {
+                String cache = ModelRitualStaticMeshes.enabled() ? "on" : "off";
+                Screenshot.grab(mc.gameDirectory, "model-ritual-perf-cache-" + cache + "-" + stage.mode() + ".png",
+                        mc.getMainRenderTarget(), ignored -> {});
+            }
             var measuredFrames = List.copyOf(frames);
+            var measuredMeshStart = meshStart;
+            var measuredMeshEnd = meshEnd;
             setup = CompletableFuture.runAsync(() -> {
                 var world = server.overworld();
                 loaded = 0; formed = 0;
@@ -128,10 +150,15 @@ public final class ModelRitualPerformance {
                     var at = anchor(stage, i);
                     if (!world.hasChunkAt(at)) continue;
                     loaded++;
-                    if (world.getBlockEntity(at) instanceof RitualCoreBlockEntity core && core.activeMatch() != null
-                            && core.activeMatch().level() == 5) formed++;
+                    if (world.getBlockEntity(at) instanceof RitualCoreBlockEntity core && core.activeMatch() != null) {
+                        var match = core.activeMatch();
+                        if (stage.mode().startsWith("mixed")) {
+                            var expected = mixedLayouts().get(i);
+                            if (match.patternId().equals(expected.pattern()) && match.level() == expected.level()) formed++;
+                        } else if (match.level() == 5) formed++;
+                    }
                 }
-                report(stage, end, measuredFrames);
+                report(stage, end, measuredFrames, measuredMeshStart, measuredMeshEnd);
             }, server);
             return;
         }
@@ -144,18 +171,47 @@ public final class ModelRitualPerformance {
             setup = null;
             if (sampleStart == 0) {
                 frames.clear();
+                ticks.clear(); // Reload keeps the world, so it has no build step to reset tick samples.
                 discardFirstFrame = true;
+                meshStart = meshEnd = ModelRitualStaticMeshes.stats();
                 sampleStart = System.nanoTime() + 12 * SECOND;
                 sampleEnd = sampleStart + 12 * SECOND;
                 return;
             }
             sampleStart = 0;
         }
-        if (stageIndex >= STAGES.size()) { mc.stop(); return; }
+        if (stageIndex >= STAGES.size()) {
+            try {
+                java.nio.file.Files.writeString(mc.gameDirectory.toPath().resolve("model-ritual-perf-pass.txt"),
+                        "RITUAL_PERF PASS stages=" + STAGES.size() + " staticMeshes=" + ModelRitualStaticMeshes.enabled()
+                                + " offers=" + OFFERS + " fxQuality=" + VisualPreferences.quality() + "\n");
+            } catch (java.io.IOException failure) { Gensokyou.LOGGER.error("[RITUAL-PERF] Cannot write acceptance marker", failure); }
+            mc.stop(); return;
+        }
         Stage stage = STAGES.get(stageIndex);
         if (stageIndex == 0) {
-            Gensokyou.LOGGER.info("[RITUAL-PERF] renderer={} framebuffer={}x{} view=12 simulation=12 fov=95 vsync=false uncapped (260 sentinel)",
-                    GL11.glGetString(GL11.GL_RENDERER), mc.getWindow().getWidth(), mc.getWindow().getHeight());
+            Gensokyou.LOGGER.info("[RITUAL-PERF] renderer={} framebuffer={}x{} view=12 simulation=12 fov=95 vsync=false uncapped (260 sentinel) staticMeshes={} offers={} fxQuality={} meshCounters=sample-only",
+                    GL11.glGetString(GL11.GL_RENDERER), mc.getWindow().getWidth(), mc.getWindow().getHeight(),
+                    ModelRitualStaticMeshes.enabled(), OFFERS, VisualPreferences.quality());
+        }
+        if (stage.mode().equals("mixedReload")) {
+            var before = ModelRitualStaticMeshes.stats();
+            reloadStart = before;
+            setup = mc.reloadResourcePacks().thenRun(() -> {
+                var after = ModelRitualStaticMeshes.stats();
+                Gensokyou.LOGGER.info("[RITUAL-PERF] resourceReload clears={}->{} releasedBytes/entries={}/{} uploads={}->{} residentBytes/entries={}/{}",
+                        before.clears(), after.clears(), after.releasedBytes() - before.releasedBytes(),
+                        after.releasedEntries() - before.releasedEntries(), before.uploads(), after.uploads(), after.bytes(), after.entries());
+                // The world can render during LoadingOverlay's fade and repopulate the new cache
+                // before this future completes. Verify releases, not an empty cache at that later instant.
+                if (after.clears() <= before.clears()
+                        || after.releasedBytes() - before.releasedBytes() < before.bytes()
+                        || after.releasedEntries() - before.releasedEntries() < before.entries())
+                    throw new IllegalStateException("Resource reload did not release old meshes: " + before + " -> " + after);
+            });
+            // Continue with the same stage after the reload; the world remains the night scene.
+            sampleStart = 0;
+            return;
         }
         var uuid = mc.player.getUUID();
         setup = CompletableFuture.runAsync(() -> {
@@ -170,6 +226,9 @@ public final class ModelRitualPerformance {
                 player.teleportTo(world, 0, 250, 34, 180, 71);
             }
             if (stage.mode().equals("preview")) player.teleportTo(world, 0, 187, 15, 180, 72);
+            if (stage.mode().startsWith("mixed")) player.teleportTo(world, 0, 250, 34,
+                    stage.mode().equals("mixedTurn") ? 90 : 180, 71);
+            if (stage.mode().equals("mixedNight")) world.setDayTime(18000);
             if (SUPPLEMENT && stage.mode().equals("model")) {
                 probe(world, player, anchors.getFirst(), 5);
                 probe(world, player, anchors.get(1), 5);
@@ -194,6 +253,7 @@ public final class ModelRitualPerformance {
         var slice = RitualBuilderPlacement.sliceFor(pattern, 5);
         for (int i = 0; i < stage.count(); i++) {
             BlockPos at = anchor(stage, i);
+            var selectedLayout = stage.mode().startsWith("mixed") ? mixedLayouts().get(i) : layout;
             switch (stage.mode()) {
                 case "legacy" -> {
                     for (var e : slice.blocks()) {
@@ -213,6 +273,14 @@ public final class ModelRitualPerformance {
                     ModelRitualAssembly.bind(world, at, layout);
                     for (var slot : layout.slots()) fill((RitualPedestalBlockEntity) world.getBlockEntity(at.offset(slot.cell())));
                 }
+                case "mixed", "mixedTurn", "mixedNight" -> {
+                    for (var e : selectedLayout.targets(at).entrySet()) {
+                        world.setBlock(e.getKey(), e.getValue(), FLAGS);
+                        written.add(e.getKey());
+                    }
+                    ModelRitualAssembly.bind(world, at, selectedLayout);
+                    for (var slot : selectedLayout.slots()) fill((RitualPedestalBlockEntity) world.getBlockEntity(at.offset(slot.cell())));
+                }
                 case "preview" -> {
                     world.setBlock(at, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), FLAGS);
                     ((PackedRitualBlockEntity) world.getBlockEntity(at)).setFreshLayout(layout);
@@ -221,7 +289,14 @@ public final class ModelRitualPerformance {
                 default -> throw new IllegalStateException(stage.mode());
             }
         }
-        Gensokyou.LOGGER.info("[RITUAL-PERF] built {} x{} blocks={} setupMs={}", stage.mode(), stage.count(), written.size(), (System.nanoTime()-start)/1e6);
+        Gensokyou.LOGGER.info("[RITUAL-PERF] built {} x{} blocks={} offers={} viewYaw={} fxQuality={} setupMs={}",
+                stage.mode(), stage.count(), written.size(), OFFERS ? "all-slots" : "empty", stage.mode().equals("mixedTurn") ? 90 : 180,
+                VisualPreferences.quality(), (System.nanoTime()-start)/1e6);
+    }
+
+    private static List<ModelRitualLayout> mixedLayouts() {
+        return List.of(ModelRitualLayout.chinkon(5), ModelRitualLayout.byId("gensokyou:kagutsuchi_hearth_t3"),
+                ModelRitualLayout.byId("gensokyou:reiyoku_circle_t3"), ModelRitualLayout.byId("gensokyou:bousen_circle_t3"));
     }
 
     private static void probe(ServerLevel world, net.minecraft.server.level.ServerPlayer player, BlockPos at, int tier) {
@@ -249,8 +324,14 @@ public final class ModelRitualPerformance {
                     ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
             if (hit.getType() == BlockHitResult.Type.BLOCK && ModelRitualAssembly.offeringSlot(world, hit.getBlockPos()) == slot.id()) hits++;
         }
-        Gensokyou.LOGGER.info("[RITUAL-PERF] T{} transactionMs={} offerRayHits={}/4 chunks={} uncompressedPacketBytes empty/preview/model={}/{}/{}",
-                tier, expandMs, hits, chunks.size(), emptyBytes, previewBytes, modelBytes);
+        long ledgerBytes;
+        try {
+            ledgerBytes = java.nio.file.Files.size(world.getServer().getWorldPath(LevelResource.ROOT)
+                    .resolve("data").resolve(MigrationLedger.FILE_ID + ".dat"));
+        } catch (java.io.IOException failure) { throw new IllegalStateException("Cannot measure committed ledger", failure); }
+        Gensokyou.LOGGER.info("[RITUAL-PERF] T{} transactionMs={} offerRayHits={}/4 chunks={} uncompressedPacketBytes empty/preview/model={}/{}/{} ledgerRecords/bytes={}/{}",
+                tier, expandMs, hits, chunks.size(), emptyBytes, previewBytes, modelBytes,
+                MigrationLedger.get(world).records().size(), ledgerBytes);
     }
 
     private static long chunkBytes(ServerLevel world, List<net.minecraft.world.level.ChunkPos> chunks) {
@@ -269,24 +350,39 @@ public final class ModelRitualPerformance {
     }
 
     private static void fill(RitualPedestalBlockEntity pedestal) {
-        pedestal.setHeld(new ItemStack(ModItems.BOSS_RESIDUAL_CODEX.get()));
+        if (OFFERS) pedestal.setHeld(new ItemStack(ModItems.BOSS_RESIDUAL_CODEX.get()));
     }
 
     private static BlockPos anchor(Stage stage, int i) {
+        if (stage.mode().startsWith("mixed")) return switch (i) {
+            case 0 -> new BlockPos(-72, 140, -72);
+            case 1 -> new BlockPos(72, 140, -72);
+            case 2 -> new BlockPos(-72, 140, 72);
+            case 3 -> new BlockPos(72, 140, 72);
+            default -> throw new IndexOutOfBoundsException(i);
+        };
         var p = anchors.get(i);
         return stage.mode().equals("legacy") ? new BlockPos(p.getX()*5/2, p.getY(), p.getZ()*5/2) : p;
     }
 
-    private static void report(Stage stage, long end, List<Frame> measuredFrames) {
+    private static void report(Stage stage, long end, List<Frame> measuredFrames,
+                               ModelRitualStaticMeshes.Stats meshStart, ModelRitualStaticMeshes.Stats meshEnd) {
+        if (measuredFrames.isEmpty()) throw new IllegalStateException("No frames sampled for " + stage);
+        if (stage.mode().equals("mixedReload") && ModelRitualStaticMeshes.enabled()
+                && reloadStart.entries() > 0 && meshEnd.uploads() <= reloadStart.uploads())
+            throw new IllegalStateException("Resource reload did not rebuild visible static meshes");
         var frameTimes = measuredFrames.stream().map(Frame::ns).sorted().toList();
         var counts = measuredFrames.stream().map(Frame::submissions).sorted().toList();
         var tickTimes = ticks.stream().sorted().toList();
         long full = counts.stream().filter(n -> n == stage.count()).count();
         var fullFrameTimes = measuredFrames.stream().filter(f -> f.submissions() == stage.count()).map(Frame::ns).sorted().toList();
-        Gensokyou.LOGGER.info("[RITUAL-PERF] {} x{} loaded={} formed={} frames={} durationSec={} submittedMin/Median/Max={}/{}/{} fullFrames={} frameP50/P95/P99Ms={}/{}/{} fullFrameP95Ms={} ticks={} MSPT50/95/99={}/{}/{} heapMiB={}",
+        Gensokyou.LOGGER.info("[RITUAL-PERF] {} x{} loaded={} formed={} frames={} durationSec={} submittedMin/Median/Max={}/{}/{} fullFrames={} frameP50/P95/P99Ms={}/{}/{} fullFrameP95Ms={} ticks={} MSPT50/95/99={}/{}/{} meshHits/uploads/draws/fallbacks={}/{}/{}/{} meshBytes/entries={}/{} meshUploadsTotal/clears={}/{} heapMiB={}",
                 stage.mode(), stage.count(), loaded, formed, measuredFrames.size(), (end-sampleStart)/1e9,
                 pick(counts, 0), pick(counts, .50), pick(counts, 1), full, ms(frameTimes, .50), ms(frameTimes, .95), ms(frameTimes, .99),
                 ms(fullFrameTimes, .95), ticks.size(), ms(tickTimes, .50), ms(tickTimes, .95), ms(tickTimes, .99),
+                meshEnd.hits() - meshStart.hits(), meshEnd.uploads() - meshStart.uploads(),
+                meshEnd.draws() - meshStart.draws(), meshEnd.fallbacks() - meshStart.fallbacks(), meshEnd.bytes(), meshEnd.entries(),
+                meshEnd.uploads(), meshEnd.clears(),
                 (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576);
     }
 

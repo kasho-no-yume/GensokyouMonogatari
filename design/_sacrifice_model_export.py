@@ -14,6 +14,7 @@ import numpy as np
 from _bbmodel_kit import cube_world_faces, mesh_world_faces, rot_matrix_zyx
 from _mesh_winding import outward_mesh
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 
 
 def sample(animator, channel, seconds):
@@ -94,6 +95,8 @@ def merge_boxes(voxels):
 
 
 class Exporter:
+    first_tier = 0
+
     def __init__(self, here, stem, family, pattern, slot_counts, clearance_sizes, check):
         self.here, self.stem, self.family, self.pattern = here, stem, family, pattern
         self.slot_counts, self.clearance_sizes, self.check = slot_counts, clearance_sizes, check
@@ -136,7 +139,7 @@ class Exporter:
         """Hook for model-specific walkable support or other authored occupancy."""
 
     def export(self, tier):
-        name = self.family + (f"_t{tier}" if tier else "")
+        name = self.family + (f"_t{tier}" if tier != self.first_tier else "")
         doc = self.source_document(tier)
         elements = {e["uuid"]: e for e in doc["elements"]}
         assert len(doc["animations"]) == 1 and doc["animations"][0]["name"] == "idle"
@@ -195,7 +198,7 @@ class Exporter:
 
         for node in doc["outliner"]:
             walk(node, [], "body")
-        count = self.slot_counts[tier]
+        count = self.slot_counts[tier - self.first_tier]
         assert {n for n in groups if n.startswith("slot_")} == {f"slot_{i}" for i in range(count)}
         slots, slot_cells = [], {}
         for i in range(count):
@@ -234,7 +237,7 @@ class Exporter:
             assert tuple(slot["cell"]) in hit_cells
             own_cell = next(c for c in cells if tuple(c["offset"]) == tuple(slot["cell"]))
             assert own_cell["slot"] == slot["id"], "A real pedestal cannot also serve a different offering"
-        width, depth, height = self.clearance_sizes[tier]
+        width, depth, height = self.clearance_sizes[tier - self.first_tier]
         clearance.update(itertools.product(range(-(width // 2), -(width // 2) + width), range(height),
                                            range(-(depth // 2), -(depth // 2) + depth)))
         points = np.vstack(all_bounds) / 16 + [.5, 0, .5]
@@ -289,6 +292,7 @@ class Exporter:
                 "atlas": self.atlas, "period": idle["length"], "slotOrder": list(range(count)), "slots": slots, "bones": bones,
                 "bounds": lo.tolist() + hi.tolist(), "cells": cells, "clearance": sorted(clearance)}
         self.json(self.res / f"data/gensokyou/model_rituals/{name}.json", data)
+        export_selection(doc, data, self.assets, self.json)
         print(f"{name}/v1: slots={count} order={data['slotOrder']} idle={idle['length']}s "
               f"faces={sum(len(v) for v in parts.values())} "
               f"winding-flips={sum(r.reversed_faces for r in winding_reports)} "
@@ -298,7 +302,7 @@ class Exporter:
 
     def run(self):
         self.write(self.assets / f"textures/block/{self.stem}_atlas.png", (self.here / f"{self.stem}_atlas.png").read_bytes())
-        for tier in range(len(self.slot_counts)):
+        for tier in range(self.first_tier, self.first_tier + len(self.slot_counts)):
             self.export(tier)
         self.json(self.assets / f"models/block/{self.family}/empty.json", {"textures": {"particle": self.atlas}, "elements": []})
         for role in ("", "_part", "_tray", "_pedestal"):

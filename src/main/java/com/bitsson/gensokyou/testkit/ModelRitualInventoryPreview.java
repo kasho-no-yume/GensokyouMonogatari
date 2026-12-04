@@ -1,7 +1,13 @@
 package com.bitsson.gensokyou.testkit;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.item.ModelRitualCoreItem;
+import com.bitsson.gensokyou.item.PackedRitualItem;
 import com.bitsson.gensokyou.registry.ModCreativeTabs;
+import com.bitsson.gensokyou.registry.ModDataComponents;
+import com.bitsson.gensokyou.registry.ModItems;
+import com.bitsson.gensokyou.ritual.migration.MigrationToken;
+import com.bitsson.gensokyou.ritual.migration.RitualMigration;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.platform.Lighting;
@@ -109,6 +115,15 @@ public final class ModelRitualInventoryPreview {
         for (var layout : ModelRitualLayout.all()) {
             var stack = layout.coreStack();
             var resolved = mc.getItemRenderer().getModel(stack, mc.level, null, 0);
+            var token = new MigrationToken(UUID.randomUUID(), layout.pattern(), layout.level());
+            var migrated = RitualMigration.voucher(token);
+            if (PackedRitualItem.displayLayout(migrated) != layout
+                    || !migrated.getHoverName().equals(stack.getHoverName())
+                    || mc.getItemRenderer().getModel(migrated, mc.level, null, 0) != resolved)
+                throw new IllegalStateException("Migration appearance differs from creative core " + layout.id());
+            if (!token.equals(migrated.get(ModDataComponents.RITUAL_MIGRATION.get()))
+                    || migrated.has(ModDataComponents.MODEL_RITUAL_LAYOUT.get()) || ModelRitualCoreItem.layout(migrated) != null)
+                throw new IllegalStateException("Migration voucher became a fresh core " + layout.id());
             var gui = resolved.applyTransform(ItemDisplayContext.GUI, new PoseStack(), false);
             int guiQuads = count(gui);
             if (guiQuads != 2) throw new IllegalStateException(layout.id() + " GUI quads=" + guiQuads);
@@ -148,6 +163,14 @@ public final class ModelRitualInventoryPreview {
             original += count(resolved);
             guiCount += guiQuads;
         }
+        var blank = new ItemStack(ModItems.PACKED_RITUAL_ITEM.get());
+        var unknown = RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), Gensokyou.id("unknown_ritual"), 0));
+        if (PackedRitualItem.displayLayout(blank) != null || PackedRitualItem.displayLayout(unknown) != null
+                || !blank.getHoverName().equals(unknown.getHoverName())
+                || mc.getItemRenderer().getModel(blank, mc.level, null, 0) != mc.getItemRenderer().getModel(unknown, mc.level, null, 0))
+            throw new IllegalStateException("Unknown migration voucher lost its fallback appearance");
+        Gensokyou.LOGGER.info("[RITUAL-INVENTORY] Migration appearance PASS layouts={} (name, GUI/3D model, credential, fallback)",
+                ModelRitualLayout.all().size());
         Gensokyou.LOGGER.info("[RITUAL-INVENTORY] Bake/FIXED PASS layouts={} originalQuads={} guiQuads={}",
                 ModelRitualLayout.all().size(), original, guiCount);
     }

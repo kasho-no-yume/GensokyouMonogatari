@@ -28,6 +28,7 @@ public final class ModelRitualRenderer {
         for (var layout : ModelRitualLayout.all()) for (var bone : meshBones(layout)) event.register(model(layout, bone));
     }
     public static void verifyBake(ModelEvent.BakingCompleted event) {
+        ModelRitualStaticMeshes.clear();
         KagutsuchiFlameRenderer.clear();
         if (net.neoforged.fml.loading.FMLEnvironment.production) return;
         for (var layout : ModelRitualLayout.all()) {
@@ -52,7 +53,15 @@ public final class ModelRitualRenderer {
         render(ModelRitualAnimations.preview(layout, ticks), state, pose, buffers, light, overlay, type);
     }
     public static void render(ModelRitualAnimation animation, BlockState state, PoseStack pose,
-                              MultiBufferSource buffers, int light, int overlay, RenderType type) {
+                               MultiBufferSource buffers, int light, int overlay, RenderType type) {
+        render(animation, state, pose, buffers, light, overlay, type, false);
+    }
+    public static void renderWorld(ModelRitualAnimation animation, BlockState state, PoseStack pose,
+                                   MultiBufferSource buffers, int light, int overlay) {
+        render(animation, state, pose, buffers, light, overlay, Sheets.cutoutBlockSheet(), true);
+    }
+    private static void render(ModelRitualAnimation animation, BlockState state, PoseStack pose,
+                               MultiBufferSource buffers, int light, int overlay, RenderType type, boolean world) {
         if (PERF) com.bitsson.gensokyou.testkit.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
         var layout = animation.layout();
@@ -60,6 +69,8 @@ public final class ModelRitualRenderer {
             if (!bone.mesh() || !ModelRitualAnimations.visible(layout, bone)) continue;
             var renderType = bone.name().equals("visual_water")
                     ? Sheets.translucentCullBlockSheet() : type;
+            if (world && ModelRitualStaticMeshes.draw(layout, bone, model(layout, bone), state,
+                    pose, buffers, light, overlay, renderType)) continue;
             var consumer = buffers.getBuffer(renderType);
             pose.pushPose();
             double x = .5 + bone.x() / 16, y = bone.y() / 16, z = .5 + bone.z() / 16;

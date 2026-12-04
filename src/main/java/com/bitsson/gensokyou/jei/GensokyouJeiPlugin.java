@@ -201,6 +201,10 @@ public class GensokyouJeiPlugin implements IModPlugin {
         for (var layout : com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all()) {
             if (layout.pattern().equals(RitualBehaviors.TSUKUMOGAMI)) {
                 registration.addRecipeCatalyst(layout.coreStack(), TsukumogamiFuelCategory.typeFor(layout.pattern()));
+            } else if (layout.pattern().equals(RitualBehaviors.KANAYAMAHIKO)) {
+                registration.addRecipeCatalyst(layout.coreStack(), RitualSmeltCategory.typeFor(layout.pattern()));
+            } else if (layout.pattern().equals(RitualBehaviors.SUNAKO)) {
+                registration.addRecipeCatalyst(layout.coreStack(), RitualBrewCategory.typeFor(layout.pattern()));
             }
         }
     }

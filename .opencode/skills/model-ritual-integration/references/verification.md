@@ -8,6 +8,8 @@
 |---|---|
 | 导出器/模型运行资源 | 目标导出器 `--check`；差异及 ID/槽序/clip/占位摘要；涉及旧资产时基线检查 |
 | GUI 缩略图/物品显示场景切换 | 缩略图 `--check`、两面/覆盖率回归、全阶拼图、隔离客户端创造栏；非 GUI 三维 base 与供物 FIXED 对齐 |
+| 祭品台选中框 | `model_ritual_selection.py --check`；`ModelRitualSelectionTest`、布局兼容回归；客户端空/满台、跨格、底座/盘沿、相邻及同格多供位，确认每台只有一个完整长方体外框 |
+| 迁移掉落物名称/图标 | 模型选择器 `--check`；隔离客户端逐阶比对创造栏核心的名称与 GUI/非 GUI 模型，保留原凭证且不成为空核心；无凭证/未知仪式有通用回退 |
 | 模型表面需放玩家方块，或修复挡放/放高一格 | 支撑面 + 目标格占位双重断言；逐阶真实物品放置与高度检查；存量旧代理的重载清理/迁移与保留性回归，见下节 |
 | 网格绕序/背面剔除 | 几何绕序回归、实际骨骼与背包 OBJ 的有向顶点/UV 核对、布局/旧资源哈希保护；隔离客户端按相关面取景 |
 | definition、角色/BE 登记、核心物品/创造栏 | 编译、目标相关 JUnit、全阶创造栏身份/顺序；不要求配方 |
@@ -41,6 +43,7 @@ python -m unittest tools.test_mesh_winding -v
 python tools/model_ritual_items.py --check
 python tools/model_ritual_thumbnails.py --check
 python -m unittest tools.test_model_ritual_thumbnails
+python tools/model_ritual_selection.py --check
 python tools/check_model_ritual_baseline.py --check
 python tools/lang_audit.py
 .\tools\gradle_task.ps1 compileJava
@@ -58,10 +61,12 @@ python tools/lang_audit.py
 - 改到旧兼容/迁移公共边界时，再跑 `-PritualRegressionAll`，并使用自己的 `-PgameTestDirectory`。旧兼容回归不能代替模型独立测试。
 - 基线变化必须明确评审；`check_model_ritual_baseline.py --check` 失败时不自动刷新期望或篡改指纹。
 - GUI 缩略图迁移保留原冻结快照：兼容核对只接受完整保留冻结 OBJ base 的标准 GUI wrapper，以及 `GUI_EXPORTER_REVISIONS` 明列的两个导出器精确版本。任意三维定义、布局/网格/图集、其他场景覆盖或后续未审阅的脚本变化仍失败；PNG 可复现性另外跑缩略图 `--check`。
+- 两个冻结导出器额外允许独立台体外框的 import 和 `export_selection` 调用；基线检查移除这两行后必须逐字节还原已核准导出器，不能刷新冻结哈希或放宽旧布局/网格校验。
 - 历史设计预览为可选资产：`design/**/preview*.png`、`slot_map.png`、`layout_map.png` 和 `*lineup.bbmodel` 缺失时不阻塞基线验收；在场时仍校验原哈希。正式分阶模型、源图集、运行资源与生成脚本缺失/变化仍按原规则失败。
 - 绕序修复核对 `tools/test_mesh_winding.py` 的 `MODELS`/阶级确实包含目标。覆盖整壳/局部反转、断开壳体、敞口不封闭、管道内壁、封盖无重叠且 UV 保持、非原地修改/幂等性，以及实际导出输出；只测辅助函数不算链路通过。客户端选择正/背面、俯/仰视、弯管内侧、敞口盘腔和背包视图，按故障范围取景；单一总览只签该视角，不能代表全视角无剔除错误。
 - `runClient -PchinkonMonumentPreview` 是镇魂专项入口。新仪式先定位现有预览/bootstrap 的目标支持，不照抄此参数就声称测了新模型。
-- GUI 全库验收用 `runClient -PmodelRitualInventoryPreview`（仍经 wrapper）：创建 `build/model-ritual-inventory-preview/` 内的独立世界，核对每阶 GUI 恰两面、所有非 GUI 场景保留三维模型，截取真实创造栏首/末屏，再以相同 45 项交替测原 OBJ 与缩略图的 GUI 绘制提交耗时。报告为 `ritual-inventory-report.json`；其 GUI 耗时不等于整帧 FPS 或世界模型性能。
+- GUI 全库验收用 `runClient -PmodelRitualInventoryPreview`（仍经 wrapper）：创建 `build/model-ritual-inventory-preview/` 内的独立世界，核对每阶 GUI 恰两面、所有非 GUI 场景保留三维模型；逐阶构造迁移凭证，比对其名称/烘焙模型与创造栏核心一致、凭证未变且不会解释为新空核心，并检查未知仪式回退。截取真实创造栏首/末屏，再以相同 45 项交替测原 OBJ 与缩略图的 GUI 绘制提交耗时。报告为 `ritual-inventory-report.json`；其 GUI 耗时不等于整帧 FPS 或世界模型性能，构造凭证也不代替真实 GUI 迁移/再展开测试。
+- 祭品台全阶外框验收用 `runClient -PmodelRitualSelectionPreview`（经 wrapper）：在 `build/model-ritual-selection-preview/` 内新建隔离世界，逐布局选择一个实际可见台位，分别空台/真实供物截图，确认真实 `RenderHighlightEvent.Block` 被完整台体框替换。报告为 `pedestal-selection-report.json`；全部台位的数据覆盖、同格多供位与跨格同框由 JUnit 另验，不能把逐布局抽一个台位写成全部台位逐一实机通过。
 
 ## 每阶签收要点
 

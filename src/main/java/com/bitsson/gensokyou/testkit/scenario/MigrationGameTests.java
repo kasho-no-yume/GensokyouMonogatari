@@ -76,7 +76,9 @@ public final class MigrationGameTests {
         var record = MigrationLedger.get(level).records().stream().filter(value -> value.data().getLong("Source") == anchor.asLong()).findFirst().orElseThrow();
         var ledger = reload(level);
         var restored = ledger.record(record.id());
-        test.assertTrue(restored.data().getCompound("SourceBefore").size() > 0, "full evidence retained across disk reload");
+        if (restored.stage() == MigrationLedger.Stage.COMPLETED || restored.stage() == MigrationLedger.Stage.CANCELLED) {
+            test.assertTrue(restored.data().getBoolean("Compact"), "terminal record retains only its receipt across disk reload");
+        } else test.assertTrue(restored.data().getCompound("SourceBefore").size() > 0, "unfinished evidence retained across disk reload");
         int before = items(level, anchor, ModItems.PACKED_RITUAL_ITEM.get());
         int dirtBefore = items(level, anchor, Items.DIRT);
         RitualMigration.reconcile(level.getServer(), restored);
@@ -244,6 +246,16 @@ public final class MigrationGameTests {
         test.assertTrue(level.getBlockState(mixed).is(ModBlocks.RITUAL_STONES.get(2).get()), "mixed material exact");
         expectArgument(test, () -> RitualMigration.expand(player, anchor, record, targets, List.of(), stage -> {}));
         test.assertValueEqual(((CrystalBlockEntity) level.getBlockEntity(source)).totalCount(), 4_000_000_000L, "aggregate above int range survives and duplicate voucher never appends");
+        var reloaded = reload(level);
+        var completed = reloaded.record(token.id());
+        test.assertTrue(completed.data().getBoolean("Compact"), "completed vault reloads as a compact receipt");
+        test.assertValueEqual(restored.getPersistentData().getUUID("RitualMigrationId"), token.id(), "target core carries this transaction's receipt");
+        test.assertFalse(reloaded.receiptBlocked(level, anchor, restored.getPersistentData()), "disk-loaded receipt still permits core access");
+        var restoredCrystal = (CrystalBlockEntity) level.getBlockEntity(source);
+        test.assertValueEqual(restoredCrystal.getPersistentData().getUUID("RitualMigrationId"), token.id(), "target crystal carries this transaction's receipt");
+        test.assertFalse(reloaded.receiptBlocked(level, source, restoredCrystal.getPersistentData()), "disk-loaded receipt still permits crystal access");
+        expectArgument(test, () -> RitualMigration.expand(player, anchor, completed, targets, List.of(), stage -> {}));
+        test.assertValueEqual(restoredCrystal.exportContents(), contents, "replayed disk-loaded identity cannot duplicate vault contents");
         test.succeed();
     }
 

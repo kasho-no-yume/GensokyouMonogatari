@@ -24,6 +24,7 @@ metadata:
 | 外形/动画/材质设计 | `model-ritual-design`，仅设计阶段使用 |
 | 新行为、供能、额外槽或 GUI | `ritual-code-dev`，仅当前业务主题 |
 | 运行资产、槽位/动画导出 | [共享导出参考](../model-ritual-integration/references/export-and-slots.md) |
+| 祭品台选中框 | 每供位一个完整台体长方体，跨格不切分、不拼多个格内框；按 [独立选中框导出契约](../model-ritual-integration/references/export-and-slots.md#祭品台完整选中框) 交付 |
 | 创造栏/背包/JEI 图标、GUI 掉帧 | 下方「GUI 缩略图」；离线烘焙现有模型，GUI 固定两面 |
 | 模型表面需放床、箱子等真实方块 | 必须声明支撑面与目标格，并执行 [表面放置导出约束](../model-ritual-integration/references/export-and-slots.md#模型表面放置真实方块) 和 [真实物品放置验收](../model-ritual-integration/references/verification.md#模型表面放置验收) |
 | definition、角色、核心外观/创造栏；或已确认的配方 | [共享内容接线](../model-ritual-integration/references/content-wiring.md) |
@@ -37,6 +38,7 @@ metadata:
 - 创造栏、背包、快捷栏和 JEI 的 `GUI` 上下文必须使用 **64×64 透明 RGBA 预渲染缩略图**；不得逐帧提交整座仪式的 `inventory.obj`。模型虽已烘焙缓存，数千面的图标仍会在每帧遍历和写入顶点。
 - 复用 `design/_model_ritual_inventory.py::export_inventory`：输入本次导出的 inventory OBJ 文本与实际运行图集，离线投影原模型/UV/材质，统一视角、光照、完整居中和留白；不重绘源图集，不放预览假供物。图集有运行态加工时传加工后的 bytes。
 - 物品模型使用 `neoforge:separate_transforms`：`base` 完整保留原 OBJ 模型，只有 `perspectives.gui` 指向 `gensokyou:item/model_ritual_thumbnail`。该父模型显式只有 **2 个面**，关闭再次明暗处理；不要用 `item/generated` 沿透明轮廓挤出大量侧面。手持、掉落、展示框继续使用三维 base。
+- GUI 迁移得到的物品复用对应阶级核心的名称、GUI 缩略图及非 GUI 微缩模型。`tools/model_ritual_items.py` 同时生成新核心和 `packed_ritual` 的模型选择器；迁移物品仍携带原迁移凭证，不能用全新空核心替换。具体接线见 [共享内容接线](../model-ritual-integration/references/content-wiring.md)。
 - 读取场景几何/变换时先调用 `BakedModel.applyTransform(context, pose, leftHand)` 并使用其返回模型；包装模型的 `getTransforms()` 不代表内部 base 的变换。供物的 FIXED 对齐沿用 `ItemFixedBounds`，不要绕过场景选择。
 - PNG 位置：`assets/gensokyou/textures/item/model_ritual_thumbnails/<layout>.png`。**目标导出器必须同时生成/检查 wrapper 和 PNG**，不能靠事后手工改 JSON；`--check` 在内存重烘焙，PNG 逐字节核对，JSON 仅归一化换行，过期/缺失立即失败。导出器有 `--dry-run` 时所有输出继续交给其 writer，不绕过无写入契约。
 - 全库补生成及拼图：`python tools/model_ritual_thumbnails.py --montage`；核验：`python tools/model_ritual_thumbnails.py --check`、`python -m unittest tools.test_model_ritual_thumbnails`。可用 `--only <layout> ...` 只处理目标阶级；先确保新 layout 已加入共享模型选择器。`--check` 不写文件，不与 `--montage` 合用。

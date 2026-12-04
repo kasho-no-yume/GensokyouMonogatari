@@ -1,4 +1,4 @@
-"""Shared data-component recipes and inventory model for fresh model ritual cores."""
+"""Shared core recipes and inventory models for fresh and migrated model rituals."""
 import argparse
 import json
 from pathlib import Path
@@ -17,6 +17,8 @@ MODEL_ONLY_VARIANTS = (
     "tsukumogami_mound", "tsukumogami_mound_t1", "tsukumogami_mound_t2",
     "houjouno_teihou", "houjouno_teihou_t1", "houjouno_teihou_t2",
     "shujou_yoroku", "shujou_yoroku_t1", "shujou_yoroku_t2",
+    "kanayamahiko_forge", "kanayamahiko_forge_t1", "kanayamahiko_forge_t2",
+    "sunako_apothecary", "sunako_apothecary_t2", "sunako_apothecary_t3",
     "bousen_circle", "bousen_circle_t2", "bousen_circle_t3",
     "reiyoku_circle", "reiyoku_circle_t2", "reiyoku_circle_t3", "reiyoku_circle_t4", "reiyoku_circle_t5",
 )
@@ -61,13 +63,13 @@ def main():
     values = [model_variant(f"gensokyou:{name}") for name in variants]
     assert len(values) == len(set(values)), "Inventory model predicates must be unique"
     assets = {RES / f"data/gensokyou/recipe/{name}.json": recipe(name, items) for name, items in recipes.items()}
-    assets[RES / "assets/gensokyou/models/item/model_ritual_core.json"] = {
-        "parent": "gensokyou:item/ritual_core",
-        "overrides": [
-            {"predicate": {"gensokyou:ritual_layout": value}, "model": f"gensokyou:item/{name}"}
-            for value, name in sorted(zip(values, variants))
-        ],
-    }
+    overrides = [
+        {"predicate": {"gensokyou:ritual_layout": value}, "model": f"gensokyou:item/{name}"}
+        for value, name in sorted(zip(values, variants))
+    ]
+    for item, parent in (("model_ritual_core", "gensokyou:item/ritual_core"),
+                         ("packed_ritual", "gensokyou:block/packed_ritual")):
+        assets[RES / f"assets/gensokyou/models/item/{item}.json"] = {"parent": parent, "overrides": overrides}
     for path, data in assets.items():
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
         if args.check:

@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parent))
 from _bbmodel_kit import ModelBuilder, cube_world_faces, mesh_world_faces
 from _mesh_winding import outward_mesh
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 from _sacrifice_model_export import box_voxels, local_cells, merge_boxes, moved, sample, surface_voxels
 
 TIERS = (1, 2, 3)
@@ -28,7 +29,8 @@ CHECK = False
 def write(path, content):
     data = content if isinstance(content, bytes) else content.encode("utf-8")
     if CHECK:
-        assert path.is_file() and path.read_bytes() == data, f"Stale asset: {path}"
+        actual = path.read_bytes() if isinstance(content, bytes) else path.read_text(encoding="utf-8")
+        assert path.is_file() and actual == content, f"Stale asset: {path}"
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -243,6 +245,7 @@ def export(tier):
               "animations": {"active": {"period": animations["active"]["length"], "bones": bones("active")}},
               "bounds": lower.tolist() + upper.tolist(), "cells": cells, "clearance": sorted(clearance)}
     write_json(RES / f"data/gensokyou/model_rituals/{name}.json", layout)
+    export_selection(doc, layout, ASSETS, write_json)
     print(f"T{tier}: slots={len(slots)} order={slot_ids[0]}..{slot_ids[-1]}, clips=idle/active, "
           f"faces={sum(len(value) for value in parts.values())}, "
           f"winding-flips={sum(report.reversed_faces for report in winding_reports)}, "

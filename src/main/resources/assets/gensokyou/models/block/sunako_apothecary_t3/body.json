@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/sunako_apothecary_t3/body.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/sunako_apothecary_atlas","atlas":"gensokyou:block/sunako_apothecary_atlas"}}

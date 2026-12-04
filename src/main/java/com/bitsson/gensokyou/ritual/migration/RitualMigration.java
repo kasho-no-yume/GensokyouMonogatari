@@ -304,8 +304,13 @@ public final class RitualMigration {
         } catch (RuntimeException failure) { report(player, failure); }
     }
 
-    /** Fresh empty cores share the same obstacle confirmation and durable expansion transaction as vouchers. */
+    /** Fresh cores share validation and commit, but retain their original preview as rollback evidence. */
     public static void useFresh(ServerPlayer player, BlockPos anchor, PackedRitualBlockEntity packed) {
+        useFresh(player, anchor, packed, stage -> {});
+    }
+
+    /** Test seam uses the same journal and world writes as the player interaction. */
+    public static void useFresh(ServerPlayer player, BlockPos anchor, PackedRitualBlockEntity packed, Consumer<String> checkpoint) {
         long phase = traceStart();
         try {
             ServerLevel level = player.serverLevel();
@@ -345,14 +350,9 @@ public final class RitualMigration {
             CompoundTag configs = new CompoundTag(), core = new CompoundTag();
             core.put("State", NbtUtils.writeBlockState(targets.get(anchor))); core.put("Config", new CompoundTag());
             configs.put(Long.toString(BlockPos.ZERO.asLong()), core); plan.put("Cells", configs);
-            var ledger = MigrationLedger.get(level); var record = ledger.begin(level, plan);
-            ledger.transition(level, record, MigrationLedger.Stage.SEALED);
+            var ledger = MigrationLedger.get(level); var record = ledger.beginFresh(plan);
             phase = tracePhase("fresh.ledger", phase);
-            // From this boundary onwards recovery uses a unique voucher, even if expansion rolls back.
-            packed.setToken(record.token());
-            persistWorld(level, MigrationContents.snapshot(level, List.of(anchor)));
-            tracePhase("fresh.sealWorld", phase);
-            expand(player, anchor, record, targets, obstacles, stage -> {});
+            expand(player, anchor, record, targets, obstacles, checkpoint);
         } catch (RuntimeException failure) { report(player, failure); }
     }
 
@@ -454,25 +454,32 @@ public final class RitualMigration {
             data.put("TargetAfter", MigrationContents.snapshot(level, targets.keySet()));
             phase = tracePhase("expand.validateAndSnapshot", phase);
             checkpoint.accept("target_written");
-            persistWorld(level, data.getCompound("TargetAfter"));
+            if (drops.isEmpty()) persistBlocks(level, data.getCompound("TargetAfter"));
+            else persistWorld(level, data.getCompound("TargetAfter"));
             phase = tracePhase("expand.commitWorld", phase);
             checkpoint.accept("target_persisted");
             ledger.transition(level, record, MigrationLedger.Stage.RESTORED);
             checkpoint.accept("target_committed");
-            publishing = true;
-            ledger.transition(level, record, MigrationLedger.Stage.UNPACK_PUBLISHING);
-            checkpoint.accept("unpack_publish_reserved");
-            publish(level, anchor, record.id(), "unpack", drops);
+            if (!drops.isEmpty()) {
+                publishing = true;
+                ledger.transition(level, record, MigrationLedger.Stage.UNPACK_PUBLISHING);
+                checkpoint.accept("unpack_publish_reserved");
+                publish(level, anchor, record.id(), "unpack", drops);
+                checkpoint.accept("unpack_drops_spawned");
+                persistWorld(level, data.getCompound("TargetAfter"));
+            }
             phase = tracePhase("expand.ledgerAndPublish", phase);
-            checkpoint.accept("unpack_drops_spawned");
-            persistWorld(level, data.getCompound("TargetAfter"));
             ledger.transition(level, record, MigrationLedger.Stage.COMPLETED);
             checkpoint.accept("completed");
             targets.keySet().forEach(level::invalidateCapabilities);
             tracePhase("expand.finish", phase);
         } catch (RuntimeException failure) {
+            // Terminal compaction has intentionally discarded rollback inventories. A diagnostic
+            // callback after the durable receipt must never turn completion into an empty rollback.
+            if (record.stage() == MigrationLedger.Stage.COMPLETED) throw failure;
             if (publishing || record.stage() == MigrationLedger.Stage.FROZEN) ledger.freeze(level, record, "uncertain_unpack_commit");
-            else rollback(level, ledger, record, "TargetBefore", MigrationLedger.Stage.SEALED);
+            else rollback(level, ledger, record, "TargetBefore", data.getBoolean("Fresh")
+                    ? MigrationLedger.Stage.CANCELLED : MigrationLedger.Stage.SEALED);
             throw failure;
         } finally { WRITING.remove(); }
         relocations.forEach(ModelRitualPlayerSafety.Relocation::apply);
@@ -533,26 +540,62 @@ public final class RitualMigration {
         phase = tracePhase("persist.levelSave", phase);
         level.getChunkSource().chunkMap.flushWorker();
         phase = tracePhase("persist.flush", phase);
-        Map<ChunkPos, CompoundTag> chunks = new HashMap<>();
+        verifyPersisted(level, expected);
+        tracePhase("persist.readVerify", phase);
+    }
+
+    /** Block-only targets have no entity publication to persist. Never force-load an absent chunk. */
+    public static void persistBlocks(ServerLevel level, CompoundTag expected) {
+        long phase = traceStart();
+        Set<ChunkPos> positions = new LinkedHashSet<>();
+        for (BlockPos pos : positions(expected)) positions.add(new ChunkPos(pos));
+        var writes = new ArrayList<java.util.concurrent.CompletableFuture<Void>>();
+        var storage = level.getChunkSource().chunkMap;
+        for (ChunkPos pos : positions) {
+            var chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk == null) throw new IllegalArgumentException("unloaded");
+            level.getPoiManager().flush(pos);
+            CompoundTag saved = net.minecraft.world.level.chunk.storage.ChunkSerializer.write(level, chunk);
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkDataEvent.Save(chunk, level, saved));
+            writes.add(storage.write(pos, saved));
+            // Leave vanilla's dirty flag intact: its later autosave still owns its normal bookkeeping.
+        }
+        writes.forEach(java.util.concurrent.CompletableFuture::join);
+        phase = tracePhase("persist.targetChunks", phase);
+        storage.flushWorker();
+        phase = tracePhase("persist.flush", phase);
+        verifyPersisted(level, expected);
+        tracePhase("persist.readVerify", phase);
+    }
+
+    private record SavedChunk(CompoundTag data, Map<Long, CompoundTag> entities) {}
+
+    private static void verifyPersisted(ServerLevel level, CompoundTag expected) {
+        Map<ChunkPos, SavedChunk> chunks = new HashMap<>();
         for (BlockPos pos : positions(expected)) {
-            CompoundTag chunk = chunks.computeIfAbsent(new ChunkPos(pos), key -> level.getChunkSource().chunkMap.read(key).join()
-                    .orElseThrow(() -> new IllegalStateException("persistence_failed")));
+            SavedChunk saved = chunks.computeIfAbsent(new ChunkPos(pos), key -> {
+                CompoundTag chunk = level.getChunkSource().chunkMap.read(key).join()
+                        .orElseThrow(() -> new IllegalStateException("persistence_failed"));
+                Map<Long, CompoundTag> entities = new HashMap<>();
+                for (Tag value : chunk.getList("block_entities", Tag.TAG_COMPOUND)) {
+                    CompoundTag candidate = ((CompoundTag) value).copy();
+                    candidate.remove("keepPacked");
+                    long at = BlockPos.asLong(candidate.getInt("x"), candidate.getInt("y"), candidate.getInt("z"));
+                    if (entities.put(at, candidate) != null) throw new IllegalStateException("Duplicate persisted block entity at " + BlockPos.of(at));
+                }
+                return new SavedChunk(chunk, entities);
+            });
+            CompoundTag chunk = saved.data();
             CompoundTag cell = expected.getCompound(Long.toString(pos.asLong()));
             if (!cell.getCompound("State").equals(savedState(chunk, pos))) {
                 throw new IllegalStateException("Persisted state differs at " + pos + ": expected " + cell.getCompound("State") + ", saved " + savedState(chunk, pos));
             }
-            CompoundTag savedBE = null;
-            for (Tag value : chunk.getList("block_entities", Tag.TAG_COMPOUND)) {
-                CompoundTag candidate = (CompoundTag) value;
-                if (candidate.getInt("x") == pos.getX() && candidate.getInt("y") == pos.getY() && candidate.getInt("z") == pos.getZ()) savedBE = candidate;
-            }
-            if (savedBE != null) { savedBE = savedBE.copy(); savedBE.remove("keepPacked"); }
+            CompoundTag savedBE = saved.entities().get(pos.asLong());
             if (cell.contains("BE") ? !cell.getCompound("BE").equals(savedBE) : savedBE != null) {
                 throw new IllegalStateException("Persisted block entity differs at " + pos + ": expected keys "
                         + cell.getCompound("BE").getAllKeys() + ", saved keys " + (savedBE == null ? Set.of() : savedBE.getAllKeys()));
             }
         }
-        tracePhase("persist.readVerify", phase);
     }
 
     static CompoundTag savedState(CompoundTag chunk, BlockPos pos) {
@@ -673,12 +716,20 @@ public final class RitualMigration {
                     data.remove("TargetBefore");
                     data.remove("TargetAfter");
                 }
-                ledger.transition(level, record, target ? MigrationLedger.Stage.SEALED : MigrationLedger.Stage.CANCELLED);
+                ledger.transition(level, record, target && !data.getBoolean("Fresh")
+                        ? MigrationLedger.Stage.SEALED : MigrationLedger.Stage.CANCELLED);
                 return true;
             }
             if (interrupted != MigrationLedger.Stage.PACKED && interrupted != MigrationLedger.Stage.RESTORED) return false;
             CompoundTag after = data.getCompound(target ? "TargetAfter" : "SourceAfter");
             if (after.isEmpty() || !after.equals(MigrationContents.snapshot(level, positions(after)))) return false;
+            boolean emptyPublication = target && data.getList("UnpackDrops", Tag.TAG_COMPOUND).isEmpty();
+            if (emptyPublication) {
+                persistBlocks(level, after);
+                ledger.transition(level, record, MigrationLedger.Stage.COMPLETED);
+                positions(after).forEach(level::invalidateCapabilities);
+                return true;
+            }
             persistWorld(level, after);
             // The old durable stage proves publication never began; save a new outbox reservation first.
             ledger.transition(level, record, target ? MigrationLedger.Stage.UNPACK_PUBLISHING : MigrationLedger.Stage.PACK_PUBLISHING);

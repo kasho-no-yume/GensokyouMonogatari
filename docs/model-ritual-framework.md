@@ -46,6 +46,8 @@
 - idle 在客户端推进，原 `RitualRenderState` 只同步必要变化。动画不能参与服务端扣费或结算。
 - 炎祭的柔软火焰为客户端模型表面附着层，由原 `enabled/burning` 状态驱动并带淡入淡出；沿用骨骼轨道控制炉心、火羽和纸垂。纯位置/旋转/缩放轨道不包含半透明材质或火焰发射器。表面落点只在资源重载后首次使用时缓存，不更改 layout 指纹、占位、碰撞或迁移数据。
 
+- 祭品台选中框每 authored 槽只画一个贴合底座、立柱、托盘的完整长方体，跨格不切分。`assets/gensokyou/model_ritual_selection/<layout>.json` 从实际台体单独导出；`ModelRitualSelectionRenderer` 统一绘制并替换格内轮廓。命中/碰撞与外框分离，不混入供物动画扫掠、不改 layout 指纹；导出及验收见 [完整选中框契约](../.opencode/skills/model-ritual-integration/references/export-and-slots.md#祭品台完整选中框)。
+
 ## 可移除的兼容边界
 
 - `ChinkonLayoutCompatibility`：已发布镇魂模型的缺省字段、缺 ID ownership 和旧 tier=0 解释；不属于新模型接入前提。

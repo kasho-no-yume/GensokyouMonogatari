@@ -63,6 +63,12 @@ public final class GensokyouClient {
                         var layout = com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack);
                         return layout == null ? 0 : com.bitsson.gensokyou.item.ModelRitualCoreItem.modelVariant(layout.id());
                     });
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.bitsson.gensokyou.registry.ModItems.PACKED_RITUAL_ITEM.get(), Gensokyou.id("ritual_layout"),
+                    (stack, level, entity, seed) -> {
+                        var layout = com.bitsson.gensokyou.item.PackedRitualItem.displayLayout(stack);
+                        return layout == null ? 0 : com.bitsson.gensokyou.item.ModelRitualCoreItem.modelVariant(layout.id());
+                    });
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                 com.bitsson.gensokyou.registry.ModBlocks.LANDSCAPING.get(),
                 net.minecraft.client.renderer.RenderType.cutout());

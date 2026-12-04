@@ -9,9 +9,11 @@ import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.*;
@@ -26,6 +28,7 @@ import java.util.*;
 public final class YumewatariDeckGameTests {
     private static final String TEMPLATE = "gensokyou_yumewatari:test/model_ritual";
     private static final int FLAGS = 2 | 16 | 32;
+    private static final TicketType<BlockPos> OWNER_WAIT = TicketType.create("gensokyou_yumewatari_test", BlockPos::compareTo);
 
     @GameTestGenerator public static Collection<TestFunction> tiers() {
         List<TestFunction> tests = new ArrayList<>();
@@ -164,6 +167,10 @@ public final class YumewatariDeckGameTests {
         var layout = ModelRitualLayout.byId("gensokyou:yumewatari_circle");
         var anchor = new BlockPos(640000, 80, 640008);
         var pos = anchor.offset(-2, 1, 0);
+        var chunk = new ChunkPos(pos);
+        // A synchronous getChunk only holds UNKNOWN for one tick. Retain exactly this FULL
+        // chunk through the delayed assertion, without promoting its adjacent owner to FULL.
+        world.getChunkSource().addRegionTicket(OWNER_WAIT, chunk, 0, pos);
         world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         h.assertFalse(world.hasChunkAt(anchor), "owner chunk starts unloaded");
         world.setBlock(pos, ModBlocks.YUMEWATARI_CIRCLE_PART.get().defaultBlockState(), FLAGS);
@@ -172,15 +179,17 @@ public final class YumewatariDeckGameTests {
         // The remote test chunk is loaded but not entity-ticking; invoke its due tick.
         world.getBlockState(pos).tick(world, pos, world.random);
         h.runAfterDelay(3, () -> {
-            h.assertFalse(world.hasChunkAt(anchor), "repair never force-loads an owner");
-            h.assertTrue(world.getBlockEntity(pos) == part, "cleanup waits for its exact owner");
-            world.getChunk(anchor.getX() >> 4, anchor.getZ() >> 4);
-            world.setBlock(anchor, layout.anchorState(), FLAGS);
-            world.getBlockState(pos).tick(world, pos, world.random);
-            h.assertTrue(world.isEmptyBlock(pos), "retry cleans the surface once the owner is loaded");
-            h.assertTrue(world.getBlockEntity(anchor) instanceof RitualCoreBlockEntity, "retry preserves the owner");
-            Gensokyou.LOGGER.info("[YUMEWATARI-DECK] unloaded owner PASS: deferred without force-loading, removed after owner load");
-            h.succeed();
+            try {
+                h.assertFalse(world.hasChunkAt(anchor), "repair never force-loads an owner");
+                h.assertTrue(world.getBlockEntity(pos) == part, "cleanup waits for its exact owner");
+                world.getChunk(anchor.getX() >> 4, anchor.getZ() >> 4);
+                world.setBlock(anchor, layout.anchorState(), FLAGS);
+                world.getBlockState(pos).tick(world, pos, world.random);
+                h.assertTrue(world.isEmptyBlock(pos), "retry cleans the surface once the owner is loaded");
+                h.assertTrue(world.getBlockEntity(anchor) instanceof RitualCoreBlockEntity, "retry preserves the owner");
+                Gensokyou.LOGGER.info("[YUMEWATARI-DECK] unloaded owner PASS: deferred without force-loading, removed after owner load");
+                h.succeed();
+            } finally { world.getChunkSource().removeRegionTicket(OWNER_WAIT, chunk, 0, pos); }
         });
     }
 }

@@ -10,7 +10,7 @@
 | 四角色方块 | `registry/ModBlocks.java` | anchor 用 `ModelRitualCoreBlock`，body/tray 用 `ModelRitualPartBlock`，真实台用 `ModelRitualPedestalBlock` |
 | BE 有效方块集合 | `registry/ModBlockEntities.java` | 核心集合加入 anchor，代理集合加入 body/tray，真实台集合加入 pedestal；不复制 BE |
 | 核心物品、创造栏 | `registry/ModItems.java`、`ModCreativeTabs.java` | 复用共享核心；栏内已按 layout 枚举，核对新登记全阶是否出现 |
-| 背包外观 | `tools/model_ritual_items.py`、目标导出器、`design/_model_ritual_inventory.py` | 生成 layout 组件选择器及 GUI 缩略图；原 OBJ 仅供非 GUI；不依赖配方源 |
+| 背包与迁移掉落物外观 | `tools/model_ritual_items.py`、`item/PackedRitualItem.java`、目标导出器、`design/_model_ritual_inventory.py` | 同步生成新核心与迁移物品的模型选择器，复用 GUI 缩略图；原 OBJ 仅供非 GUI；不依赖配方源 |
 | 配方（仅当本次任务已确认） | `tools/model_ritual_items.py`、独立玩法配方数据 | 仅使用已确认的材料成本与升级链生成配方；不要求模型设计阶段提供 `recipes.json` |
 | 非 idle 业务表现 | `client/renderer/ModelRitualAnimations.java` | 在客户端把 definition 绑定到已有状态→clip；不把 kind/mask 解释塞到通用 renderer |
 | 翻译/JEI/指导书 | 对应 `assets/gensokyou/` 资源和现有入口 | 准确显示身份/阶级与真实配方；文案变化后 lang audit |
@@ -45,6 +45,7 @@
 - 全新核心是空包，不能复制世界实例、库存、缓存、会话或迁移凭证。生存升级的输入只匹配身份/阶级，不把其库存带入输出。
 - 背包模型选择器应能独立于配方源登记新 layout 变体；需新增配方时，才将经确认的玩法配方源加入 `tools/model_ritual_items.py` 的配方生成输入。
 - 每阶通过 `export_inventory` 从现有运行 OBJ/图集离线生成 64×64 透明缩略图；`neoforge:separate_transforms` 仅 `gui` 指向固定两面父模型 `gensokyou:item/model_ritual_thumbnail`，其他显示场景完整保留 OBJ base。不要让 GUI 绘制整座模型或用 `item/generated` 挤出轮廓侧面；目标导出器的 `--check` 同时核对 PNG 与 wrapper。全库核验：`python tools/model_ritual_thumbnails.py --check`、`python -m unittest tools.test_model_ritual_thumbnails`；完整规范见 [模型仪式代码开发](../../model-ritual-code-dev/SKILL.md#gui-缩略图新增修改模型必做)。
+- 迁移收回的 `packed_ritual` 通过 `PackedRitualItem.displayLayout()` 按凭证的业务 ID/阶级选择同一核心名称与物品模型；`GensokyouClient` 为它注册同一个 `ritual_layout` 谓词，生成器为两个物品同步写 overrides。已有凭证无需重制；无凭证或未接入模型的仪式保留通用外观。此映射只决定显示，不能替代账本中的 representation/layoutVersion/指纹校验，不能换成 `layout.coreStack()` 或去掉迁移凭证。
 - 配方生成只属于已确认的配方任务：升级原料须带 layout 组件，产物是全新空核心；核对工作台格数≤9、材料数量/标签替代及阶段可得性。模型设计阶段不决定这些数值。
 - 生成配方后跑 `python tools/model_ritual_items.py --check`；未纳入本次范围时只验证外观选择器，不创建或推测配方。
 - JEI 子类型按 layout 组件区分；检查其通用处理是否已覆盖新内容。指导书必须能发现真实核心/配方，不因旧结构页存在就视作已支持模型。

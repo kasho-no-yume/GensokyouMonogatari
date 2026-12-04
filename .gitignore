@@ -85,6 +85,7 @@ release/
 !.opencode/skills/model-ritual-design/
 .opencode/skills/model-ritual-design/*
 !.opencode/skills/model-ritual-design/SKILL.md
+!.opencode/skills/model-ritual-design/references/
 tools/gensokyou_dev.bat
 
 # Generated design previews and comparison-only model collections.

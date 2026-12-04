@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parents[1] / "tools"))
 from model_ritual_items import recipe as core_recipe
 sys.path.insert(0, str(HERE.parent))
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 REMOVED = {"t2_outer_ring", "t2_inner_ring", "t3_sun_wheel", "t3_magma_ring", "t3_canopy"}
 
 
@@ -249,6 +250,7 @@ def export(tier):
                 "burning": {"period": animations["burning"]["length"], "bones": bones("burning")}},
             "bounds": lo.tolist() + hi.tolist(), "cells": cells, "clearance": sorted(clearance)}
     write_json(RES / f"data/gensokyou/model_rituals/{name}.json", data)
+    export_selection(doc, data, ASSETS, write_json)
     print(f"T{tier}: {sum(len(v) for v in parts.values())} faces, {len(cells)} proxies, "
           f"{len(clearance)} clearance-only cells, {len(parts)} meshes")
 

@@ -15,6 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -42,6 +45,8 @@ public final class ModelRitualPlayerSafetyGameTests {
                 TEMPLATE, 400, 0, true, ModelRitualPlayerSafetyGameTests::bystanders));
         tests.add(new TestFunction("modelSafety", "gensokyou_model_safety:safety_rollback_and_retry",
                 TEMPLATE, 400, 0, true, ModelRitualPlayerSafetyGameTests::rollbackAndRetry));
+        tests.add(new TestFunction("modelSafety", "gensokyou_model_safety:safety_fresh_no_drop_recovery",
+                TEMPLATE, 400, 0, true, ModelRitualPlayerSafetyGameTests::freshNoDropRecovery));
         return tests;
     }
 
@@ -142,27 +147,64 @@ public final class ModelRitualPlayerSafetyGameTests {
         h.assertValueEqual(player.position(), original, "a rejected expansion preserves position");
         h.assertTrue(player.lastMessage.contains("unsafe_player_position"), "blocked headroom explains why expansion was rejected");
         var restoredPackage = (PackedRitualBlockEntity) level.getBlockEntity(anchor);
-        var token = restoredPackage.token();
-        h.assertTrue(token != null, "failed fresh expansion preserves its recovery voucher");
-        var record = MigrationLedger.get(level).record(token.id());
-        h.assertValueEqual(record.stage(), MigrationLedger.Stage.SEALED, "the voucher remains retryable");
+        h.assertTrue(restoredPackage.token() == null && restoredPackage.freshId().equals(packed.freshId()),
+                "failed fresh expansion restores the original stateless core and confirmation identity");
+        h.assertTrue(MigrationLedger.get(level).records().stream().filter(r -> r.data().getLong("Source") == anchor.asLong())
+                .allMatch(r -> r.stage() == MigrationLedger.Stage.CANCELLED), "failed fresh journals are cancelled");
         roof.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS));
-        try {
-            RitualMigration.expand(player, anchor, record, RitualMigration.expansionPlan(level, anchor, record), List.of(), phase -> {
+        boolean[] interrupted = {false};
+        RitualMigration.useFresh(player, anchor, restoredPackage, phase -> {
                 h.assertValueEqual(player.teleports, 0, "players are not moved before transaction completion");
-                if (phase.equals("target_written")) throw new IllegalStateException("injected safety rollback");
-            });
-            h.fail("expected injected rollback");
-        } catch (IllegalStateException expected) {
-            h.assertValueEqual(expected.getMessage(), "injected safety rollback", "failure occurs after the relocation plan is prepared");
-        }
+                if (phase.equals("target_written")) { interrupted[0] = true; throw new IllegalStateException("injected safety rollback"); }
+        });
+        h.assertTrue(interrupted[0], "failure occurs after the relocation plan is prepared");
         h.assertValueEqual(player.position(), original, "a rolled-back transaction leaves the player in place");
-        h.assertValueEqual(record.stage(), MigrationLedger.Stage.SEALED, "rollback preserves the voucher");
-        RitualMigration.use(player, anchor, token);
-        h.assertValueEqual(record.stage(), MigrationLedger.Stage.COMPLETED, "voucher expansion commits after clearing the ceiling");
+        var retry = (PackedRitualBlockEntity) level.getBlockEntity(anchor);
+        h.assertTrue(retry.token() == null && retry.freshId().equals(packed.freshId()), "write failure preserves the original new core");
+        RitualMigration.useFresh(player, anchor, retry);
+        h.assertTrue(level.getBlockEntity(anchor) instanceof RitualCoreBlockEntity, "fresh expansion commits after clearing the ceiling");
         assertSafe(h, player);
         h.succeed();
     }
+
+    private static void freshNoDropRecovery(GameTestHelper h) {
+        var level = h.getLevel(); var anchor = h.absolutePos(new BlockPos(16, 3, 16));
+        var packed = fresh(h, anchor, ModelRitualLayout.chinkon(1));
+        var player = new RecordingPlayer(level); standAt(player, anchor.above(3));
+        List<String> checkpoints = new ArrayList<>();
+        try {
+            RitualMigration.useFresh(player, anchor, packed, stage -> {
+                checkpoints.add(stage);
+                if (stage.equals("target_committed")) throw new Crash();
+            });
+        } catch (Crash expected) {}
+        h.assertTrue(checkpoints.containsAll(List.of("target_reserved", "target_written", "target_persisted", "target_committed")),
+                "the no-drop transaction crosses durable target boundaries");
+        h.assertTrue(checkpoints.stream().noneMatch(stage -> stage.startsWith("unpack_")), "empty publication is skipped");
+        h.assertTrue(level.getBlockEntity(anchor) instanceof RitualCoreBlockEntity, "durably restored target remains in place across interruption");
+        var ledger = reload(level);
+        var record = ledger.records().stream().filter(value -> value.data().getLong("Source") == anchor.asLong()).findFirst().orElseThrow();
+        h.assertValueEqual(record.stage(), MigrationLedger.Stage.FROZEN, "reload freezes the interrupted completion boundary");
+        h.assertValueEqual(record.data().getString("InterruptedStage"), MigrationLedger.Stage.RESTORED.name(), "reload retains the proven target stage");
+        h.assertTrue(RitualMigration.reconcile(level.getServer(), record), "empty outbox recovery uses block-only persistence");
+        h.assertValueEqual(record.stage(), MigrationLedger.Stage.COMPLETED, "recovery commits without an empty publish stage");
+        h.assertTrue(record.data().getBoolean("Compact"), "recovered completion persists a compact receipt");
+        h.assertFalse(RitualMigration.reconcile(level.getServer(), record), "completed fresh identity cannot be replayed");
+        h.assertTrue(level.getBlockEntity(anchor) instanceof RitualCoreBlockEntity, "repeated recovery keeps the single target core");
+        h.succeed();
+    }
+
+    private static MigrationLedger reload(ServerLevel level) {
+        try {
+            var path = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(MigrationLedger.FILE_ID + ".dat");
+            var saved = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            var ledger = MigrationLedger.load(saved.getCompound("data"), level.registryAccess());
+            level.getServer().overworld().getDataStorage().set(MigrationLedger.FILE_ID, ledger);
+            return ledger;
+        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+    }
+
+    private static final class Crash extends Error {}
 
     /** FakePlayer's network handler ignores teleports; record the call and emulate its position update. */
     private static final class RecordingPlayer extends FakePlayer {

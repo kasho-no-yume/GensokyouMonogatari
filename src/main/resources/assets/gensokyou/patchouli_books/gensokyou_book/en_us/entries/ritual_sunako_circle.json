@@ -9,6 +9,10 @@
       "text": "gensokyou.book.entry.ritual.sunako_circle.text"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.sunako_circle.model"
+    },
+    {
       "type": "patchouli:multiblock",
       "name": "gensokyou.book.ritual.structure.1",
       "multiblock": {

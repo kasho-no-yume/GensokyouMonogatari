@@ -26,6 +26,7 @@ CHECK = False
 from build_bafang_guiyuan import cube_world_faces, mesh_world_faces, rot_matrix_zyx
 sys.path.insert(0, str(HERE.parent))
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 
 
 def write(path, content):
@@ -310,6 +311,7 @@ def export(tier):
             "animations": {"active": {"period": animations["active"]["length"], "bones": bones("active")}},
             "bounds": lower.tolist() + upper.tolist(), "cells": cells, "clearance": sorted(clearance)}
     write_json(RES / f"data/gensokyou/model_rituals/{name}.json", data)
+    export_selection(doc, data, ASSETS, write_json)
     print(f"T{tier}: slots={SLOT_COUNTS[tier]} slotOrder={slot_ids}, clips=idle/active, "
           f"faces={sum(len(value) for value in parts.values())}, proxies={len(cells)}, "
           f"clearance={len(clearance)}, bounds={np.round(lower, 3).tolist()}..{np.round(upper, 3).tolist()}")

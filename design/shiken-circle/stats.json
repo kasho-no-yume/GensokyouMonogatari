@@ -1,0 +1,193 @@
+{
+  "business_id": "shiken_circle",
+  "tiers": {
+    "t1": {
+      "static_quads": 494,
+      "dynamic_quads": 72,
+      "total_quads": 566,
+      "mesh_elements": 7,
+      "cube_elements": 76,
+      "pedestal_count": 4,
+      "bbox_min_units": [
+        -50.0,
+        0.0,
+        -50.0
+      ],
+      "bbox_max_units": [
+        50.0,
+        51.9,
+        55.0
+      ],
+      "static_size_blocks": [
+        6.25,
+        3.24,
+        6.56
+      ],
+      "anim_max_blocks": [
+        6.65,
+        3.84,
+        6.96
+      ],
+      "clearance_blocks": [
+        7,
+        4,
+        7
+      ],
+      "slots": [
+        [
+          -29.0,
+          16.5,
+          -24.0
+        ],
+        [
+          29.0,
+          16.5,
+          -24.0
+        ],
+        [
+          29.0,
+          16.5,
+          22.0
+        ],
+        [
+          -29.0,
+          16.5,
+          22.0
+        ]
+      ]
+    },
+    "t2": {
+      "static_quads": 794,
+      "dynamic_quads": 168,
+      "total_quads": 962,
+      "mesh_elements": 19,
+      "cube_elements": 104,
+      "pedestal_count": 4,
+      "bbox_min_units": [
+        -83.0,
+        0.0,
+        -78.0
+      ],
+      "bbox_max_units": [
+        83.0,
+        101.6,
+        83.0
+      ],
+      "static_size_blocks": [
+        10.38,
+        6.35,
+        10.06
+      ],
+      "anim_max_blocks": [
+        10.78,
+        6.95,
+        10.46
+      ],
+      "clearance_blocks": [
+        11,
+        7,
+        11
+      ],
+      "slots": [
+        [
+          -40.0,
+          27.0,
+          -18.0
+        ],
+        [
+          40.0,
+          27.0,
+          -18.0
+        ],
+        [
+          38.0,
+          27.0,
+          32.0
+        ],
+        [
+          -38.0,
+          27.0,
+          32.0
+        ]
+      ]
+    },
+    "t3": {
+      "static_quads": 1216,
+      "dynamic_quads": 378,
+      "total_quads": 1594,
+      "mesh_elements": 36,
+      "cube_elements": 135,
+      "pedestal_count": 4,
+      "bbox_min_units": [
+        -112.0,
+        0.0,
+        -112.0
+      ],
+      "bbox_max_units": [
+        112.0,
+        152.0,
+        112.0
+      ],
+      "static_size_blocks": [
+        14.0,
+        9.5,
+        14.0
+      ],
+      "anim_max_blocks": [
+        14.4,
+        10.1,
+        14.4
+      ],
+      "clearance_blocks": [
+        15,
+        11,
+        15
+      ],
+      "slots": [
+        [
+          -56.0,
+          34.0,
+          -24.0
+        ],
+        [
+          56.0,
+          34.0,
+          -24.0
+        ],
+        [
+          50.0,
+          34.0,
+          44.0
+        ],
+        [
+          -50.0,
+          34.0,
+          44.0
+        ]
+      ]
+    }
+  },
+  "winding_check": [
+    {
+      "tier": "T1",
+      "meshes": 7,
+      "fixed_on_build": 0,
+      "repaired_caps": 0,
+      "residual_reversed": 0
+    },
+    {
+      "tier": "T2",
+      "meshes": 19,
+      "fixed_on_build": 0,
+      "repaired_caps": 0,
+      "residual_reversed": 0
+    },
+    {
+      "tier": "T3",
+      "meshes": 36,
+      "fixed_on_build": 240,
+      "repaired_caps": 0,
+      "residual_reversed": 0
+    }
+  ]
+}

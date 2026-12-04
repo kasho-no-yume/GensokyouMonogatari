@@ -223,6 +223,18 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> SHUJOU_YOROKU_TRAY = modelPart("shujou_yoroku_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> SHUJOU_YOROKU_PEDESTAL = modelPedestal("shujou_yoroku_pedestal");
 
+    /** Kanayamahiko keeps the original smelting jobs with 8/16/32 real offering trays. */
+    public static final DeferredBlock<ModelRitualCoreBlock> KANAYAMAHIKO_FORGE = modelCore("kanayamahiko_forge");
+    public static final DeferredBlock<ModelRitualPartBlock> KANAYAMAHIKO_FORGE_PART = modelPart("kanayamahiko_forge_part");
+    public static final DeferredBlock<ModelRitualPartBlock> KANAYAMAHIKO_FORGE_TRAY = modelPart("kanayamahiko_forge_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> KANAYAMAHIKO_FORGE_PEDESTAL = modelPedestal("kanayamahiko_forge_pedestal");
+
+    /** Sunako keeps batch brewing, its core reagent slot and 4/4/8 real bottle stands. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SUNAKO_APOTHECARY = modelCore("sunako_apothecary");
+    public static final DeferredBlock<ModelRitualPartBlock> SUNAKO_APOTHECARY_PART = modelPart("sunako_apothecary_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SUNAKO_APOTHECARY_TRAY = modelPart("sunako_apothecary_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SUNAKO_APOTHECARY_PEDESTAL = modelPedestal("sunako_apothecary_pedestal");
+
     /** Bousen uses its 16/32/64 model seats as optional real-candle hosts. */
     public static final DeferredBlock<ModelRitualCoreBlock> BOUSEN_CIRCLE = modelCore("bousen_circle");
     public static final DeferredBlock<ModelRitualPartBlock> BOUSEN_CIRCLE_PART = modelPart("bousen_circle_part");

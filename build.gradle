@@ -92,11 +92,29 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('sunakoModelPreview').isPresent()) {
+                gameDirectory = project.file('build/sunako-model-preview')
+                systemProperty 'gensokyou.sunakoModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
+            if (providers.gradleProperty('kanayamahikoModelPreview').isPresent()) {
+                gameDirectory = project.file('build/kanayamahiko-model-preview')
+                systemProperty 'gensokyou.kanayamahikoModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('modelRitualInventoryPreview').isPresent()) {
                 gameDirectory = project.file('build/model-ritual-inventory-preview')
                 systemProperty 'gensokyou.modelRitualInventoryPreview', 'true'
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
                 programArguments.addAll '--width', '1600', '--height', '900'
+            }
+            if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
+                gameDirectory = project.file('build/model-ritual-selection-preview')
+                systemProperty 'gensokyou.modelRitualSelectionPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
             }
             if (providers.gradleProperty('shujouModelPreview').isPresent()) {
                 gameDirectory = project.file('build/shujou-model-preview')
@@ -156,6 +174,9 @@ neoForge {
                 gameDirectory = project.file('build/model-ritual-perf')
                 systemProperty 'gensokyou.modelRitualPerf', 'true'
                 systemProperty 'gensokyou.modelRitualPerfSupplement', providers.gradleProperty('modelRitualPerfSupplement').isPresent().toString()
+                systemProperty 'gensokyou.disableModelRitualStaticMeshes', providers.gradleProperty('modelRitualStaticMeshesOff').isPresent().toString()
+                systemProperty 'gensokyou.modelRitualPerfNoOffers', providers.gradleProperty('modelRitualPerfNoOffers').isPresent().toString()
+                systemProperty 'gensokyou.modelRitualPerfFx', providers.gradleProperty('modelRitualPerfFx').getOrElse('high')
                 jvmArguments.addAll '-Xms256M', '-Xmx2G'
                 programArguments.addAll '--width', '1920', '--height', '1080'
             }
@@ -256,13 +277,18 @@ neoForge {
                     || providers.gradleProperty('dayCycleModelTestsOnly').isPresent() || providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     || providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent() || providers.gradleProperty('bousenModelTestsOnly').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
-                    || providers.gradleProperty('shujouModelTestsOnly').isPresent()
+                    || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
+                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
                     providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                             ? 'build/model-player-safety-gametest-run' :
+                    providers.gradleProperty('sunakoModelTestsOnly').isPresent()
+                            ? 'build/sunako-model-gametest-run' :
+                    providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
+                            ? 'build/kanayamahiko-model-gametest-run' :
                     providers.gradleProperty('shujouModelTestsOnly').isPresent()
                             ? 'build/shujou-model-gametest-run' :
                     providers.gradleProperty('houjounoModelTestsOnly').isPresent()
@@ -282,10 +308,13 @@ neoForge {
             systemProperty 'gensokyou.reiyokuModelTestsOnly', providers.gradleProperty('reiyokuModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.houjounoModelTestsOnly', providers.gradleProperty('houjounoModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.shujouModelTestsOnly', providers.gradleProperty('shujouModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.kanayamahikoModelTestsOnly', providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.sunakoModelTestsOnly', providers.gradleProperty('sunakoModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                     ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
-                    || providers.gradleProperty('shujouModelTestsOnly').isPresent())
+                    || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
+                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -472,6 +501,22 @@ tasks.named('check') {
     dependsOn 'verifyNoTestContent'
 }
 
+if (providers.gradleProperty('modelRitualPerf').isPresent()) {
+    def performancePassFile = layout.projectDirectory.file('build/model-ritual-perf/model-ritual-perf-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (performancePassFile.exists() && !performancePassFile.delete()) {
+                throw new GradleException('Cannot clear the previous ritual performance acceptance marker')
+            }
+        }
+        doLast {
+            if (!performancePassFile.exists() || !performancePassFile.getText('UTF-8').startsWith('RITUAL_PERF PASS stages=')) {
+                throw new GradleException('Ritual performance acceptance failed; inspect build/model-ritual-perf/logs/latest.log')
+            }
+        }
+    }
+}
+
 if (providers.gradleProperty('modelRitualInventoryPreview').isPresent()) {
     def inventoryPassFile = layout.projectDirectory.file('build/model-ritual-inventory-preview/ritual-inventory-pass.txt').asFile
     tasks.named('runClient').configure {
@@ -483,6 +528,54 @@ if (providers.gradleProperty('modelRitualInventoryPreview').isPresent()) {
         doLast {
             if (!inventoryPassFile.exists() || !inventoryPassFile.getText('UTF-8').startsWith('RITUAL_INVENTORY PASS layouts=')) {
                 throw new GradleException('Ritual inventory acceptance failed; inspect build/model-ritual-inventory-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
+    def selectionPassFile = layout.projectDirectory.file('build/model-ritual-selection-preview/pedestal-selection-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (selectionPassFile.exists() && !selectionPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous pedestal selection acceptance marker')
+            }
+        }
+        doLast {
+            if (!selectionPassFile.exists() || !selectionPassFile.getText('UTF-8').startsWith('PEDESTAL_SELECTION PASS layouts=')) {
+                throw new GradleException('Pedestal selection acceptance failed; inspect build/model-ritual-selection-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('sunakoModelPreview').isPresent()) {
+    def sunakoPassFile = layout.projectDirectory.file('build/sunako-model-preview/sunako-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (sunakoPassFile.exists() && !sunakoPassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Sunako client acceptance marker')
+            }
+        }
+        doLast {
+            if (!sunakoPassFile.exists() || sunakoPassFile.getText('UTF-8').trim() != 'SUNAKO_CLIENT PASS layouts=3') {
+                throw new GradleException('Sunako client acceptance failed; inspect build/sunako-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('kanayamahikoModelPreview').isPresent()) {
+    def forgePassFile = layout.projectDirectory.file('build/kanayamahiko-model-preview/kanayamahiko-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (forgePassFile.exists() && !forgePassFile.delete()) {
+                throw new GradleException('Cannot clear the previous Kanayamahiko client acceptance marker')
+            }
+        }
+        doLast {
+            if (!forgePassFile.exists() || forgePassFile.getText('UTF-8').trim() != 'KANAYAMAHIKO_CLIENT PASS layouts=3') {
+                throw new GradleException('Kanayamahiko client acceptance failed; inspect build/kanayamahiko-model-preview/logs/latest.log')
             }
         }
     }

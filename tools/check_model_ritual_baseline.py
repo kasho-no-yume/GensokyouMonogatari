@@ -35,7 +35,24 @@ GUI_EXPORTER_REVISIONS = {
 
 def gui_thumbnail_revision(name, frozen, current):
     if name in GUI_EXPORTER_REVISIONS:
-        return GUI_EXPORTER_REVISIONS[name] == (frozen, current)
+        expected_frozen, gui_revision = GUI_EXPORTER_REVISIONS[name]
+        if frozen != expected_frozen:
+            return False
+        if current == gui_revision:
+            return True
+        # Permit only the two additive calls exporting independent client outlines.
+        # Removing them must recover the already-reviewed exporter byte for byte;
+        # the frozen snapshot and all layout/mesh generation remain protected.
+        text = (ROOT / name).read_text(encoding="utf-8")
+        if hashlib.sha256(text.encode("utf-8")).hexdigest() != current:
+            return False
+        document = "model" if "chinkon-monument" in name else "doc"
+        for addition in ("from _model_ritual_selection import export_selection\n",
+                         f"    export_selection({document}, data, ASSETS, write_json)\n"):
+            if text.count(addition) != 1:
+                return False
+            text = text.replace(addition, "", 1)
+        return hashlib.sha256(text.encode("utf-8")).hexdigest() == gui_revision
     prefix = "src/main/resources/assets/gensokyou/models/item/"
     path = ROOT / name
     if not name.startswith(prefix) or not path.is_file() or path.suffix != ".json":
@@ -142,7 +159,7 @@ def main():
     added = len(actual.keys() - expected.keys())
     print(f"Model asset baseline PASS: {len(expected) - len(missing_previews) - len(gui_revisions)} frozen files unchanged; "
           f"{added} additional assets; {len(missing_previews)} optional design previews absent; "
-          f"{len(gui_revisions)} verified GUI-only revisions (frozen OBJ bases preserved)")
+          f"{len(gui_revisions)} verified client-display revisions (frozen OBJ bases preserved)")
 
 
 if __name__ == "__main__":

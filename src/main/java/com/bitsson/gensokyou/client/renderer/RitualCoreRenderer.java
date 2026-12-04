@@ -244,8 +244,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                     effects, dispatcher.camera.rotation());
         }
         if (model != null) {
-            ModelRitualRenderer.render(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
-                    poseStack, bufferSource, packedLight, packedOverlay, net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
+            ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
+                    poseStack, bufferSource, packedLight, packedOverlay);
             if (model.pattern().equals(RitualBehaviors.REIYOKU)
                     && bufferSource instanceof MultiBufferSource.BufferSource source) {
                 source.endBatch(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
@@ -524,19 +524,30 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         BlockPos p = blockEntity.getBlockPos();
         var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
         int kind = blockEntity.renderState().kind();
-        if (modelLayout != null && kind == RitualRenderState.KIND_NONE) {
-            AABB box = modelLayout.bounds().inflate(1).move(p.getX(), p.getY(), p.getZ());
-            if (modelLayout.pattern().equals(RitualBehaviors.BOUSEN)) {
-                BousenRenderProbe.recordBounds(p, kind, blockEntity.renderState().movingMask(),
-                        box, dispatcher.camera.rotation());
-            }
-            return box;
+        AABB body = modelLayout == null ? null : modelLayout.bounds().inflate(1).move(p.getX(), p.getY(), p.getZ());
+        AABB box = body != null && (!VisualPreferences.enabled() || kind == RitualRenderState.KIND_NONE)
+                ? body : effectBounds(blockEntity);
+        if (body != null) box = body.minmax(box);
+        if (kind == RitualRenderState.KIND_BOUSEN
+                || modelLayout != null && modelLayout.pattern().equals(RitualBehaviors.BOUSEN)) {
+            BousenRenderProbe.recordBounds(p, kind, blockEntity.renderState().movingMask(), box, dispatcher.camera.rotation());
         }
+        return box;
+    }
+
+    private AABB effectBounds(RitualCoreBlockEntity blockEntity) {
+        BlockPos p = blockEntity.getBlockPos();
+        int kind = blockEntity.renderState().kind();
         if (kind == RitualRenderState.KIND_BOUSEN) {
-            AABB box = AABB.INFINITE;
-            BousenRenderProbe.recordBounds(p, kind, blockEntity.renderState().movingMask(),
-                    box, dispatcher.camera.rotation());
-            return box;
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
+            var offsets = layout != null && layout.pattern().equals(RitualBehaviors.BOUSEN)
+                    ? BousenLanterns.offsets(layout) : bousenLanternOffsets(blockEntity.renderState().tier());
+            double halo = Math.max(.12, Math.max(BalanceNumbers.BOUSEN_FX_HALO_SIZE,
+                    BalanceNumbers.BOUSEN_FX_OUT_HALO_SIZE * (1 + Math.abs(BalanceNumbers.BOUSEN_FX_PULSE_AMOUNT))));
+            return ModelRitualRenderBounds.lanterns(offsets, halo,
+                    Math.max(0, BalanceNumbers.BOUSEN_FX_BEACON_HEIGHT) * (1 + LANTERN_BEACON_HEIGHT_PULSE),
+                    Math.max(0, BalanceNumbers.BOUSEN_FX_GOLD_RADIUS),
+                    lowestCandleMidY(offsets) + BalanceNumbers.BOUSEN_FX_GOLD_LIFT).move(p.getX(), p.getY(), p.getZ());
         }
         double r = kind == RitualRenderState.KIND_RELAY ? 96.0D
                 : kind == RitualRenderState.KIND_WUJINZANG ? 32.0D : 16.0D;
@@ -590,6 +601,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                     p.getZ() + reach);
         }
         if (kind == RitualRenderState.KIND_SUNAKO) {
+            var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
+            if (layout != null && layout.pattern().equals(RitualBehaviors.SUNAKO)) {
+                return layout.bounds().inflate(1).minmax(new AABB(-1, 0, -1, 2,
+                        Math.max(8, BalanceNumbers.FX_PILLAR_HEIGHT + 2), 2)).move(p.getX(), p.getY(), p.getZ());
+            }
             // 汤池只在核心脚下，但产出光柱高 FX_PILLAR_HEIGHT 格、竖直向上，两轴都得放得下。
             // 水平取池面切比雪夫半径（含 +2 余量），垂直上界取光柱高（+2），下界取结构最低点
             // （须减 coreY 换成偏移，同 KIND_REIYOKU：渲染态的 Y 是绝对世界 Y）。
@@ -978,14 +994,23 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float pillarHalf = BalanceNumbers.FX_FORGE_PILLAR_WIDTH.floatValue();
         float pillarHeight = BalanceNumbers.FX_FORGE_PILLAR_HEIGHT.floatValue();
         float pillarScroll = (float) (now * BalanceNumbers.FX_FIRE_SCROLL_SPEED * 1.15D);
+        var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        var animation = model == null ? null : ModelRitualAnimations.runtime(model, be, now);
         for (int i = 0; i < state.channelCount(); i++) {
             if (!state.forgePedestalBurning(i)) {
                 continue;
             }
             BlockPos ped = state.linkAt(i);
             poseStack.pushPose();
-            poseStack.translate(ped.getX() - core.getX() + 0.5D, 1.0D,
-                    ped.getZ() - core.getZ() + 0.5D);
+            if (animation != null) {
+                var slot = model.logicalSlotAt(i);
+                var movement = animation.position(animation.locator(slot.id()));
+                poseStack.translate(.5 + (slot.x() + movement[0]) / 16,
+                        (slot.y() + movement[1]) / 16, .5 + (slot.z() + movement[2]) / 16);
+            } else {
+                poseStack.translate(ped.getX() - core.getX() + 0.5D, 1.0D,
+                        ped.getZ() - core.getZ() + 0.5D);
+            }
             // 外层焰：宽而暗
             emitForgePillar(poseStack, flames, planes, segments, now, i,
                     pillarHalf * 1.9F, pillarHeight * 1.15F, pillarScroll, 0.42F * env);
@@ -1654,7 +1679,14 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      * 时叠加；两者共用一个 kind，故产出那 30 刻里池水<b>不会</b>像"独立 kind 抢占"那样闪断。
      */
     private void renderSunako(RitualCoreBlockEntity be, RitualRenderState state, double now,
-                              PoseStack poseStack, MultiBufferSource buffers) {
+                               PoseStack poseStack, MultiBufferSource buffers) {
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        if (layout != null && layout.pattern().equals(RitualBehaviors.SUNAKO)) {
+            // The delivered model already contains its pool. Legacy water cells
+            // belong to the old structure and must not flood the new pavilion.
+            if (state.maxY() > 0) renderPillar(be, state, now, poseStack, buffers);
+            return;
+        }
         float env = advanceEnvelope(be.getBlockPos(), 6, state.enabled() ? 1F : 0F, now);
         if (env <= 0F) {
             return;

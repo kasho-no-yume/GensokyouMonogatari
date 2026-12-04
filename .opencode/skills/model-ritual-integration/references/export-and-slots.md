@@ -51,6 +51,15 @@
 - 不为了“重导一遍”重绘源资产。新增/改绘 PNG 才触发 `gen-textures`；纯复用图集不加载贴图 skill。
 - 导出总结只打印每阶 ID/version、台数/槽序、clip 名、面数、代理/净空计数、bounds、差异文件；模型全文留在磁盘。
 
+## 祭品台完整选中框
+
+- **每个 authored 槽 ID 只有一个完整长方体外框**，包住该台底座、立柱、托盘和附属爪沿。指向同一台任何可命中部位时显示同一个框，跨格也不切分。禁止逐格描边、多个盒拼框、按体素表面描边或只圈供物定位格。
+- 从实际台体顶点及其模型静态变换计算紧凑 AABB。预览假供物、真实物品的浮动/旋转扫掠、仪式主体及远伸连接装饰不计入。新模型优先将台体归入 `pedestal_body_<id>`；旧命名在 `design/_model_ritual_selection.py::pedestal_owner` 明确映射，不按最近台位或全阵盒猜归属。若台体本身会动，须扩展外框跟随同一台体变换，不能把整个运动包络当常驻外框。
+- 独立客户端资源：`assets/gensokyou/model_ritual_selection/<layout>.json`，格式为 `{"layout":"gensokyou:<layout>","pedestals":[{"slot":0,"bounds":[minX,minY,minZ,maxX,maxY,maxZ]}]}`。坐标为相对 anchor 的方块单位，与模型世界渲染一致；每台恰六个有限坐标，最小值小于最大值，ID 与全部 authored 槽双射。零台位布局不需要此文件。
+- 目标运行导出器调用 `export_selection(doc, layout, assets, write_json)`，沿用其 writer 的 `--check` / `--dry-run` 语义。共享入口为 `design/_model_ritual_selection.py`；旧资产可用 `python tools/model_ritual_selection.py [--only <layout> ...]` 批量补生成，之后必须跑 `--check`。新命名补完整归属映射，缺台体或未知槽报错，不回退拼格内框。
+- `ModelRitualSelectionRenderer` 在 `RenderHighlightEvent.Block` 画一个 `renderLineBox` 并取消原选中框；按命中部位的真实槽归属选台，同格多供位沿用 `offeringHits`。显示资源可跨格，内部命中/碰撞仍按布局分格；不可把显示 AABB 回灌占位或为外框修复改原 layout、已发布指纹、库存及迁移凭证。
+- 验收：全量 `python tools/model_ritual_selection.py --check`，JUnit `ModelRitualSelectionTest` 与布局兼容回归；客户端检查空/满台、底座/盘沿/供物命中、跨格时不跳框、相邻及混合盘区不串台，截图后实际打开核对。
+
 ## 模型表面放置真实方块
 
 触发：平台要承载床、箱子、工作方块等玩家放置的真实方块，或出现“看着贴住台面，实际放高一格/无法放置”。**支撑、碰撞与方块位置占用是独立条件；只检查下方有支撑不能签收。**

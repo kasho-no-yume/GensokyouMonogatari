@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/kanayamahiko_forge_t2/bellows_t2_west_lower.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/kanayamahiko_atlas","atlas":"gensokyou:block/kanayamahiko_atlas"}}

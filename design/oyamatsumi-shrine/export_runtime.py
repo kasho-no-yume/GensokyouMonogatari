@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from _mesh_winding import outward_mesh
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 
 RES = HERE.parents[1] / "src/main/resources"
 ASSETS = RES / "assets/gensokyou"
@@ -248,6 +249,7 @@ def export(tier):
             "period": idle["length"], "slotOrder": list(range(count)), "slots": slots, "bones": bones,
             "bounds": lo.tolist() + hi.tolist(), "cells": cells, "clearance": sorted(clearance)}
     write_json(RES / f"data/gensokyou/model_rituals/{name}.json", data)
+    export_selection(doc, data, ASSETS, write_json)
     print(f"T{tier} {name}/v1: slots={count} order={data['slotOrder']} idle={idle['length']}s, "
           f"faces={sum(len(v) for v in parts.values())}, "
           f"winding-flips={sum(r.reversed_faces for r in winding_reports)}, "

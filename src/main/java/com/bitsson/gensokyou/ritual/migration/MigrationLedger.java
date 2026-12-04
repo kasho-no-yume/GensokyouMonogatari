@@ -55,6 +55,7 @@ public final class MigrationLedger extends SavedData {
                 data.putString("Reason", "interrupted_" + stage.name().toLowerCase(Locale.ROOT));
                 ledger.setDirty();
             }
+            if (compact(data)) ledger.setDirty();
             if (ledger.records.put(record.id(), record) != null) throw new IllegalArgumentException("Duplicate migration UUID");
         }
         ledger.reindex();
@@ -75,12 +76,7 @@ public final class MigrationLedger extends SavedData {
     public int flightDisposition(UUID id) { return flights.getOrDefault(id, 0); }
 
     public Record begin(ServerLevel level, CompoundTag plan) {
-        CompoundTag data = plan.copy();
-        data.putUUID("Id", UUID.randomUUID());
-        data.putString("Stage", Stage.PACKING.name());
-        Record record = new Record(data);
-        records.put(record.id(), record);
-        reindex();
+        Record record = create(plan, Stage.PACKING);
         if (!flush(level)) {
             // Keep the reservation until durability can be established, even if the write partially succeeded.
             freeze(level, record, "reservation_persistence_failed");
@@ -89,13 +85,68 @@ public final class MigrationLedger extends SavedData {
         return record;
     }
 
+    /** No world write or voucher is issued here; expand persists APPLYING before its first write. */
+    public Record beginFresh(CompoundTag plan) {
+        CompoundTag fresh = plan.copy();
+        fresh.putBoolean("Fresh", true);
+        return create(fresh, Stage.SEALED);
+    }
+
+    private Record create(CompoundTag plan, Stage stage) {
+        CompoundTag data = plan.copy();
+        data.putUUID("Id", UUID.randomUUID());
+        data.putString("Stage", stage.name());
+        Record record = new Record(data);
+        records.put(record.id(), record);
+        reindex();
+        return record;
+    }
+
     public void transition(ServerLevel level, Record record, Stage next) {
         record.data.putString("Stage", next.name());
+        CompoundTag evidence = next == Stage.COMPLETED || next == Stage.CANCELLED ? record.data.copy() : null;
+        compact(record.data);
         reindex();
         if (!flush(level)) {
+            // A failed terminal write must retain the full evidence before freezing.
+            if (evidence != null) {
+                for (String key : Set.copyOf(record.data.getAllKeys())) record.data.remove(key);
+                for (String key : evidence.getAllKeys()) record.data.put(key, evidence.get(key));
+            }
             freeze(level, record, "transition_persistence_failed");
             throw new IllegalStateException("persistence_failed");
         }
+    }
+
+    /** Completed receipts need membership, not a second authoritative copy of world inventories. */
+    private static boolean compact(CompoundTag data) {
+        Stage stage = Stage.valueOf(data.getString("Stage"));
+        if (stage != Stage.COMPLETED && stage != Stage.CANCELLED || data.getBoolean("Compact")) return false;
+        for (String key : List.of("SourceBefore", "SourceAfter", "TargetBefore", "Cells", "PackDrops", "UnpackDrops")) data.remove(key);
+        CompoundTag identity = new CompoundTag();
+        var structure = data.getCompound("Structure");
+        if (structure.contains("Pattern")) identity.putString("Pattern", structure.getString("Pattern"));
+        identity.putInt("Level", structure.getInt("Level"));
+        data.put("Structure", identity);
+        if (stage == Stage.COMPLETED) {
+            CompoundTag receipt = new CompoundTag();
+            for (String key : data.getCompound("TargetAfter").getAllKeys()) receipt.put(key, new CompoundTag());
+            data.put("TargetAfter", receipt);
+        } else data.remove("TargetAfter");
+        ListTag flights = new ListTag();
+        if (stage == Stage.COMPLETED) for (Tag value : data.getList("SourceFlights", Tag.TAG_COMPOUND)) {
+            var old = (CompoundTag) value;
+            var flight = new CompoundTag();
+            flight.putUUID("Id", old.getUUID("Id"));
+            flights.add(flight);
+        }
+        data.put("SourceFlights", flights);
+        Set<String> retained = stage == Stage.COMPLETED
+                ? Set.of("Id", "Stage", "Structure", "SourceDim", "Source", "TargetDim", "Target", "TargetAfter", "SourceFlights", "SourceCommitted")
+                : Set.of("Id", "Stage", "Structure", "SourceDim", "Source", "TargetDim", "Target");
+        for (String key : Set.copyOf(data.getAllKeys())) if (!retained.contains(key)) data.remove(key);
+        data.putBoolean("Compact", true);
+        return true;
     }
 
     public void freeze(ServerLevel level, Record record, String reason) {

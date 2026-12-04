@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE.parents[1] / 'tools'))
 from model_ritual_items import recipe as core_recipe
 sys.path.insert(0, str(HERE.parent))
 from _model_ritual_inventory import export_inventory
+from _model_ritual_selection import export_selection
 
 
 def write_text(path, text):
@@ -162,6 +163,7 @@ def export(tier):
             'level': tier, 'period': animation['length'], 'slotOrder': [3, 2, 0, 1],
             'slots': slots, 'bones': bones, 'cells': cells}
     write_json(RES / f'data/gensokyou/model_rituals/{name}.json', data)
+    export_selection(model, data, ASSETS, write_json)
     print(f'T{tier}: {sum(len(q) for q in parts.values()) // 6} cubes, {len(cells)} sparse cells, {len(parts)} meshes, {len(bones) - len(parts)} locators')
 
 

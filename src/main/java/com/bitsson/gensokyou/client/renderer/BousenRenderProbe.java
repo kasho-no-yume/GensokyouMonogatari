@@ -13,6 +13,7 @@ import org.joml.Quaternionf;
 /** Temporary frame-level probe for the Bousen block-entity culling/render path. */
 @EventBusSubscriber(modid = Gensokyou.MODID, value = Dist.CLIENT)
 public final class BousenRenderProbe {
+    private static final boolean ENABLED = Boolean.getBoolean("gensokyou.bousenRenderProbe");
     private static boolean armed;
     private static boolean boundsThisFrame;
     private static boolean renderThisFrame;
@@ -25,7 +26,7 @@ public final class BousenRenderProbe {
     private static int total = -1;
     private static int unlit = -1;
     private static int emitted = -1;
-    private static Quaternionf renderRotation = new Quaternionf();
+    private static Quaternionf renderRotation = ENABLED ? new Quaternionf() : null;
 
     private static boolean lastBounds;
     private static boolean lastRender;
@@ -37,13 +38,14 @@ public final class BousenRenderProbe {
     private static int lastTotal = -1;
     private static int lastUnlit = -1;
     private static int lastEmitted = -1;
-    private static Quaternionf lastRotation = new Quaternionf();
+    private static Quaternionf lastRotation = ENABLED ? new Quaternionf() : null;
     private static boolean hasLastRotation;
     private static long frame;
 
     private BousenRenderProbe() {}
 
     static void recordBounds(BlockPos pos, int renderKind, long litMask, AABB box, Quaternionf rotation) {
+        if (!ENABLED) return;
         position = pos.immutable();
         kind = renderKind;
         mask = litMask;
@@ -53,6 +55,7 @@ public final class BousenRenderProbe {
     }
 
     static void recordRender(BlockPos pos, int renderKind, long litMask, boolean effects, Quaternionf rotation) {
+        if (!ENABLED) return;
         position = pos.immutable();
         kind = renderKind;
         mask = litMask;
@@ -62,6 +65,7 @@ public final class BousenRenderProbe {
     }
 
     static void recordBatch(int candleCount, int unlitCount, int emittedCount) {
+        if (!ENABLED) return;
         total = candleCount;
         unlit = unlitCount;
         emitted = emittedCount;
@@ -70,6 +74,7 @@ public final class BousenRenderProbe {
 
     @SubscribeEvent
     public static void onRenderFrame(RenderFrameEvent.Post event) {
+        if (!ENABLED) return;
         boolean seen = boundsThisFrame || renderThisFrame || batchThisFrame;
         if (seen) armed = true;
         if (!armed) return;

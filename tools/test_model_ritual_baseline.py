@@ -42,6 +42,20 @@ class ModelRitualBaselineTest(unittest.TestCase):
             self.assertFalse(baseline.gui_thumbnail_revision(name, frozen, "other change"))
             self.assertFalse(baseline.gui_thumbnail_revision(name, "different baseline", approved))
 
+    def test_selection_export_only_accepts_two_additive_lines_and_preserves_the_frozen_exporter(self):
+        for name, (frozen, approved) in baseline.GUI_EXPORTER_REVISIONS.items():
+            text = (baseline.ROOT / name).read_text(encoding="utf-8")
+            current = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            self.assertTrue(baseline.gui_thumbnail_revision(name, frozen, current))
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); path = root / name
+                path.parent.mkdir(parents=True)
+                changed = text + "# unrelated future edit\n"
+                path.write_text(changed, encoding="utf-8")
+                digest = hashlib.sha256(changed.encode("utf-8")).hexdigest()
+                with patch.object(baseline, "ROOT", root):
+                    self.assertFalse(baseline.gui_thumbnail_revision(name, frozen, digest))
+
     def check(self, expected, actual):
         # Exercise the command's exit behavior without touching frozen assets.
         with tempfile.TemporaryDirectory() as directory:
