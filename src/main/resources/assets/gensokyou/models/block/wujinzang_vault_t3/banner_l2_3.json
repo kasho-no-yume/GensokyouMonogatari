@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/wujinzang_vault_t3/banner_l2_3.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/wujinzang_atlas","atlas":"gensokyou:block/wujinzang_atlas"}}
