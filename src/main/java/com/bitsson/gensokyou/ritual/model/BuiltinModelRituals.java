@@ -25,7 +25,42 @@ final class BuiltinModelRituals {
                 definition("sunako_apothecary", "sunako_circle", 1, false, 4, 4, 8),
                 definition("shiken_circle", "shiken_circle", 1, false, 4, 4, 4),
                 definition("bousen_circle", "bousen_circle", 1, true, 16, 32, 64),
-                reiyokuCircle());
+                reiyokuCircle(), seiiCircle(), kamiNoMegumi());
+    }
+
+    private static ModelRitualDefinition kamiNoMegumi() {
+        var pattern = id("kami_no_megumi_circle");
+        var tiers = List.of(1, 2, 3, 4, 5);
+        var counts = List.of(4, 8, 12, 16, 20);
+        List<ModelRitualDefinition.LayoutRef> layouts = new ArrayList<>();
+        for (int i = 0; i < tiers.size(); i++) {
+            int tier = tiers.get(i);
+            layouts.add(new ModelRitualDefinition.LayoutRef(
+                    id(tier == 1 ? "kami_no_megumi" : "kami_no_megumi_t" + tier),
+                    id("model_ritual_core"), counts.get(i)));
+        }
+        return new ModelRitualDefinition(id("kami_no_megumi"), pattern,
+                new ModelRitualDefinition.Roles(id("kami_no_megumi"), id("kami_no_megumi_part"),
+                        id("kami_no_megumi_tray"), id("kami_no_megumi_pedestal")),
+                layouts, "BuiltinModelRituals/kami_no_megumi",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), false, tiers));
+    }
+
+    private static ModelRitualDefinition seiiCircle() {
+        var pattern = id("seii_circle");
+        var tiers = List.of(1, 3, 5);
+        var slots = List.of(4, 12, 20);
+        List<ModelRitualDefinition.LayoutRef> layouts = new ArrayList<>();
+        for (int i = 0; i < tiers.size(); i++) {
+            layouts.add(new ModelRitualDefinition.LayoutRef(
+                    id(i == 0 ? "seii_circle" : "seii_circle_t" + tiers.get(i)),
+                    id("model_ritual_core"), slots.get(i)));
+        }
+        return new ModelRitualDefinition(pattern, pattern,
+                new ModelRitualDefinition.Roles(pattern, id("seii_circle_part"),
+                        id("seii_circle_tray"), id("seii_circle_pedestal")),
+                layouts, "BuiltinModelRituals/seii_circle",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), false, tiers));
     }
 
     private static ModelRitualDefinition reiyokuCircle() {

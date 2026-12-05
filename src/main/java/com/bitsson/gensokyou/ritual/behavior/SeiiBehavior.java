@@ -206,7 +206,7 @@ public class SeiiBehavior implements RitualBehavior, RitualExtraSlots {
      */
     private static void appendOfferingChecklist(List<InfoLine> lines, RitualMatch match,
                                                 SpiritPowerAccess core) {
-        var patternOpt = com.bitsson.gensokyou.ritual.RitualPatternLoader.byId(match.patternId());
+        var patternOpt = com.bitsson.gensokyou.ritual.RitualRulesResolver.forMatch(match);
         patternOpt.ifPresent(pattern -> {
             var result = com.bitsson.gensokyou.ritual.RitualOfferings.check(pattern, match, core.getLevel());
             for (var status : result.slots()) {

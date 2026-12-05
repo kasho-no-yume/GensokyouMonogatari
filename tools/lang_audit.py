@@ -11,7 +11,8 @@
      字面量正则看不到；只把前缀列进「人工过目」等于不校验，故单独展开
   4) 数据文件展开：rituals/<pattern>.json -> jei.gensokyou.ritual.<pattern>（页签/候选行标题，
      动态拼 key 的重灾区）；ritual_recipes 每条 name -> jei.<ns>.recipe.<path>，
-     effect -> jei.<ns>.effect.<path>；damage_type message_id -> death.attack.<id>
+     effect -> jei.<ns>.effect.<path>；damage_type message_id -> death.attack.<id>；
+     model_rituals 的 layout ID -> item.<ns>.<path>（全新核心与迁移物品名称）
 """
 import glob
 import io
@@ -111,6 +112,10 @@ for fp in glob.glob("src/main/resources/data/gensokyou/rituals/*.json"):
     data = read_json(fp)
     ns = data.get("id", path).split(":")[0]
     expanded.add("jei.%s.ritual.%s" % (ns, path))
+for fp in glob.glob("src/main/resources/data/gensokyou/model_rituals/*.json"):
+    data = read_json(fp)
+    ns, path = data["id"].split(":")
+    expanded.add("item.%s.%s" % (ns, path))
 for fp in glob.glob("src/main/resources/data/gensokyou/ritual_recipes/*.json"):
     data = read_json(fp)
     for r in data.get("recipes", []):

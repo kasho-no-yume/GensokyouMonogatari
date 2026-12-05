@@ -18,6 +18,8 @@ import java.util.Arrays;
  *   <li>{@link #KIND_BAFANG}：仅 enabled+tier 有意义。</li>
  *   <li>{@link #KIND_KANAYAMAHIKO}：linkPos=祭品台 'P' 坐标（规范序），
  *       maxY=结构水平半径（格），movingMask bit0=存在燃烧任务、bit(i+1)=第 i 台位燃烧。</li>
+ *   <li>{@link #KIND_KAMI_NO_MEGUMI}：{@code enabled} = PERFORM；{@code minY} = blessing 起始
+ *       gameTime；{@code maxY} = 演出时长 tick。</li>
  *   <li>{@link #KIND_NONE}：客户端不绘制。</li>
  * </ul>
  * 位宽 {@code long} 上限 {@link #MAX_CHANNELS} 条，超限由构建侧截断（未来配额翻倍越界
@@ -105,6 +107,8 @@ public record RitualRenderState(int kind, boolean enabled, int tier, int minY, i
      * 读同一份 pattern JSON 推导（{@code linkPos} 不携带）。
      */
     public static final int KIND_TSUKUMOGAMI = 12;
+    /** 八百万神恩升阶/洗练演出；一次性 blessing clip。 */
+    public static final int KIND_KAMI_NO_MEGUMI = 13;
 
     /** 位掩码通道上限（当前 L5 配额合计 40 < 64）。注意 {@link #KIND_BOUSEN} 恰好用满 1~6 位，
      * 但占的是 {@code movingMask} 而非 {@code linkPos}，故不占本上限。 */
@@ -224,6 +228,16 @@ public record RitualRenderState(int kind, boolean enabled, int tier, int minY, i
     /** kind=SUMMON：降临光柱保持时长（tick）。 */
     public int summonPillarHoldTicks() {
         return kind == KIND_SUMMON ? Math.max(1, period) : 1;
+    }
+
+    /** kind=KAMI_NO_MEGUMI：一次性 blessing clip 的起始 gameTime。 */
+    public int kamiNoMegumiStartTick() {
+        return kind == KIND_KAMI_NO_MEGUMI && enabled ? minY : 0;
+    }
+
+    /** kind=KAMI_NO_MEGUMI：服务端 PERFORM 时长（默认 100 tick / 5 秒）。 */
+    public int kamiNoMegumiDurationTicks() {
+        return kind == KIND_KAMI_NO_MEGUMI ? Math.max(1, maxY) : 1;
     }
 
     public CompoundTag toTag() {

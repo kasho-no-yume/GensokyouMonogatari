@@ -39,6 +39,20 @@ import java.util.UUID;
  */
 public class YaoyorozuGraceBehavior implements RitualBehavior {
 
+    @Override
+    public com.bitsson.gensokyou.ritual.RitualRenderState buildRenderState(
+            RitualMatch match, SpiritPowerAccess core) {
+        GraceSession session = grace(core);
+        net.minecraft.world.level.Level level = core.getLevel();
+        boolean performing = level != null && !level.isClientSide
+                && session.phase() == GracePhase.PERFORM;
+        int duration = GensokyouServerConfig.GRACE_PERFORM_TICKS.get();
+        int startTick = performing ? (int) (level.getGameTime() - session.ticks()) : 0;
+        return new com.bitsson.gensokyou.ritual.RitualRenderState(
+                com.bitsson.gensokyou.ritual.RitualRenderState.KIND_KAMI_NO_MEGUMI,
+                performing, match.level(), startTick, duration, 0, new long[0], 0, 0L);
+    }
+
     private static GraceSession grace(SpiritPowerAccess core) {
         return (GraceSession) core.behaviorState();
     }

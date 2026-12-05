@@ -253,6 +253,18 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> REIYOKU_CIRCLE_TRAY = modelPart("reiyoku_circle_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> REIYOKU_CIRCLE_PEDESTAL = modelPedestal("reiyoku_circle_pedestal");
 
+    /** Star Shift retains its GUI target core and 4/12/20 real catalyst trays at T1/T3/T5. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SEII_CIRCLE = modelCore("seii_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> SEII_CIRCLE_PART = modelPart("seii_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SEII_CIRCLE_TRAY = modelPart("seii_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SEII_CIRCLE_PEDESTAL = modelPedestal("seii_circle_pedestal");
+
+    /** Kami no Megumi reuses the existing grace progression/refinement business with 4–20 offerings. */
+    public static final DeferredBlock<ModelRitualCoreBlock> KAMI_NO_MEGUMI = modelCore("kami_no_megumi");
+    public static final DeferredBlock<ModelRitualPartBlock> KAMI_NO_MEGUMI_PART = modelPart("kami_no_megumi_part");
+    public static final DeferredBlock<ModelRitualPartBlock> KAMI_NO_MEGUMI_TRAY = modelPart("kami_no_megumi_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> KAMI_NO_MEGUMI_PEDESTAL = modelPedestal("kami_no_megumi_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

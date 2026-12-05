@@ -54,6 +54,8 @@ class RitualRenderStateTest {
                         RitualRenderState.MASK_KAGUTSUCHI_BURNING),
                 new RitualRenderState(RitualRenderState.KIND_BAFANG, true, 5, 0, 0, 0,
                         new long[0], 0, 0L),
+                new RitualRenderState(RitualRenderState.KIND_KAMI_NO_MEGUMI, true, 5,
+                        12345, 100, 0, new long[0], 0, 0L),
                 RitualRenderState.EMPTY}) {
             assertEquals(state, RitualRenderState.fromTag(state.toTag()), "kind=" + state.kind());
         }

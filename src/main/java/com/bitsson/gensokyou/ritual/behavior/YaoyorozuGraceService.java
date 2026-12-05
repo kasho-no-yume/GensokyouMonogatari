@@ -27,7 +27,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -308,7 +307,7 @@ public final class YaoyorozuGraceService {
         }
     }
 
-    /** 单拍演出：钉位悬浮 + 脚本掉血/回血 + 落雷 + 粒子（表现与数值全在演出层）。 */
+    /** 单拍演出：钉位悬浮、无伤害视觉雷光与粒子。 */
     private static void performTick(ServerLevel level, BlockPos corePos,
                                     SpiritPowerAccess core, ServerPlayer initiator) {
         int ticks = grace(core).ticks();
@@ -319,21 +318,9 @@ public final class YaoyorozuGraceService {
             initiator.teleportTo(hover.x, hover.y, hover.z);
         }
         initiator.setDeltaMovement(Vec3.ZERO);
-        // 脚本掉血/回血：每 10 tick 一档（3♥/s 扣、8♥/s 回，保底 1 心不致死）
-        if (ticks % 10 == 9) {
-            double damage = Math.max(0D, BalanceNumbers.GRACE_PERFORM_DAMAGE_PER_SECOND / 2D);
-            double heal = Math.max(0D, BalanceNumbers.GRACE_PERFORM_HEAL_PER_SECOND / 2D);
-            float affordable = Math.max(0F, (float) (initiator.getHealth() - 2.0F));
-            float dealt = (float) Math.min(damage, affordable);
-            if (dealt > 0F) {
-                initiator.hurt(com.bitsson.gensokyou.registry.ModDamageTypes
-                        .gracePerform(initiator), dealt);
-            }
-            initiator.heal((float) heal);
-        }
-        // 装饰落雷（isEffect：无火无伤）
+        // 纯粒子雷光：不生成 LightningBolt 实体，也不对玩家或方块造成伤害。
         if (ticks % Math.max(1, BalanceNumbers.GRACE_PERFORM_LIGHTNING_INTERVAL) == 0) {
-            strikeLightning(level, core, corePos);
+            strikeVisualLightning(level, core, corePos);
         }
         // 环绕玩家与核心的紫色粒子柱
         level.sendParticles(ParticleTypes.END_ROD, hover.x, hover.y + 0.6D, hover.z,
@@ -354,8 +341,8 @@ public final class YaoyorozuGraceService {
         return corePos.above(2);
     }
 
-    private static void strikeLightning(ServerLevel level, SpiritPowerAccess core,
-                                        BlockPos corePos) {
+    private static void strikeVisualLightning(ServerLevel level, SpiritPowerAccess core,
+                                              BlockPos corePos) {
         int minX = corePos.getX();
         int maxX = corePos.getX();
         int minZ = corePos.getZ();
@@ -371,16 +358,58 @@ public final class YaoyorozuGraceService {
                 }
             }
         }
+        List<BlockPos> ringTargets = new java.util.ArrayList<>();
+        if (match != null) {
+            for (List<BlockPos> positions : match.keyedPositions().values()) {
+                for (BlockPos position : positions) {
+                    double dx = position.getX() + 0.5D - (corePos.getX() + 0.5D);
+                    double dz = position.getZ() + 0.5D - (corePos.getZ() + 0.5D);
+                    if (dx * dx + dz * dz >= 6.25D) {
+                        ringTargets.add(position);
+                    }
+                }
+            }
+        }
         int count = Math.max(1, BalanceNumbers.GRACE_PERFORM_LIGHT_COUNT);
         for (int i = 0; i < count; i++) {
-            double x = minX + level.random.nextDouble() * (maxX - minX + 1);
-            double z = minZ + level.random.nextDouble() * (maxZ - minZ + 1);
-            LightningBolt bolt = new LightningBolt(
-                    net.minecraft.world.entity.EntityType.LIGHTNING_BOLT, level);
-            bolt.setVisualOnly(true);
-            // 落在结构地面层：装饰雷柱从云端贯到台面
-            bolt.moveTo(x, corePos.getY(), z);
-            level.addFreshEntity(bolt);
+            double x;
+            double z;
+            if (!ringTargets.isEmpty()) {
+                BlockPos target = ringTargets.get(level.random.nextInt(ringTargets.size()));
+                x = target.getX() + 0.5D;
+                z = target.getZ() + 0.5D;
+            } else {
+                // Defensive fallback for malformed/empty matches; still keep the
+                // visual strike outside the player's central hover shaft.
+                double angle = level.random.nextDouble() * Math.PI * 2D;
+                double radius = Math.max(2.5D, Math.hypot(maxX - minX, maxZ - minZ) * 0.35D);
+                x = corePos.getX() + 0.5D + Math.cos(angle) * radius;
+                z = corePos.getZ() + 0.5D + Math.sin(angle) * radius;
+            }
+
+            // Draw a jagged, cloud-to-ground bolt from harmless particles above the
+            // tallest tiers. The impact point is selected from the ritual's outer ring.
+            double groundY = corePos.getY() + 0.08D;
+            double boltX = x;
+            double boltZ = z;
+            int segments = 16;
+            for (int segment = 0; segment <= segments; segment++) {
+                double progress = (double) segment / segments;
+                double y = corePos.getY() + 12.0D - 12.0D * progress;
+                if (segment > 0 && segment < segments) {
+                    boltX += level.random.nextDouble() * 0.48D - 0.24D;
+                    boltZ += level.random.nextDouble() * 0.48D - 0.24D;
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, boltX, y, boltZ,
+                        2, 0.08D, 0.12D, 0.08D, 0.01D);
+                if ((segment & 1) == 0) {
+                    level.sendParticles(ParticleTypes.END_ROD, boltX, y, boltZ,
+                            1, 0.04D, 0.08D, 0.04D, 0.005D);
+                }
+            }
+            level.sendParticles(ParticleTypes.FLASH, x, groundY, z, 1, 0D, 0D, 0D, 0D);
+            level.sendParticles(ParticleTypes.END_ROD, x, groundY, z,
+                    10, 0.32D, 0.12D, 0.32D, 0.06D);
         }
         level.playSound(null, corePos.getX() + 0.5D, corePos.getY() + 1.0D,
                 corePos.getZ() + 0.5D, SoundEvents.LIGHTNING_BOLT_THUNDER,

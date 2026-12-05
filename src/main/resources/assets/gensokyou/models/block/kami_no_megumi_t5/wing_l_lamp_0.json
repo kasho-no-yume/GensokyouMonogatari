@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/kami_no_megumi_t5/wing_l_lamp_0.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/kami_no_megumi_atlas","atlas":"gensokyou:block/kami_no_megumi_atlas"}}

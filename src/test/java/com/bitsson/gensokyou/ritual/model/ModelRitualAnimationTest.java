@@ -23,6 +23,22 @@ class ModelRitualAnimationTest {
             }
     }
 
+    @Test void kamiNoMegumiBlessingPlaysOnceFromTheSynchronizedPerformStart() {
+        var performing = new RitualRenderState(RitualRenderState.KIND_KAMI_NO_MEGUMI,
+                true, 5, 12345, 100, 0, new long[0], 0, 0L);
+        var idle = new RitualRenderState(RitualRenderState.KIND_KAMI_NO_MEGUMI,
+                false, 5, 12345, 100, 0, new long[0], 0, 0L);
+        assertEquals("blessing", ModelRitualAnimations.graceClip(performing));
+        assertEquals("idle", ModelRitualAnimations.graceClip(idle));
+        assertEquals("idle", ModelRitualAnimations.graceClip(RitualRenderState.EMPTY));
+        assertEquals(0D, ModelRitualAnimations.animationTicks(performing, 12345D));
+        assertEquals(50.5D, ModelRitualAnimations.animationTicks(performing, 12395.5D));
+        assertEquals(99.9999D, ModelRitualAnimations.animationTicks(performing, 13000D), 1e-9);
+        assertEquals(13000D, ModelRitualAnimations.animationTicks(idle, 13000D));
+        assertEquals(performing,
+                RitualRenderState.fromTag(performing.toTag()), "performance start survives the render-state packet");
+    }
+
     @ParameterizedTest @MethodSource("layouts")
     void sharedClockKeepsEveryBoneAndNoMeshLocatorEquivalentAtCycleBoundaries(ModelRitualLayout layout) {
         for (String name : List.of("idle", "burning")) {

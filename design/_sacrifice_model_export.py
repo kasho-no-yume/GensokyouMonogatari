@@ -96,10 +96,13 @@ def merge_boxes(voxels):
 
 class Exporter:
     first_tier = 0
+    tiers = None
+    all_clips = False
 
     def __init__(self, here, stem, family, pattern, slot_counts, clearance_sizes, check):
         self.here, self.stem, self.family, self.pattern = here, stem, family, pattern
         self.slot_counts, self.clearance_sizes, self.check = slot_counts, clearance_sizes, check
+        self.levels = self.tiers or tuple(range(self.first_tier, self.first_tier + len(slot_counts)))
         self.res = here.parents[1] / "src/main/resources"
         self.assets = self.res / "assets/gensokyou"
         self.atlas = f"gensokyou:block/{stem}_atlas"
@@ -138,13 +141,24 @@ class Exporter:
     def add_layout_voxels(self, tier, picking, collision, clearance):
         """Hook for model-specific walkable support or other authored occupancy."""
 
+    def slot_cell(self, tier, slot, point):
+        return np.floor((point + [8, 0, 8]) / 16).astype(int)
+
+    def inventory_faces(self, parts, groups, animators):
+        return sum(parts.values(), [])
+
     def export(self, tier):
         name = self.family + (f"_t{tier}" if tier != self.first_tier else "")
         doc = self.source_document(tier)
         elements = {e["uuid"]: e for e in doc["elements"]}
-        assert len(doc["animations"]) == 1 and doc["animations"][0]["name"] == "idle"
-        idle = doc["animations"][0]
-        animators = {a["name"]: a for a in idle["animators"].values()}
+        clips = {clip["name"]: clip for clip in doc["animations"]}
+        assert "idle" in clips and (self.all_clips or len(clips) == 1)
+        if not self.all_clips:
+            clips = {"idle": clips["idle"]}
+        idle = clips["idle"]
+        animators = {state: {a["name"]: a for a in clip["animators"].values()}
+                     for state, clip in clips.items()}
+        animated = set().union(*(state_animators.keys() for state_animators in animators.values()))
         groups, parts = {}, defaultdict(list)
         picking, collision, clearance = set(), set(), set()
         pedestal_voxels, all_bounds = defaultdict(set), []
@@ -160,7 +174,7 @@ class Exporter:
             if isinstance(node, dict):
                 assert node["name"] not in groups, f"Duplicate bone: {node['name']}"
                 groups[node["name"]] = node
-                if node["name"] in animators:
+                if node["name"] in animated:
                     assert part == "body", "Nested animation requires a hierarchical exporter"
                     assert node in doc["outliner"], "Animated locators must be root bones"
                     part = node["name"]
@@ -183,8 +197,10 @@ class Exporter:
             vertices = np.vstack([p for p, _ in faces])
             reserve(vertices)
             if part != "body":
-                for seconds in np.linspace(0, idle["length"], 97):
-                    reserve(moved(vertices, np.array(groups[part]["origin"]), animators[part], seconds))
+                for state, clip in clips.items():
+                    animator = animators[state].get(part, {})
+                    for seconds in np.linspace(0, clip["length"], 97):
+                        reserve(moved(vertices, np.array(groups[part]["origin"]), animator, seconds))
                 return
             # High crowns, vine/wave arches, hanging decoration and roofs are not solid walls.
             if not self.interactive(element):
@@ -198,21 +214,24 @@ class Exporter:
 
         for node in doc["outliner"]:
             walk(node, [], "body")
-        count = self.slot_counts[tier - self.first_tier]
+        count = self.slot_counts[self.levels.index(tier)]
         assert {n for n in groups if n.startswith("slot_")} == {f"slot_{i}" for i in range(count)}
         slots, slot_cells = [], {}
         for i in range(count):
             point = np.array(groups[f"slot_{i}"]["origin"])
-            cell = np.floor((point + [8, 0, 8]) / 16).astype(int)
+            cell = self.slot_cell(tier, i, point)
             assert any(cell), "A pedestal may not replace the anchor"
             slots.append({"id": i, "position": point.tolist(), "cell": cell.tolist()})
             swept = set(pedestal_voxels[i])
-            assert f"slot_{i}" in animators
-            for seconds in np.linspace(0, idle["length"], 49):
-                center = point + sample(animators[f"slot_{i}"], "position", seconds)
-                lower, upper = center - [5.5, 4, 5.5], center + [5.5, 5, 5.5]
-                swept.update(box_voxels(lower, upper))
-                reserve(np.array([lower, upper]))
+            assert all(f"slot_{i}" in state_animators for state_animators in animators.values())
+            for state, clip in clips.items():
+                animator = animators[state].get(f"slot_{i}")
+                assert animator is not None, f"{name}/{state} is missing slot_{i} locator"
+                for seconds in np.linspace(0, clip["length"], 49):
+                    center = point + sample(animator, "position", seconds)
+                    lower, upper = center - [5.5, 4, 5.5], center + [5.5, 5, 5.5]
+                    swept.update(box_voxels(lower, upper))
+                    reserve(np.array([lower, upper]))
             slot_cells[i] = local_cells(swept)
             picking.update(swept)
         picking.update(box_voxels(np.array([-4, 0, -4]), np.array([4, 2, 4])))
@@ -237,7 +256,7 @@ class Exporter:
             assert tuple(slot["cell"]) in hit_cells
             own_cell = next(c for c in cells if tuple(c["offset"]) == tuple(slot["cell"]))
             assert own_cell["slot"] == slot["id"], "A real pedestal cannot also serve a different offering"
-        width, depth, height = self.clearance_sizes[tier - self.first_tier]
+        width, depth, height = self.clearance_sizes[self.levels.index(tier)]
         clearance.update(itertools.product(range(-(width // 2), -(width // 2) + width), range(height),
                                            range(-(depth // 2), -(depth // 2) + depth)))
         points = np.vstack(all_bounds) / 16 + [.5, 0, .5]
@@ -272,25 +291,38 @@ class Exporter:
         self.write(folder / "ritual.mtl", "newmtl ritual\nKd 1 1 1\nmap_Kd #atlas\n")
         for part, faces in parts.items():
             obj(part, faces)
-        obj("inventory", sum(parts.values(), []), True)
-        bones = []
-        for part in dict.fromkeys([*parts, *animators]):
-            tracks = defaultdict(list)
-            animator = animators.get(part, {})
-            for channel in dict.fromkeys(f["channel"] for f in animator.get("keyframes", [])):
-                frames = [f for f in animator["keyframes"] if f["channel"] == channel]
-                # Runtime tracks are linear. Bake authored smooth curves at 20 Hz,
-                # including every original key, rather than silently dropping interpolation.
-                times = {f["time"] for f in frames}
-                if any(f["interpolation"] == "catmullrom" for f in frames):
-                    times.update(np.linspace(0, idle["length"], round(idle["length"] * 20) + 1).tolist())
-                tracks[channel] = [[float(t)] + sample(animator, channel, t).tolist() for t in sorted(times)]
-            bones.append({"name": part, "pivot": groups[part]["origin"] if part != "body" else [0, 0, 0],
-                          "mesh": part in parts, "tracks": dict(tracks)})
+        obj("inventory", self.inventory_faces(parts, groups, animators["idle"]), True)
+
+        def bones(state):
+            clip = clips[state]
+            state_animators = animators[state]
+            result = []
+            for part in dict.fromkeys([*parts, *state_animators]):
+                tracks = defaultdict(list)
+                animator = state_animators.get(part, {})
+                for channel in dict.fromkeys(f["channel"] for f in animator.get("keyframes", [])):
+                    frames = [f for f in animator["keyframes"] if f["channel"] == channel]
+                    # Runtime tracks are linear. Bake authored smooth curves at 20 Hz,
+                    # including every original key, rather than silently dropping interpolation.
+                    times = {f["time"] for f in frames}
+                    if any(f["interpolation"] == "catmullrom" for f in frames):
+                        times.update(np.linspace(0, clip["length"],
+                                                 round(clip["length"] * 20) + 1).tolist())
+                    tracks[channel] = [[float(t)] + sample(animator, channel, t).tolist()
+                                       for t in sorted(times)]
+                result.append({"name": part,
+                               "pivot": groups[part]["origin"] if part != "body" else [0, 0, 0],
+                               "mesh": part in parts, "tracks": dict(tracks)})
+            return result
         data = {"version": 1, "id": f"gensokyou:{name}", "pattern": f"gensokyou:{self.pattern}",
-                "level": tier, "anchor": f"gensokyou:{self.family}", "blockFamily": f"gensokyou:{self.family}",
-                "atlas": self.atlas, "period": idle["length"], "slotOrder": list(range(count)), "slots": slots, "bones": bones,
-                "bounds": lo.tolist() + hi.tolist(), "cells": cells, "clearance": sorted(clearance)}
+                 "level": tier, "anchor": f"gensokyou:{self.family}", "blockFamily": f"gensokyou:{self.family}",
+                 "atlas": self.atlas, "period": idle["length"], "slotOrder": list(range(count)), "slots": slots,
+                 "bones": bones("idle")}
+        if len(clips) > 1:
+            data["animations"] = {state: {"period": clip["length"], "bones": bones(state)}
+                                  for state, clip in clips.items() if state != "idle"}
+        data.update({"bounds": lo.tolist() + hi.tolist(), "cells": cells,
+                     "clearance": sorted(clearance)})
         self.json(self.res / f"data/gensokyou/model_rituals/{name}.json", data)
         export_selection(doc, data, self.assets, self.json)
         print(f"{name}/v1: slots={count} order={data['slotOrder']} idle={idle['length']}s "
@@ -302,7 +334,7 @@ class Exporter:
 
     def run(self):
         self.write(self.assets / f"textures/block/{self.stem}_atlas.png", (self.here / f"{self.stem}_atlas.png").read_bytes())
-        for tier in range(self.first_tier, self.first_tier + len(self.slot_counts)):
+        for tier in self.levels:
             self.export(tier)
         self.json(self.assets / f"models/block/{self.family}/empty.json", {"textures": {"particle": self.atlas}, "elements": []})
         for role in ("", "_part", "_tray", "_pedestal"):

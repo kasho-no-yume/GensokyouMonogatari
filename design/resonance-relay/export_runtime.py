@@ -21,7 +21,7 @@ ASSETS = RES / "assets/gensokyou"
 ATLAS = "gensokyou:block/resonance_relay_atlas"
 CHECK = "--check" in sys.argv
 TIERS = (2, 3, 4, 5)
-WALKABLE_NAMES = ("sanctum_base", "stair_", "core_altar", "lectern_", "arch_pier_")
+WALKABLE_NAMES = ("sanctum_base", "ramp_landing_", "stair_", "core_altar", "lectern_", "arch_pier_")
 
 
 def write(path, content):

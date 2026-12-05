@@ -1,0 +1,202 @@
+{
+  "T1": {
+    "file": "kami_no_megumi_t1.bbmodel",
+    "slots": 4,
+    "total_quads": 806,
+    "static_quads": 572,
+    "dynamic_quads": 234,
+    "static_size_blocks": [
+      6.0,
+      3.35,
+      6.78
+    ],
+    "bbox_min_units": [
+      -48.0,
+      0.0,
+      -48.0
+    ],
+    "bbox_max_units": [
+      48.0,
+      53.55,
+      60.5
+    ],
+    "winding": {
+      "total_meshes": 29,
+      "reversed_faces": 0,
+      "repaired_caps": 0,
+      "errors": 0
+    },
+    "clips": [
+      {
+        "name": "idle",
+        "length": 6.0,
+        "loop": "loop"
+      },
+      {
+        "name": "blessing",
+        "length": 5.0,
+        "loop": "once"
+      }
+    ]
+  },
+  "T2": {
+    "file": "kami_no_megumi_t2.bbmodel",
+    "slots": 8,
+    "total_quads": 1394,
+    "static_quads": 1016,
+    "dynamic_quads": 378,
+    "static_size_blocks": [
+      8.5,
+      4.13,
+      9.28
+    ],
+    "bbox_min_units": [
+      -68.0,
+      0.0,
+      -68.0
+    ],
+    "bbox_max_units": [
+      68.0,
+      66.1,
+      80.5
+    ],
+    "winding": {
+      "total_meshes": 47,
+      "reversed_faces": 0,
+      "repaired_caps": 0,
+      "errors": 0
+    },
+    "clips": [
+      {
+        "name": "idle",
+        "length": 6.0,
+        "loop": "loop"
+      },
+      {
+        "name": "blessing",
+        "length": 5.0,
+        "loop": "once"
+      }
+    ]
+  },
+  "T3": {
+    "file": "kami_no_megumi_t3.bbmodel",
+    "slots": 12,
+    "total_quads": 2432,
+    "static_quads": 1922,
+    "dynamic_quads": 510,
+    "static_size_blocks": [
+      11.0,
+      4.98,
+      11.78
+    ],
+    "bbox_min_units": [
+      -88.0,
+      0.0,
+      -88.0
+    ],
+    "bbox_max_units": [
+      88.0,
+      79.75,
+      100.5
+    ],
+    "winding": {
+      "total_meshes": 71,
+      "reversed_faces": 0,
+      "repaired_caps": 0,
+      "errors": 0
+    },
+    "clips": [
+      {
+        "name": "idle",
+        "length": 6.0,
+        "loop": "loop"
+      },
+      {
+        "name": "blessing",
+        "length": 5.0,
+        "loop": "once"
+      }
+    ]
+  },
+  "T4": {
+    "file": "kami_no_megumi_t4.bbmodel",
+    "slots": 16,
+    "total_quads": 3220,
+    "static_quads": 2518,
+    "dynamic_quads": 702,
+    "static_size_blocks": [
+      13.25,
+      5.96,
+      14.03
+    ],
+    "bbox_min_units": [
+      -106.0,
+      0.0,
+      -106.0
+    ],
+    "bbox_max_units": [
+      106.0,
+      95.39,
+      118.5
+    ],
+    "winding": {
+      "total_meshes": 95,
+      "reversed_faces": 0,
+      "repaired_caps": 0,
+      "errors": 0
+    },
+    "clips": [
+      {
+        "name": "idle",
+        "length": 6.0,
+        "loop": "loop"
+      },
+      {
+        "name": "blessing",
+        "length": 5.0,
+        "loop": "once"
+      }
+    ]
+  },
+  "T5": {
+    "file": "kami_no_megumi_t5.bbmodel",
+    "slots": 20,
+    "total_quads": 3964,
+    "static_quads": 3070,
+    "dynamic_quads": 894,
+    "static_size_blocks": [
+      15.75,
+      7.44,
+      16.53
+    ],
+    "bbox_min_units": [
+      -126.0,
+      0.0,
+      -126.0
+    ],
+    "bbox_max_units": [
+      126.0,
+      119.1,
+      138.5
+    ],
+    "winding": {
+      "total_meshes": 112,
+      "reversed_faces": 0,
+      "repaired_caps": 0,
+      "errors": 0
+    },
+    "clips": [
+      {
+        "name": "idle",
+        "length": 6.0,
+        "loop": "loop"
+      },
+      {
+        "name": "blessing",
+        "length": 5.0,
+        "loop": "once"
+      }
+    ]
+  }
+}

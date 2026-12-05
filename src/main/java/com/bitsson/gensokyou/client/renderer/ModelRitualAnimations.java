@@ -13,9 +13,10 @@ public final class ModelRitualAnimations {
             "t0_fire_tongues", "t1_blaze_crown", "t2_fire_plume", "t3_solar_flare");
     private static final ModelRitualAnimationSelector SELECTOR = new ModelRitualAnimationSelector(ModelRituals.registry(),
             Map.of(ResourceLocation.parse("gensokyou:kagutsuchi_hearth"), ModelRitualAnimations::flameClip,
-                    ResourceLocation.parse("gensokyou:resonance_relay"), ModelRitualAnimations::relayClip,
-                    ResourceLocation.parse("gensokyou:bafang_guiyuan"), ModelRitualAnimations::bafangClip,
-                    ResourceLocation.parse("gensokyou:bousen_circle"), ModelRitualAnimations::bousenClip));
+                     ResourceLocation.parse("gensokyou:resonance_relay"), ModelRitualAnimations::relayClip,
+                     ResourceLocation.parse("gensokyou:bafang_guiyuan"), ModelRitualAnimations::bafangClip,
+                     ResourceLocation.parse("gensokyou:kami_no_megumi"), ModelRitualAnimations::graceClip,
+                     ResourceLocation.parse("gensokyou:bousen_circle"), ModelRitualAnimations::bousenClip));
     public static String flameClip(RitualRenderState state) {
         return state.enabled() && state.kind() == RitualRenderState.KIND_KAGUTSUICHI
                 && (state.movingMask() & RitualRenderState.MASK_KAGUTSUCHI_BURNING) != 0 ? "burning" : "idle";
@@ -29,6 +30,11 @@ public final class ModelRitualAnimations {
         return state.enabled() && state.kind() == RitualRenderState.KIND_BAFANG ? "active" : "idle";
     }
 
+    public static String graceClip(RitualRenderState state) {
+        return state.enabled() && state.kind() == RitualRenderState.KIND_KAMI_NO_MEGUMI
+                ? "blessing" : "idle";
+    }
+
     public static String bousenClip(RitualRenderState state) {
         int lit = Long.bitCount(state.movingMask());
         return state.enabled() && state.kind() == RitualRenderState.KIND_BOUSEN
@@ -36,7 +42,15 @@ public final class ModelRitualAnimations {
                 ? "active" : "idle";
     }
     public static ModelRitualAnimation runtime(ModelRitualLayout layout, RitualCoreBlockEntity core, double ticks) {
-        return SELECTOR.sample(layout, core == null ? null : core.renderState(), ticks);
+        RitualRenderState state = core == null ? null : core.renderState();
+        return SELECTOR.sample(layout, state, animationTicks(state, ticks));
+    }
+    public static double animationTicks(RitualRenderState state, double ticks) {
+        if (state != null && state.kind() == RitualRenderState.KIND_KAMI_NO_MEGUMI && state.enabled()) {
+            return Math.clamp(ticks - state.kamiNoMegumiStartTick(), 0,
+                    state.kamiNoMegumiDurationTicks() - 1.0e-4);
+        }
+        return ticks;
     }
     public static ModelRitualAnimation preview(ModelRitualLayout layout, double ticks) {
         return ModelRitualAnimation.sample(layout, "idle", ticks);

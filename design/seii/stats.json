@@ -71,7 +71,7 @@
       61.9,
       60.0
     ],
-    "quads": 1216,
+    "quads": 1620,
     "winding_reversed": [],
     "checks": {
       "pedestal_selection_bounds": {
@@ -119,7 +119,15 @@
         62.3,
         60.0
       ],
-      "pillar_channel_min_radius": 16.0,
+      "pillar_channel_min_radius": 13.0,
+      "visual_core_bounds_units": [
+        -13.01,
+        0.0,
+        -13.01,
+        13.01,
+        30.2,
+        13.01
+      ],
       "core_cell_hits": 0,
       "problems": []
     }
@@ -284,7 +292,7 @@
       84.46,
       104.0
     ],
-    "quads": 2400,
+    "quads": 2804,
     "winding_reversed": [],
     "checks": {
       "pedestal_selection_bounds": {
@@ -396,7 +404,15 @@
         84.98,
         104.0
       ],
-      "pillar_channel_min_radius": 20.0,
+      "pillar_channel_min_radius": 13.6,
+      "visual_core_bounds_units": [
+        -13.71,
+        0.0,
+        -13.81,
+        13.71,
+        41.2,
+        13.81
+      ],
       "core_cell_hits": 0,
       "problems": []
     }
@@ -649,7 +665,7 @@
       122.82,
       144.0
     ],
-    "quads": 3608,
+    "quads": 4036,
     "winding_reversed": [],
     "checks": {
       "pedestal_selection_bounds": {
@@ -825,7 +841,15 @@
         125.07,
         144.0
       ],
-      "pillar_channel_min_radius": 23.0,
+      "pillar_channel_min_radius": 15.6,
+      "visual_core_bounds_units": [
+        -15.27,
+        0.0,
+        -15.27,
+        15.27,
+        56.2,
+        15.27
+      ],
       "core_cell_hits": 0,
       "problems": []
     }

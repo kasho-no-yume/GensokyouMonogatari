@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/kami_no_megumi_t4/wing_door_l.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/kami_no_megumi_atlas","atlas":"gensokyou:block/kami_no_megumi_atlas"}}

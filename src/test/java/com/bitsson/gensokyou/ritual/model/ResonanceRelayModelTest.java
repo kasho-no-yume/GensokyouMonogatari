@@ -64,5 +64,43 @@ class ResonanceRelayModelTest {
         assertTrue(activeCrystal.mesh());
         assertTrue(activeCrystal.tracks().containsKey("position"));
         assertTrue(activeCrystal.tracks().containsKey("rotation"));
+
+        for (String clipName : List.of("idle", "active")) {
+            var astrolabe = layout.clip(clipName).bones().stream()
+                    .filter(bone -> bone.name().equals("t" + tier + "_core_astrolabe"))
+                    .findFirst().orElseThrow();
+            assertTrue(astrolabe.mesh());
+            var rotation = astrolabe.tracks().get("rotation");
+            assertNotNull(rotation);
+            double expectedTurns = clipName.equals("idle") ? 360.0 : 1080.0;
+            assertEquals(expectedTurns, Math.abs(rotation.get(rotation.size() - 1).y()), 1e-6);
+        }
+
+        if (tier >= 3) assertFourRampLandingsAreWalkable(layout, tier);
+    }
+
+    private static void assertFourRampLandingsAreWalkable(ModelRitualLayout layout, int tier) {
+        double outerRadius = switch (tier) { case 3 -> 68.0; case 4 -> 92.0; default -> 120.0; };
+        int steps = tier - 1;
+        double rampLength = switch (tier) { case 3 -> 32.0; case 4 -> 40.0; default -> 48.0; };
+        double roomEdge = outerRadius * (1.0 - 0.13 * (steps - 1)) * 0.94;
+        double rampInnerEdge = outerRadius - rampLength * 0.16;
+        int platformY = (int) (switch (tier) { case 3 -> 40; case 4 -> 54; default -> 68; } / 16.0);
+
+        for (int coordinate : cellCoordinates(roomEdge - 1.5, rampInnerEdge + 1.5)) {
+            for (var offset : List.of(
+                    new BlockPos(0, platformY, coordinate), new BlockPos(0, platformY, -coordinate),
+                    new BlockPos(coordinate, platformY, 0), new BlockPos(-coordinate, platformY, 0))) {
+                var cell = layout.cells().get(offset);
+                assertNotNull(cell, "a ramp landing must occupy each approach cell at " + offset);
+                assertFalse(cell.collisionShape().isEmpty(), "each ramp landing must have collision at " + offset);
+            }
+        }
+    }
+
+    private static List<Integer> cellCoordinates(double start, double end) {
+        int first = (int) Math.floor((start + 8.0) / 16.0);
+        int last = (int) Math.floor((end + 8.0) / 16.0);
+        return java.util.stream.IntStream.rangeClosed(first, last).boxed().toList();
     }
 }

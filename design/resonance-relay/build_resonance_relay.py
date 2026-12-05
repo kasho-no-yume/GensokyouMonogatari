@@ -399,6 +399,28 @@ def add_sanctum_foundation(
             side_mat="night_stone",
         )
 
+    # Four narrow landings bridge the core-room floor to the high end of each ramp.
+    # Keep these as individual paths: a full circular terrace overlaps the core-room
+    # platform and hides the actual gaps without matching the four approaches.
+    if tier >= 3:
+        room_edge = outer_r * (1.0 - 0.13 * (steps - 1)) * 0.94
+        ramp_inner_edge = outer_r - ramp_len * 0.16
+        bridge_start = room_edge - 1.5
+        bridge_end = ramp_inner_edge + 1.5
+        bridge_length = bridge_end - bridge_start
+        bridge_center = (bridge_start + bridge_end) / 2.0
+        bridge_directions = (
+            ("south", (0.0, plinth_h - 1.0, bridge_center), (ramp_w, 2.0, bridge_length)),
+            ("north", (0.0, plinth_h - 1.0, -bridge_center), (ramp_w, 2.0, bridge_length)),
+            ("east", (bridge_center, plinth_h - 1.0, 0.0), (bridge_length, 2.0, ramp_w)),
+            ("west", (-bridge_center, plinth_h - 1.0, 0.0), (bridge_length, 2.0, ramp_w)),
+        )
+        for direction, center, size in bridge_directions:
+            b.cube(
+                f"t{tier}_ramp_landing_{direction}", center, size,
+                side_mat="night_stone", top_mat="moon_marble", bottom_mat="night_stone",
+            )
+
 
 def add_arcane_lectern_core(b: ModelBuilder, tier: int, plinth_h: float):
     """Visible lectern stands on the plinth top; the business core remains at anchor (0, 0, 0)."""
@@ -434,6 +456,27 @@ def add_arcane_lectern_core(b: ModelBuilder, tier: int, plinth_h: float):
     # Small intake (aqua) -> emit (violet) crystal studs on lectern
     b.crystal_mesh(f"t{tier}_lectern_in_gem", (0.0, plinth_h + 7.2, 15.2), 2.0, 2.8, "intake_mana", sides=4)
     b.crystal_mesh(f"t{tier}_lectern_out_gem", (0.0, plinth_h + 22.8, 12.2), 2.2, 3.2, "arcane_violet", sides=4)
+
+
+def add_core_astrolabe_dial(b: ModelBuilder, tier: int, plinth_h: float) -> str:
+    """Small floating star dial that rotates independently above the lectern face."""
+    name = f"t{tier}_core_astrolabe"
+    dial_y, dial_z = plinth_h + 21.9, 16.8
+    b.push_group(name, origin=(0.0, dial_y, dial_z), color=7)
+    b.profile_mesh(
+        f"{name}_dial",
+        (0.0, dial_y, dial_z),
+        sides=12,
+        rings=[(-0.2, 2.0), (0.1, 2.0), (0.1, 1.65), (0.45, 1.3)],
+        materials=["antique_gold", "star_silver", "arcane_violet"],
+        caps=("antique_gold", "rune_lectern"),
+    )
+    add_arcane_halo(
+        b, f"{name}_rim", dial_y + 0.5, 1.55, 0.12, 0.22, 12,
+        "star_silver", accent_mat="antique_gold",
+    )
+    b.pop_group()
+    return name
 
 
 def add_intake_monolith_ring(
@@ -1198,7 +1241,17 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
 
     # ---------------- 2. ANIMATED BONES (all root-level) ----------------
 
-    # 2a. Tilted floating arcane astrolabe / rune halos
+    # 2a. A small celestial dial turns above the core lectern in both states.
+    gname = add_core_astrolabe_dial(b, tier, cfg["plinth_h"])
+    it, at = make_halo_tracks(
+        NS, gname, idle_len, active_len,
+        -1.0 if tier % 2 == 0 else 1.0,
+        idle_turns=1, active_turns=3, wobble_deg=0.0,
+    )
+    idle_tracks[gname] = it
+    active_tracks[gname] = at
+
+    # 2b. Tilted floating arcane astrolabe / rune halos
     for r_idx, rspec in enumerate(cfg["halos"]):
         ry, rrad, rthk, rh, rsides, m1, m2, gm, ge, tx, tz, sgn, iturns, aturns, wob = rspec
         gname = f"t{tier}_rune_halo_{r_idx}"
@@ -1209,7 +1262,7 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
         idle_tracks[gname] = it
         active_tracks[gname] = at
 
-    # 2b. Floating orbiting runestones & crystal shards around tower stories
+    # 2c. Floating orbiting runestones & crystal shards around tower stories
     for o_idx, (oy, orad, ocnt, sr, shh, smat, osgn) in enumerate(cfg["orbit_shards"]):
         gname = f"t{tier}_orbit_shards_{o_idx}"
         b.push_group(gname, origin=(0.0, oy, 0.0), color=3)
@@ -1232,7 +1285,7 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
         idle_tracks[gname] = it
         active_tracks[gname] = at
 
-    # 2c. Ascending mana wave spell-rings along hollow central beam axis
+    # 2d. Ascending mana wave spell-rings along hollow central beam axis
     n_waves = len(cfg["mana_waves"])
     for w_idx, (wy, wrad, wrise) in enumerate(cfg["mana_waves"]):
         gname = f"t{tier}_mana_wave_{w_idx}"
@@ -1254,7 +1307,7 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
         idle_tracks[gname] = it
         active_tracks[gname] = at
 
-    # 2d. Blooming golden-amethyst arcane lotus petals around upper crown
+    # 2e. Blooming golden-amethyst arcane lotus petals around upper crown
     ly, lr, lcnt, llen, lw, lbloom = cfg["lotus_petals"]
     for l_idx in range(lcnt):
         ang_deg = (180.0 / lcnt) + l_idx * 360.0 / lcnt
@@ -1287,7 +1340,7 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
         idle_tracks[gname] = it
         active_tracks[gname] = at
 
-    # 2e. Grand suspended zenith crystal at tower summit
+    # 2f. Grand suspended zenith crystal at tower summit
     z_y = cfg["zenith_y"]
     z_r, z_hh = cfg["zenith_r"]
     g_cry = f"t{tier}_crown_crystal"
@@ -1308,7 +1361,7 @@ def build_tier(tier: int) -> tuple[ModelBuilder, list, list[dict]]:
     idle_tracks[g_cry] = it
     active_tracks[g_cry] = at
 
-    # 2f. Zenith starlight halos
+    # 2g. Zenith starlight halos
     for h_idx, (hy, hrad, hthk, hh, hsgn) in enumerate(cfg["crown_halos"]):
         gname = f"t{tier}_crown_halo_{h_idx}"
         b.push_group(gname, origin=(0.0, hy, 0.0), color=6)

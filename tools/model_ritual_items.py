@@ -22,6 +22,9 @@ MODEL_ONLY_VARIANTS = (
     "shiken_circle", "shiken_circle_t2", "shiken_circle_t3",
     "bousen_circle", "bousen_circle_t2", "bousen_circle_t3",
     "reiyoku_circle", "reiyoku_circle_t2", "reiyoku_circle_t3", "reiyoku_circle_t4", "reiyoku_circle_t5",
+    "seii_circle", "seii_circle_t3", "seii_circle_t5",
+    "kami_no_megumi", "kami_no_megumi_t2", "kami_no_megumi_t3",
+    "kami_no_megumi_t4", "kami_no_megumi_t5",
 )
 
 

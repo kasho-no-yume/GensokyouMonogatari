@@ -32,6 +32,8 @@ SOURCES = {
     "sunako_apothecary": ("sunako-apothecary", "sunako_apothecary_t{tier}.bbmodel"),
     "shiken_circle": ("shiken-circle", "shiken_circle_t{tier}.bbmodel"),
     "bousen_circle": ("bousen-lantern-altar", "bousen_circle_tier_{tier}.bbmodel"),
+    "seii_circle": ("seii", "seii_circle_t{tier}.bbmodel"),
+    "kami_no_megumi": ("kami-no-megumi", "kami_no_megumi_t{tier}.bbmodel"),
 }
 
 

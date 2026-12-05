@@ -92,6 +92,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('seiiModelPreview').isPresent()) {
+                gameDirectory = project.file('build/seii-model-preview')
+                systemProperty 'gensokyou.seiiModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('shikenModelPreview').isPresent()) {
                 gameDirectory = project.file('build/shiken-model-preview')
                 systemProperty 'gensokyou.shikenModelPreview', 'true'
@@ -286,10 +292,13 @@ neoForge {
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
+                    || providers.gradleProperty('seiiModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
+                    providers.gradleProperty('seiiModelTestsOnly').isPresent()
+                            ? 'build/seii-model-gametest-run' :
                     providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                             ? 'build/model-player-safety-gametest-run' :
                     providers.gradleProperty('shikenModelTestsOnly').isPresent()
@@ -320,11 +329,13 @@ neoForge {
             systemProperty 'gensokyou.kanayamahikoModelTestsOnly', providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.sunakoModelTestsOnly', providers.gradleProperty('sunakoModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.shikenModelTestsOnly', providers.gradleProperty('shikenModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.seiiModelTestsOnly', providers.gradleProperty('seiiModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                     ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
-                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent())
+                    || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
+                    || providers.gradleProperty('seiiModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -554,6 +565,22 @@ if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
         doLast {
             if (!selectionPassFile.exists() || !selectionPassFile.getText('UTF-8').startsWith('PEDESTAL_SELECTION PASS layouts=')) {
                 throw new GradleException('Pedestal selection acceptance failed; inspect build/model-ritual-selection-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('seiiModelPreview').isPresent()) {
+    def seiiPassFile = layout.projectDirectory.file('build/seii-model-preview/seii-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (seiiPassFile.exists() && !seiiPassFile.delete()) {
+                throw new GradleException('Cannot clear stale Seii acceptance marker')
+            }
+        }
+        doLast {
+            if (!seiiPassFile.exists() || seiiPassFile.getText('UTF-8').trim() != 'SEII_CLIENT PASS layouts=3') {
+                throw new GradleException('Seii client acceptance failed; inspect build/seii-model-preview/logs/latest.log')
             }
         }
     }

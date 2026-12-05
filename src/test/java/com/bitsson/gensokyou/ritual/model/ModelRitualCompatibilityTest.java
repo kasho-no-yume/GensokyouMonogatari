@@ -43,6 +43,8 @@ class ModelRitualCompatibilityTest {
         for (int tier = 1; tier <= 3; tier++) expected.add("gensokyou:sunako_apothecary" + (tier == 1 ? "" : "_t" + tier));
         for (int tier = 1; tier <= 3; tier++) expected.add("gensokyou:shiken_circle" + (tier == 1 ? "" : "_t" + tier));
         for (int tier = 1; tier <= 5; tier++) expected.add("gensokyou:reiyoku_circle" + (tier == 1 ? "" : "_t" + tier));
+        for (int tier : List.of(1, 3, 5)) expected.add("gensokyou:seii_circle" + (tier == 1 ? "" : "_t" + tier));
+        for (int tier = 1; tier <= 5; tier++) expected.add("gensokyou:kami_no_megumi" + (tier == 1 ? "" : "_t" + tier));
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 

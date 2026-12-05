@@ -7,14 +7,15 @@
     seii_circle_atlas.png            共享 256×256 图集（由 seii_atlas_tiles.py 的 ASCII 砖拼成）
     seii_circle_t{1,3,5}.bbmodel     三阶可编辑源（各含 idle 循环）
     preview_t{1,3,5}.png             五视图（正视/侧视/俯视 + 空台/满台）
-    preview_core_t{1,3,5}.png        玩家视角 + 临时核心方块占位（占位不写入 bbmodel）
+    preview_core_t{1,3,5}.png        玩家视角（含正式视觉中心）
+    preview_center_details.png       三阶视觉中心近景
     preview_idle_t{1,3,5}.png        idle 循环在 0/6/12/18 秒的采样并排图
     slot_map.png                     供位编号定位图
     preview_all_tiers_lineup.png     三阶同比例并排
     stats.json                       尺寸 / 面数 / 槽位 / 台格摘要
 
 坐标约定：16 模型单位/格，Y 向上，+Z 为正面；原点 = 核心（anchor）方块底面中心。
-核心方块占 x,z∈[-8,8]、y∈[0,16]，这一格不放任何模型几何；核心正上方留出竖直光柱通道。
+核心方块占 x,z∈[-8,8]、y∈[0,16]，由 core_visual 与 core_dial_spin 提供视觉外观；核心正上方留出竖直光柱通道。
 """
 
 import base64
@@ -140,6 +141,57 @@ def add_core_bezel(m, top_y):
         [(0.0, CORE_HALF), (0.0, BEZEL_OUTER), (top_y, BEZEL_OUTER), (top_y, CORE_HALF)],
         ["bronze_dark", "tray_side", "bronze", "bronze_dark"],
     )
+
+
+def add_visual_core(m, tier, tracks):
+    """铜绿星盘与四瓣紫晶冠：刻度盘独立缓转，冠瓣避开上方光柱通道。"""
+    crown_radius, crown_y, crystal_h = {
+        1: (15.0, 23.0, 4.0),
+        3: (16.0, 31.0, 5.5),
+        5: (18.0, 43.0, 7.0),
+    }[tier]
+    base_y = 4.0 if tier == 1 else 12.0
+    m.push_group("core_visual")
+    m.profile_mesh(
+        "core_plinth", (0, 0, 0), 4,
+        [(0.0, 7.8), (4.0, 7.8), (6.0, 6.6), (10.5, 6.6), (12.0, 7.8)],
+        ["bronze_dark", "bronze", "verdigris", "bronze"], caps=("bronze_dark", "bronze"),
+    )
+    m.profile_mesh(
+        "core_crystal_seat", (0, 0, 0), 8,
+        [(12.0, 4.4), (13.0, 4.4), (13.0, 3.1)],
+        ["bronze", "gold"], caps=("bronze_dark", "tray_top"),
+    )
+    m.crystal_mesh("core_lodestar", (0, 13.4, 0), 3.0, 2.6, "amethyst", sides=8)
+    for k, deg in enumerate((0, 90, 180, 270)):
+        x, z = polar(8.0, deg)
+        m.cube(f"core_dial_mark_{k}", (x, 14.25, z), (1.4, 0.5, 2.6),
+               "gold", top_mat="star_top", rotation=(0, deg, 0))
+    for k, deg in enumerate((45, 135, 225, 315)):
+        x, z = polar(crown_radius, deg)
+        m.profile_mesh(
+            f"core_crown_{k}", (x, 0, z), 8,
+            [(base_y, 2.4), (base_y + 2.0, 2.4), (base_y + 5.0, 1.55),
+             (crown_y - 3.0, 1.3), (crown_y - 1.0, 2.0), (crown_y, 2.0)],
+            ["bronze_dark", "bronze", "verdigris", "bronze", "gold"],
+            caps=("bronze_dark", "tray_top"),
+        )
+        m.crystal_mesh(f"core_crown_gem_{k}", (x, crown_y + crystal_h - 0.8, z),
+                       2.0 if tier == 1 else 2.5, crystal_h, "amethyst", sides=6)
+        if tier == 5:
+            m.cube(f"core_crown_seal_{k}", (x, crown_y - 5.0, z), (3.6, 1.0, 3.6),
+                    "gold", top_mat="star_top", rotation=(0, deg, 0))
+    m.pop_group()
+
+    # Keep the main core fixed; only the engraved copper star dial rotates.
+    m.push_group("core_dial_spin", origin=(0.0, 13.0, 0.0))
+    m.profile_mesh(
+        "core_star_dial", (0, 0, 0), 16,
+        [(12.0, 11.8), (13.0, 11.8), (14.0, 10.5), (14.0, 4.5), (12.0, 4.5)],
+        ["band_ticks", "gold", "plate_scale", "bronze_dark", "bronze_dark"],
+    )
+    m.pop_group()
+    tracks["core_dial_spin"] = spin_track(m.model_name, "core_dial_spin", 0.0, 1.0)
 
 
 def add_pedestal(m, slot_id, x, y0, z):
@@ -370,6 +422,7 @@ def build_t1(uv):
         "ecliptic": (26, 30, 23.5, 1, 0),
         "inner": (16, 19, -2),
     }, tracks)
+    add_visual_core(m, 1, tracks)
     return finish(m, slots, cells, tracks)
 
 
@@ -408,6 +461,7 @@ def build_t3(uv):
         "inner": (20, 23, -2),
         "fate": (56, 63, 56), "fate_marks": (10, 70, 135, 190, 260, 320),
     }, tracks)
+    add_visual_core(m, 3, tracks)
     return finish(m, slots, cells, tracks)
 
 
@@ -458,6 +512,7 @@ def build_t5(uv):
         "inner": (23, 28, 2),
         "fate": (70, 78, 60), "fate_marks": (0, 40, 95, 150, 185, 240, 300),
     }, tracks)
+    add_visual_core(m, 5, tracks)
     return finish(m, slots, cells, tracks)
 
 
@@ -524,7 +579,7 @@ def animated_faces(doc, time):
 
 
 def verify(doc, cells):
-    """交接前自检：台体选中框是否落在自己的台格内、核心格是否留空、光柱通道、动画最大包络。"""
+    """交接前自检：台体选中框、核心格仅含视觉中心、光柱通道、动画最大包络。"""
     problems = []
     boxes = {}
     y_overflow_max = 0.0
@@ -545,20 +600,30 @@ def verify(doc, cells):
     hi = np.full(3, -1e9)
     pillar_min = 1e9
     core_hits = 0
+    core_nodes = [node for node in doc["outliner"]
+                  if isinstance(node, dict) and node["name"] in {"core_visual", "core_dial_spin"}]
+    if {node["name"] for node in core_nodes} != {"core_visual", "core_dial_spin"}:
+        problems.append(f"expected core_visual and core_dial_spin groups, got {[node['name'] for node in core_nodes]}")
+    core_doc = {**doc, "outliner": core_nodes}
+    body_doc = {**doc, "outliner": [node for node in doc["outliner"] if node not in core_nodes]}
+    core_faces = extract_scene_faces(core_doc, hide_preview=True)
+    core_pts = np.vstack([pts for pts, _ in core_faces]) if core_faces else np.zeros((1, 3))
     steps = 48
     for step in range(steps + 1):
-        for pts, _ in animated_faces(doc, IDLE_LENGTH * step / steps):
+        body_faces = animated_faces(body_doc, IDLE_LENGTH * step / steps)
+        for index, (pts, _) in enumerate(core_faces + body_faces):
             lo = np.minimum(lo, pts.min(axis=0))
             hi = np.maximum(hi, pts.max(axis=0))
             samples = np.vstack([pts, pts.mean(axis=0)])
             inside = ((np.abs(samples[:, 0]) < 7.99) & (np.abs(samples[:, 2]) < 7.99)
                       & (samples[:, 1] > 0.01) & (samples[:, 1] < 15.99))
-            core_hits += int(inside.sum())
+            if index >= len(core_faces):
+                core_hits += int(inside.sum())
             above = samples[:, 1] > 16.01
             if above.any():
                 pillar_min = min(pillar_min, float(np.hypot(samples[above, 0], samples[above, 2]).min()))
     if core_hits:
-        problems.append(f"{core_hits} sample points inside the core cell")
+        problems.append(f"{core_hits} non-core sample points inside the core cell")
     if pillar_min < 11.3:
         problems.append(f"pillar channel min radius {pillar_min:.2f} < 11.3")
     return {
@@ -567,30 +632,33 @@ def verify(doc, cells):
         "anim_envelope_min_units": [round(float(v), 2) for v in lo],
         "anim_envelope_max_units": [round(float(v), 2) for v in hi],
         "pillar_channel_min_radius": round(pillar_min, 2),
+        "visual_core_bounds_units": [round(float(v), 2) for v in np.r_[core_pts.min(axis=0), core_pts.max(axis=0)]],
         "core_cell_hits": core_hits,
         "problems": problems,
     }
 
 
-def render_core_view(doc, atlas_np, uv, title, out_path):
-    """玩家视角预览：临时塞一个核心方块占位（只用于这张图，不写入 bbmodel）。"""
-    tmp = json.loads(json.dumps(doc))
-    uid = "preview-core-placeholder"
-    faces = {name: {"uv": list(uv["amethyst"] if name == "up" else uv["bronze_dark"]), "texture": 0}
-             for name in ("north", "south", "east", "west", "up", "down")}
-    tmp["elements"].append({
-        "type": "cube", "name": "preview_item_core_placeholder", "box_uv": False, "rescale": False,
-        "locked": False, "from": [-8, 0, -8], "to": [8, 16, 8], "autouv": 0, "color": 0,
-        "origin": [0, 8, 0], "rotation": [0, 0, 0], "faces": faces, "uuid": uid,
-        "visibility": True, "export": True,
-    })
-    tmp["outliner"].append(uid)
-    scene = extract_scene_faces(tmp, hide_preview=False)
+def render_core_view(doc, atlas_np, title, out_path):
+    """玩家视角预览：直接使用正式视觉中心与预览供物。"""
+    scene = extract_scene_faces(doc, hide_preview=False)
     pts = np.vstack([p for p, _ in scene])
     mid = (pts.min(axis=0) + pts.max(axis=0)) * 0.5
     span = float(max(pts.max(axis=0) - pts.min(axis=0)) * 1.08)
     render_view(scene, atlas_np, 900, 720, mid, span, 32, 20,
-                f"{title} | Player view (core placeholder + preview offerings)").save(out_path)
+                f"{title} | Player view (visual core + preview offerings)").save(out_path)
+
+
+def render_center_details(docs, atlas_np, out_path):
+    """同尺度中心近景，便于核对台面衔接与高阶冠瓣。"""
+    sheet = Image.new("RGB", (1448, 560), (22, 26, 34))
+    for index, (tier, doc) in enumerate(zip((1, 3, 5), docs)):
+        core_nodes = [node for node in doc["outliner"]
+                      if isinstance(node, dict) and node["name"] in {"core_visual", "core_dial_spin"}]
+        scene = extract_scene_faces({**doc, "outliner": core_nodes}, hide_preview=True)
+        frame = render_view(scene, atlas_np, 480, 560, (0, 27, 0), 82, 32, 25,
+                            f"T{tier} | Star dial + amethyst crown")
+        sheet.paste(frame, (index * 484, 0))
+    sheet.save(out_path)
 
 
 def render_idle_strip(doc, atlas_np, title, out_path, times=(0.0, 6.0, 12.0, 18.0)):
@@ -644,7 +712,7 @@ def main():
             json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         stats = compute_stats(doc, slots)
         render_5in1_sheet(doc, atlas_np, stats, f"{PREFIX} T{tier}", OUT_DIR / f"preview_t{tier}.png")
-        render_core_view(doc, atlas_np, uv, f"T{tier}", OUT_DIR / f"preview_core_t{tier}.png")
+        render_core_view(doc, atlas_np, f"T{tier}", OUT_DIR / f"preview_core_t{tier}.png")
         render_idle_strip(doc, atlas_np, f"T{tier}", OUT_DIR / f"preview_idle_t{tier}.png")
         bad = check_winding(doc)
         checks = verify(doc, cells)
@@ -673,6 +741,7 @@ def main():
     render_slot_map("seii_circle slot map (number = authored ID, label = pedestal cell x,y,z; index order T1/T3/T5)",
                     ["T1 (4)", "T3 (12)", "T5 (20)"], slot_labels, all_stats, OUT_DIR / "slot_map.png")
     render_lineup(docs, ["T1", "T3", "T5"], atlas_np, OUT_DIR / "preview_all_tiers_lineup.png")
+    render_center_details(docs, atlas_np, OUT_DIR / "preview_center_details.png")
     (OUT_DIR / "stats.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print("done:", OUT_DIR)
 
