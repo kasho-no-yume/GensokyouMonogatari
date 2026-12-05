@@ -246,6 +246,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         if (model != null) {
             ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay);
+            if (model.pattern().equals(RitualBehaviors.HYAKKI_YAGYO)) {
+                // The delivered altar deliberately leaves its anchor empty.
+                renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
+            }
             if (model.pattern().equals(RitualBehaviors.REIYOKU)
                     && bufferSource instanceof MultiBufferSource.BufferSource source) {
                 source.endBatch(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());

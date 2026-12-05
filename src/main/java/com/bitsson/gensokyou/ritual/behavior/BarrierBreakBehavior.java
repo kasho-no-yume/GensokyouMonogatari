@@ -17,6 +17,9 @@ import com.bitsson.gensokyou.ritual.RitualBehavior;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualCoreRegistry;
 import com.bitsson.gensokyou.ritual.RitualMatch;
+import com.bitsson.gensokyou.ritual.BarrierBreakState;
+import com.bitsson.gensokyou.ritual.RitualRenderState;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -54,6 +57,33 @@ import java.util.Locale;
  * → 保留闩锁与门；非 null = 变成别的仪式 → 清闩锁并请求关门。
  */
 public class BarrierBreakBehavior implements RitualBehavior {
+
+    @Override
+    public BarrierBreakState newState() { return new BarrierBreakState(); }
+
+    @Override
+    public RitualRenderState buildRenderState(RitualMatch match, SpiritPowerAccess core) {
+        var state = (BarrierBreakState) core.behaviorState();
+        boolean latched = core.isBarrierLatched();
+        boolean opening = latched && core.getLevel() != null && state.opening(core.getLevel().getGameTime());
+        return new RitualRenderState(RitualRenderState.KIND_BARRIER_BREAK, latched, match.level(),
+                opening ? 1 : 0, BarrierBreakState.OPENING_TICKS, 0, new long[0], 0, state.openingStart());
+    }
+
+    @Override
+    public CompoundTag migrationConfiguration(SpiritPowerAccess core) {
+        var config = new CompoundTag();
+        // A paid permanent unlock is durable configuration; playback progress is not.
+        config.putBoolean("Latched", core.isBarrierLatched());
+        return config;
+    }
+
+    @Override
+    public void restoreMigrationConfiguration(SpiritPowerAccess core, CompoundTag config) {
+        core.setBarrierLatched(config.getBoolean("Latched"));
+        ((BarrierBreakState) core.behaviorState()).clear();
+        core.setPortalPos(core.isBarrierLatched() ? mainPortalPos(core.getBlockPos()) : null);
+    }
 
     @Override
     public long capacity(int level, SpiritPowerAccess core) {
@@ -361,6 +391,7 @@ public class BarrierBreakBehavior implements RitualBehavior {
      */
     private static void open(ServerLevel level, BlockPos corePos, RitualMatch match,
                              SpiritPowerAccess core) {
+        ((BarrierBreakState) core.behaviorState()).begin(level.getGameTime());
         core.setBarrierLatched(true);
         consumeOfferings(level, offerings(level, match));
         placePortals(level, corePos, core);

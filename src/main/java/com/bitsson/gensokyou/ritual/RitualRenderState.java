@@ -109,6 +109,8 @@ public record RitualRenderState(int kind, boolean enabled, int tier, int minY, i
     public static final int KIND_TSUKUMOGAMI = 12;
     /** 八百万神恩升阶/洗练演出；一次性 blessing clip。 */
     public static final int KIND_KAMI_NO_MEGUMI = 13;
+    /** Barrier latch: enabled=latched, minY=opening, maxY=duration, movingMask=long start tick (-1 if absent). */
+    public static final int KIND_BARRIER_BREAK = 14;
 
     /** 位掩码通道上限（当前 L5 配额合计 40 < 64）。注意 {@link #KIND_BOUSEN} 恰好用满 1~6 位，
      * 但占的是 {@code movingMask} 而非 {@code linkPos}，故不占本上限。 */
@@ -238,6 +240,14 @@ public record RitualRenderState(int kind, boolean enabled, int tier, int minY, i
     /** kind=KAMI_NO_MEGUMI：服务端 PERFORM 时长（默认 100 tick / 5 秒）。 */
     public int kamiNoMegumiDurationTicks() {
         return kind == KIND_KAMI_NO_MEGUMI ? Math.max(1, maxY) : 1;
+    }
+
+    public boolean barrierOpening() {
+        return kind == KIND_BARRIER_BREAK && enabled && minY == 1;
+    }
+
+    public long barrierOpeningStartTick() {
+        return kind == KIND_BARRIER_BREAK ? movingMask : -1;
     }
 
     public CompoundTag toTag() {

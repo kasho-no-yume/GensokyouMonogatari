@@ -1,0 +1,261 @@
+{
+  "business_id": "gensokyou:barrier_break_circle",
+  "tier": "T2",
+  "model_name": "barrier_break_t2",
+  "stats": {
+    "static_quads": 1048,
+    "dynamic_quads": 366,
+    "total_quads": 1414,
+    "mesh_elements": 35,
+    "cube_elements": 109,
+    "pedestal_count": 8,
+    "bbox_min_units": [
+      -74.0,
+      0.0,
+      -74.0
+    ],
+    "bbox_max_units": [
+      74.0,
+      109.29,
+      74.0
+    ],
+    "static_size_blocks": [
+      9.25,
+      6.83,
+      9.25
+    ],
+    "anim_max_blocks": [
+      9.65,
+      7.43,
+      9.65
+    ],
+    "clearance_blocks": [
+      10,
+      8,
+      10
+    ],
+    "slots": [
+      [
+        34.0,
+        24.0,
+        54.0
+      ],
+      [
+        -34.0,
+        24.0,
+        54.0
+      ],
+      [
+        62.0,
+        28.0,
+        24.0
+      ],
+      [
+        -62.0,
+        28.0,
+        24.0
+      ],
+      [
+        62.0,
+        28.0,
+        -24.0
+      ],
+      [
+        -62.0,
+        28.0,
+        -24.0
+      ],
+      [
+        34.0,
+        24.0,
+        -54.0
+      ],
+      [
+        -34.0,
+        24.0,
+        -54.0
+      ]
+    ]
+  },
+  "winding_audit": {
+    "total_meshes": 39,
+    "reversed_faces_total": 0,
+    "repaired_caps_total": 0,
+    "flagged": []
+  },
+  "animation_continuity": {
+    "idle_loop_seamless": true,
+    "open_idle_loop_seamless": true,
+    "opening_to_open_idle_seamless": true,
+    "issues": []
+  },
+  "pedestal_selection_boxes_blocks": [
+    {
+      "slot": 0,
+      "bounds": [
+        1.675,
+        0.0,
+        2.925,
+        2.575,
+        1.2125,
+        3.825
+      ]
+    },
+    {
+      "slot": 1,
+      "bounds": [
+        -2.575,
+        0.0,
+        2.925,
+        -1.675,
+        1.2125,
+        3.825
+      ]
+    },
+    {
+      "slot": 2,
+      "bounds": [
+        3.425,
+        0.25,
+        1.05,
+        4.325,
+        1.4625,
+        1.95
+      ]
+    },
+    {
+      "slot": 3,
+      "bounds": [
+        -4.325,
+        0.25,
+        1.05,
+        -3.425,
+        1.4625,
+        1.95
+      ]
+    },
+    {
+      "slot": 4,
+      "bounds": [
+        3.425,
+        0.25,
+        -1.95,
+        4.325,
+        1.4625,
+        -1.05
+      ]
+    },
+    {
+      "slot": 5,
+      "bounds": [
+        -4.325,
+        0.25,
+        -1.95,
+        -3.425,
+        1.4625,
+        -1.05
+      ]
+    },
+    {
+      "slot": 6,
+      "bounds": [
+        1.675,
+        0.0,
+        -3.825,
+        2.575,
+        1.2125,
+        -2.925
+      ]
+    },
+    {
+      "slot": 7,
+      "bounds": [
+        -2.575,
+        0.0,
+        -3.825,
+        -1.675,
+        1.2125,
+        -2.925
+      ]
+    }
+  ],
+  "portal_clearance_note": {
+    "core_block": [
+      0,
+      0,
+      0
+    ],
+    "main_portal_block": [
+      0,
+      2,
+      0
+    ],
+    "walkway_top_y_units": 16.0,
+    "portal_corridor_clear_x_units": [
+      -20.0,
+      20.0
+    ],
+    "portal_corridor_clear_z_units": [
+      -20.0,
+      20.0
+    ],
+    "portal_corridor_clear_y_units": [
+      16.0,
+      92.0
+    ]
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "length_sec": 6.0,
+      "loop": "loop",
+      "purpose": "未开门静息态：镜框与结界钉归位静止，垂符轻摆、碎镜片微浮、供位轻浮，不恒播已开门。"
+    },
+    {
+      "name": "opening",
+      "length_sec": 10.0,
+      "loop": "hold",
+      "purpose": "开门过程一次性演出：0-3.2s 四钉依次锤击楔入 -> 3.2-6.8s 左右镜框震颤外撬扳开、晶核弹出、碎镜片掀飞 -> 6.8-8.6s 破界冲击气浪扬符 -> 8.6-10.0s 闩锁收束无缝衔接 open_idle。"
+    },
+    {
+      "name": "open_idle",
+      "length_sec": 6.0,
+      "loop": "loop",
+      "purpose": "开门后持续循环态：镜框维持外扩(+20/-22度)张力呼吸、四钉深楔闩锁、钉尾晶核外浮脉动缓转、垂符受裂隙气流托举持续飘扬、碎镜片高位外溢悬浮。"
+    }
+  ],
+  "animation_envelope_note": {
+    "animated_groups": [
+      "mirror_l_upper",
+      "mirror_r_upper",
+      "shard_upper_l",
+      "shard_upper_r",
+      "stake_driver_se",
+      "stake_driver_sw",
+      "stake_driver_ne",
+      "stake_driver_nw",
+      "stake_crystal_se",
+      "stake_crystal_sw",
+      "stake_crystal_ne",
+      "stake_crystal_nw",
+      "pendant_se",
+      "pendant_sw",
+      "pendant_ne",
+      "pendant_nw",
+      "slot_0",
+      "slot_1",
+      "slot_2",
+      "slot_3",
+      "slot_4",
+      "slot_5",
+      "slot_6",
+      "slot_7"
+    ],
+    "opening_max_envelope_blocks_approx": [
+      10.8,
+      8.2,
+      10.2
+    ],
+    "never_plays_open_portal_in_idle": true
+  }
+}

@@ -25,7 +25,9 @@ final class BuiltinModelRituals {
                 definition("sunako_apothecary", "sunako_circle", 1, false, 4, 4, 8),
                 definition("shiken_circle", "shiken_circle", 1, false, 4, 4, 4),
                 definition("bousen_circle", "bousen_circle", 1, true, 16, 32, 64),
-                reiyokuCircle(), seiiCircle(), kamiNoMegumi());
+                reiyokuCircle(), seiiCircle(), kamiNoMegumi(),
+                definition("barrier_break_circle", "barrier_break_circle", 2, false, 8),
+                definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8));
     }
 
     private static ModelRitualDefinition kamiNoMegumi() {

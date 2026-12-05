@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/hyakki_yagyo/lantern_0.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/hyakki_yagyo_atlas","atlas":"gensokyou:block/hyakki_yagyo_atlas"}}

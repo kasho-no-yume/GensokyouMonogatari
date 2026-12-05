@@ -265,6 +265,17 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> KAMI_NO_MEGUMI_TRAY = modelPart("kami_no_megumi_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> KAMI_NO_MEGUMI_PEDESTAL = modelPedestal("kami_no_megumi_pedestal");
 
+    public static final DeferredBlock<ModelRitualCoreBlock> BARRIER_BREAK_CIRCLE = modelCore("barrier_break_circle");
+    public static final DeferredBlock<ModelRitualPartBlock> BARRIER_BREAK_CIRCLE_PART = modelPart("barrier_break_circle_part");
+    public static final DeferredBlock<ModelRitualPartBlock> BARRIER_BREAK_CIRCLE_TRAY = modelPart("barrier_break_circle_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> BARRIER_BREAK_CIRCLE_PEDESTAL = modelPedestal("barrier_break_circle_pedestal");
+
+    /** Hyakki keeps its summon-session business with four/eight/eight real offering stands. */
+    public static final DeferredBlock<ModelRitualCoreBlock> HYAKKI_YAGYO = modelCore("hyakki_yagyo");
+    public static final DeferredBlock<ModelRitualPartBlock> HYAKKI_YAGYO_PART = modelPart("hyakki_yagyo_part");
+    public static final DeferredBlock<ModelRitualPartBlock> HYAKKI_YAGYO_TRAY = modelPart("hyakki_yagyo_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> HYAKKI_YAGYO_PEDESTAL = modelPedestal("hyakki_yagyo_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

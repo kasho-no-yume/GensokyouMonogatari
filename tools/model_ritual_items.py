@@ -25,6 +25,8 @@ MODEL_ONLY_VARIANTS = (
     "seii_circle", "seii_circle_t3", "seii_circle_t5",
     "kami_no_megumi", "kami_no_megumi_t2", "kami_no_megumi_t3",
     "kami_no_megumi_t4", "kami_no_megumi_t5",
+    "barrier_break_circle",
+    "hyakki_yagyo", "hyakki_yagyo_t2", "hyakki_yagyo_t3",
 )
 
 

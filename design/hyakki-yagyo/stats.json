@@ -1,0 +1,496 @@
+{
+ "namespace": "hyakki-yagyo",
+ "units_per_block": 16,
+ "front": "+Z",
+ "origin": "core block bottom centre",
+ "idle_seconds": 6.0,
+ "atlas": "hyakki_yagyo_atlas.png",
+ "tiers": {
+  "t1": {
+   "title": "T1 Night Torii",
+   "model": "hyakki_yagyo_t1",
+   "stats": {
+    "static_quads": 981,
+    "dynamic_quads": 140,
+    "total_quads": 1121,
+    "mesh_elements": 119,
+    "cube_elements": 0,
+    "pedestal_count": 4,
+    "bbox_min_units": [
+     -59.0,
+     0.0,
+     -64.7
+    ],
+    "bbox_max_units": [
+     59.0,
+     77.0,
+     56.0
+    ],
+    "static_size_blocks": [
+     7.38,
+     4.81,
+     7.54
+    ],
+    "anim_max_blocks": [
+     7.78,
+     5.41,
+     7.94
+    ],
+    "clearance_blocks": [
+     8,
+     6,
+     8
+    ],
+    "slots": [
+     [
+      32.0,
+      21.4,
+      32.0
+     ],
+     [
+      -32.0,
+      21.4,
+      32.0
+     ],
+     [
+      -32.0,
+      21.4,
+      -32.0
+     ],
+     [
+      32.0,
+      21.4,
+      -32.0
+     ]
+    ]
+   },
+   "checks": {
+    "winding": {
+     "meshes": 123,
+     "faces": 1169,
+     "reversed": 0,
+     "repaired_caps": 0,
+     "open_components": 73,
+     "errors": []
+    },
+    "issues": [],
+    "core_cell_samples": 0,
+    "pillar_column_samples": 0,
+    "spawn_cylinder_samples": 0,
+    "spawn_cylinder_radius": 32.0,
+    "pedestal_selection_bounds": {
+     "0": [
+      24.9,
+      8.0,
+      24.9,
+      39.1,
+      22.4,
+      39.1
+     ],
+     "1": [
+      -39.1,
+      8.0,
+      24.9,
+      -24.9,
+      22.4,
+      39.1
+     ],
+     "2": [
+      -39.1,
+      8.0,
+      -39.1,
+      -24.9,
+      22.4,
+      -24.9
+     ],
+     "3": [
+      24.9,
+      8.0,
+      -39.1,
+      39.1,
+      22.4,
+      -24.9
+     ]
+    },
+    "loop_seam_mismatches": 0
+   },
+   "animated_groups": [
+    "banner_0",
+    "banner_1",
+    "flame_0",
+    "flame_1",
+    "lantern_0",
+    "lantern_1"
+   ]
+  },
+  "t2": {
+   "title": "T2 Hyakki Mountain Path",
+   "model": "hyakki_yagyo_t2",
+   "stats": {
+    "static_quads": 2000,
+    "dynamic_quads": 446,
+    "total_quads": 2446,
+    "mesh_elements": 271,
+    "cube_elements": 0,
+    "pedestal_count": 8,
+    "bbox_min_units": [
+     -85.0,
+     0.0,
+     -72.0
+    ],
+    "bbox_max_units": [
+     85.0,
+     95.0,
+     106.02
+    ],
+    "static_size_blocks": [
+     10.62,
+     5.94,
+     11.13
+    ],
+    "anim_max_blocks": [
+     11.03,
+     6.54,
+     11.53
+    ],
+    "clearance_blocks": [
+     12,
+     7,
+     12
+    ],
+    "slots": [
+     [
+      32.0,
+      18.4,
+      64.0
+     ],
+     [
+      -32.0,
+      18.4,
+      64.0
+     ],
+     [
+      -64.0,
+      18.4,
+      32.0
+     ],
+     [
+      -64.0,
+      18.4,
+      -32.0
+     ],
+     [
+      -32.0,
+      18.4,
+      -64.0
+     ],
+     [
+      32.0,
+      18.4,
+      -64.0
+     ],
+     [
+      64.0,
+      18.4,
+      -32.0
+     ],
+     [
+      64.0,
+      18.4,
+      32.0
+     ]
+    ]
+   },
+   "checks": {
+    "winding": {
+     "meshes": 279,
+     "faces": 2542,
+     "reversed": 0,
+     "repaired_caps": 0,
+     "open_components": 163,
+     "errors": []
+    },
+    "issues": [],
+    "core_cell_samples": 0,
+    "pillar_column_samples": 0,
+    "spawn_cylinder_samples": 0,
+    "spawn_cylinder_radius": 48.0,
+    "pedestal_selection_bounds": {
+     "0": [
+      24.9,
+      5.0,
+      56.9,
+      39.1,
+      19.4,
+      71.1
+     ],
+     "1": [
+      -39.1,
+      5.0,
+      56.9,
+      -24.9,
+      19.4,
+      71.1
+     ],
+     "2": [
+      -71.1,
+      5.0,
+      24.9,
+      -56.9,
+      19.4,
+      39.1
+     ],
+     "3": [
+      -71.1,
+      5.0,
+      -39.1,
+      -56.9,
+      19.4,
+      -24.9
+     ],
+     "4": [
+      -39.1,
+      5.0,
+      -71.1,
+      -24.9,
+      19.4,
+      -56.9
+     ],
+     "5": [
+      24.9,
+      5.0,
+      -71.1,
+      39.1,
+      19.4,
+      -56.9
+     ],
+     "6": [
+      56.9,
+      5.0,
+      -39.1,
+      71.1,
+      19.4,
+      -24.9
+     ],
+     "7": [
+      56.9,
+      5.0,
+      24.9,
+      71.1,
+      19.4,
+      39.1
+     ]
+    },
+    "loop_seam_mismatches": 0
+   },
+   "animated_groups": [
+    "banner_0",
+    "banner_1",
+    "banner_2",
+    "banner_3",
+    "flame_0",
+    "flame_1",
+    "flame_2",
+    "flame_3",
+    "flame_4",
+    "lantern_0",
+    "lantern_1",
+    "lantern_p0",
+    "lantern_p1",
+    "lantern_p2",
+    "lantern_p3",
+    "shide_0",
+    "shide_1"
+   ]
+  },
+  "t3": {
+   "title": "T3 Night Parade Grand Rite",
+   "model": "hyakki_yagyo_t3",
+   "stats": {
+    "static_quads": 3093,
+    "dynamic_quads": 636,
+    "total_quads": 3729,
+    "mesh_elements": 407,
+    "cube_elements": 0,
+    "pedestal_count": 8,
+    "bbox_min_units": [
+     -105.0,
+     0.0,
+     -108.0
+    ],
+    "bbox_max_units": [
+     105.0,
+     111.0,
+     132.4
+    ],
+    "static_size_blocks": [
+     13.12,
+     6.94,
+     15.03
+    ],
+    "anim_max_blocks": [
+     13.53,
+     7.54,
+     15.43
+    ],
+    "clearance_blocks": [
+     14,
+     8,
+     16
+    ],
+    "slots": [
+     [
+      48.0,
+      19.4,
+      80.0
+     ],
+     [
+      -48.0,
+      19.4,
+      80.0
+     ],
+     [
+      -80.0,
+      19.4,
+      48.0
+     ],
+     [
+      -80.0,
+      19.4,
+      -48.0
+     ],
+     [
+      -48.0,
+      19.4,
+      -80.0
+     ],
+     [
+      48.0,
+      19.4,
+      -80.0
+     ],
+     [
+      80.0,
+      19.4,
+      -48.0
+     ],
+     [
+      80.0,
+      19.4,
+      48.0
+     ]
+    ]
+   },
+   "checks": {
+    "winding": {
+     "meshes": 415,
+     "faces": 3825,
+     "reversed": 0,
+     "repaired_caps": 0,
+     "open_components": 230,
+     "errors": []
+    },
+    "issues": [],
+    "core_cell_samples": 0,
+    "pillar_column_samples": 0,
+    "spawn_cylinder_samples": 0,
+    "spawn_cylinder_radius": 64.0,
+    "pedestal_selection_bounds": {
+     "0": [
+      40.9,
+      5.0,
+      72.9,
+      55.1,
+      20.4,
+      87.1
+     ],
+     "1": [
+      -55.1,
+      5.0,
+      72.9,
+      -40.9,
+      20.4,
+      87.1
+     ],
+     "2": [
+      -87.1,
+      5.0,
+      40.9,
+      -72.9,
+      20.4,
+      55.1
+     ],
+     "3": [
+      -87.1,
+      5.0,
+      -55.1,
+      -72.9,
+      20.4,
+      -40.9
+     ],
+     "4": [
+      -55.1,
+      5.0,
+      -87.1,
+      -40.9,
+      20.4,
+      -72.9
+     ],
+     "5": [
+      40.9,
+      5.0,
+      -87.1,
+      55.1,
+      20.4,
+      -72.9
+     ],
+     "6": [
+      72.9,
+      5.0,
+      -55.1,
+      87.1,
+      20.4,
+      -40.9
+     ],
+     "7": [
+      72.9,
+      5.0,
+      40.9,
+      87.1,
+      20.4,
+      55.1
+     ]
+    },
+    "loop_seam_mismatches": 0
+   },
+   "animated_groups": [
+    "banner_0",
+    "banner_1",
+    "banner_2",
+    "banner_3",
+    "flame_0",
+    "flame_1",
+    "flame_2",
+    "flame_3",
+    "flame_4",
+    "flame_5",
+    "flame_6",
+    "flame_7",
+    "flame_8",
+    "flame_9",
+    "lantern_0",
+    "lantern_1",
+    "lantern_2",
+    "lantern_3",
+    "lantern_p0",
+    "lantern_p1",
+    "lantern_p2",
+    "lantern_p3",
+    "shide_0",
+    "shide_1",
+    "shide_2",
+    "shide_3"
+   ]
+  }
+ }
+}

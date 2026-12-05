@@ -351,6 +351,9 @@ def build_entry(path, icon, no_recipes, sortnum):
     if path == "seii_circle":
         pages.extend({"type": "patchouli:text", "text": f"gensokyou.book.entry.ritual.seii_circle.{suffix}"}
                      for suffix in ("model", "model_usage"))
+    if path in ("barrier_break_circle", "hyakki_yagyo_circle"):
+        pages.extend({"type": "patchouli:text", "text": f"gensokyou.book.entry.ritual.{path}.{suffix}"}
+                     for suffix in ("model", "model_usage"))
 
     for level in levels:
         multiblock = build_multiblock(cumulative_cells(data, level), palette, anchor)

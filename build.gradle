@@ -92,6 +92,18 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('hyakkiModelPreview').isPresent()) {
+                gameDirectory = project.file('build/hyakki-model-preview')
+                systemProperty 'gensokyou.hyakkiModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
+            if (providers.gradleProperty('barrierBreakModelPreview').isPresent()) {
+                gameDirectory = project.file('build/barrier-break-model-preview')
+                systemProperty 'gensokyou.barrierBreakModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('seiiModelPreview').isPresent()) {
                 gameDirectory = project.file('build/seii-model-preview')
                 systemProperty 'gensokyou.seiiModelPreview', 'true'
@@ -292,11 +304,16 @@ neoForge {
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
-                    || providers.gradleProperty('seiiModelTestsOnly').isPresent()
+                    || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
+                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
+                    providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
+                            ? 'build/hyakki-model-gametest-run' :
+                    providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
+                            ? 'build/barrier-break-model-gametest-run' :
                     providers.gradleProperty('seiiModelTestsOnly').isPresent()
                             ? 'build/seii-model-gametest-run' :
                     providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
@@ -330,12 +347,15 @@ neoForge {
             systemProperty 'gensokyou.sunakoModelTestsOnly', providers.gradleProperty('sunakoModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.shikenModelTestsOnly', providers.gradleProperty('shikenModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.seiiModelTestsOnly', providers.gradleProperty('seiiModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.barrierBreakModelTestsOnly', providers.gradleProperty('barrierBreakModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.hyakkiModelTestsOnly', providers.gradleProperty('hyakkiModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                     ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
-                    || providers.gradleProperty('seiiModelTestsOnly').isPresent())
+                    || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
+                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -565,6 +585,38 @@ if (providers.gradleProperty('modelRitualSelectionPreview').isPresent()) {
         doLast {
             if (!selectionPassFile.exists() || !selectionPassFile.getText('UTF-8').startsWith('PEDESTAL_SELECTION PASS layouts=')) {
                 throw new GradleException('Pedestal selection acceptance failed; inspect build/model-ritual-selection-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('hyakkiModelPreview').isPresent()) {
+    def hyakkiPassFile = layout.projectDirectory.file('build/hyakki-model-preview/hyakki-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (hyakkiPassFile.exists() && !hyakkiPassFile.delete()) {
+                throw new GradleException('Cannot clear stale Hyakki acceptance marker')
+            }
+        }
+        doLast {
+            if (!hyakkiPassFile.exists() || hyakkiPassFile.getText('UTF-8').trim() != 'HYAKKI_CLIENT PASS layouts=3') {
+                throw new GradleException('Hyakki client acceptance failed; inspect build/hyakki-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('barrierBreakModelPreview').isPresent()) {
+    def barrierPassFile = layout.projectDirectory.file('build/barrier-break-model-preview/barrier-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (barrierPassFile.exists() && !barrierPassFile.delete()) {
+                throw new GradleException('Cannot clear stale barrier acceptance marker')
+            }
+        }
+        doLast {
+            if (!barrierPassFile.exists() || barrierPassFile.getText('UTF-8').trim() != 'BARRIER_CLIENT PASS layouts=1 clips=3') {
+                throw new GradleException('Barrier client acceptance failed; inspect build/barrier-break-model-preview/logs/latest.log')
             }
         }
     }

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/barrier_break_circle/shard_upper_l.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/barrier_break_t2_atlas","atlas":"gensokyou:block/barrier_break_t2_atlas"}}

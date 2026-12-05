@@ -16,7 +16,8 @@ public final class ModelRitualAnimations {
                      ResourceLocation.parse("gensokyou:resonance_relay"), ModelRitualAnimations::relayClip,
                      ResourceLocation.parse("gensokyou:bafang_guiyuan"), ModelRitualAnimations::bafangClip,
                      ResourceLocation.parse("gensokyou:kami_no_megumi"), ModelRitualAnimations::graceClip,
-                     ResourceLocation.parse("gensokyou:bousen_circle"), ModelRitualAnimations::bousenClip));
+                     ResourceLocation.parse("gensokyou:bousen_circle"), ModelRitualAnimations::bousenClip,
+                     ResourceLocation.parse("gensokyou:barrier_break_circle"), ModelRitualAnimations::barrierClip));
     public static String flameClip(RitualRenderState state) {
         return state.enabled() && state.kind() == RitualRenderState.KIND_KAGUTSUICHI
                 && (state.movingMask() & RitualRenderState.MASK_KAGUTSUCHI_BURNING) != 0 ? "burning" : "idle";
@@ -46,11 +47,21 @@ public final class ModelRitualAnimations {
         return SELECTOR.sample(layout, state, animationTicks(state, ticks));
     }
     public static double animationTicks(RitualRenderState state, double ticks) {
+        if (state != null && state.kind() == RitualRenderState.KIND_BARRIER_BREAK && state.enabled()) {
+            double elapsed = state.barrierOpeningStartTick() < 0 ? ticks
+                    : Math.max(0, ticks - state.barrierOpeningStartTick());
+            if (state.barrierOpening()) return Math.clamp(elapsed, 0, state.maxY() - 1.0e-4);
+            return state.barrierOpeningStartTick() < 0 ? ticks : Math.max(0, elapsed - state.maxY());
+        }
         if (state != null && state.kind() == RitualRenderState.KIND_KAMI_NO_MEGUMI && state.enabled()) {
             return Math.clamp(ticks - state.kamiNoMegumiStartTick(), 0,
                     state.kamiNoMegumiDurationTicks() - 1.0e-4);
         }
         return ticks;
+    }
+    public static String barrierClip(RitualRenderState state) {
+        if (state.kind() != RitualRenderState.KIND_BARRIER_BREAK || !state.enabled()) return "idle";
+        return state.barrierOpening() ? "opening" : "open_idle";
     }
     public static ModelRitualAnimation preview(ModelRitualLayout layout, double ticks) {
         return ModelRitualAnimation.sample(layout, "idle", ticks);

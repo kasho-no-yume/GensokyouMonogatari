@@ -34,6 +34,8 @@ SOURCES = {
     "bousen_circle": ("bousen-lantern-altar", "bousen_circle_tier_{tier}.bbmodel"),
     "seii_circle": ("seii", "seii_circle_t{tier}.bbmodel"),
     "kami_no_megumi": ("kami-no-megumi", "kami_no_megumi_t{tier}.bbmodel"),
+    "barrier_break_circle": ("barrier-break-circle", "barrier_break_t{tier}.bbmodel"),
+    "hyakki_yagyo": ("hyakki-yagyo", "hyakki_yagyo_t{tier}.bbmodel"),
 }
 
 
