@@ -156,11 +156,11 @@
     }
   },
   "tier_2": {
-    "static_quads": 1636,
+    "static_quads": 3214,
     "dynamic_quads": 920,
-    "total_quads": 2556,
-    "mesh_elements": 38,
-    "cube_elements": 216,
+    "total_quads": 4134,
+    "mesh_elements": 37,
+    "cube_elements": 487,
     "pedestal_count": 16,
     "bbox_min_units": [
       -102.58,
@@ -270,7 +270,7 @@
       ]
     ],
     "winding_and_clearance": {
-      "meshes_checked": 38,
+      "meshes_checked": 37,
       "reversed_faces": 0,
       "open_components": 0,
       "repaired_caps": 0,
@@ -284,11 +284,11 @@
     }
   },
   "tier_3": {
-    "static_quads": 2908,
+    "static_quads": 6228,
     "dynamic_quads": 1336,
-    "total_quads": 4244,
-    "mesh_elements": 65,
-    "cube_elements": 316,
+    "total_quads": 7564,
+    "mesh_elements": 63,
+    "cube_elements": 888,
     "pedestal_count": 32,
     "bbox_min_units": [
       -126.58,
@@ -478,7 +478,7 @@
       ]
     ],
     "winding_and_clearance": {
-      "meshes_checked": 65,
+      "meshes_checked": 63,
       "reversed_faces": 0,
       "open_components": 0,
       "repaired_caps": 0,
@@ -492,11 +492,11 @@
     }
   },
   "tier_4": {
-    "static_quads": 5432,
+    "static_quads": 10622,
     "dynamic_quads": 1720,
-    "total_quads": 7152,
-    "mesh_elements": 115,
-    "cube_elements": 472,
+    "total_quads": 12342,
+    "mesh_elements": 112,
+    "cube_elements": 1369,
     "pedestal_count": 64,
     "bbox_min_units": [
       -150.58,
@@ -846,7 +846,7 @@
       ]
     ],
     "winding_and_clearance": {
-      "meshes_checked": 115,
+      "meshes_checked": 112,
       "reversed_faces": 0,
       "open_components": 0,
       "repaired_caps": 0,
@@ -860,11 +860,11 @@
     }
   },
   "tier_5": {
-    "static_quads": 9788,
+    "static_quads": 18028,
     "dynamic_quads": 2488,
-    "total_quads": 12276,
-    "mesh_elements": 207,
-    "cube_elements": 708,
+    "total_quads": 20516,
+    "mesh_elements": 202,
+    "cube_elements": 2132,
     "pedestal_count": 128,
     "bbox_min_units": [
       -176.98,
@@ -1534,7 +1534,7 @@
       ]
     ],
     "winding_and_clearance": {
-      "meshes_checked": 207,
+      "meshes_checked": 202,
       "reversed_faces": 0,
       "open_components": 0,
       "repaired_caps": 0,

@@ -261,6 +261,17 @@ U = 16.0
 FLOOR_STEP = 76.0  # 每层高差 4.75 格，保证连垂灯流苏下沿也距下层台柱顶 >=2.4 格净空
 BASE_Y = 6.0       # 底层殿面高度 0.375 格
 
+# T2 起进入真正的叠层楼阁：楼层之间用一条连续的内环螺旋梯串起，
+# 而不是让玩家只能飞行。模型单位仍按 16 单位/格；楼梯宽 0.75 格，
+# 24 级跨越 4.75 格，步高约 0.2 格，作为模型与运行碰撞导出的共同基准。
+STAIR_ARC_DEG = 270.0
+STAIR_STEPS = 24
+STAIR_WIDTH = 12.0
+STAIR_RAIL_HEIGHT = 18.0
+STAIR_START_ANGLE = 0.0
+LANDING_WIDTH = 24.0
+FENCE_HEIGHT = 18.0
+
 # 每层规格字典：
 #   y_floor: 楼面高度 (model units)
 #   r_inner, r_outer: 环廊内外径 (blocks)
@@ -631,6 +642,7 @@ def add_ring_deck(
     r_inner_blk: float,
     r_outer_blk: float,
     sides: int,
+    include_inner_rail: bool = True,
 ):
     """构建单层环廊楼板（底层实心大殿锦缎地坪，高层中空环形回廊带内壁描金装饰）。"""
     r_out = r_outer_blk * U
@@ -723,21 +735,325 @@ def add_ring_deck(
             caps=None,
             phase_deg=phase,
         )
-        # 内环面向中庭的赤金玉栏杆（高 4.5 单位，护栏不遮挡外侧台柱）
-        m.profile_mesh(
-            f"L{layer_idx}_inner_rail",
-            (0.0, y_floor, 0.0),
-            sides,
-            [
-                (0.0, r_in + 1.8),
-                (4.0, r_in + 1.8),
-                (4.0, r_in + 0.2),
-                (0.0, r_in + 0.2),
-            ],
-            ["jade_carved", "gold_bright", "vermilion_gold", "gold_carved"],
-            caps=None,
-            phase_deg=phase,
+        # T2+ 改用可在楼梯落脚口断开的分段高栏杆；低阶保留旧式连续玉栏。
+        if include_inner_rail:
+            m.profile_mesh(
+                f"L{layer_idx}_inner_rail",
+                (0.0, y_floor, 0.0),
+                sides,
+                [
+                    (0.0, r_in + 1.8),
+                    (4.0, r_in + 1.8),
+                    (4.0, r_in + 0.2),
+                    (0.0, r_in + 0.2),
+                ],
+                ["jade_carved", "gold_bright", "vermilion_gold", "gold_carved"],
+                caps=None,
+                phase_deg=phase,
+            )
+
+
+def _angle_distance_deg(a: float, b: float) -> float:
+    """返回两个角度的最短圆周距离。"""
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def _near_any_angle(angle: float, openings: List[float], half_width: float) -> bool:
+    return any(_angle_distance_deg(angle, opening) <= half_width for opening in openings)
+
+
+def _choose_landing_phase(layers: List[dict]) -> float:
+    """将楼梯出口对准各层供位间的空隙，给加宽走廊围栏留足净距。"""
+    constraints = []
+    rail_offset = LANDING_WIDTH * 0.5 - 1.5
+    for layer in layers[1:]:
+        target_r = min(
+            layer["r_outer"] * U - LANDING_WIDTH,
+            layer["r_inner"] * U + 6.0,
         )
+        rail_half_angle = math.degrees(math.atan2(rail_offset, max(1.0, target_r)))
+        for pedestal_angle in layer["ped_angles"]:
+            constraints.append((pedestal_angle % 90.0, rail_half_angle))
+    if not constraints:
+        return STAIR_START_ANGLE
+
+    candidates = [i * 0.5 for i in range(180)]
+    return max(
+        candidates,
+        key=lambda candidate: min(
+            _angle_distance_deg(candidate, pedestal_angle) - rail_half_angle
+            for pedestal_angle, rail_half_angle in constraints
+        ),
+    )
+
+
+def _add_fence_segment(
+    m: ModelBuilder,
+    name: str,
+    radius: float,
+    angle_a: float,
+    angle_b: float,
+    y: float,
+    material: str,
+):
+    """沿圆周添加一段水平扶手，局部 X 轴沿切线。"""
+    mid = (angle_a + angle_b) * 0.5
+    mid_rad = math.radians(mid)
+    span_angle = math.radians(angle_b - angle_a)
+    chord = max(2.0, 2.0 * radius * math.sin(abs(span_angle) * 0.5) * 0.92)
+    rad = math.radians(mid)
+    cx = math.sin(rad) * radius
+    cz = math.cos(rad) * radius
+    m.cube(
+        name,
+        (cx, y, cz),
+        (chord, 2.6, 2.6),
+        material,
+        top_mat="gold_bright",
+        bottom_mat="jade_carved",
+        rotation=(0.0, mid, 0.0),
+    )
+
+
+def add_spiral_stairs_and_rails(
+    m: ModelBuilder,
+    tier: int,
+    layers: List[dict],
+):
+    """给 T2+ 的多层藏阁补上连续螺旋梯、加宽落脚廊与每层围栏。
+
+    楼梯每跨 270°，后一跨从前一跨的落脚角继续，因而不会出现“每层
+    都有楼梯但楼梯彼此不接”的装饰性断路。楼层连接廊宽 24 单位，
+    两侧加扶栏；楼梯外侧扶手在廊口范围内中断，避免挡住横向出入口。
+    运行导出器可据此生成简化碰撞和栏杆碰撞。
+    """
+    assert tier >= 2
+    if len(layers) < 2:
+        return
+
+    # 楼梯沿所有楼层共同的中庭净空盘旋，避免穿过各层外圈供位；
+    # 每层以加宽廊道直接接入内环步廊，并保留核心莲座周边净空。
+    inner_radii = [layer["r_inner"] * U for layer in layers if layer["r_inner"] > 0.5]
+    central_void_r = min(inner_radii) if inner_radii else 0.0
+    stair_center_r = max(24.0, central_void_r - (STAIR_WIDTH + 6.0))
+    stair_radii = [stair_center_r] * (len(layers) - 1)
+    landing_phase = _choose_landing_phase(layers)
+    stair_starts = [landing_phase + i * STAIR_ARC_DEG for i in range(len(stair_radii))]
+    stair_ends = [start + STAIR_ARC_DEG for start in stair_starts]
+
+    # 每一层的楼梯落脚角：底层是第一跨的起点，中间层是连续转折点，
+    # 顶层是最后一跨的终点。内侧围栏在这里留出明显的门洞。
+    floor_landings: List[float] = [stair_starts[0]]
+    floor_landings.extend(stair_starts[1:])
+    floor_landings.append(stair_ends[-1])
+
+    for seg_idx, (lower, upper, stair_r, start, end) in enumerate(
+        zip(layers[:-1], layers[1:], stair_radii, stair_starts, stair_ends)
+    ):
+        y0 = lower["y_floor"]
+        y1 = upper["y_floor"]
+        rise = (y1 - y0) / STAIR_STEPS
+        arc_step = 2.0 * math.pi * max(stair_r, 1.0) * (STAIR_ARC_DEG / 360.0) / STAIR_STEPS
+        tread_depth = max(8.0, min(16.0, arc_step * 0.92))
+        step_thickness = max(4.6, rise + 1.4)
+
+        # 实心递增踏步：每一级向下延伸到前一级高度，避免只做“浮空薄片”。
+        for step_idx in range(STAIR_STEPS):
+            t = (step_idx + 0.5) / STAIR_STEPS
+            angle = start + STAIR_ARC_DEG * t
+            rad = math.radians(angle)
+            x = math.sin(rad) * stair_r
+            z = math.cos(rad) * stair_r
+            top_y = y0 + rise * (step_idx + 1)
+            m.cube(
+                f"spiral_stair_{seg_idx}_{step_idx}",
+                (x, top_y - step_thickness * 0.5, z),
+                (STAIR_WIDTH, step_thickness, tread_depth),
+                "jade_white",
+                top_mat="carpet_royal",
+                bottom_mat="lapis_dark",
+                rotation=(0.0, angle, 0.0),
+            )
+
+        # 两侧连续扶手：立柱随踏步上升，切线扶手段保留环形轮廓。
+        # 在上层连接廊对应的外侧留出完整出口；中间层也为下一跨的入口
+        # 延续同一个开口，避免扶手挡在走廊正前方。
+        post_indices = list(range(STAIR_STEPS + 1))
+        for side in (-1, 1):
+            side_r = stair_r + side * (STAIR_WIDTH * 0.5 + 1.5)
+            rail_openings = []
+            if side > 0:
+                if seg_idx > 0:
+                    rail_openings.append(floor_landings[seg_idx])
+                rail_openings.append(floor_landings[seg_idx + 1])
+            rail_gap_half_angle = math.degrees(math.atan2(LANDING_WIDTH * 0.5, max(1.0, side_r)))
+            for pi, step_idx in enumerate(post_indices):
+                t = step_idx / STAIR_STEPS
+                angle = start + STAIR_ARC_DEG * t
+                if _near_any_angle(angle, rail_openings, rail_gap_half_angle):
+                    continue
+                rad = math.radians(angle)
+                x = math.sin(rad) * side_r
+                z = math.cos(rad) * side_r
+                y_top = y0 + rise * step_idx
+                m.cube(
+                    f"spiral_handrail_post_{seg_idx}_{side}_{pi}",
+                    (x, y_top + STAIR_RAIL_HEIGHT * 0.5, z),
+                    (2.2, STAIR_RAIL_HEIGHT, 2.2),
+                    "jade_carved",
+                    top_mat="gold_bright",
+                    bottom_mat="jade_carved",
+                    rotation=(0.0, angle, 0.0),
+                )
+
+            for pi in range(len(post_indices) - 1):
+                a_idx = post_indices[pi]
+                b_idx = post_indices[pi + 1]
+                ta = a_idx / STAIR_STEPS
+                tb = b_idx / STAIR_STEPS
+                angle_a = start + STAIR_ARC_DEG * ta
+                angle_b = start + STAIR_ARC_DEG * tb
+                mid_t = (ta + tb) * 0.5
+                mid_angle = start + STAIR_ARC_DEG * mid_t
+                if side > 0 and _near_any_angle(mid_angle, rail_openings, rail_gap_half_angle):
+                    continue
+                ra = math.radians(angle_a)
+                rb = math.radians(angle_b)
+                xa, za = math.sin(ra) * side_r, math.cos(ra) * side_r
+                xb, zb = math.sin(rb) * side_r, math.cos(rb) * side_r
+                length = math.hypot(xb - xa, zb - za) * 0.96
+                m.cube(
+                    f"spiral_handrail_{seg_idx}_{side}_{pi}",
+                    ((xa + xb) * 0.5, y0 + rise * mid_t + STAIR_RAIL_HEIGHT, (za + zb) * 0.5),
+                    (max(4.0, length), 2.4, 2.4),
+                    "gold_carved",
+                    top_mat="gold_bright",
+                    bottom_mat="jade_carved",
+                    rotation=(0.0, mid_angle, 0.0),
+                )
+
+    # 每个高层的楼梯落脚口以加宽径向走廊接入环廊；底层是实心殿面。
+    for floor_idx in range(1, len(layers)):
+        y_floor = layers[floor_idx]["y_floor"]
+        stair_r = stair_radii[floor_idx - 1]
+        landing_angle = floor_landings[floor_idx]
+        target_r = min(
+            layers[floor_idx]["r_outer"] * U - STAIR_WIDTH,
+            layers[floor_idx]["r_inner"] * U + 6.0,
+        )
+        span = max(2.0, target_r - stair_r + 4.0)
+        center_r = (stair_r + target_r) * 0.5
+        rad = math.radians(landing_angle)
+        m.cube(
+            f"spiral_landing_{floor_idx}",
+            (math.sin(rad) * center_r, y_floor - 1.0, math.cos(rad) * center_r),
+            (LANDING_WIDTH, 2.0, span),
+            "jade_white",
+            top_mat="carpet_royal",
+            bottom_mat="lapis_dark",
+            rotation=(0.0, landing_angle, 0.0),
+        )
+
+        # 加宽廊道两侧扶栏，沿径向延伸；短立柱支撑栏杆且不封住两端。
+        rail_lateral = LANDING_WIDTH * 0.5 - 1.5
+        rail_start = stair_r - 2.0
+        rail_end = target_r
+        rail_length = max(4.0, rail_end - rail_start)
+        for side in (-1, 1):
+            lateral = side * rail_lateral
+            side_x = math.cos(rad) * lateral
+            side_z = -math.sin(rad) * lateral
+            for post_idx in range(max(1, math.ceil(rail_length / 14.0)) + 1):
+                t = post_idx / max(1, math.ceil(rail_length / 14.0))
+                post_r = rail_start + rail_length * t
+                m.cube(
+                    f"landing_fence_post_{floor_idx}_{side}_{post_idx}",
+                    (math.sin(rad) * post_r + side_x, y_floor + FENCE_HEIGHT * 0.5, math.cos(rad) * post_r + side_z),
+                    (2.4, FENCE_HEIGHT, 2.4),
+                    "jade_carved",
+                    top_mat="gold_bright",
+                    bottom_mat="jade_carved",
+                    rotation=(0.0, landing_angle, 0.0),
+                )
+            m.cube(
+                f"landing_fence_rail_{floor_idx}_{side}",
+                (math.sin(rad) * (rail_start + rail_end) * 0.5 + side_x,
+                 y_floor + FENCE_HEIGHT,
+                 math.cos(rad) * (rail_start + rail_end) * 0.5 + side_z),
+                (2.8, 2.8, rail_length),
+                "gold_carved",
+                top_mat="gold_bright",
+                bottom_mat="jade_carved",
+                rotation=(0.0, landing_angle, 0.0),
+            )
+
+    # 每层外沿围栏；底层保留四向白玉入口坡道的门洞。
+    for layer_idx, layer in enumerate(layers):
+        y_floor = layer["y_floor"]
+        n = max(12, layer["sides"])
+        delta = 360.0 / n
+        outer_r = layer["r_outer"] * U + 4.0
+        outer_openings = [0.0, 90.0, 180.0, 270.0] if layer_idx == 0 else []
+
+        for k in range(n):
+            angle = k * delta
+            rad = math.radians(angle)
+            if not _near_any_angle(angle, outer_openings, delta * 0.72):
+                m.cube(
+                    f"L{layer_idx}_outer_fence_post_{k}",
+                    (math.sin(rad) * outer_r, y_floor + FENCE_HEIGHT * 0.5, math.cos(rad) * outer_r),
+                    (3.0, FENCE_HEIGHT, 3.0),
+                    "jade_carved",
+                    top_mat="gold_bright",
+                    bottom_mat="jade_carved",
+                    rotation=(0.0, angle, 0.0),
+                )
+            for sub in range(4):
+                a = angle + delta * sub / 4.0
+                b = angle + delta * (sub + 1) / 4.0
+                mid_angle = (a + b) * 0.5
+                if not _near_any_angle(mid_angle, outer_openings, delta * 0.72):
+                    _add_fence_segment(
+                        m,
+                        f"L{layer_idx}_outer_fence_{k}_{sub}",
+                        outer_r,
+                        a,
+                        b,
+                        y_floor + FENCE_HEIGHT,
+                        "gold_carved",
+                    )
+
+        # 内沿围栏贴中庭开口布置；每层楼梯转折处留出栏杆门洞。
+        if layer["r_inner"] > 0.5:
+            inner_r = layer["r_inner"] * U - 10.0
+            inner_openings = [floor_landings[layer_idx]]
+            for k in range(n):
+                angle = k * delta
+                rad = math.radians(angle)
+                if not _near_any_angle(angle, inner_openings, delta * 0.72):
+                    m.cube(
+                        f"L{layer_idx}_inner_fence_post_{k}",
+                        (math.sin(rad) * inner_r, y_floor + FENCE_HEIGHT * 0.5, math.cos(rad) * inner_r),
+                        (2.8, FENCE_HEIGHT, 2.8),
+                        "jade_carved",
+                        top_mat="gold_bright",
+                        bottom_mat="jade_carved",
+                        rotation=(0.0, angle, 0.0),
+                    )
+                for sub in range(4):
+                    a = angle + delta * sub / 4.0
+                    b = angle + delta * (sub + 1) / 4.0
+                    mid_angle = (a + b) * 0.5
+                    if not _near_any_angle(mid_angle, inner_openings, delta * 0.72):
+                        _add_fence_segment(
+                            m,
+                            f"L{layer_idx}_inner_fence_{k}_{sub}",
+                            inner_r,
+                            a,
+                            b,
+                            y_floor + FENCE_HEIGHT,
+                            "gold_carved",
+                        )
 
 
 def add_corner_eaves_and_pillars(
@@ -1620,6 +1936,7 @@ def build_tier(tier: int, uv: Dict[str, Tuple[int, int, int, int]]):
             lspec["r_inner"],
             lspec["r_outer"],
             lspec["sides"],
+            include_inner_rail=tier < 2,
         )
         add_corner_eaves_and_pillars(
             m,
@@ -1648,6 +1965,10 @@ def build_tier(tier: int, uv: Dict[str, Tuple[int, int, int, int]]):
     assert len(slots) == spec["expected_slots"], (
         f"T{tier} slot count mismatch: {len(slots)} != {spec['expected_slots']}"
     )
+
+    # T2 起为多层楼阁补上真正连续的步行竖向交通与楼层围栏。
+    if tier >= 2:
+        add_spiral_stairs_and_rails(m, tier, layers)
 
     # 3. 顶冠攒尖金顶宝刹
     add_crown_finial(m, tier, spec, anim_groups)
