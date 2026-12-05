@@ -29,6 +29,7 @@ MODEL_ONLY_VARIANTS = (
     "hyakki_yagyo", "hyakki_yagyo_t2", "hyakki_yagyo_t3",
     "wujinzang_vault", "wujinzang_vault_t1", "wujinzang_vault_t2",
     "wujinzang_vault_t3", "wujinzang_vault_t4", "wujinzang_vault_t5",
+    "doll_orchestration_t3", "doll_orchestration_t4", "doll_orchestration_t5",
 )
 
 

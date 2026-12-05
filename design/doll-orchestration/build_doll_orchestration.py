@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import base64
+import argparse
 import io
 import json
 import math
@@ -41,6 +42,7 @@ from _bbmodel_kit import (
     render_view,
 )
 from _mesh_winding import outward_mesh
+from architecture import add_connected_roof, add_stair_wing, audit_access, circle_route
 
 OUT_DIR = Path(__file__).resolve().parent
 NS = "doll_orchestration"
@@ -635,96 +637,6 @@ def add_arc_balcony_ring(
                 )
 
 
-def add_tangential_stair(
-    m: ModelBuilder,
-    name: str,
-    x_center: float,
-    z_low: float,
-    z_high: float,
-    y_low: float,
-    y_high: float,
-    width: float = 24.0,
-    ground_y: float = 8.0,
-) -> None:
-    """
-    沿 Z 轴方向攀升的宽体欧式木石楼梯（连续斜坡底梁 + 阶梯饰面 + 两侧木扶手），
-    低端在 z_low (y_low)，高端在 z_high (y_high)。ground_y 控制下方承重柱落地高度。
-    """
-    length = abs(z_high - z_low)
-    z_mid = 0.5 * (z_low + z_high)
-    direction = "+Z" if z_low > z_high else "-Z"
-    h_rise = y_high - y_low
-
-    m.push_group(name, origin=(x_center, y_low, z_mid))
-    # 连续斜坡主体（平滑可走）
-    m.sloped_ramp_mesh(
-        f"{name}_ramp",
-        (x_center, y_low, z_mid),
-        width=width,
-        length=length,
-        h_low=2.0,
-        h_high=h_rise,
-        direction=direction,
-        top_mat="oak_floor",
-        side_mat="walnut_dark",
-    )
-    # 下方落地承重柱（从 ground_y 直托楼梯中段与高端平台，无悬空）
-    mid_top_y = y_low + h_rise * 0.5
-    mid_col_h = max(8.0, mid_top_y - ground_y)
-    m.cube(
-        f"{name}_support_mid",
-        (x_center, ground_y + mid_col_h * 0.5, z_mid),
-        (width * 0.72, mid_col_h, 5.5),
-        "walnut_dark",
-        top_mat="walnut_trim",
-        bottom_mat="stone_base",
-    )
-    hi_col_h = max(8.0, y_high - 4.0 - ground_y)
-    landing_z = z_high + (-8.0 if direction == "+Z" else 8.0)
-    m.cube(
-        f"{name}_support_hi",
-        (x_center, ground_y + hi_col_h * 0.5, landing_z),
-        (width * 0.76, hi_col_h, 6.0),
-        "walnut_dark",
-        top_mat="walnut_trim",
-        bottom_mat="stone_base",
-    )
-    # 两侧斜扶手
-    slope_deg = math.degrees(math.atan2(h_rise - 2.0, length))
-    rx = slope_deg if direction == "+Z" else -slope_deg
-    handrail_len = math.hypot(length, h_rise - 2.0)
-    for side, dx in (("l", -width * 0.5 + 1.2), ("r", width * 0.5 - 1.2)):
-        m.cube(
-            f"{name}_rail_{side}",
-            (x_center + dx, y_low + 0.5 * h_rise + 11.0, z_mid),
-            (2.2, 2.2, handrail_len),
-            "walnut_trim",
-            top_mat="brass_gold",
-            bottom_mat="walnut_dark",
-            rotation=(rx, 0.0, 0.0),
-        )
-        # 起止立柱
-        for tag, zz, yy in (("lo", z_low, y_low + 7.0), ("hi", z_high, y_high + 6.0)):
-            m.cube(
-                f"{name}_post_{side}_{tag}",
-                (x_center + dx, yy, zz),
-                (2.6, 12.0, 2.6),
-                "walnut_dark",
-                top_mat="brass_gold",
-                bottom_mat="walnut_dark",
-            )
-    # 高端平台衔接板
-    m.cube(
-        f"{name}_landing",
-        (x_center, y_high - 2.5, landing_z),
-        (width + 4.0, 5.0, 18.0),
-        "walnut_dark",
-        top_mat="oak_floor",
-        bottom_mat="plaster_panel",
-    )
-    m.pop_group()
-
-
 def add_spool_rack(
     m: ModelBuilder,
     tracks: dict[str, list[dict]],
@@ -915,12 +827,26 @@ def add_wall_bay(
     height: float,
     with_window: bool = True,
     with_curtain: bool = False,
+    openings: tuple[float, ...] = (),
 ) -> None:
     """在弧形外立面之间建立白墙木构墙段 + 暖黄洋馆拱窗 + 可选红丝绒剧场帷幕。"""
+    for opening in openings:
+        lo, hi = max(deg0, opening - 10.0), min(deg1, opening + 10.0)
+        if lo >= hi:
+            continue
+        for tag, a0, a1 in (("left", deg0, lo), ("right", hi, deg1)):
+            if a1 - a0 > 0.1:
+                add_wall_bay(m, f"{name}_{tag}", radius, a0, a1, y0, height,
+                             with_window, with_curtain)
+        if height > 39.0:
+            add_wall_bay(m, f"{name}_door_head", radius, lo, hi, y0 + 38.0,
+                         height - 38.0, False, False)
+        return
     dm = 0.5 * (deg0 + deg1)
     span_deg = abs(deg1 - deg0)
     width = 2.0 * radius * math.sin(math.radians(span_deg * 0.5)) - 2.0
-    cx, cz = arc_pos(radius, dm)
+    chord_radius = radius * math.cos(math.radians(span_deg * 0.5))
+    cx, cz = arc_pos(chord_radius, dm)
 
     # 下部实墙裙板
     dado_h = min(14.0, height * 0.3)
@@ -965,7 +891,7 @@ def add_wall_bay(
         rotation=(0.0, -dm, 0.0),
     )
     if with_window and width >= 18.0:
-        wx, wz = arc_pos(radius - 1.2, dm)
+        wx, wz = arc_pos(chord_radius - 1.2, dm)
         win_w = min(width * 0.48, 16.0)
         win_h = min(upper_h * 0.62, 24.0)
         m.cube(
@@ -978,7 +904,7 @@ def add_wall_bay(
             rotation=(0.0, -dm, 0.0),
         )
     if with_curtain:
-        vx, vz = arc_pos(radius - 2.8, dm)
+        vx, vz = arc_pos(chord_radius - 2.8, dm)
         m.cube(
             f"{name}_valance",
             (vx, y0 + height - 6.5, vz),
@@ -1085,53 +1011,11 @@ def build_t3(uv: dict[str, tuple[int, int, int, int]]):
             with_window=True,
             with_curtain=(idx in (1, 2, 3)),
         )
-    # 屋檐环梁与蓝绿铜瓦斜坡屋顶（覆盖北侧与东西翼，形成剧场舞台天幕）
-    for idx in range(len(col_degs) - 1):
-        d0, d1 = col_degs[idx], col_degs[idx + 1]
-        dm = 0.5 * (d0 + d1)
-        chord = 2.0 * (col_r + 6.0) * math.sin(math.radians(abs(d1 - d0) * 0.52)) + 6.0
-        rx, rz = arc_pos(col_r - 12.0, dm)
-        m.cube(
-            f"t3_roof_slope_{idx}",
-            (rx, eave_y + 13.0, rz),
-            (chord, 3.6, 52.0),
-            "teal_roof",
-            top_mat="teal_roof",
-            bottom_mat="walnut_dark",
-            rotation=(-24.0, -dm, 0.0),
-        )
-        # 屋檐木缘与脊线
-        ex, ez = arc_pos(col_r + 11.0, dm)
-        m.cube(
-            f"t3_eave_trim_{idx}",
-            (ex, eave_y + 2.5, ez),
-            (chord, 3.2, 4.0),
-            "walnut_trim",
-            top_mat="teal_roof_ridge",
-            bottom_mat="walnut_dark",
-            rotation=(0.0, -dm, 0.0),
-        )
-    # 屋面交界青铜脊肋
-    for idx, deg in enumerate(col_degs):
-        rx, rz = arc_pos(col_r - 12.0, deg)
-        m.cube(
-            f"t3_roof_rib_{idx}",
-            (rx, eave_y + 14.5, rz),
-            (2.8, 3.2, 54.0),
-            "teal_roof_ridge",
-            top_mat="brass_gold",
-            bottom_mat="walnut_dark",
-            rotation=(-24.0, -deg, 0.0),
-        )
-    # 中央蓝绿八角小亭脊盖与尖顶
-    m.profile_mesh(
-        "t3_crown_roof",
-        (0.0, eave_y + 18.0, -24.0),
-        sides=8,
-        rings=[(0.0, 44.0), (14.0, 26.0), (24.0, 6.0), (30.0, 1.4)],
-        materials=["teal_roof", "teal_roof", "brass_gold"],
-        caps=("walnut_dark", "brass_gold"),
-        phase_deg=22.5,
+    # 连续的多边形坡屋面，从檐口共边过渡到采光鼓座与尖顶。
+    t3_roof = add_connected_roof(
+        m, "t3_roof", eave_y, outer_radius=96.0, inner_radius=44.0,
+        angle_limit=135.0, sides=8, drum_height=12.0,
+        crown_rings=[(0.0, 44.0), (12.0, 30.0), (24.0, 8.0), (30.0, 1.4)],
     )
     # 北侧山墙主横梁（用于挂七色线轴）
     m.cube(
@@ -1164,11 +1048,12 @@ def build_t3(uv: dict[str, tuple[int, int, int, int]]):
 
     add_static_slot_tracks(tracks, len(slots))
     clips = [{"name": "idle", "length": IDLE_LEN, "tracks": tracks}]
-    return m, slots, clips
+    t3_access = [circle_route("t3/complete_ground_aisle", 50.0, -148.0, 148.0, 8.0)]
+    return m, slots, clips, t3_access, [t3_roof]
 
 
 # ---------------------------------------------------------------------------
-# 4. T4：魔导傀儡剧场 (32 工位：一层 16 + 二层 16，双侧楼梯连通，占地 ~16x16 格)
+# 4. T4：魔导傀儡剧场 (32 工位：一层 16 + 二层 16，双侧楼梯连通，占地约 18x17 格)
 # ---------------------------------------------------------------------------
 
 def build_t4(uv: dict[str, tuple[int, int, int, int]]):
@@ -1186,7 +1071,7 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
         "t4_plinth",
         (0.0, 0.0, 0.0),
         sides=8,
-        rings=[(0.0, 124.0), (5.0, 122.0), (8.0, 118.0)],
+        rings=[(0.0, 132.0), (5.0, 130.0), (8.0, 126.0)],
         materials=["stone_base", "walnut_trim"],
         caps=("stone_base", "oak_floor"),
         phase_deg=22.5,
@@ -1244,7 +1129,7 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
 
     # 4. 二层包厢回廊 (Y=64) 与左右双侧可达宽楼梯
     m.push_group("balcony_l2", origin=(0.0, y2, 0.0))
-    # 楼梯在东西两侧 (-118°..-92° 和 +92°..+118°) 汇入二层，外侧栏杆对应让位
+    # 楼梯在东西 ±90° 通过水平桥道汇入二层，外侧栏杆对应让位。
     add_arc_balcony_ring(
         m,
         "t4_l2",
@@ -1255,34 +1140,39 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
         deg_start=-142.0,
         deg_end=142.0,
         segments=24,
-        rail_gap_ranges=[(-124.0, -90.0), (90.0, 124.0)],
+        rail_gap_ranges=[(-108.0, -72.0), (72.0, 108.0)],
         add_inner_rail=True,
         add_outer_rail=True,
     )
     # 回廊内圈支撑柱（避开一层工位）
     for idx, deg in enumerate((-135.0, -90.0, -45.0, 0.0, 45.0, 90.0, 135.0)):
-        px, pz = arc_pos(82.0, deg)
+        px, pz = arc_pos(94.0, deg)
         add_column(m, f"t4_l2_undercol_{idx}", px, y1, pz, height=y2 - y1 - 6.0, radius=3.4, plaster=False)
     m.pop_group()
 
-    # 东西双侧外翼宽体楼梯（宽 24 单位，从南偏外侧 Z=+78 升至 Z=-10 汇入二层外缘）
-    add_tangential_stair(m, "t4_stair_west", x_center=-116.0, z_low=74.0, z_high=-6.0, y_low=y1, y_high=y2, width=24.0)
-    add_tangential_stair(m, "t4_stair_east", x_center=116.0, z_low=74.0, z_high=-6.0, y_low=y1, y_high=y2, width=24.0)
+    # 东西两翼弧形楼梯稍后与转向平台、墙洞和桥道成套建立。
 
-    # 5. 二层包厢 16 工位 (slot_16..31, R=100, -135°..+135°，内侧留出宽走廊)
-    for j in range(16):
-        deg = -135.0 + j * (270.0 / 15.0)
-        wx, wz = arc_pos(100.0, deg)
+    # 5. 二层包厢 16 工位 (slot_16..31, R=106，±90° 入廊口避让工位)
+    t4_l2_angles = ([-125.0 + i * 15.0 for i in range(2)]
+                    + [-70.0 + i * (140.0 / 11.0) for i in range(12)]
+                    + [110.0 + i * 15.0 for i in range(2)])
+    for j, deg in enumerate(t4_l2_angles):
+        wx, wz = arc_pos(106.0, deg)
         slots.append(add_workstation(m, 16 + j, wx, y2, wz, deg + 180.0, SEVEN_SILKS[(16 + j) % 7]))
 
     # 6. 剧场双层白墙外立面 + 蓝绿青铜瓦大屋顶
     m.push_group("theater_shell", origin=(0.0, y1, 0.0))
     wall_degs = [-135.0, -90.0, -45.0, 0.0, 45.0, 90.0, 135.0]
-    wall_r = 116.0
+    wall_r = 124.0
     for idx, deg in enumerate(wall_degs):
-        cx, cz = arc_pos(wall_r, deg)
-        add_column(m, f"t4_wall_col_{idx}", cx, y1, cz, height=eave_y - y1, radius=4.6, plaster=True)
-    # 一层外墙（东西楼梯处开口留通道，只封后半三段）
+        if abs(abs(deg) - 90.0) < 1.0:  # 楼梯门洞处不设墙柱
+            continue
+        front = abs(deg) == 135.0
+        column_r = 112.0 if front else wall_r
+        cx, cz = arc_pos(column_r, deg)
+        add_column(m, f"t4_wall_col_{idx}", cx, y1, cz,
+                   height=eave_y - y1 + (4.3 if front else 0.0), radius=4.6, plaster=True)
+    # 一层外墙保留原来的后半四段，前侧开放。
     for idx in (1, 2, 3, 4):
         add_wall_bay(
             m, f"t4_l1_wall_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1],
@@ -1293,64 +1183,23 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
         add_wall_bay(
             m, f"t4_l2_wall_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1],
             y0=y2, height=eave_y - y2, with_window=True, with_curtain=True,
+            openings=(-90.0, 90.0),
         )
-    # 蓝绿青铜瓦环坡大屋顶
-    for idx in range(len(wall_degs) - 1):
-        d0, d1 = wall_degs[idx], wall_degs[idx + 1]
-        dm = 0.5 * (d0 + d1)
-        chord = 2.0 * (wall_r + 8.0) * math.sin(math.radians(abs(d1 - d0) * 0.52)) + 8.0
-        rx, rz = arc_pos(wall_r - 18.0, dm)
-        m.cube(
-            f"t4_roof_slope_{idx}",
-            (rx, eave_y + 18.0, rz),
-            (chord, 4.2, 68.0),
-            "teal_roof",
-            top_mat="teal_roof",
-            bottom_mat="walnut_dark",
-            rotation=(-26.0, -dm, 0.0),
-        )
-        ex, ez = arc_pos(wall_r + 12.0, dm)
-        m.cube(
-            f"t4_eave_trim_{idx}",
-            (ex, eave_y + 2.5, ez),
-            (chord, 3.6, 4.6),
-            "walnut_trim",
-            top_mat="teal_roof_ridge",
-            bottom_mat="walnut_dark",
-            rotation=(0.0, -dm, 0.0),
-        )
-    # 屋面交界青铜脊肋
-    for idx, deg in enumerate(wall_degs):
-        rx, rz = arc_pos(wall_r - 18.0, deg)
-        m.cube(
-            f"t4_roof_rib_{idx}",
-            (rx, eave_y + 19.5, rz),
-            (3.2, 3.6, 70.0),
-            "teal_roof_ridge",
-            top_mat="brass_gold",
-            bottom_mat="walnut_dark",
-            rotation=(-26.0, -deg, 0.0),
-        )
-    # 中央抬高采光天窗穹顶与蓝绿尖顶
-    m.profile_mesh(
-        "t4_cupola_base",
-        (0.0, eave_y + 24.0, -18.0),
-        sides=8,
-        rings=[(0.0, 56.0), (14.0, 52.0)],
-        materials=["window_warm"],
-        caps=("walnut_dark", "walnut_trim"),
-        phase_deg=22.5,
-    )
-    m.profile_mesh(
-        "t4_cupola_roof",
-        (0.0, eave_y + 38.0, -18.0),
-        sides=8,
-        rings=[(0.0, 58.0), (18.0, 32.0), (32.0, 8.0), (42.0, 1.5)],
-        materials=["teal_roof", "teal_roof", "brass_gold"],
-        caps=("walnut_dark", "brass_gold"),
-        phase_deg=22.5,
+    t4_roof = add_connected_roof(
+        m, "t4_roof", eave_y, outer_radius=132.0, inner_radius=56.0,
+        angle_limit=135.0, sides=8, drum_height=14.0,
+        crown_rings=[(0.0, 56.0), (18.0, 32.0), (32.0, 8.0), (42.0, 1.5)],
     )
     m.pop_group()
+
+    t4_access = []
+    for side, sign in (("west", -1), ("east", 1)):
+        t4_access.extend(add_stair_wing(m, f"t4_stair_{side}", sign, 132.0,
+                                        [y1, y2], [80.0, 90.0]))
+        t4_access.append(circle_route(f"t4_stair_{side}/ground_approach", 80.0,
+                                      sign * 180.0, sign * 150.0, y1))
+        t4_access.append(circle_route(f"t4_stair_{side}/upper_gallery_aisle", 90.0,
+                                      sign * 90.0, sign * 136.0, y2))
 
     # 7. 动态装饰：左右双排 14 只七色线轴 + 8 枚中庭傀儡操偶十字木架 + 4 盏剧场暖灯
     add_spool_rack(m, tracks, "t4_spools_w", (-36.0, eave_y - 4.0, -64.0), yaw_deg=24.0, scale=1.0, phase_offset=0)
@@ -1368,11 +1217,13 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
 
     add_static_slot_tracks(tracks, len(slots))
     clips = [{"name": "idle", "length": IDLE_LEN, "tracks": tracks}]
-    return m, slots, clips
+    t4_access.append(circle_route("t4/complete_upper_gallery", 90.0, -136.0, 136.0, y2))
+    t4_access.append(circle_route("t4/complete_ground_aisle", 80.0, -150.0, 150.0, y1))
+    return m, slots, clips, t4_access, [t4_roof]
 
 
 # ---------------------------------------------------------------------------
-# 5. T5：七色大歌剧院 (64 工位：16 一层 + 24 二层 + 24 三层，占地 ~20x20 格)
+# 5. T5：七色大歌剧院 (64 工位：16 一层 + 24 二层 + 24 三层，外梯适度放宽)
 # ---------------------------------------------------------------------------
 
 def build_t5(uv: dict[str, tuple[int, int, int, int]]):
@@ -1385,7 +1236,7 @@ def build_t5(uv: dict[str, tuple[int, int, int, int]]):
     y3 = 120.0  # 三层画廊 (+56 单位 = 3.5 格)
     eave_y = 186.0
 
-    # 1. 歌剧院宏伟基台与南向三拱门正门楼（严格收紧在 20x20 格内）
+    # 1. 保留歌剧院基台与南向正门楼；外侧弧梯为通行适度扩展轮廓。
     m.push_group("stage_base", origin=(0.0, 0.0, 0.0))
     m.profile_mesh(
         "t5_plinth",
@@ -1466,27 +1317,25 @@ def build_t5(uv: dict[str, tuple[int, int, int, int]]):
         y_top=y2,
         thickness=6.0,
         r_inner=80.0,
-        r_outer=126.0,
+        r_outer=130.0,
         deg_start=-146.0,
         deg_end=146.0,
         segments=28,
-        rail_gap_ranges=[(-122.0, -86.0), (86.0, 122.0), (-68.0, -34.0), (34.0, 68.0)],
+        rail_gap_ranges=[(-108.0, -72.0), (72.0, 108.0)],
         add_inner_rail=True,
         add_outer_rail=True,
     )
     for idx, deg in enumerate((-140.0, -100.0, -60.0, -20.0, 20.0, 60.0, 100.0, 140.0)):
-        px, pz = arc_pos(84.0, deg)
+        px, pz = arc_pos(94.0, deg)
         add_column(m, f"t5_l2_undercol_{idx}", px, y1, pz, height=y2 - y1 - 6.0, radius=3.5, plaster=False)
     m.pop_group()
 
-    # 一层→二层双侧宽体楼梯（东西外翼）
-    add_tangential_stair(m, "t5_stair_l12_w", x_center=-130.0, z_low=78.0, z_high=-4.0, y_low=y1, y_high=y2, width=22.0, ground_y=y1)
-    add_tangential_stair(m, "t5_stair_l12_e", x_center=130.0, z_low=78.0, z_high=-4.0, y_low=y1, y_high=y2, width=22.0, ground_y=y1)
-
-    # 5. 二层贵族包厢 24 工位 (slot_16..39, R=108, -142°..+142°)
-    for j in range(24):
-        deg = -142.0 + j * (284.0 / 23.0)
-        wx, wz = arc_pos(108.0, deg)
+    # 5. 二层贵族包厢 24 工位；楼梯门洞处留出两道无工位径向通道。
+    t5_l2_angles = ([-142.0 + i * (34.0 / 3.0) for i in range(4)]
+                    + [-72.0 + i * (144.0 / 15.0) for i in range(16)]
+                    + [108.0 + i * (34.0 / 3.0) for i in range(4)])
+    for j, deg in enumerate(t5_l2_angles):
+        wx, wz = arc_pos(120.0, deg)
         slots.append(add_workstation(m, 16 + j, wx, y2, wz, deg + 180.0, SEVEN_SILKS[(16 + j) % 7]))
 
     # 6. 三层天穹操偶画廊 (Y=120) + 西北/东北二层→三层双侧宽体楼梯
@@ -1501,103 +1350,54 @@ def build_t5(uv: dict[str, tuple[int, int, int, int]]):
         deg_start=-146.0,
         deg_end=146.0,
         segments=28,
-        rail_gap_ranges=[(-78.0, -40.0), (40.0, 78.0)],
+        rail_gap_ranges=[(-54.0, -30.0), (30.0, 54.0)],
         add_inner_rail=True,
         add_outer_rail=True,
     )
     for idx, deg in enumerate((-140.0, -100.0, -60.0, -20.0, 20.0, 60.0, 100.0, 140.0)):
-        px, pz = arc_pos(100.0, deg)
+        px, pz = arc_pos(108.0, deg)
         add_column(m, f"t5_l3_undercol_{idx}", px, y2, pz, height=y3 - y2 - 6.0, radius=3.5, plaster=False)
     m.pop_group()
 
-    # 二层→三层双侧宽体楼梯（东西北外侧，承重柱直落底层）
-    add_tangential_stair(m, "t5_stair_l23_w", x_center=-130.0, z_low=-20.0, z_high=-96.0, y_low=y2, y_high=y3, width=22.0, ground_y=y1)
-    add_tangential_stair(m, "t5_stair_l23_e", x_center=130.0, z_low=-20.0, z_high=-96.0, y_low=y2, y_high=y3, width=22.0, ground_y=y1)
+    t5_access = []
+    for side, sign in (("west", -1), ("east", 1)):
+        t5_access.extend(add_stair_wing(m, f"t5_stair_{side}", sign, 164.0,
+                                        [y1, y2, y3], [80.0, 92.0, 108.0]))
+        t5_access.append(circle_route(f"t5_stair_{side}/ground_approach", 80.0,
+                                      sign * 180.0, sign * 150.0, y1))
+        t5_access.append(circle_route(f"t5_stair_{side}/second_floor_aisle", 92.0,
+                                      sign * 90.0, sign * 140.0, y2))
+        t5_access.append(circle_route(f"t5_stair_{side}/third_floor_aisle", 108.0,
+                                      sign * 42.0, sign * 140.0, y3))
 
-    # 7. 三层天穹画廊 24 工位 (slot_40..63, R=126, -142°..+142°)
-    for k in range(24):
-        deg = -142.0 + k * (284.0 / 23.0)
+    # 7. 三层天穹画廊；双侧楼梯门洞对应处避让工位，其余 24 台按原槽 ID 保持。
+    t5_l3_angles = ([-142.0 + i * (85.0 / 8.0) for i in range(9)]
+                    + [-27.0 + i * (54.0 / 5.0) for i in range(6)]
+                    + [57.0 + i * (85.0 / 8.0) for i in range(9)])
+    for k, deg in enumerate(t5_l3_angles):
         wx, wz = arc_pos(126.0, deg)
         slots.append(add_workstation(m, 40 + k, wx, y3, wz, deg + 180.0, SEVEN_SILKS[(40 + k) % 7]))
 
-    # 8. 歌剧院三段式宏伟外立面 + 八角双层蓝绿铜瓦大穹顶与采光灯楼
+    # 8. 歌剧院三段式宏伟外立面 + 共边蓝绿铜瓦大穹顶与采光灯楼
     m.push_group("opera_shell", origin=(0.0, y1, 0.0))
     wall_degs = [-140.0, -105.0, -70.0, -35.0, 0.0, 35.0, 70.0, 105.0, 140.0]
     wall_r = 142.0
     for idx, deg in enumerate(wall_degs):
-        cx, cz = arc_pos(wall_r, deg)
+        column_deg = math.copysign(135.0, deg) if abs(deg) == 140.0 else deg
+        cx, cz = arc_pos(wall_r, column_deg)
         add_column(m, f"t5_outer_col_{idx}", cx, y1, cz, height=eave_y - y1, radius=4.8, plaster=True)
     # 后半弧三层外墙与暖光拱窗 + 红丝绒歌剧大幕
     for idx in (2, 3, 4, 5):
         add_wall_bay(m, f"t5_w1_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1], y1, y2 - y1 - 4.0, True, False)
-        add_wall_bay(m, f"t5_w2_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1], y2, y3 - y2 - 4.0, True, True)
-        add_wall_bay(m, f"t5_w3_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1], y3, eave_y - y3, True, True)
+        add_wall_bay(m, f"t5_w2_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1], y2, y3 - y2 - 4.0, True, True, openings=(-90.0, 90.0))
+        add_wall_bay(m, f"t5_w3_{idx}", wall_r + 1.0, wall_degs[idx], wall_degs[idx + 1], y3, eave_y - y3, True, True, openings=(-42.0, 42.0))
 
-    # 外围环状蓝绿铜瓦大挑檐 + 青铜屋脊肋收边
-    for idx in range(len(wall_degs) - 1):
-        d0, d1 = wall_degs[idx], wall_degs[idx + 1]
-        dm = 0.5 * (d0 + d1)
-        chord = 2.0 * (wall_r + 6.0) * math.sin(math.radians(abs(d1 - d0) * 0.50)) + 4.0
-        rx, rz = arc_pos(wall_r - 20.0, dm)
-        m.cube(
-            f"t5_roof_eave_{idx}",
-            (rx, eave_y + 19.0, rz),
-            (chord, 4.6, 70.0),
-            "teal_roof",
-            top_mat="teal_roof",
-            bottom_mat="walnut_dark",
-            rotation=(-25.0, -dm, 0.0),
-        )
-        ex, ez = arc_pos(wall_r + 11.0, dm)
-        m.cube(
-            f"t5_eave_trim_{idx}",
-            (ex, eave_y + 3.0, ez),
-            (chord, 3.8, 4.8),
-            "walnut_trim",
-            top_mat="teal_roof_ridge",
-            bottom_mat="walnut_dark",
-            rotation=(0.0, -dm, 0.0),
-        )
-    # 屋面交界青铜脊肋
-    for idx, deg in enumerate(wall_degs):
-        rx, rz = arc_pos(wall_r - 20.0, deg)
-        m.cube(
-            f"t5_roof_rib_{idx}",
-            (rx, eave_y + 21.0, rz),
-            (3.4, 3.8, 72.0),
-            "teal_roof_ridge",
-            top_mat="brass_gold",
-            bottom_mat="walnut_dark",
-            rotation=(-25.0, -deg, 0.0),
-        )
-
-    # 歌剧院中央八角大穹顶 + 采光灯楼尖顶（总高 ~268 单位 ≈ 16.75 格）
-    m.profile_mesh(
-        "t5_dome_drum",
-        (0.0, eave_y + 22.0, -10.0),
-        sides=12,
-        rings=[(0.0, 82.0), (14.0, 78.0)],
-        materials=["window_warm"],
-        caps=("walnut_dark", "brass_gold"),
-        phase_deg=15.0,
-    )
-    m.profile_mesh(
-        "t5_dome_shell",
-        (0.0, eave_y + 36.0, -10.0),
-        sides=12,
-        rings=[(0.0, 82.0), (14.0, 68.0), (26.0, 44.0), (34.0, 18.0)],
-        materials=["teal_roof", "teal_roof", "teal_roof_ridge"],
-        caps=("walnut_dark", "brass_gold"),
-        phase_deg=15.0,
-    )
-    m.profile_mesh(
-        "t5_lantern_spire",
-        (0.0, eave_y + 70.0, -10.0),
-        sides=8,
-        rings=[(0.0, 18.0), (10.0, 16.0), (22.0, 4.0), (32.0, 1.2)],
-        materials=["window_warm", "teal_roof", "brass_gold"],
-        caps=("brass_dark", "brass_gold"),
-        phase_deg=22.5,
+    t5_roof = add_connected_roof(
+        m, "t5_roof", eave_y, outer_radius=160.0, inner_radius=82.0,
+        angle_limit=135.0, sides=8, drum_height=14.0,
+        crown_rings=[(0.0, 82.0), (14.0, 68.0), (26.0, 44.0), (34.0, 18.0),
+                     (44.0, 16.0), (56.0, 4.0), (66.0, 1.2)],
+        crown_materials=["teal_roof", "teal_roof", "teal_roof_ridge", "window_warm", "teal_roof", "brass_gold"],
     )
     m.pop_group()
 
@@ -1659,7 +1459,10 @@ def build_t5(uv: dict[str, tuple[int, int, int, int]]):
 
     add_static_slot_tracks(tracks, len(slots))
     clips = [{"name": "idle", "length": IDLE_LEN, "tracks": tracks}]
-    return m, slots, clips
+    t5_access.append(circle_route("t5/complete_second_gallery", 92.0, -140.0, 140.0, y2))
+    t5_access.append(circle_route("t5/complete_third_gallery", 108.0, -140.0, 140.0, y3))
+    t5_access.append(circle_route("t5/complete_ground_aisle", 80.0, -150.0, 150.0, y1))
+    return m, slots, clips, t5_access, [t5_roof]
 
 
 # ---------------------------------------------------------------------------
@@ -1753,6 +1556,7 @@ def render_interior_closeup(doc: dict, atlas_np: np.ndarray, title: str, out_pat
 
 def render_floor_slot_map(
     tier_slots: dict[str, list[tuple[float, float, float]]],
+    tier_routes: dict[str, list[dict]],
     out_path: Path,
 ) -> None:
     """
@@ -1761,11 +1565,11 @@ def render_floor_slot_map(
     """
     panels = [
         ("T3 - 1F Stage (16 slots: 0..15)", tier_slots["T3"], 0, 16, 105.0, []),
-        ("T4 - 1F Stage (16 slots: 0..15)", tier_slots["T4"], 0, 16, 140.0, [(-116, 34, "Stair W UP"), (116, 34, "Stair E UP")]),
-        ("T4 - 2F Balcony (16 slots: 16..31)", tier_slots["T4"], 16, 32, 140.0, [(-116, -6, "Entry W"), (116, -6, "Entry E")]),
-        ("T5 - 1F Stage (16 slots: 0..15)", tier_slots["T5"], 0, 16, 165.0, [(-130, 38, "L1->2 W"), (130, 38, "L1->2 E")]),
-        ("T5 - 2F Boxes (24 slots: 16..39)", tier_slots["T5"], 16, 40, 165.0, [(-130, -4, "In L2 W"), (130, -4, "In L2 E"), (-130, -58, "L2->3 W"), (130, -58, "L2->3 E")]),
-        ("T5 - 3F Gallery (24 slots: 40..63)", tier_slots["T5"], 40, 64, 165.0, [(-130, -96, "In L3 W"), (130, -96, "In L3 E")]),
+        ("T4 - 1F Stage (16 slots: 0..15)", tier_slots["T4"], 0, 16, 155.0, [(-66, 114, "Stair W UP"), (66, 114, "Stair E UP")]),
+        ("T4 - 2F Balcony (16 slots: 16..31)", tier_slots["T4"], 16, 32, 155.0, [(-132, 0, "Entry W"), (132, 0, "Entry E")]),
+        ("T5 - 1F Stage (16 slots: 0..15)", tier_slots["T5"], 0, 16, 190.0, [(-82, 142, "L1->2 W"), (82, 142, "L1->2 E")]),
+        ("T5 - 2F Boxes (24 slots: 16..39)", tier_slots["T5"], 16, 40, 190.0, [(-164, 0, "In L2 W"), (164, 0, "In L2 E")]),
+        ("T5 - 3F Gallery (24 slots: 40..63)", tier_slots["T5"], 40, 64, 190.0, [(-110, -122, "In L3 W"), (110, -122, "In L3 E")]),
     ]
 
     pw, ph = 520, 480
@@ -1798,6 +1602,17 @@ def render_floor_slot_map(
         draw.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=(64, 164, 168), outline=(235, 245, 248), width=2)
         draw.text((cx + 11, cy - 6), "Core(0,0)", fill=(154, 224, 228))
 
+        # 直接使用净空核验的 authored 路线，平台与曲线楼梯不再只画一个近似矩形。
+        tier = title.split(" - ")[0]
+        floor_y = slots[s0][1] - 20.0
+        for access in tier_routes[tier]:
+            points = access["points"]
+            for p0, p1 in zip(points[:-1], points[1:]):
+                if abs(p0[1] - floor_y) < 0.1 or abs(p1[1] - floor_y) < 0.1:
+                    draw.line([(cx + p0[0] * scale, cy + p0[2] * scale),
+                               (cx + p1[0] * scale, cy + p1[2] * scale)],
+                              fill=(86, 170, 177), width=3)
+
         # 楼梯位置标记
         for sx, sz, slabel in stairs:
             px = int(cx + sx * scale)
@@ -1823,11 +1638,15 @@ def render_floor_slot_map(
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="仅核验源模型可复现、通行净空与屋顶接缝，不改写资产")
+    args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     atlas_img, uv = build_atlas()
     atlas_path = OUT_DIR / ATLAS_FILENAME
-    atlas_img.save(atlas_path)
+    if not args.check:
+        atlas_img.save(atlas_path)
     atlas_np = np.array(atlas_img)
 
     buf = io.BytesIO()
@@ -1845,27 +1664,43 @@ def main() -> None:
     slot_labels: list[list[str]] = []
     all_stats_for_map: dict[str, dict] = {}
     tier_slots_map: dict[str, list[tuple[float, float, float]]] = {}
+    tier_routes_map: dict[str, list[dict]] = {}
     summary: dict[str, dict] = {}
+    circulation = {"model_units_per_block": 16, "runtime_collision_verified": False, "tiers": {}}
 
     for idx, (tier_tag, file_stem, title, expected_slots, builder_fn) in enumerate(specs):
-        m, slots, clips = builder_fn(uv)
+        m, slots, clips, routes, roof_specs = builder_fn(uv)
         doc = make_bbmodel_doc(m, ATLAS_FILENAME, atlas_b64, clips)
         audit = audit_doc(tier_tag, doc, slots, expected_slots)
+        audit["architecture"] = audit_access(doc, routes, roof_specs)
 
         bb_path = OUT_DIR / f"{file_stem}.bbmodel"
-        bb_path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        if args.check:
+            assert json.loads(bb_path.read_text(encoding="utf-8")) == doc, f"{tier_tag}: source model is stale"
+        else:
+            bb_path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
         stats = compute_stats(doc, slots)
         stats["tier"] = tier_tag
         stats["audit"] = audit
 
-        render_5in1_sheet(doc, atlas_np, stats, title, OUT_DIR / f"preview_{tier_tag.lower()}.png")
+        if not args.check:
+            render_5in1_sheet(doc, atlas_np, stats, title, OUT_DIR / f"preview_{tier_tag.lower()}.png")
+
+        circulation["tiers"][tier_tag] = {
+            "routes": routes, "roof_seams": roof_specs,
+            "walk_surface_elements": [e["name"] for e in doc["elements"] if
+                                      any(s in e["name"] for s in ("_tread_", "_landing_", "_bridge_", "_deck_"))
+                                      and not any(s in e["name"] for s in ("rail", "pier", "side"))],
+            "collision_export_note": "台基/楼板/踏步/平台/桥道单独导出简化行走碰撞；屋顶、灯具、线轴和预览人形不占整格。保留半格踏阶及 circulation 路线净空；此文件不是已接入的运行碰撞。",
+        }
 
         docs.append(doc)
         tier_titles.append(title)
         slot_labels.append([f"{i}" for i in range(expected_slots)])
         all_stats_for_map[f"tier_{idx}"] = stats
         tier_slots_map[tier_tag] = slots
+        tier_routes_map[tier_tag] = routes
         summary[tier_tag] = stats
 
         print(
@@ -1875,18 +1710,66 @@ def main() -> None:
             f"winding_ok=(rev={audit['reversed_faces']},cap={audit['repaired_caps']},open={audit['open_components']})"
         )
 
+    if args.check:
+        assert np.array_equal(np.array(Image.open(atlas_path).convert("RGBA")), atlas_np), "atlas is stale"
+        assert json.loads((OUT_DIR / "stats.json").read_text(encoding="utf-8")) == json.loads(json.dumps(summary)), "stats are stale"
+        assert json.loads((OUT_DIR / "circulation.json").read_text(encoding="utf-8")) == circulation, "circulation is stale"
+        print("Source assets, slot IDs, idle loops, player clearance and roof seams verified.")
+        return
+
+    (OUT_DIR / "circulation.json").write_text(json.dumps(circulation, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 共享并排器使用固定的旧小模型间距；只平移副本来适配本组建筑，避免三座楼互相穿插。
+    lineup_docs = []
+    lineup_faces = []
+    cursor = 0.0
+    for doc, fixed_offset in zip(docs, (-175.0, -50.0, 125.0)):
+        faces = extract_scene_faces(doc, hide_preview=False)
+        points = np.vstack([p for p, _ in faces])
+        target_offset = cursor - float(points[:, 0].min())
+        shift = target_offset - fixed_offset
+        shifted = json.loads(json.dumps(doc))
+        for element in shifted["elements"]:
+            element["origin"][0] += shift
+            if element["type"] == "cube":
+                element["from"][0] += shift
+                element["to"][0] += shift
+
+        def shift_groups(nodes):
+            for node in nodes:
+                if isinstance(node, dict):
+                    node["origin"][0] += shift
+                    shift_groups(node.get("children", []))
+
+        shift_groups(shifted["outliner"])
+        lineup_docs.append(shifted)
+        lineup_faces.extend(extract_scene_faces(doc, hide_preview=False, offset=(target_offset, 0, 0)))
+        cursor += float(np.ptp(points[:, 0])) + 48.0
+
     # 三阶同比例并排对比图与并排源文件
     build_lineup_and_preview(
         ns=f"{NS}_lineup",
         prefix="doll_orchestration",
         atlas_filename=ATLAS_FILENAME,
-        docs=docs,
+        docs=lineup_docs,
         tier_titles=tier_titles,
         pano_label="doll_orchestration_circle T3 / T4 / T5 Lineup (16 / 32 / 64 slots)",
         atlas=atlas_np,
         atlas_b64=atlas_b64,
         out_dir=OUT_DIR,
     )
+    points = np.vstack([p for p, _ in lineup_faces])
+    low, high = points.min(axis=0), points.max(axis=0)
+    width, height, depth = high - low
+    # 保留既有上排三阶单图；下排用实际建筑范围重新取景，不裁掉 T5 灯楼。
+    span = float(max(height + depth * 0.28 + width * 0.09, width * 480 / 1268) * 1.08)
+    pano = render_view(lineup_faces, atlas_np, 1268, 480, center=tuple((low + high) / 2), span=span,
+                       yaw_deg=18.0, pitch_deg=16.0, label="doll_orchestration_circle T3 / T4 / T5 - same scale")
+    lineup_path = OUT_DIR / "preview_all_tiers_lineup.png"
+    with Image.open(lineup_path) as source:
+        canvas = source.copy()
+    canvas.paste(pano, (0, 364))
+    canvas.save(lineup_path)
 
     # 稳定编号供位定位图（标准总览 + 分楼层高清动线图）
     render_slot_map(
@@ -1898,7 +1781,27 @@ def main() -> None:
         core_color=(72, 168, 174),
         slot_color=(226, 178, 76),
     )
-    render_floor_slot_map(tier_slots_map, OUT_DIR / "slot_map_floors.png")
+    render_floor_slot_map(tier_slots_map, tier_routes_map, OUT_DIR / "slot_map_floors.png")
+
+    # 定点验收图：东翼楼梯侧向剖看与屋面俯视，避免总览把门洞、踏步和接缝缩成几个像素。
+    review = Image.new("RGB", (1920, 640), (22, 26, 34))
+    for panel, tier_index in enumerate((1, 2)):
+        doc = docs[tier_index]
+        cutaway = dict(doc, elements=[e for e in doc["elements"] if "_roof" not in e["name"]])
+        faces = [(v, uv) for v, uv in extract_scene_faces(cutaway, hide_preview=True)
+                 if np.mean(np.array(v)[:, 0]) > 45.0]
+        img = render_view(faces, atlas_np, 640, 640,
+                          center=(82.0 if panel == 0 else 105.0, 64.0 if panel == 0 else 87.0, 6.0),
+                          span=205.0 if panel == 0 else 270.0,
+                          yaw_deg=65.0, pitch_deg=26.0,
+                          label=f"T{tier_index + 3} East stair / landing / gallery (cutaway)")
+        review.paste(img, (panel * 640, 0))
+    roof_doc = dict(docs[2], elements=[e for e in docs[2]["elements"] if e["name"].startswith("t5_roof")])
+    img = render_view(extract_scene_faces(roof_doc, hide_preview=True), atlas_np, 640, 640,
+                      center=(0.0, 225.0, 0.0), span=350.0, yaw_deg=18.0, pitch_deg=62.0,
+                      label="T5 continuous roof / shared clerestory seams")
+    review.paste(img, (1280, 0))
+    review.save(OUT_DIR / "preview_architecture.png")
 
     # 额外输出 T5 歌剧院内饰与分层回廊特写图
     render_interior_closeup(

@@ -1,15 +1,16 @@
 # 七色人形操演阵 模型接入状态
 
-更新时间/对应提交：2026-12-05（模型设计已交付，未提交）
+更新时间/对应提交：2026-12-05（模型设计已交付；本轮修正楼梯、通行与屋面接缝，未提交）
 目标范围：`gensokyou:doll_orchestration_circle`；model family `doll_orchestration`；真实业务阶级 **T3 / T4 / T5**（累计工位 **16 / 32 / 64**）；复用既有业务
 开发模式：已有业务接入（设计阶段已完成三阶源模型、共享图集、编号定位图、绕序复检与交接；尚未编写运行导出器与 Java 代码）
 
 ## 下一步（续接先读）
 
-- 当前任务：按 `model-ritual-integration` 编写运行导出器，核定 `doll_orchestration_circle` 的真实逻辑 `slotOrder`、核心菜单入口与人形实机展示交互，并导出三阶 runtime layout / 骨骼 OBJ / `model_ritual_selection` 选中框资源。
-- 文件/符号：`design/doll-orchestration/build_doll_orchestration.py`（源生成器）、`design/doll-orchestration/doll_orchestration_t{3,4,5}.bbmodel`、`design/doll-orchestration/doll_orchestration_atlas.png`；待新增 `design/doll-orchestration/export_runtime.py` 与运行登记。
-- 完成判据：导出器 `--check` 与 `python tools/model_ritual_selection.py --check` 通过；`BuiltinModelRituals` / 独立 `RitualRules` / 核心组件登记完成；相关 JUnit/GameTest 与 T3/T4/T5 客户端实机截图验收通过。
-- 阻塞/未知：真实业务 `slotOrder` 映射（当前源模型工位按楼层马蹄弧顺次编号 `0..15 / 0..31 / 0..63`，需开发与既有任务/人形逻辑核定）、核心交互点击格是否仅限中央指挥台及与既有任务编辑器/蓝图的迁移边界（待开发核对）。
+- 当前任务：本轮基本模型接入已完成；复用现有人形操演业务，生成 T3/T4/T5 runtime layout、OBJ、选中框与 GUI 缩略图，并登记共享模型仪式角色。
+- 本轮模型修正：以墙外弧形阶梯替换穿墙直梯，补齐平台、桥道和明确门洞；三阶屋顶改为共边连续坡面。源几何通行与运行碰撞接入分开验收，不把本轮离线通过当作游戏内可走。
+- 文件/符号：`design/doll-orchestration/export_runtime.py`；`BuiltinModelRituals.dollOrchestration()`；`ModBlocks.DOLL_ORCHESTRATION*`；`ModBlockEntities` 共用核心/代理/祭品台 BE 集合；布局 `doll_orchestration_t{3,4,5}.json`。
+- 本轮完成判据：三阶布局各 16/32/64 个供位，`slotOrder` 沿用模型 authored ID；规则允许 T3/T4/T5 并启用现有开关逻辑；共用核心组件、槽位方块实体、布局物品外观和 idle 动画资源登记完成。按任务要求只编译，未运行测试或实机验证。
+- 阻塞/未知：运行导出器 `--check`、完整 layout/选择框检查及客户端/业务行为均未单独验收；`circulation.json` 仍标记 `runtime_collision_verified=false`，实际碰撞/动线须后续实机确认。旧阵蓝图与迁移事务未改动。
 
 ## 已核实输入（仅输入变化时复核）
 
@@ -17,13 +18,14 @@
   - 生成器：`design/doll-orchestration/build_doll_orchestration.py`
   - 源模型：`design/doll-orchestration/doll_orchestration_t3.bbmodel`（T3 爱丽丝提线工房）、`doll_orchestration_t4.bbmodel`（T4 魔导傀儡剧场）、`doll_orchestration_t5.bbmodel`（T5 七色大歌剧院）、`doll_orchestration_all_tiers_lineup.bbmodel`
   - 共享图集：`design/doll-orchestration/doll_orchestration_atlas.png`（256×256 RGBA）
-  - 预览与定位图：`preview_t3.png`、`preview_t4.png`、`preview_t5.png`、`preview_all_tiers_lineup.png`、`preview_t5_interior.png`、`slot_map.png`、`slot_map_floors.png`、`stats.json`
+  - 预览与定位图：`preview_t3.png`、`preview_t4.png`、`preview_t5.png`、`preview_all_tiers_lineup.png`、`preview_t5_interior.png`、`preview_architecture.png`（楼梯剖看/屋面特写）、`slot_map.png`、`slot_map_floors.png`、`stats.json`
   - 原点/朝向：16 单位/格，Y 向上，Anchor `(0,0,0)` 在中央指挥台基座底面中心，`+Z` 为南侧主入口正面。
   - 分区契约：
     - **静态主体**：底座台基、中央指挥谱台（核心菜单可达）、欧式白墙木构柱廊与蓝绿铜瓦屋顶、分层回廊楼板与护栏、东西侧宽体楼梯、全部工位台体 `pedestal_body_<id>`（每台底座+立柱+八角丝绒托盘+小丝结归入同一 authored 槽组，供导出单个完整长方体选中框）。
     - **动画装饰**（不占世界格碰撞，均位于高空净空之上）：七色绕线轴架（T3 1 组 7 轴 / T4 2 组 14 轴 / T5 7 组 49 轴，往复卷绕 ±22°）、悬吊傀儡操偶十字木架（T3 6 枚 / T4 8 枚 / T5 12 枚，±6.5° 倾摆）、剧场暖灯（T3 2 盏 / T4 4 盏）、T5 中央七色华盖主吊灯（±1.6 单位呼吸微浮）。
     - **真实供物与净空**：`slot_<id>` 位于各工位托盘正上方（`floor_y + 20`，静止零位移轨道），盘面上方保留 ≥ 2 格净空供真实人形展示；预览假物统一命名 `preview_item_*` 仅用于满盘渲染对比，不作为真实槽位。七色丝线仅为视觉装饰，不限制任何工位任务类型。
-    - **行走碰撞与可达性**：南向宽石阶直通一层中央指挥台与 16 个一层工位；T4 东西外翼宽 24 单位楼梯直通二层 16 工位回廊（楼梯口外栏杆让位）；T5 东西外翼宽 22 单位两级楼梯（一层→二层、二层→三层）直通二层 24 工位与三层 24 工位回廊（出口栏杆让位，底层与二层净空均为 3 格不碰头）。
+    - **行走碰撞与可达性（源设计）**：保留南侧主入口。T4 / T5 东西外翼楼梯宽均为 **28u**（1.75 格），每层高差 56u，以 **7 级 × 8u** 半格踏步连接；T4 梯道中心 R=132u、T5 R=164u，转向平台位于 ±150°（1F）、±90°（2F）、T5 ±42°（3F），平台/入廊桥道等高。主行走带为 T3 R=50u，T4 1F R=80u / 2F R=90u，T5 1F R=80u / 2F R=92u / 3F R=108u。楼梯出口的外栏杆让位，回廊内栏杆连续；工位与支柱避开通道。`circulation.json` 给出真实路径和行走表面名称，楼梯踏步/平台/桥道/楼板需单独导出简化碰撞，不能把整翼或纯视觉件填成整格实体。
+    - **屋面衔接**：檐口、坡面与中央采光鼓座采用同组八角控制边；每阶共 6 条坡面→鼓座接缝精确重合，封闭屋面网格零敞口；青铜压脊沿实际共边布置。保留前方舞台开口与 T5 灯楼尖顶。
 - 导出器与核验：未创建（待开发接入阶段实现 `export_runtime.py` 并纳入 `tools/model_ritual_selection.py --check`）。
 - 行为/业务 spec：待开发核定（速查表确认已有生存业务：人形从台位接任务，支持等待/重复/通知/取放/合成）。
 - 规则：待开发核定（允许阶级 T3/T4/T5；不按颜色限制任务种类）。
@@ -32,17 +34,18 @@
 
 | 阶级 | layout ID/version | 台数 / slotOrder | clip | 已核实来源 |
 |---|---|---|---|---|
-| T3 | 待导出（拟 `doll_orchestration_t3`） | 16 / 待开发核定（authored `slot_0..15`，1F 马蹄弧） | `idle` (6.0s 无缝循环) | `design/doll-orchestration/doll_orchestration_t3.bbmodel` |
-| T4 | 待导出（拟 `doll_orchestration_t4`） | 32 / 待开发核定（authored `slot_0..15` 1F + `16..31` 2F） | `idle` (6.0s 无缝循环) | `design/doll-orchestration/doll_orchestration_t4.bbmodel` |
-| T5 | 待导出（拟 `doll_orchestration_t5`） | 64 / 待开发核定（authored `slot_0..15` 1F + `16..39` 2F + `40..63` 3F） | `idle` (6.0s 无缝循环) | `design/doll-orchestration/doll_orchestration_t5.bbmodel` |
+| T3 | `gensokyou:doll_orchestration_t3` / v1 | 16 / `slot_0..15`，1F 马蹄弧 | `idle` (6.0s 无缝循环) | `doll_orchestration_t3.bbmodel` + runtime export |
+| T4 | `gensokyou:doll_orchestration_t4` / v1 | 32 / `slot_0..15` 1F + `16..31` 2F | `idle` (6.0s 无缝循环) | `doll_orchestration_t4.bbmodel` + runtime export |
+| T5 | `gensokyou:doll_orchestration_t5` / v1 | 64 / `slot_0..15` 1F + `16..39` 2F + `40..63` 3F | `idle` (6.0s 无缝循环) | `doll_orchestration_t5.bbmodel` + runtime export |
 
 ## 接入待办（按实际范围勾选）
 
-- [ ] 核定 `doll_orchestration_circle` 真实逻辑 `slotOrder`、核心交互锚点及与旧阵蓝图的兼容/迁移策略。
-- [ ] 源→运行资产可复现；槽序/locator/四类体积、楼梯行走碰撞与 `pedestal_body_<id>` 完整选中框正确。
-- [ ] definition + 独立 RitualRules；四角色及原 BE 有效方块登记。
-- [ ] 共享核心 layout 组件、背包外观及创造栏；配方/升级仅在另行确认玩法成本并纳入任务时实现。
-- [ ] 非 idle 客户端绑定（如需要）；JEI/指导书/中文翻译入口。
+- [x] 核定 `doll_orchestration_circle` 的 authored `slotOrder` 为 `0..15 / 0..31 / 0..63`；核心 anchor 继续位于中央指挥台位置，旧阵蓝图与迁移事务未改。
+- [x] 运行资产已生成；包含三阶槽 locator、按动线数据导出的碰撞采样、`pedestal_body_<id>` 完整选中框与背包 OBJ/缩略图。导出 `--check` 尚未运行。
+- [x] definition + 独立 RitualRules；四角色方块及共享核心/代理/祭品台 BE 登记。
+- [x] 共享核心 layout 组件、背包选择器与创造栏自动枚举接入；本次未增加配方/升级。
+- [x] 仅有 `idle` 动画，无需非 idle 客户端绑定；现有人形任务菜单和行为继续复用。
+- [ ] JEI/指导书/中文翻译入口逐项核对；本次只补模型块与核心物品中英文名称。
 - [ ] 目标相关 JUnit/GameTest 通过，确实覆盖 T3/T4/T5 与真实人形任务业务。
 - [ ] 无旧模板时业务/迁移可用；重载、冲突、回滚、陈旧 handler 对账。
 - [ ] 逐阶客户端外观/空满台/核心菜单业务/楼梯行走与各层工位可达性/收回再放，截图已打开检查。
@@ -50,7 +53,9 @@
 
 ## 本次改动与续接定位
 
-- `design/doll-orchestration/build_doll_orchestration.py`：完成 T3/T4/T5 三阶模型、共享图集、五视图、并排图、分楼层供位动线图与自动绕序/间距/无缝循环断言；下一步由开发侧按本交接编写运行导出器并完成接入。
+- `build_doll_orchestration.py` / `architecture.py`：重建三阶屋面，替换 T4/T5 外翼楼梯，修正墙段端点与柱线错位；T4 二层、T5 二/三层调整工位分布以留门洞，不改 16/32/64 数量、ID 分组或 6s `idle`。重新生成模型、并排图、特写和按真实路线绘制的楼层图。
+- `circulation.json`：交付待导出的简化行走碰撞来源、玩家动线路径与屋面接缝；`runtime_collision_verified=false`，不代替运行布局或实机验证。
+- `test_architecture.py`：回归覆盖墙堵楼梯入口、入口桥道缺失和屋面/鼓座接缝张开；以上缺陷必须使校验失败。
 - 已有用户工作：保留 `design/doll-orchestration/` 原有旧阵蓝图、任务编辑器与人形预览图（未修改/未删除）。
 - 输入变化检查：已将 `docs/model-ritual-design-briefs.md` 中 `doll_orchestration_circle` 从待建模主表移至“已有模型源”。
 
@@ -58,12 +63,17 @@
 
 | 检查/命令 | 结果/退出码/required与跳过 | 覆盖阶级 | 报告/截图 |
 |---|---|---|---|
-| `python design/doll-orchestration/build_doll_orchestration.py` | 通过 (exit 0)；绕序全部 `rev=0, cap=0, open=0`；同层工位最小间距 ≥ 21.49u；`pedestal_body_<id>`/`slot_<id>` 严格双射；`idle` 首尾帧无缝 | T3 / T4 / T5 | `stats.json`, `preview_t3.png`, `preview_t4.png`, `preview_t5.png`, `preview_all_tiers_lineup.png`, `preview_t5_interior.png`, `slot_map.png`, `slot_map_floors.png` |
-| 运行导出 / `--check` / JUnit / 客户端实机 | 未测（待代码接入阶段执行） | T3 / T4 / T5 | — |
+| `python design/doll-orchestration/build_doll_orchestration.py` | 源模型生成，绕序/选中框分组双射/同层间距/`idle` 无缝断言；通行校验覆盖楼梯、平台、桥道和各层回廊，玩家宽 0.6 格、高 1.8 格，横向额外留 1u 余量，按脚印支撑面检查全身与约 30u 头顶空间；结果见本轮 `stats.json` | T3 / T4 / T5 | `stats.json`, `circulation.json`, `preview_t3.png`, `preview_t4.png`, `preview_t5.png`, `preview_all_tiers_lineup.png`, `preview_t5_interior.png`, `preview_architecture.png`, `slot_map.png`, `slot_map_floors.png` |
+| `python design/doll-orchestration/build_doll_orchestration.py --check` | 只读复核已生成模型、图集、统计和动线交接与生成器一致，并重跑几何通行/屋面接缝校验 | T3 / T4 / T5 | `stats.json`, `circulation.json` |
+| `python -m unittest discover -s design/doll-orchestration -p test_architecture.py -v` | 3 项缺陷注入回归：堵墙、断桥、屋面接缝偏移均被拒绝 | T4（通用建筑检查） | `test_architecture.py` |
+| `python design/doll-orchestration/export_runtime.py` | 已生成 T3/T4/T5 layout、OBJ、选中框、图集与 GUI 缩略图；导出过程槽数、locator、selection ID 等断言通过；未运行 `--check` | T3 / T4 / T5 | `src/main/resources/data/gensokyou/model_rituals/doll_orchestration_t{3,4,5}.json` |
+| `python tools/model_ritual_items.py` | 已将三个 layout 加入共享核心与迁移物品的外观选择器；未运行 `--check` | T3 / T4 / T5 | `assets/gensokyou/models/item/{model_ritual_core,packed_ritual}.json` |
+| `\.\tools\gradle_task.ps1 compileJava -Filter 'error:|BUILD'` | `BUILD SUCCESSFUL`，18s；未运行测试 | Java 编译 | `build/agent-logs/20261205-232250-compileJava.log` |
+| JUnit / GameTest / 客户端实机 | 按本次任务要求未运行 | T3 / T4 / T5 | — |
 
 ## 剩余风险与交付边界
 
-- 已实现：T3/T4/T5 三阶 `.bbmodel` 源模型（静态尺寸 `12.6×7.8×12.6` / `17.6×13.0×17.4` / `19.7×18.0×19.9` 格，最大动画包络分别为 `13×9×14` / `18×14×18` / `21×19×21` 格）、256×256 共享图集、全套渲染预览与分楼层编号图、全零反转/零敞口绕序复检。
-- 自动测试通过：生成器内建绕序、选中框分组双射、同层最小间距与 `idle` 无缝循环断言。
+- 已实现：修正后的 T3/T4/T5 三阶 `.bbmodel` 源模型、原 256×256 共享图集、全套渲染预览与楼层动线图、建筑特写和离线通行/屋面共边检查。静态尺寸以 `stats.json` 的 X/Y/Z 为准；其中 `anim_max_blocks` 是预览器固定余量估计，非逐帧采样的最大动画包络，实际导出须按装饰轨道复核。
+- 自动验证：源模型绕序、选中框分组双射、同层最小间距（T5 ≥20.08u）与 `idle` 首尾无缝；新增玩家脚印支撑/全身净空及屋面共边断言，并附 3 项缺陷注入回归。
 - 实机验证：未测（所有渲染预览图已肉眼打开核对；游戏内运行导出与实机尚未执行）。
 - 未测/失败/后续待办：运行导出器与 `model_ritual_selection` 导出、真实逻辑 `slotOrder` 核定、Java 业务登记、JUnit/GameTest 与 T3/T4/T5 客户端实机截图验收。

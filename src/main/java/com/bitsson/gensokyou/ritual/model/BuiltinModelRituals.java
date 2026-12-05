@@ -28,7 +28,25 @@ final class BuiltinModelRituals {
                 reiyokuCircle(), seiiCircle(), kamiNoMegumi(),
                 definition("barrier_break_circle", "barrier_break_circle", 2, false, 8),
                 definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8),
-                definition("wujinzang_vault", "wujinzang_circle", 0, true, 4, 8, 16, 32, 64, 128));
+                definition("wujinzang_vault", "wujinzang_circle", 0, true, 4, 8, 16, 32, 64, 128),
+                dollOrchestration());
+    }
+
+    private static ModelRitualDefinition dollOrchestration() {
+        var pattern = id("doll_orchestration_circle");
+        var tiers = List.of(3, 4, 5);
+        var slotCounts = List.of(16, 32, 64);
+        List<ModelRitualDefinition.LayoutRef> layouts = new ArrayList<>();
+        for (int i = 0; i < tiers.size(); i++) {
+            int tier = tiers.get(i);
+            layouts.add(new ModelRitualDefinition.LayoutRef(
+                    id("doll_orchestration_t" + tier), id("model_ritual_core"), slotCounts.get(i)));
+        }
+        return new ModelRitualDefinition(id("doll_orchestration"), pattern,
+                new ModelRitualDefinition.Roles(id("doll_orchestration"), id("doll_orchestration_part"),
+                        id("doll_orchestration_tray"), id("doll_orchestration_pedestal")),
+                layouts, "BuiltinModelRituals/doll_orchestration",
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), true, tiers));
     }
 
     private static ModelRitualDefinition kamiNoMegumi() {

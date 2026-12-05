@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/doll_orchestration_t4/t4_cross_2.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/doll_orchestration_atlas","atlas":"gensokyou:block/doll_orchestration_atlas"}}

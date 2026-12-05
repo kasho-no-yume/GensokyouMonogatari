@@ -37,6 +37,7 @@ SOURCES = {
     "barrier_break_circle": ("barrier-break-circle", "barrier_break_t{tier}.bbmodel"),
     "hyakki_yagyo": ("hyakki-yagyo", "hyakki_yagyo_t{tier}.bbmodel"),
     "wujinzang_vault": ("wujinzang-vault", "wujinzang_tier_{tier}.bbmodel"),
+    "doll_orchestration": ("doll-orchestration", "doll_orchestration_t{tier}.bbmodel"),
 }
 
 

@@ -49,10 +49,10 @@ tools/textures/_preview/
 # comfy_pixel_gen.py previews (AI-generated candidates, not source assets)
 tools/textures/_ai/
 __pycache__/
-.cocoindex_code/
 .codex
-# CocoIndex Code (ccc)
-/.cocoindex_code/
+# CocoIndex Code (ccc): share indexing rules, keep databases local.
+**/.cocoindex_code/*
+!/.cocoindex_code/settings.yml
 
 # Dedicated server install for the jar-server toolchain (~176MB, do not track)
 /server/

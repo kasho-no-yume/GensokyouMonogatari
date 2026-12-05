@@ -282,6 +282,12 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> WUJINZANG_VAULT_TRAY = modelPart("wujinzang_vault_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> WUJINZANG_VAULT_PEDESTAL = modelPedestal("wujinzang_vault_pedestal");
 
+    /** Doll orchestration reuses the existing workshop behavior and 16/32/64 real stands. */
+    public static final DeferredBlock<ModelRitualCoreBlock> DOLL_ORCHESTRATION = modelCore("doll_orchestration");
+    public static final DeferredBlock<ModelRitualPartBlock> DOLL_ORCHESTRATION_PART = modelPart("doll_orchestration_part");
+    public static final DeferredBlock<ModelRitualPartBlock> DOLL_ORCHESTRATION_TRAY = modelPart("doll_orchestration_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> DOLL_ORCHESTRATION_PEDESTAL = modelPedestal("doll_orchestration_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);
