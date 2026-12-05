@@ -27,6 +27,8 @@ MODEL_ONLY_VARIANTS = (
     "kami_no_megumi_t4", "kami_no_megumi_t5",
     "barrier_break_circle",
     "hyakki_yagyo", "hyakki_yagyo_t2", "hyakki_yagyo_t3",
+    "wujinzang_vault", "wujinzang_vault_t1", "wujinzang_vault_t2",
+    "wujinzang_vault_t3", "wujinzang_vault_t4", "wujinzang_vault_t5",
 )
 
 

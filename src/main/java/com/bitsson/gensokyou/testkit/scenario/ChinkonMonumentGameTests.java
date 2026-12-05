@@ -65,6 +65,9 @@ public final class ChinkonMonumentGameTests {
                 "placing a fresh core creates only the shared preview package");
         var packed = (com.bitsson.gensokyou.block.entity.PackedRitualBlockEntity) level.getBlockEntity(anchor);
         test.assertTrue(packed.token() == null && packed.getUpdateTag(level.registryAccess()).contains("Preview"), "fresh preview is stateless and immediately synchronized");
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.chinkon(1);
+        for (BlockPos pos : layout.targets(anchor).keySet()) level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        ModelRitualFrameworkGameTests.loadNeighborFixtures(level, anchor);
         com.bitsson.gensokyou.ritual.migration.RitualMigration.useFresh(player, anchor, packed);
 
         test.assertTrue(level.getBlockState(anchor).is(ModBlocks.CHINKON_MONUMENT.get()),

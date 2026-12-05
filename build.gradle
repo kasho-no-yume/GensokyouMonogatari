@@ -92,6 +92,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('wujinzangModelPreview').isPresent()) {
+                gameDirectory = project.file('build/wujinzang-model-preview')
+                systemProperty 'gensokyou.wujinzangModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx3G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1440', '--height', '1000'
+            }
             if (providers.gradleProperty('hyakkiModelPreview').isPresent()) {
                 gameDirectory = project.file('build/hyakki-model-preview')
                 systemProperty 'gensokyou.hyakkiModelPreview', 'true'
@@ -306,10 +312,13 @@ neoForge {
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
                     || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
                     || providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
+                    || providers.gradleProperty('wujinzangModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
+                    providers.gradleProperty('wujinzangModelTestsOnly').isPresent()
+                            ? 'build/wujinzang-model-gametest-run' :
                     providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
                             ? 'build/hyakki-model-gametest-run' :
                     providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
@@ -349,13 +358,14 @@ neoForge {
             systemProperty 'gensokyou.seiiModelTestsOnly', providers.gradleProperty('seiiModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.barrierBreakModelTestsOnly', providers.gradleProperty('barrierBreakModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.hyakkiModelTestsOnly', providers.gradleProperty('hyakkiModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.wujinzangModelTestsOnly', providers.gradleProperty('wujinzangModelTestsOnly').isPresent().toString()
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()
                     ? 'gensokyou_model_safety' : (providers.gradleProperty('modelRitualNoLegacy').isPresent()
                     || providers.gradleProperty('reiyokuModelTestsOnly').isPresent() || providers.gradleProperty('houjounoModelTestsOnly').isPresent()
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
                     || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
-                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent())
+                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent() || providers.gradleProperty('wujinzangModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -601,6 +611,20 @@ if (providers.gradleProperty('hyakkiModelPreview').isPresent()) {
         doLast {
             if (!hyakkiPassFile.exists() || hyakkiPassFile.getText('UTF-8').trim() != 'HYAKKI_CLIENT PASS layouts=3') {
                 throw new GradleException('Hyakki client acceptance failed; inspect build/hyakki-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('wujinzangModelPreview').isPresent()) {
+    def vaultPassFile = layout.projectDirectory.file('build/wujinzang-model-preview/wujinzang-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (vaultPassFile.exists() && !vaultPassFile.delete()) throw new GradleException('Cannot clear stale vault acceptance marker')
+        }
+        doLast {
+            if (!vaultPassFile.exists() || vaultPassFile.getText('UTF-8').trim() != 'WUJINZANG_CLIENT PASS layouts=6 clips=4') {
+                throw new GradleException('Vault client acceptance failed; inspect build/wujinzang-model-preview/logs/latest.log')
             }
         }
     }

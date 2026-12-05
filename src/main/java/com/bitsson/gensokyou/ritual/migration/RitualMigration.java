@@ -318,6 +318,15 @@ public final class RitualMigration {
                     || level.getBlockEntity(anchor) != packed || packed.token() != null || player.distanceToSqr(anchor.getCenter()) > 64) throw new IllegalArgumentException("invalid_token");
             var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(packed.freshStructure());
             var targets = layout.targets(anchor);
+            if (layout.pattern().equals(RitualBehaviors.WUJINZANG)) {
+                for (BlockPos pedestal : layout.pedestalPositions(anchor)) {
+                    BlockPos crystal = pedestal.above();
+                    if (!targets.containsKey(crystal) || !targets.get(crystal).isAir()) throw new IllegalArgumentException("template_changed");
+                    // Real hosts participate in preflight, rollback and final-state
+                    // verification, just like the crystals in a migrated package.
+                    targets.put(crystal, ModBlocks.CRYSTAL.get().defaultBlockState().setValue(CrystalBlock.CONCEALED, true));
+                }
+            }
             List<BlockPos> obstacles = new ArrayList<>();
             for (var entry : targets.entrySet()) {
                 BlockPos pos = entry.getKey(); validatePosition(player, pos, false);
@@ -371,7 +380,8 @@ public final class RitualMigration {
             BlockPos pos = anchor.offset(relative);
             if (cell.getCompound("Config").contains("CrystalContents")) {
                 if (!token.pattern().equals(RitualBehaviors.WUJINZANG) || !desired.is(ModBlocks.CRYSTAL.get())
-                        || !targets.getOrDefault(pos.below(), Blocks.AIR.defaultBlockState()).is(ModBlocks.RITUAL_PEDESTAL.get())
+                        || !(targets.getOrDefault(pos.below(), Blocks.AIR.defaultBlockState()).getBlock()
+                                instanceof com.bitsson.gensokyou.block.RitualPedestalBlock)
                         || !CrystalBlockEntity.canRestoreContents(cell.getCompound("Config").getCompound("CrystalContents"), level.registryAccess())) throw new IllegalArgumentException("capacity");
             } else if (!targets.containsKey(pos) || targets.get(pos).getBlock() != desired.getBlock()) throw new IllegalArgumentException("template_changed");
             targets.put(pos, desired);

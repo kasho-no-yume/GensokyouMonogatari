@@ -763,8 +763,9 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     @Override
     public boolean stillValid(Player player) {
-        return player.level().getBlockEntity(this.pos) instanceof RitualCoreBlockEntity current && !current.migrationBlocked()
-                && player.distanceToSqr(this.pos.getX() + 0.5, this.pos.getY() + 0.5,
-                        this.pos.getZ() + 0.5) <= 64.0;
+        if (!player.level().hasChunkAt(this.pos)) return false;
+        return player.level().getBlockEntity(this.pos) instanceof RitualCoreBlockEntity current
+                && current == core && !current.migrationBlocked() && current.isPattern(RitualBehaviors.WUJINZANG)
+                && com.bitsson.gensokyou.block.ModelRitualAssembly.withinReach(player, this.pos);
     }
 }

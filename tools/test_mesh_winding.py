@@ -36,6 +36,7 @@ MODELS = (
     ("kanayamahiko-forge", "kanayamahiko", "kanayamahiko_forge"),
     ("sunako-apothecary", "sunako_apothecary", "sunako_apothecary"),
     ("shiken-circle", "shiken_circle", "shiken_circle"),
+    ("wujinzang-vault", "wujinzang", "wujinzang_vault"),
 )
 
 
@@ -49,7 +50,7 @@ def tiers(stem):
         return range(1, 6)
     if stem in ("bousen_circle", "sunako_apothecary", "shiken_circle"):
         return range(1, 4)
-    return range({"zaohua": 6, "nichirin_circle": 2, "tsukikage_circle": 2}.get(stem, 3))
+    return range({"zaohua": 6, "wujinzang": 6, "nichirin_circle": 2, "tsukikage_circle": 2}.get(stem, 3))
 
 
 def mesh(vertices, faces):
@@ -281,7 +282,7 @@ class WindingTest(unittest.TestCase):
                 def walk(node, parents, part):
                     if isinstance(node, dict):
                         if node["name"] in animated:
-                            part = node["name"].lower() if stem == "tsukumogami" else node["name"]
+                            part = node["name"].lower() if stem in ("tsukumogami", "wujinzang") else node["name"]
                         elif stem == "reiyoku_circle" and node["name"] == "visual_water":
                             part = "visual_water"
                         for child in node["children"]:

@@ -9,6 +9,7 @@ import java.util.Map;
 
 /** Built-in CLIENT content bindings. Common layout/render algorithms do not know business kind/mask. */
 public final class ModelRitualAnimations {
+    private static final Map<RitualCoreBlockEntity, WujinzangModelAnimation> VAULT_CLOCKS = new java.util.WeakHashMap<>();
     private static final java.util.Set<String> REPLACED_FLAMES = java.util.Set.of(
             "t0_fire_tongues", "t1_blaze_crown", "t2_fire_plume", "t3_solar_flare");
     private static final ModelRitualAnimationSelector SELECTOR = new ModelRitualAnimationSelector(ModelRituals.registry(),
@@ -44,6 +45,10 @@ public final class ModelRitualAnimations {
     }
     public static ModelRitualAnimation runtime(ModelRitualLayout layout, RitualCoreBlockEntity core, double ticks) {
         RitualRenderState state = core == null ? null : core.renderState();
+        if (layout.pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG)) {
+            if (state == null || state.kind() != RitualRenderState.KIND_WUJINZANG) return preview(layout, ticks);
+            return VAULT_CLOCKS.computeIfAbsent(core, ignored -> new WujinzangModelAnimation()).sample(layout, state.enabled(), ticks);
+        }
         return SELECTOR.sample(layout, state, animationTicks(state, ticks));
     }
     public static double animationTicks(RitualRenderState state, double ticks) {
@@ -65,6 +70,10 @@ public final class ModelRitualAnimations {
     }
     public static ModelRitualAnimation preview(ModelRitualLayout layout, double ticks) {
         return ModelRitualAnimation.sample(layout, "idle", ticks);
+    }
+    public static String wujinzangPhase(RitualCoreBlockEntity core) {
+        var clock = VAULT_CLOCKS.get(core);
+        return clock == null ? "idle" : clock.phase();
     }
     public static boolean visible(ModelRitualLayout layout, ModelRitualLayout.Bone bone) {
         return !layout.pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.KAGUTSUICHI)

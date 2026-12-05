@@ -1578,6 +1578,9 @@ public class RitualCoreBlockEntity extends BlockEntity
     private IItemHandler customItemHandler;
     private net.minecraft.resources.ResourceLocation customItemHandlerPattern;
 
+    /** Model tray proxies always address the real one-item stands, even with a custom core warehouse. */
+    public IItemHandler pedestalItemHandler() { return itemHandler; }
+
     /** 物品接入面：行为可自定义（如无尽藏跨晶块合并箱），否则默认祭品台代理箱。 */
     public IItemHandler itemHandler() {
         if (activeMatch != null) {

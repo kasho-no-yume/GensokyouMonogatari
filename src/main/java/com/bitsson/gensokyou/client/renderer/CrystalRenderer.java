@@ -93,8 +93,12 @@ public class CrystalRenderer implements BlockEntityRenderer<CrystalBlockEntity> 
             return;
         }
         float time = (level == null ? 0.0F : level.getGameTime()) + partialTick;
+        var attachment = level == null ? net.minecraft.world.phys.Vec3.ZERO
+                : com.bitsson.gensokyou.ritual.model.WujinzangCrystalAttachment.offset(level, blockEntity.getBlockPos());
+        poseStack.pushPose();
+        poseStack.translate(attachment.x, attachment.y, attachment.z);
         if (level != null) {
-            emitAmbientParticles(level, blockEntity.getBlockPos(), level.getGameTime());
+            emitAmbientParticles(level, blockEntity.getBlockPos(), attachment, level.getGameTime());
         }
 
         // ③ 脚下灵焰：先画（不写深度），水晶再叠上去，晶底周围留有火舌
@@ -115,6 +119,7 @@ public class CrystalRenderer implements BlockEntityRenderer<CrystalBlockEntity> 
         int pulse = (int) (80.0F + 45.0F * Mth.sin(time * 0.09F));
         emitOctahedron(poseStack, halo, 1.08F, time, pulse, 1.0F);
 
+        poseStack.popPose();
         poseStack.popPose();
     }
 
@@ -179,7 +184,7 @@ public class CrystalRenderer implements BlockEntityRenderer<CrystalBlockEntity> 
      * 客户端本地环境尘粒：绕水晶/火焰缓慢上升的彩色光点 + 少量 END_ROD。
      * 按 gameTime 每 tick 去重（BER 逐帧调用），MUST NOT 走服务端粒子包。
      */
-    private void emitAmbientParticles(Level level, BlockPos pos, long gameTime) {
+    private void emitAmbientParticles(Level level, BlockPos pos, net.minecraft.world.phys.Vec3 attachment, long gameTime) {
         Long last = LAST_PARTICLE_TICK.put(pos, gameTime);
         if (last != null && last == gameTime) {
             return;
@@ -193,17 +198,17 @@ public class CrystalRenderer implements BlockEntityRenderer<CrystalBlockEntity> 
                         ((color >> 16) & 0xFF) / 255.0F,
                         ((color >> 8) & 0xFF) / 255.0F,
                         (color & 0xFF) / 255.0F), 0.7F + random.nextFloat() * 0.5F),
-                pos.getX() + 0.5D + Math.cos(angle) * radius,
-                pos.getY() + 0.1D + random.nextDouble() * (FLAME_HEIGHT * 0.7D),
-                pos.getZ() + 0.5D + Math.sin(angle) * radius,
+                pos.getX() + attachment.x + 0.5D + Math.cos(angle) * radius,
+                pos.getY() + attachment.y + 0.1D + random.nextDouble() * (FLAME_HEIGHT * 0.7D),
+                pos.getZ() + attachment.z + 0.5D + Math.sin(angle) * radius,
                 Math.cos(angle) * 0.01D, 0.03D + random.nextDouble() * 0.03D,
                 Math.sin(angle) * 0.01D);
         if (random.nextFloat() < 0.28F) {
             double sparkAngle = random.nextDouble() * Math.PI * 2.0D;
             level.addParticle(ParticleTypes.END_ROD,
-                    pos.getX() + 0.5D + Math.cos(sparkAngle) * FLAME_BASE_HALF * 0.6D,
-                    pos.getY() + 0.2D + random.nextDouble() * TOTAL_HEIGHT,
-                    pos.getZ() + 0.5D + Math.sin(sparkAngle) * FLAME_BASE_HALF * 0.6D,
+                    pos.getX() + attachment.x + 0.5D + Math.cos(sparkAngle) * FLAME_BASE_HALF * 0.6D,
+                    pos.getY() + attachment.y + 0.2D + random.nextDouble() * TOTAL_HEIGHT,
+                    pos.getZ() + attachment.z + 0.5D + Math.sin(sparkAngle) * FLAME_BASE_HALF * 0.6D,
                     0.0D, 0.03D, 0.0D);
         }
     }
@@ -301,6 +306,9 @@ public class CrystalRenderer implements BlockEntityRenderer<CrystalBlockEntity> 
     /** 渲染包围盒覆盖水晶（1.5 格）与灵焰（3.4 格）全高，避免视角偏移时被裁剪。 */
     @Override
     public AABB getRenderBoundingBox(CrystalBlockEntity blockEntity) {
-        return new AABB(blockEntity.getBlockPos()).expandTowards(0.0D, 3.0D, 0.0D).inflate(0.6D);
+        var world = blockEntity.getLevel();
+        var offset = world == null ? net.minecraft.world.phys.Vec3.ZERO
+                : com.bitsson.gensokyou.ritual.model.WujinzangCrystalAttachment.offset(world, blockEntity.getBlockPos());
+        return new AABB(blockEntity.getBlockPos()).move(offset).expandTowards(0.0D, 3.0D, 0.0D).inflate(0.6D);
     }
 }

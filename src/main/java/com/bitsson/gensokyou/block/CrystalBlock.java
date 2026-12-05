@@ -22,25 +22,25 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 虹彩水晶：独立装饰方块。方块本体不可见（空模型），世界中的
+ * 无尽藏晶：独立存储或由无尽藏仪式托管的真实方块。方块本体不可见（空模型），世界中的
  * 1.5 格高正菱形水晶完全由 {@code CrystalRenderer}（BER）绘制。
  *
  * <p>选取/准星判定用 {@link #SHAPE}（细柱），但碰撞体为空——水晶是悬浮装饰，
  * 可穿行；玩家无法破坏（方块属性不可破坏）。
  *
- * <p>{@link #CONCEALED}：停机隐藏预留状态（默认 false）。为 true 时不渲染、不可交互；
- * 仅依赖方块类型做结构匹配的仪式 pattern 不受该属性影响。当前无任何逻辑主动置 true。
+ * <p>{@link #CONCEALED}：仪式停机时隐藏（默认 false）。为 true 时不渲染、不可交互；
+ * 托管与库存保留，独立晶体仍沿用默认可见状态。
  */
 public class CrystalBlock extends Block implements EntityBlock {
 
     /** 选取/hitbox：0.5 格宽、1.5 格高（与水晶等高），便于完整点选。 */
     private static final VoxelShape SHAPE = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 24.0D, 12.0D);
 
-    /** 停机隐藏预留：true 时不渲染、不可交互。 */
+    /** 停机隐藏：true 时不渲染、不可交互。 */
     public static final BooleanProperty CONCEALED = BooleanProperty.create("concealed");
 
     public CrystalBlock(Properties properties) {
-        super(properties);
+        super(properties.dynamicShape());
         registerDefaultState(defaultBlockState().setValue(CONCEALED, false));
     }
 
@@ -56,7 +56,9 @@ public class CrystalBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(CONCEALED) ? Shapes.empty() : SHAPE;
+        if (state.getValue(CONCEALED)) return Shapes.empty();
+        var offset = com.bitsson.gensokyou.ritual.model.WujinzangCrystalAttachment.offset(level, pos);
+        return SHAPE.move(offset.x, offset.y, offset.z);
     }
 
     @Override

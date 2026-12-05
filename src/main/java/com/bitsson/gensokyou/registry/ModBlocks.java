@@ -276,6 +276,12 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> HYAKKI_YAGYO_TRAY = modelPart("hyakki_yagyo_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> HYAKKI_YAGYO_PEDESTAL = modelPedestal("hyakki_yagyo_pedestal");
 
+    /** The original vault business owns real crystals above 4/8/16/32/64/128 model seats. */
+    public static final DeferredBlock<ModelRitualCoreBlock> WUJINZANG_VAULT = modelCore("wujinzang_vault");
+    public static final DeferredBlock<ModelRitualPartBlock> WUJINZANG_VAULT_PART = modelPart("wujinzang_vault_part");
+    public static final DeferredBlock<ModelRitualPartBlock> WUJINZANG_VAULT_TRAY = modelPart("wujinzang_vault_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> WUJINZANG_VAULT_PEDESTAL = modelPedestal("wujinzang_vault_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);

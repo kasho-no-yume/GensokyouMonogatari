@@ -27,7 +27,8 @@ final class BuiltinModelRituals {
                 definition("bousen_circle", "bousen_circle", 1, true, 16, 32, 64),
                 reiyokuCircle(), seiiCircle(), kamiNoMegumi(),
                 definition("barrier_break_circle", "barrier_break_circle", 2, false, 8),
-                definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8));
+                definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8),
+                definition("wujinzang_vault", "wujinzang_circle", 0, true, 4, 8, 16, 32, 64, 128));
     }
 
     private static ModelRitualDefinition kamiNoMegumi() {

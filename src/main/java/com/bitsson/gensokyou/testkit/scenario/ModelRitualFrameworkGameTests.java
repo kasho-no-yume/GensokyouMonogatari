@@ -94,6 +94,12 @@ public final class ModelRitualFrameworkGameTests {
     }
 
     static void sharedContract(GameTestHelper h, ModelRitualLayout layout) {
+        if (layout.pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.WUJINZANG)) {
+            // A custom warehouse is not an N-slot offering handler. Its contract
+            // checks both the true stand inventories and the real crystal bank.
+            withoutLegacy(() -> WujinzangModelGameTests.storage(h, layout.level()));
+            return;
+        }
         var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16));
         var targets = layout.targets(at);
         for (var entry : targets.entrySet()) {

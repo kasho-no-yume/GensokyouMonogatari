@@ -39,6 +39,23 @@ public final class ModelRitualPedestalBlock extends RitualPedestalBlock {
         return ModelRitualAssembly.collisionShape(level, pos);
     }
 
+    // Lighting runs off-thread, including while ownership BEs are being unloaded.
+    // Like the other invisible model proxies, it must never resolve the assembly.
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.empty();
+    }
+
+    @Override
+    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        return 0;
+    }
+
+    @Override
+    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return true;
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state,
             Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

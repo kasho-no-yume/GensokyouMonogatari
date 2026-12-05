@@ -142,7 +142,7 @@ public final class KagutsuchiModelGameTests {
         h.assertTrue(pedestal(world, core.pedestalPositions().get(2)).getHeld().is(Items.DIAMOND), "nonfuel never consumed");
         Gensokyou.LOGGER.info("[KAGUTSUCHI-MODEL] T{} fuel/socket/batch PASS", tier); h.succeed();
     }
-    private static void migration(GameTestHelper h, int tier) {
+    static void migration(GameTestHelper h, int tier) {
         var world = h.getLevel(); var at = h.absolutePos(ANCHOR); var player = actor(world, at);
         var core = build(h, tier, at, player); var layout = ModelRitualLayout.kagutsuchi(tier);
         var positions = new ArrayList<>(layout.cells().keySet().stream().map(at::offset).toList());
@@ -171,6 +171,7 @@ public final class KagutsuchiModelGameTests {
         var record = MigrationLedger.get(world).record(token.id()); h.assertValueEqual(record.data().getCompound("Structure"), layout.structure(), "exact representation and fingerprint travels");
         BlockPos target = at.offset(20, 0, 0); player.setPos(target.getX() + .5, target.getY() + 1, target.getZ() + 2);
         for (BlockPos pos : layout.targets(target).keySet()) world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        ModelRitualFrameworkGameTests.loadNeighborFixtures(world, target);
         world.setBlock(target, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), FLAGS); ((PackedRitualBlockEntity) world.getBlockEntity(target)).setToken(token);
         RitualMigration.use(player, target, token);
         h.assertValueEqual(record.stage(), MigrationLedger.Stage.COMPLETED, "restore commits");

@@ -12,6 +12,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
@@ -40,10 +42,10 @@ import com.bitsson.gensokyou.ritual.behavior.WujinzangRecovery;
  *
  * <p>插入路径统一过闸：拒绝能装物品的容器与单件 NBT 序列化超限的物品。
  * 不可破坏（方块属性）：{@link #saveToItem} 不写任何内容，{@link #getUpdateTag}/{@link #getUpdatePacket}
- * 保持空/null，内容绝不自动同步（界面走可见页快照协议）。
+ * 只同步可见定位所需的托管归属，内容绝不自动同步（界面走可见页快照协议）。
  *
- * <p><b>托管预留</b>：{@link #exportContents()} / {@link #importContents(CompoundTag, boolean)} 与
- * {@link #setBinding} 绑定字段，供后续无尽藏仪式上缴/下发；当前仅提供能力，无任何自动逻辑。
+ * <p>无尽藏通过 {@link #exportContents()} / {@link #importContents(CompoundTag, boolean)} 迁移真实库存，
+ * {@link #setBinding} 保存托管归属与稳定段号，并仅同步客户端定位需要的绑定字段。
  */
 public class CrystalBlockEntity extends BlockEntity {
 
@@ -185,9 +187,9 @@ public class CrystalBlockEntity extends BlockEntity {
         return -1;
     }
 
-    // ---- 托管预留绑定（当前只存不读）----
+    // ---- 托管绑定 ----
 
-    /** 记录该 cell 归属的核心与段位（供后续仪式绑定；当前无自动消费方）。 */
+    /** 记录该藏晶归属的核心与段号，仅在归属变化时同步。 */
     public void setBinding(String dimension, BlockPos owner, int segmentIndex) {
         if (java.util.Objects.equals(ownerDim, dimension)
                 && ownerPos == (owner == null ? Long.MIN_VALUE : owner.asLong()) && segment == segmentIndex) return;
@@ -196,7 +198,10 @@ public class CrystalBlockEntity extends BlockEntity {
         this.segment = segmentIndex;
         setChanged();
         revision++;
-        if (level instanceof ServerLevel server) server.invalidateCapabilities(worldPosition);
+        if (level instanceof ServerLevel server) {
+            server.invalidateCapabilities(worldPosition);
+            server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+        }
     }
 
     public boolean ownedBy(String dimension, BlockPos owner) {
@@ -416,6 +421,33 @@ public class CrystalBlockEntity extends BlockEntity {
             else found.putLong(ENTRY_COUNT, Math.addExact(found.getLong(ENTRY_COUNT), incoming.getLong(ENTRY_COUNT)));
         }
         if (!restoreContentsExact(combined)) throw new IllegalArgumentException("Crystal merge exceeds capacity");
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        if (ownerDim != null) tag.putString(TAG_OWNER_DIM, ownerDim);
+        if (hasOwner()) tag.putLong(TAG_OWNER_POS, ownerPos);
+        if (segment >= 0) tag.putInt(TAG_SEGMENT, segment);
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        ownerDim = tag.contains(TAG_OWNER_DIM) ? tag.getString(TAG_OWNER_DIM) : null;
+        ownerPos = tag.contains(TAG_OWNER_POS) ? tag.getLong(TAG_OWNER_POS) : Long.MIN_VALUE;
+        segment = tag.contains(TAG_SEGMENT) ? tag.getInt(TAG_SEGMENT) : -1;
+    }
+
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        // Empty detach packets must clear the previous visual attachment too.
+        handleUpdateTag(packet.getTag(), registries);
     }
 
     public static boolean canRestoreContents(CompoundTag tag, HolderLookup.Provider registries) {

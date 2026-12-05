@@ -19,12 +19,15 @@ public final class ModelRitualItemHandler implements IItemHandler {
                 || ModelRitualLayout.forMatch(core.activeMatch()) != link.layout()) return null;
         if (!link.layout().chunksLoaded(level, core.getBlockPos())) return null;
         int authoredSlot = link.layout().cells().get(link.offset()).slot();
-        return new Endpoint(core.itemHandler(), authoredSlot < 0 ? -1 : link.layout().logicalSlot(authoredSlot));
+        return authoredSlot < 0 ? new Endpoint(core.itemHandler(), -1)
+                : new Endpoint(core.pedestalItemHandler(), link.layout().logicalSlot(authoredSlot));
     }
     private static int index(Endpoint endpoint, int slot) {
         if (endpoint == null || slot < 0) return -1;
         if (endpoint.singleSlot() >= 0) return slot == 0 ? endpoint.singleSlot() : -1;
-        return slot < endpoint.handler().getSlots() ? slot : -1;
+        // Whole-body endpoints retain the original handler's validation. A custom
+        // warehouse can accept its first item while its aggregate view is empty.
+        return slot;
     }
     @Override public int getSlots() { var e = endpoint(); return e == null ? 0 : e.singleSlot() >= 0 ? 1 : e.handler().getSlots(); }
     @Override public ItemStack getStackInSlot(int slot) { var e = endpoint(); int i = index(e, slot); return i < 0 ? ItemStack.EMPTY : e.handler().getStackInSlot(i); }
