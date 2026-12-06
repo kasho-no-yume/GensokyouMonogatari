@@ -11,10 +11,14 @@
       ],
       "components": {
         "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine"
-      }
+      },
+      "strict": true
     },
     {
       "item": "gensokyou:ritual_stone_1"
+    },
+    {
+      "item": "gensokyou:ritual_stone_stairs_1"
     },
     {
       "item": "gensokyou:ritual_pedestal"
@@ -27,27 +31,60 @@
     },
     {
       "item": "gensokyou:spirit_iron"
+    },
+    {
+      "item": "minecraft:polished_blackstone"
     }
   ],
   "cells": [
     {
-      "slot": 0,
-      "material": 3,
-      "count": 1
-    },
-    {
-      "slot": 4,
-      "material": 1,
-      "count": 1
-    },
-    {
-      "slot": 8,
+      "slot": 21,
       "material": 4,
       "count": 1
     },
     {
-      "slot": 36,
+      "slot": 22,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 23,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 29,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 30,
       "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 31,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 32,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 33,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 38,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 39,
+      "material": 1,
       "count": 1
     },
     {
@@ -56,23 +93,53 @@
       "count": 1
     },
     {
-      "slot": 44,
-      "material": 2,
-      "count": 1
-    },
-    {
-      "slot": 72,
-      "material": 5,
-      "count": 1
-    },
-    {
-      "slot": 76,
+      "slot": 41,
       "material": 1,
       "count": 1
     },
     {
-      "slot": 80,
+      "slot": 42,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 47,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 48,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 49,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 50,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 51,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 57,
       "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 58,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 59,
+      "material": 4,
       "count": 1
     }
   ],

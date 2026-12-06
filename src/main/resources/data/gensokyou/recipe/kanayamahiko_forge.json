@@ -1,0 +1,101 @@
+{
+  "type": "gensokyou:ritual_workbench",
+  "ritual": "gensokyou:kanayamahiko_circle",
+  "tier": 0,
+  "gate": 0,
+  "materials": [
+    {
+      "type": "neoforge:components",
+      "items": [
+        "gensokyou:ritual_core"
+      ],
+      "components": {},
+      "strict": true
+    },
+    {
+      "item": "gensokyou:ritual_stone_0"
+    },
+    {
+      "item": "gensokyou:ritual_stone_stairs_0"
+    },
+    {
+      "item": "gensokyou:ritual_pedestal"
+    },
+    {
+      "type": "neoforge:components",
+      "items": [
+        "minecraft:furnace"
+      ],
+      "components": {},
+      "strict": true
+    },
+    {
+      "type": "neoforge:components",
+      "items": [
+        "minecraft:blast_furnace"
+      ],
+      "components": {},
+      "strict": true
+    },
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "minecraft:coal_block"
+    }
+  ],
+  "cells": [
+    {
+      "slot": 30,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 31,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 32,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 39,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 40,
+      "material": 0,
+      "count": 1
+    },
+    {
+      "slot": 41,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 48,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 49,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 50,
+      "material": 5,
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "gensokyou:model_ritual_core",
+    "count": 1,
+    "components": {
+      "gensokyou:model_ritual_layout": "gensokyou:kanayamahiko_forge"
+    }
+  }
+}

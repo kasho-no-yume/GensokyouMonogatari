@@ -87,6 +87,16 @@
       "type": "gensokyou:ritual_page",
       "ritual": "gensokyou:kami_no_megumi_circle",
       "recipe_index": 9
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:kami_no_megumi",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:kami_no_megumi_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ],
   "advancement": "gensokyou:guide/nether_unlock",

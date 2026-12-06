@@ -34,7 +34,9 @@ def audit(baseline=None):
         recipe = json.loads(path.read_text(encoding="utf-8-sig"))
         if recipe.get("type") == "gensokyou:ritual_workbench":
             workbench.append(path)
-    assert len(workbench) == 30, f"Unexpected workbench recipe count: {len(workbench)}"
+    from ritual_workbench_recipes import MANIFEST, PRODUCTION, read
+    expected = {e["layout"] for e in read(MANIFEST) if e["recipe_status"] in PRODUCTION}
+    assert {p.stem for p in workbench} == expected, "Workbench recipes differ from authored acquisition manifest"
     layouts = list((RES / "data/gensokyou/model_rituals").glob("*.json"))
     assert len(layouts) == 93, f"Unexpected model layout count: {len(layouts)}"
     books_checked = 0

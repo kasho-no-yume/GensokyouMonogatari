@@ -1,0 +1,181 @@
+{
+  "type": "gensokyou:ritual_workbench",
+  "ritual": "gensokyou:sunako_circle",
+  "tier": 2,
+  "gate": 2,
+  "materials": [
+    {
+      "type": "neoforge:components",
+      "items": [
+        "gensokyou:model_ritual_core"
+      ],
+      "components": {
+        "gensokyou:model_ritual_layout": "gensokyou:sunako_apothecary"
+      },
+      "strict": true
+    },
+    {
+      "item": "gensokyou:ritual_stone_2"
+    },
+    {
+      "item": "gensokyou:ritual_stone_stairs_2"
+    },
+    {
+      "item": "gensokyou:ritual_stone_slab_2"
+    },
+    {
+      "item": "gensokyou:ritual_pedestal"
+    },
+    {
+      "type": "neoforge:components",
+      "items": [
+        "minecraft:brewing_stand"
+      ],
+      "components": {},
+      "strict": true
+    },
+    {
+      "item": "minecraft:dragon_breath"
+    },
+    {
+      "item": "gensokyou:refined_cinnabar"
+    },
+    {
+      "item": "gensokyou:magic_wood"
+    }
+  ],
+  "cells": [
+    {
+      "slot": 20,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 21,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 22,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 23,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 24,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 29,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 30,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 31,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 32,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 33,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 38,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 39,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 40,
+      "material": 0,
+      "count": 1
+    },
+    {
+      "slot": 41,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 42,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 47,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 48,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 49,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 50,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 51,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 56,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 57,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 58,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 59,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 60,
+      "material": 7,
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "gensokyou:model_ritual_core",
+    "count": 1,
+    "components": {
+      "gensokyou:model_ritual_layout": "gensokyou:sunako_apothecary_t2"
+    }
+  }
+}

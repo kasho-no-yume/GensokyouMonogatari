@@ -42,6 +42,11 @@
       "type": "gensokyou:ritual_page",
       "ritual": "gensokyou:seii_circle",
       "recipe_index": 0
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:seii_circle",
+      "advancement": "gensokyou:guide/nether_unlock"
     }
   ],
   "advancement": "gensokyou:guide/nether_unlock",

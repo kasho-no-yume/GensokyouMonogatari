@@ -31,6 +31,20 @@
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:kanayamahiko_forge"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:kanayamahiko_forge_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:kanayamahiko_forge_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ]
 }

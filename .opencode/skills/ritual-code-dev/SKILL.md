@@ -28,5 +28,6 @@ metadata:
 - 缓存与槽核分账；in/out 分别声明，路由实搬经端点账本。动画不参与结算。
 - 战力放代码常量；经济放 SERVER 配置。新增可调项遵循用户已有授权与 `docs/config-guidelines.md`。
 - 只读本次改变的契约 Requirement；验证复用当前 JUnit/GameTest。所有 Gradle 调用遵循根 `AGENTS.md` 的 wrapper 规则。
+- 制定或修改仪式物品合成配方时，遵循 [配方制定规范](../../../docs/ritual-crafting-guidelines.md)，核对件数、中心布局、阶段来源及严格空核心升级链。
 
 `src/`、`docs/` 等路径相对仓库根。参考页较长，先用标题/符号定位，再读取对应段落；不要把目录内所有内容装入上下文。

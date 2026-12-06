@@ -50,6 +50,20 @@
       "ritual": "gensokyou:wujinzang_circle",
       "tier": 5,
       "advancement": "gensokyou:guide/tier_5"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:wujinzang_vault"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:wujinzang_vault_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:wujinzang_vault_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ]
 }

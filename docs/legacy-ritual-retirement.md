@@ -12,7 +12,7 @@
 - 仪式石、楼梯/台阶/墙、祭品台及其配方、模型和贴图。
 - `gensokyou:ritual_builder`、`gensokyou:ritual_wand` 的物品 ID、名称、模型和贴图；两者为隐藏的无功能普通物品，构建器配方已退役。
 - 全部模型核心、93 个版本化布局、真实 BE/供位/自动化/菜单/动画及模型迁移事务。
-- 30 条工作台核心配方和 62 个待独立设计的生存阶级记录；业务 recipe、loot 和 special 数据。
+- 68 条工作台核心配方（61 条低阶、7 条高阶选材待复核）和 24 个待独立设计的高阶记录；业务 recipe、loot 和 special 数据。后续成本遵循[配方制定规范](ritual-crafting-guidelines.md)。
 
 ## 实现边界
 

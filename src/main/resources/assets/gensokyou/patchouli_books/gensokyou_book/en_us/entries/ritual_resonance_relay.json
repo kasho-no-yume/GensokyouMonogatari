@@ -31,6 +31,11 @@
       "ritual": "gensokyou:resonance_relay",
       "tier": 5,
       "advancement": "gensokyou:guide/tier_5"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:resonance_relay_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ],
   "advancement": "gensokyou:guide/end_unlock",

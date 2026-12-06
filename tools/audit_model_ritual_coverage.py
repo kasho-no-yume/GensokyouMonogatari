@@ -78,7 +78,7 @@ def validate_acquisition(layouts):
         layout = layouts.get(identity)
         assert layout is not None, f"Unknown acquisition layout: {identity}"
         assert (layout["pattern"], layout["level"]) == (entry["ritual"], entry["tier"]), identity
-        assert entry["recipe_status"] in {"migrate-existing", "pending-independent-design"}, identity
+        assert entry["recipe_status"] in {"designed", "provisional-high-tier", "pending-independent-design"}, identity
         manifest[identity] = entry
     expected = {k for k, d in layouts.items() if d["pattern"] not in CREATIVE_ONLY}
     assert set(manifest) == expected, "Survival tier/acquisition manifest mismatch"
@@ -100,7 +100,7 @@ def validate_acquisition(layouts):
         assert (recipe["ritual"], recipe["tier"]) == (layout["pattern"], layout["level"]), path
         assert result["id"] == "gensokyou:model_ritual_core", path
         recipes[identity] = "gensokyou:" + path.stem
-    expected_recipes = {k for k, e in manifest.items() if e["recipe_status"] == "migrate-existing"}
+    expected_recipes = {k for k, e in manifest.items() if e["recipe_status"] in {"designed", "provisional-high-tier"}}
     assert set(recipes) == expected_recipes, "Production recipes differ from reviewed acquisition states"
 
     pages = set()
@@ -123,12 +123,15 @@ def ledger_text(layouts, manifest):
         "# 模型仪式逐阶覆盖台账", "",
         "以当前版本化模型布局为准；运行登记集合另由 `ModelRitualCompatibilityTest` 校验。",
         f"共 **{len(DELIVERIES)} 类 / {len(layouts)} 阶**："
-        f"**{counts['migrate-existing']}** 条正式灵仪工坊配方、"
+        f"**{counts['designed'] + counts['provisional-high-tier']}** 条正式灵仪工坊配方"
+        f"（{counts['designed']} 条低阶、{counts['provisional-high-tier']} 条高阶选材待复核）、"
         f"**{counts['pending-independent-design']}** 个生存阶级待独立配方设计、"
         f"**{len(layouts) - len(manifest)}** 个创造专用阶级。", "",
         "模型接线、行为和迁移证据见逐行交付入口及本次归档收尾记录；"
         "2026-12-06 用户授权将实机、第三方兼容和性能验收任务按授权结项，本轮未补跑这些验收。"
-        "历史日志、截图及各接入记录保留实际执行范围。62 个待设计阶级的生存配方继续独立设计。", "",
+        "历史日志、截图及各接入记录保留实际执行范围。"
+        "配方规范见[仪式物品合成配方制定规范](ritual-crafting-guidelines.md)；"
+        "其余高阶配方按后续材料政策独立制定。", "",
         "更新后运行 `python tools/audit_model_ritual_coverage.py --write`，"
         "只读核对用 `python tools/audit_model_ritual_coverage.py --check`。"
         "审计同时核对全部布局、逐阶配方状态、实际配方、书页和物品外观枚举。", "",
@@ -138,8 +141,11 @@ def ledger_text(layouts, manifest):
     for identity, layout in sorted(layouts.items(), key=lambda item: (item[1]["pattern"], item[1]["level"])):
         pattern = layout["pattern"].removeprefix("gensokyou:")
         entry = manifest.get(identity)
-        status = "创造专用" if entry is None else (
-            "灵仪工坊正式配方" if entry["recipe_status"] == "migrate-existing" else "待独立配方设计")
+        status = "创造专用" if entry is None else {
+            "designed": "灵仪工坊正式配方",
+            "provisional-high-tier": "灵仪工坊配方（高阶选材待复核）",
+            "pending-independent-design": "待独立配方设计",
+        }[entry["recipe_status"]]
         lines.append(f"| `{pattern}` | {layout['level']} | `{identity}` | {len(layout['slots'])} | "
                      f"{status} | [接入记录](../design/{DELIVERIES[pattern]}) |")
     return "\n".join(lines) + "\n"
@@ -159,7 +165,7 @@ def main():
     else:
         assert LEDGER.read_text(encoding="utf-8") == expected, "Coverage ledger is stale; review and run --write"
     print(f"Model ritual coverage PASS: {len(DELIVERIES)} rituals, {len(layouts)} tiers, "
-          f"{sum(e['recipe_status'] == 'migrate-existing' for e in manifest.values())} recipes, "
+          f"{sum(e['recipe_status'] in {'designed', 'provisional-high-tier'} for e in manifest.values())} recipes, "
           f"{sum(e['recipe_status'] == 'pending-independent-design' for e in manifest.values())} design-pending, "
           f"{len(layouts) - len(manifest)} creative-only")
 

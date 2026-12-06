@@ -31,6 +31,20 @@
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:houjouno_teihou"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:houjouno_teihou_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:houjouno_teihou_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ]
 }

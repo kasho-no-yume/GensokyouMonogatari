@@ -4,7 +4,17 @@
   "category": "gensokyou:rituals",
   "sortnum": -1,
   "pages": [
-    {"type": "patchouli:text", "text": "gensokyou.book.ritual.workbench.text"},
-    {"type": "patchouli:crafting", "recipe": "gensokyou:ritual_crafting_workbench"}
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.ritual.workbench.text"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.ritual.workbench.upgrades"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "gensokyou:ritual_crafting_workbench"
+    }
   ]
 }

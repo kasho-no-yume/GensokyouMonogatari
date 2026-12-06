@@ -28,6 +28,20 @@
       "ritual": "gensokyou:yumewatari_circle",
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:yumewatari_circle"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:yumewatari_circle_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:yumewatari_circle_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ]
 }

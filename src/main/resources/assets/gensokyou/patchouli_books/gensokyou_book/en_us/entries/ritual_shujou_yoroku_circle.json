@@ -28,6 +28,20 @@
       "ritual": "gensokyou:shujou_yoroku_circle",
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:shujou_yoroku"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:shujou_yoroku_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:shujou_yoroku_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ]
 }

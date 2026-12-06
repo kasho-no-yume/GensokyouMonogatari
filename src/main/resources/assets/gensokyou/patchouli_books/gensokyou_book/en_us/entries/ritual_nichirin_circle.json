@@ -22,6 +22,15 @@
       "ritual": "gensokyou:nichirin_circle",
       "tier": 1,
       "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:nichirin_circle"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:nichirin_circle_t1",
+      "advancement": "gensokyou:guide/nether_unlock"
     }
   ]
 }

@@ -5,10 +5,18 @@
   "gate": 0,
   "materials": [
     {
-      "item": "gensokyou:ritual_core"
+      "type": "neoforge:components",
+      "items": [
+        "gensokyou:ritual_core"
+      ],
+      "components": {},
+      "strict": true
     },
     {
       "item": "gensokyou:ritual_stone_0"
+    },
+    {
+      "item": "gensokyou:ritual_stone_stairs_0"
     },
     {
       "item": "gensokyou:ritual_pedestal"
@@ -23,28 +31,28 @@
       "item": "minecraft:mossy_cobblestone"
     },
     {
-      "item": "minecraft:lantern"
+      "item": "minecraft:iron_axe"
     }
   ],
   "cells": [
     {
-      "slot": 0,
-      "material": 3,
-      "count": 1
-    },
-    {
-      "slot": 4,
-      "material": 1,
-      "count": 1
-    },
-    {
-      "slot": 8,
+      "slot": 30,
       "material": 4,
       "count": 1
     },
     {
-      "slot": 36,
-      "material": 2,
+      "slot": 31,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 32,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 39,
+      "material": 3,
       "count": 1
     },
     {
@@ -53,23 +61,23 @@
       "count": 1
     },
     {
-      "slot": 44,
+      "slot": 41,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 48,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 49,
       "material": 2,
       "count": 1
     },
     {
-      "slot": 72,
+      "slot": 50,
       "material": 5,
-      "count": 1
-    },
-    {
-      "slot": 76,
-      "material": 1,
-      "count": 1
-    },
-    {
-      "slot": 80,
-      "material": 6,
       "count": 1
     }
   ],

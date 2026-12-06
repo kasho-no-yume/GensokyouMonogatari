@@ -26,6 +26,11 @@
       "tier": 2,
       "advancement": "gensokyou:guide/end_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:barrier_break_circle",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ],
   "advancement": "gensokyou:guide/end_unlock",

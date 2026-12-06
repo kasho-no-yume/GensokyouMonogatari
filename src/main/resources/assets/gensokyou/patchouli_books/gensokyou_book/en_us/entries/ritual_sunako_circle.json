@@ -32,6 +32,16 @@
       "tier": 3,
       "advancement": "gensokyou:guide/gensokyo_unlock",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:sunako_apothecary",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:sunako_apothecary_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ],
   "advancement": "gensokyou:guide/nether_unlock",

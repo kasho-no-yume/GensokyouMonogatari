@@ -6,16 +6,22 @@ import com.bitsson.gensokyou.menu.RitualCraftingWorkbenchMenu;
 import com.bitsson.gensokyou.registry.*;
 import com.bitsson.gensokyou.ritual.crafting.*;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
+import com.bitsson.gensokyou.ritual.migration.MigrationToken;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -41,6 +47,7 @@ public final class RitualWorkbenchGameTests {
                 test("safe_break_drops", RitualWorkbenchGameTests::drops),
                 test("ordinary_slot_and_quick_move", RitualWorkbenchGameTests::slots),
                 test("all_production_recipes", RitualWorkbenchGameTests::recipes),
+                test("strict_empty_core_and_container_inputs", RitualWorkbenchGameTests::strictInputs),
                 test("partial_and_tag_fill", RitualWorkbenchGameTests::partial),
                 test("fill_conflict_overflow", RitualWorkbenchGameTests::overflow),
                 test("server_fill_conflict_drops", RitualWorkbenchGameTests::serverFill),
@@ -115,7 +122,7 @@ public final class RitualWorkbenchGameTests {
     }
     private static void recipes(GameTestHelper h) {
         var f = fixture(h); var all = f.menu.recipes();
-        h.assertValueEqual(all.size(), 30, "all 30 current production recipes load and have unique identities");
+        h.assertValueEqual(all.size(), 68, "all 68 current production recipes load and have unique identities");
         for (var holder : all) {
             var recipe = holder.value(); var inv = f.bench.inventory();
             h.assertFalse(recipe.isIncomplete(), "usable ingredients: " + holder.id());
@@ -134,6 +141,58 @@ public final class RitualWorkbenchGameTests {
             h.assertTrue(ItemStack.matches(inv.getStackInSlot(81), recipe.output()), "exact fresh layout output");
             h.assertTrue(f.menu.inputs().stream().allMatch(ItemStack::isEmpty), "consumes exactly this recipe");
         }
+        h.succeed();
+    }
+    private static void strictInputs(GameTestHelper h) {
+        var f = fixture(h);
+        var holder = f.menu.recipes().stream().filter(r -> r.id().getPath().equals("kagutsuchi_hearth_t1")).findFirst().orElseThrow();
+        var recipe = holder.value(); var inv = f.bench.inventory();
+        h.assertTrue(f.menu.act(f.player, holder.id(), RitualCraftingWorkbenchMenu.SELECT), "select upgrade recipe");
+        for (var cell : recipe.cells()) inv.setStackInSlot(cell.slot(), recipe.ingredient(cell).getItems()[0].copyWithCount(cell.count()));
+        var core = recipe.materials().getFirst();
+        for (ItemStack fresh : core.getItems()) {
+            inv.setStackInSlot(40, fresh.copy());
+            h.assertTrue(recipe.matches(inv, h.getLevel()), "shared and legacy empty cores match");
+            List<Consumer<ItemStack>> mutations = List.of(
+                    stack -> stack.set(DataComponents.CUSTOM_NAME, Component.literal("preserve this name")),
+                    stack -> stack.set(DataComponents.CUSTOM_DATA, CustomData.of(new CompoundTag())),
+                    stack -> stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(new CompoundTag())),
+                    stack -> stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND)))),
+                    stack -> stack.set(ModDataComponents.RITUAL_MIGRATION.get(), new MigrationToken(UUID.randomUUID(), recipe.ritual(), 0)),
+                    stack -> stack.set(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), ModelRitualLayout.chinkon(1).id()));
+            for (var mutate : mutations) {
+                ItemStack invalid = fresh.copy(); mutate.accept(invalid);
+                inv.setStackInSlot(40, invalid.copy());
+                h.assertFalse(core.test(invalid), "strict predicate rejects state or wrong ritual");
+                h.assertFalse(recipe.matches(inv, h.getLevel()), "manual recipe rejects unsafe core");
+                var before = WorkbenchTransactions.copy(f.menu.inputs());
+                h.assertFalse(f.menu.act(f.player, holder.id(), RitualCraftingWorkbenchMenu.CRAFT), "server refuses unsafe upgrade");
+                for (int slot = 0; slot < 81; slot++)
+                    h.assertTrue(ItemStack.matches(before.get(slot), inv.getStackInSlot(slot)), "failed upgrade preserves every input");
+                inv.setStackInSlot(40, ItemStack.EMPTY);
+                f.player.getInventory().setItem(0, invalid.copy());
+                h.assertValueEqual(WorkbenchTransactions.held(core, f.menu.backpack()), 0, "unsafe core excluded from available amount");
+                h.assertFalse(f.menu.act(f.player, holder.id(), 0), "automatic fill rejects unsafe core");
+                h.assertTrue(ItemStack.matches(invalid, f.player.getInventory().getItem(0)), "failed fill preserves original components");
+            }
+        }
+        inv.setStackInSlot(40, ModelRitualLayout.byId("gensokyou:kagutsuchi_hearth_t1").coreStack());
+        h.assertFalse(recipe.matches(inv, h.getLevel()), "same-family wrong tier rejected");
+        inv.setStackInSlot(40, core.getItems()[0].copy());
+        h.assertTrue(f.menu.act(f.player, holder.id(), RitualCraftingWorkbenchMenu.CRAFT), "fresh predecessor upgrades normally");
+        h.assertTrue(ItemStack.isSameItemSameComponents(inv.getStackInSlot(81), recipe.output()), "upgrade produces canonical empty target");
+
+        for (int slot = 0; slot < 82; slot++) inv.setStackInSlot(slot, ItemStack.EMPTY);
+        var containerHolder = f.menu.recipes().stream().filter(r -> r.id().getPath().equals("wujinzang_vault_t2")).findFirst().orElseThrow();
+        var containerRecipe = containerHolder.value();
+        f.menu.act(f.player, containerHolder.id(), RitualCraftingWorkbenchMenu.SELECT);
+        for (var cell : containerRecipe.cells()) inv.setStackInSlot(cell.slot(), containerRecipe.ingredient(cell).getItems()[0].copyWithCount(cell.count()));
+        var shulker = containerRecipe.cells().stream().filter(c -> inv.getStackInSlot(c.slot()).is(Items.SHULKER_BOX)).findFirst().orElseThrow();
+        ItemStack filled = inv.getStackInSlot(shulker.slot()).copy();
+        filled.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 64))));
+        inv.setStackInSlot(shulker.slot(), filled);
+        h.assertFalse(f.menu.act(f.player, containerHolder.id(), RitualCraftingWorkbenchMenu.CRAFT), "filled material container is protected");
+        h.assertTrue(ItemStack.matches(filled, inv.getStackInSlot(shulker.slot())), "filled material container retains contents");
         h.succeed();
     }
     private static RitualWorkbenchRecipe tagRecipe() {

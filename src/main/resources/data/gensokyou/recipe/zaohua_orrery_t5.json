@@ -11,10 +11,17 @@
       ],
       "components": {
         "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t4"
-      }
+      },
+      "strict": true
     },
     {
       "item": "gensokyou:ritual_stone_5"
+    },
+    {
+      "item": "gensokyou:ritual_stone_stairs_5"
+    },
+    {
+      "item": "gensokyou:ritual_stone_slab_5"
     },
     {
       "item": "gensokyou:ritual_pedestal"
@@ -35,22 +42,202 @@
   "cells": [
     {
       "slot": 0,
-      "material": 3,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 1,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 2,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 3,
+      "material": 5,
       "count": 1
     },
     {
       "slot": 4,
-      "material": 1,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 5,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 6,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 7,
+      "material": 7,
       "count": 1
     },
     {
       "slot": 8,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 9,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 10,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 11,
       "material": 4,
       "count": 1
     },
     {
-      "slot": 36,
+      "slot": 12,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 13,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 14,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 15,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 16,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 17,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 18,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 19,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 20,
       "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 21,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 22,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 23,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 24,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 25,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 26,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 27,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 28,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 29,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 30,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 31,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 32,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 33,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 34,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 35,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 36,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 37,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 38,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 39,
+      "material": 1,
       "count": 1
     },
     {
@@ -59,23 +246,203 @@
       "count": 1
     },
     {
-      "slot": 44,
-      "material": 2,
-      "count": 1
-    },
-    {
-      "slot": 72,
-      "material": 5,
-      "count": 1
-    },
-    {
-      "slot": 76,
+      "slot": 41,
       "material": 1,
       "count": 1
     },
     {
-      "slot": 80,
+      "slot": 42,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 43,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 44,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 45,
       "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 46,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 47,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 48,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 49,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 50,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 51,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 52,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 53,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 54,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 55,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 56,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 57,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 58,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 59,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 60,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 61,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 62,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 63,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 64,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 65,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 66,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 67,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 68,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 69,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 70,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 71,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 72,
+      "material": 8,
+      "count": 1
+    },
+    {
+      "slot": 73,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 74,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 75,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 76,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 77,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 78,
+      "material": 6,
+      "count": 1
+    },
+    {
+      "slot": 79,
+      "material": 7,
+      "count": 1
+    },
+    {
+      "slot": 80,
+      "material": 8,
       "count": 1
     }
   ],

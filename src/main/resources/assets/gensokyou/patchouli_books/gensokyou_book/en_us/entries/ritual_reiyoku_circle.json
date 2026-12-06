@@ -50,6 +50,16 @@
       "tier": 5,
       "advancement": "gensokyou:guide/tier_5",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:reiyoku_circle",
+      "advancement": "gensokyou:guide/nether_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:reiyoku_circle_t2",
+      "advancement": "gensokyou:guide/end_unlock"
     }
   ],
   "advancement": "gensokyou:guide/nether_unlock",

@@ -1,7 +1,6 @@
-"""Generate/check explicit ritual workbench recipes against the reviewed cost snapshot.
+"""Generate/check ritual recipes from the sole authored cost manifest.
 
-The snapshot records old acquisition costs. Grid positions are authored concentric
-crafting positions, independent of world/model geometry. Run --check in validation.
+See docs/ritual-crafting-guidelines.md for progression, layout and empty-core rules.
 """
 import argparse
 import json
@@ -13,15 +12,23 @@ DATA = RES / "data/gensokyou"
 MANIFEST = ROOT / "tools/data/ritual_workbench_costs.json"
 COMPONENT = "gensokyou:model_ritual_layout"
 
-# Centre, cardinal arms, corners; subsequent concentric rings retain a readable matrix.
-POSITIONS = [40, 4, 76, 36, 44, 0, 8, 72, 80]
-POSITIONS += [r * 9 + c for radius in range(1, 5) for r in range(9) for c in range(9)
-              if max(abs(r - 4), abs(c - 4)) == radius and r * 9 + c not in POSITIONS]
-assert len(POSITIONS) == len(set(POSITIONS)) == 81
+PRODUCTION = {"designed", "provisional-high-tier"}
+RANGES = [(9, 16), (16, 25), (25, 36), (36, 49), (49, 64), (64, 81)]
+
+
+def positions(tier):
+    radius = [1, 2, 2, 3, 3, 4][tier]
+    slots = {r * 9 + c for r in range(4 - radius, 5 + radius)
+             for c in range(4 - radius, 5 + radius)
+             if tier not in (1, 3) or (abs(r - 4), abs(c - 4)) != (radius, radius)}
+    pairs = sorted((s for s in slots if s < 40),
+                   key=lambda s: (max(abs(s // 9 - 4), abs(s % 9 - 4)),
+                                  abs(s // 9 - 4) + abs(s % 9 - 4), s))
+    return [40] + [s for first in pairs for s in (first, 80 - first)]
 
 
 def read(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def text(data):
@@ -36,20 +43,50 @@ def counted(ingredients):
     return list(grouped.values())
 
 
+def validate(entries):
+    identities = set()
+    for entry in entries:
+        identity = (entry["ritual"], entry["tier"])
+        assert identity not in identities, f"Duplicate ritual/tier: {identity}"
+        identities.add(identity)
+        previous = max((e for e in entries if e["ritual"] == entry["ritual"] and e["tier"] < entry["tier"]),
+                       key=lambda e: e["tier"], default=None)
+        expected = None if previous is None else previous["layout"]
+        assert entry["core_from"] == expected, f'Wrong predecessor: {entry["layout"]}'
+        if entry["recipe_status"] not in PRODUCTION:
+            assert entry["recipe_status"] == "pending-independent-design" and entry["tier"] > 2 and not entry["costs"], entry["layout"]
+            continue
+        assert entry["recipe_status"] == ("designed" if entry["tier"] <= 2 else "provisional-high-tier"), entry["layout"]
+        core = entry["costs"][0]["ingredient"]
+        components = {} if previous is None else {COMPONENT: "gensokyou:" + previous["layout"]}
+        assert core.get("type") == "neoforge:components" and core.get("strict") is True and core["components"] == components, entry["layout"]
+        assert core["items"][0] == ("gensokyou:ritual_core" if previous is None else "gensokyou:model_ritual_core"), entry["layout"]
+        items = set()
+        for cost in entry["costs"][1:]:
+            assert cost["count"] > 0, entry["layout"]
+            ingredient = cost["ingredient"]
+            ids = [ingredient["item"]] if "item" in ingredient else ingredient.get("items", [])
+            assert not {"gensokyou:ritual_core", "gensokyou:model_ritual_core"}.intersection(ids), entry["layout"]
+            assert COMPONENT not in ingredient.get("components", {}), entry["layout"]
+            for item in ids:
+                if item.startswith("gensokyou:ritual_stone_"):
+                    assert item.endswith("_" + str(entry["tier"])), f'Wrong stone tier: {entry["layout"]}/{item}'
+            items.update(ids)
+        assert {"gensokyou:ritual_pedestal", "gensokyou:ritual_stone_" + str(entry["tier"]),
+                "gensokyou:ritual_stone_stairs_" + str(entry["tier"])} <= items, entry["layout"]
+
+
 def ordered_recipe(entry, costs=None):
     costs = entry["costs"] if costs is None else costs
+    slots = positions(entry["tier"])
+    total = sum(c["count"] for c in costs)
+    low, high = RANGES[entry["tier"]]
+    if total != len(slots) or not low <= total <= high or costs[0]["count"] != 1:
+        raise ValueError(f'{entry["layout"]}: expected {len(slots)} single-item cells and one central core')
     cells = []
     for material, cost in enumerate(costs):
-        remaining = cost["count"]
-        # Small recipes place repeated items on separate arms; large legacy costs
-        # use counted cells (at most 64) to fit within the real inventory.
-        step = 1 if sum(c["count"] for c in costs) <= 9 else 64
-        while remaining:
-            amount = min(step, remaining)
-            if len(cells) == 81:
-                raise ValueError(f'{entry["layout"]}: acquisition cost exceeds 81 stacks')
-            cells.append({"slot": POSITIONS[len(cells)], "material": material, "count": amount})
-            remaining -= amount
+        for _ in range(cost["count"]):
+            cells.append({"slot": slots[len(cells)], "material": material, "count": 1})
     return {"type": "gensokyou:ritual_workbench", "ritual": entry["ritual"],
             "tier": entry["tier"], "gate": entry["tier"],
             "materials": [c["ingredient"] for c in costs], "cells": sorted(cells, key=lambda c: c["slot"]),
@@ -58,38 +95,38 @@ def ordered_recipe(entry, costs=None):
 
 
 def model_recipe(name, ingredients):
-    """Shared with model_ritual_items.py so model exports keep the dedicated recipe type."""
+    """Model exporters supply a layout name; authored costs live only in MANIFEST."""
     entries = {e["layout"]: e for e in read(MANIFEST)}
-    if name not in entries:
-        raise ValueError(f"Add {name} to ritual_workbench_costs.json before exporting its recipe")
-    from model_ritual_items import sources, LEGACY_FAMILIES, ITEM
-    variants = {"gensokyou:" + key for key in sources()}
-    legacy = {"gensokyou:" + key for key in sources(LEGACY_FAMILIES)}
-    converted = [{"type": "neoforge:components", "items": [ITEM, item] if item in legacy else [ITEM],
-                  "components": {COMPONENT: item}} if item in variants else {"item": item} for item in ingredients]
-    return ordered_recipe(entries[name], counted(converted))
+    if name not in entries or entries[name]["recipe_status"] not in PRODUCTION:
+        raise ValueError(f"Author {name} in ritual_workbench_costs.json before exporting its recipe")
+    return ordered_recipe(entries[name])
 
 
 def capture():
-    """The reviewed snapshot is historical evidence; production reads it unchanged."""
-    raise ValueError("Acquisition snapshot is frozen; author new costs in the reviewed manifest")
+    raise ValueError("Author independent costs in ritual_workbench_costs.json")
 
 
 def assets():
     entries = read(MANIFEST)
+    validate(entries)
     out = {}
     for entry in entries:
-        if entry["recipe_status"] == "migrate-existing":
+        if entry["recipe_status"] in PRODUCTION:
             out[DATA / "recipe" / (entry["layout"] + ".json")] = ordered_recipe(entry)
-    ids = {"gensokyou:" + e["layout"] for e in entries if e["recipe_status"] == "migrate-existing"}
+    ids = {"gensokyou:" + e["layout"] for e in entries if e["recipe_status"] in PRODUCTION}
     # Replace old book crafting pages in place and add one page per previously
     # structure-only tier, keeping the existing descriptions and progression gates.
     by_ritual = {}
     for entry in entries:
-        if entry["recipe_status"] == "migrate-existing":
+        if entry["recipe_status"] in PRODUCTION:
             by_ritual.setdefault(entry["ritual"], []).append(entry)
     for path in (RES / "assets/gensokyou/patchouli_books/gensokyou_book/en_us/entries").glob("*.json"):
         book = read(path)
+        if path.stem == "ritual_crafting_workbench":
+            key = "gensokyou.book.ritual.workbench.upgrades"
+            if not any(p.get("text") == key for p in book["pages"]):
+                book["pages"].insert(1, {"type": "patchouli:text", "text": key})
+            out[path] = book
         found = set()
         ritual = None
         for page in book.get("pages", []):
@@ -129,7 +166,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text(data), encoding="utf-8")
     entries = read(MANIFEST)
-    active = sum(e['recipe_status'] == 'migrate-existing' for e in entries)
+    active = sum(e['recipe_status'] in PRODUCTION for e in entries)
     print(f"Ritual workbench {'PASS' if args.check else 'generated'}: {active} recipes, {len(entries)-active} design-pending tiers")
 
 

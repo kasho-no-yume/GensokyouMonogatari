@@ -240,7 +240,7 @@ public final class RitualWorkbenchPreview implements IModPlugin {
         var type = RecipeType.create("gensokyou", "ritual_workbench", RitualWorkbenchRecipe.class);
         var manager = jei.getRecipeManager();
         var recipes = manager.createRecipeLookup(type).get().toList();
-        require(recipes.size() == 30, "JEI did not register all 30 recipes");
+        require(recipes.size() == 68, "JEI did not register all 68 recipes");
         for (var recipe : recipes) {
             var focus = jei.getJeiHelpers().getFocusFactory().createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, recipe.output());
             require(manager.createRecipeLookup(type).limitFocus(List.of(focus)).get().count() == 1, "JEI layout-sensitive output lookup is ambiguous");

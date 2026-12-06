@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RitualWorkbenchRecipeResourceTest {
     private static final Path RES = Path.of("src/main/resources");
+    private static final Set<String> PRODUCTION = Set.of("designed", "provisional-high-tier");
     private static JsonObject json(Path path) throws Exception { return JsonParser.parseString(Files.readString(path)).getAsJsonObject(); }
     private static JsonArray manifest() throws Exception {
         return JsonParser.parseString(Files.readString(Path.of("tools/data/ritual_workbench_costs.json"))).getAsJsonArray();
@@ -23,21 +24,27 @@ class RitualWorkbenchRecipeResourceTest {
                 expected.add(layout.get("pattern").getAsString() + "/" + layout.get("level").getAsInt());
             }
         }
-        int production = 0, pending = 0;
+        int production = 0, pending = 0, lowTier = 0, provisional = 0;
         for (var element : manifest()) {
             var entry = element.getAsJsonObject(); String key = entry.get("ritual").getAsString() + "/" + entry.get("tier").getAsInt();
             assertTrue(actual.add(key), "duplicate ritual/tier ownership: " + key);
             var layout = json(RES.resolve("data/gensokyou/model_rituals/" + entry.get("layout").getAsString() + ".json"));
             assertEquals(entry.get("ritual"), layout.get("pattern")); assertEquals(entry.get("tier"), layout.get("level"));
-            if (entry.get("recipe_status").getAsString().equals("migrate-existing")) production++;
+            String status = entry.get("recipe_status").getAsString();
+            if (PRODUCTION.contains(status)) {
+                production++;
+                if (entry.get("tier").getAsInt() <= 2) { assertEquals("designed", status); lowTier++; }
+                else { assertEquals("provisional-high-tier", status); provisional++; }
+            }
             else { assertEquals("pending-independent-design", entry.get("recipe_status").getAsString()); assertTrue(entry.getAsJsonArray("costs").isEmpty()); pending++; }
         }
-        assertEquals(expected, actual); assertEquals(30, production); assertEquals(62, pending);
+        assertEquals(expected, actual); assertEquals(68, production); assertEquals(24, pending);
+        assertEquals(61, lowTier); assertEquals(7, provisional);
     }
     @Test void productionRecipesPreserveCountedPredicatesGateAndCanonicalOutput() throws Exception {
         for (var element : manifest()) {
             var entry = element.getAsJsonObject();
-            if (!entry.get("recipe_status").getAsString().equals("migrate-existing")) continue;
+            if (!PRODUCTION.contains(entry.get("recipe_status").getAsString())) continue;
             var recipe = json(RES.resolve("data/gensokyou/recipe/" + entry.get("layout").getAsString() + ".json"));
             assertEquals("gensokyou:ritual_workbench", recipe.get("type").getAsString());
             assertEquals(entry.get("ritual"), recipe.get("ritual")); assertEquals(entry.get("tier"), recipe.get("tier")); assertEquals(entry.get("tier"), recipe.get("gate"));
@@ -79,10 +86,67 @@ class RitualWorkbenchRecipeResourceTest {
                 }
             }
         }
-        assertEquals(30, workbench.size()); assertEquals(workbench, pages.keySet());
+        assertEquals(68, workbench.size()); assertEquals(workbench, pages.keySet());
         assertTrue(pages.values().stream().allMatch(n -> n == 1));
         var template = json(RES.resolve("assets/gensokyou/patchouli_books/gensokyou_book/en_us/templates/ritual_workbench_page.json"));
         assertEquals("com.bitsson.gensokyou.client.book.RitualWorkbenchComponent", template.getAsJsonArray("components").get(0).getAsJsonObject().get("class").getAsString());
+    }
+    @Test void recipesHaveOneCentralStrictPredecessorAndCompactTierCosts() throws Exception {
+        Map<String, NavigableMap<Integer, String>> families = new HashMap<>();
+        for (var e : manifest()) {
+            var entry = e.getAsJsonObject();
+            families.computeIfAbsent(entry.get("ritual").getAsString(), k -> new TreeMap<>())
+                    .put(entry.get("tier").getAsInt(), entry.get("layout").getAsString());
+        }
+        int[] minimum = {9, 16, 25, 36, 49, 64}, maximum = {16, 25, 36, 49, 64, 81};
+        for (var e : manifest()) {
+            var entry = e.getAsJsonObject();
+            if (!PRODUCTION.contains(entry.get("recipe_status").getAsString())) continue;
+            var recipe = json(RES.resolve("data/gensokyou/recipe/" + entry.get("layout").getAsString() + ".json"));
+            int tier = entry.get("tier").getAsInt(); var cells = recipe.getAsJsonArray("cells");
+            assertTrue(cells.size() >= minimum[tier] && cells.size() <= maximum[tier]);
+            Set<Integer> slots = new HashSet<>(); int coreCount = 0;
+            for (var c : cells) {
+                var cell = c.getAsJsonObject(); int slot = cell.get("slot").getAsInt(); slots.add(slot);
+                assertEquals(1, cell.get("count").getAsInt(), "one item per cell");
+                if (cell.get("material").getAsInt() == 0) { coreCount++; assertEquals(40, slot); }
+            }
+            assertEquals(1, coreCount);
+            // Every occupied row is filled and centered.
+            for (int r = 0; r < 9; r++) {
+                int left = 9, right = -1;
+                for (int c = 0; c < 9; c++) if (slots.contains(r * 9 + c)) { left = Math.min(left, c); right = c; }
+                if (right < 0) continue;
+                assertEquals(8, left + right, "centered row");
+                for (int c = left; c <= right; c++) assertTrue(slots.contains(r * 9 + c), "no interior gap");
+            }
+            for (int slot : slots) assertTrue(slots.contains(80 - slot), "center-symmetric footprint");
+            Set<Integer> connected = new HashSet<>(); var queue = new ArrayDeque<Integer>(); queue.add(40);
+            while (!queue.isEmpty()) {
+                int slot = queue.removeFirst();
+                if (!slots.contains(slot) || !connected.add(slot)) continue;
+                if (slot / 9 > 0) queue.add(slot - 9);
+                if (slot / 9 < 8) queue.add(slot + 9);
+                if (slot % 9 > 0) queue.add(slot - 1);
+                if (slot % 9 < 8) queue.add(slot + 1);
+            }
+            assertEquals(slots, connected, "all recipe cells connect to the central core");
+            var core = recipe.getAsJsonArray("materials").get(0).getAsJsonObject();
+            assertEquals("neoforge:components", core.get("type").getAsString()); assertTrue(core.get("strict").getAsBoolean());
+            var previous = families.get(entry.get("ritual").getAsString()).lowerEntry(tier);
+            if (previous == null) {
+                assertEquals("gensokyou:ritual_core", core.getAsJsonArray("items").get(0).getAsString());
+                assertTrue(core.getAsJsonObject("components").isEmpty());
+            } else {
+                assertEquals("gensokyou:model_ritual_core", core.getAsJsonArray("items").get(0).getAsString());
+                assertEquals("gensokyou:" + previous.getValue(), core.getAsJsonObject("components").get("gensokyou:model_ritual_layout").getAsString());
+            }
+            Set<String> items = new HashSet<>();
+            for (var m : recipe.getAsJsonArray("materials")) if (m.getAsJsonObject().has("item")) items.add(m.getAsJsonObject().get("item").getAsString());
+            assertTrue(items.contains("gensokyou:ritual_stone_" + tier));
+            assertTrue(items.contains("gensokyou:ritual_stone_stairs_" + tier));
+            assertTrue(items.contains("gensokyou:ritual_pedestal"));
+        }
     }
     @Test void basicWorkbenchNeedsNoPriorRitualOrModelCore() throws Exception {
         var recipe = json(RES.resolve("data/gensokyou/recipe/ritual_crafting_workbench.json"));

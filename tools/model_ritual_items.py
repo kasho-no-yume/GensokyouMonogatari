@@ -59,11 +59,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    recipes = sources()
-    variants = sorted({*recipes, *MODEL_ONLY_VARIANTS})
+    from ritual_workbench_recipes import MANIFEST, PRODUCTION, ordered_recipe, read
+    recipes = {e["layout"]: e for e in read(MANIFEST) if e["recipe_status"] in PRODUCTION}
+    variants = sorted({*sources(), *MODEL_ONLY_VARIANTS})
     values = [model_variant(f"gensokyou:{name}") for name in variants]
     assert len(values) == len(set(values)), "Inventory model predicates must be unique"
-    assets = {RES / f"data/gensokyou/recipe/{name}.json": recipe(name, items) for name, items in recipes.items()}
+    assets = {RES / f"data/gensokyou/recipe/{name}.json": ordered_recipe(entry) for name, entry in recipes.items()}
     overrides = [
         {"predicate": {"gensokyou:ritual_layout": value}, "model": f"gensokyou:item/{name}"}
         for value, name in sorted(zip(values, variants))
