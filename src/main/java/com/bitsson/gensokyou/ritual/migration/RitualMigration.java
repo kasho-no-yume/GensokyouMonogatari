@@ -317,16 +317,7 @@ public final class RitualMigration {
             if (packed.isRemoved() || packed.getLevel() != level || !packed.getBlockPos().equals(anchor)
                     || level.getBlockEntity(anchor) != packed || packed.token() != null || player.distanceToSqr(anchor.getCenter()) > 64) throw new IllegalArgumentException("invalid_token");
             var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(packed.freshStructure());
-            var targets = layout.targets(anchor);
-            if (layout.pattern().equals(RitualBehaviors.WUJINZANG)) {
-                for (BlockPos pedestal : layout.pedestalPositions(anchor)) {
-                    BlockPos crystal = pedestal.above();
-                    if (!targets.containsKey(crystal) || !targets.get(crystal).isAir()) throw new IllegalArgumentException("template_changed");
-                    // Real hosts participate in preflight, rollback and final-state
-                    // verification, just like the crystals in a migrated package.
-                    targets.put(crystal, ModBlocks.CRYSTAL.get().defaultBlockState().setValue(CrystalBlock.CONCEALED, true));
-                }
-            }
+            var targets = freshTargets(layout, anchor);
             List<BlockPos> obstacles = new ArrayList<>();
             for (var entry : targets.entrySet()) {
                 BlockPos pos = entry.getKey(); validatePosition(player, pos, false);
@@ -365,13 +356,29 @@ public final class RitualMigration {
         } catch (RuntimeException failure) { report(player, failure); }
     }
 
+    private static Map<BlockPos, BlockState> freshTargets(
+            com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout, BlockPos anchor) {
+        var targets = layout.targets(anchor);
+        if (layout.pattern().equals(RitualBehaviors.WUJINZANG)) {
+            for (BlockPos pedestal : layout.pedestalPositions(anchor)) {
+                BlockPos crystal = pedestal.above();
+                if (!targets.containsKey(crystal) || !targets.get(crystal).isAir()) throw new IllegalArgumentException("template_changed");
+                // Preflight and journal replay must agree on each real host written by first expansion.
+                targets.put(crystal, ModBlocks.CRYSTAL.get().defaultBlockState().setValue(CrystalBlock.CONCEALED, true));
+            }
+        }
+        return targets;
+    }
+
     public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record) {
         CompoundTag data = record.data();
         var token = record.token();
         var structure = data.getCompound("Structure");
         if (!token.pattern().toString().equals(structure.getString("Pattern")) || token.level() != structure.getInt("Level"))
             throw new IllegalArgumentException("template_changed");
-        Map<BlockPos, BlockState> targets = MigrationStructure.resolve(structure, anchor);
+        Map<BlockPos, BlockState> targets = data.getBoolean("Fresh")
+                ? freshTargets(com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(structure), anchor)
+                : MigrationStructure.resolve(structure, anchor);
         CompoundTag configs = data.getCompound("Cells");
         for (String key : configs.getAllKeys()) {
             BlockPos relative = BlockPos.of(Long.parseLong(key));

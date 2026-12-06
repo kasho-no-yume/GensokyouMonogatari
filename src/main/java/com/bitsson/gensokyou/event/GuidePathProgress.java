@@ -79,6 +79,9 @@ public final class GuidePathProgress {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) {
             return;
         }
+        if (has(player, ModItems.RITUAL_CRAFTING_WORKBENCH.get())) {
+            award(player, 1);
+        }
         if (has(player, ModItems.RITUAL_CORE_ITEM.get())) {
             award(player, 2);
         }

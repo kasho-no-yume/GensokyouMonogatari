@@ -1,7 +1,7 @@
 {
   "name": "gensokyou.book.entry.path.step_01",
   "category": "gensokyou:path",
-  "icon": "gensokyou:ritual_builder",
+  "icon": "gensokyou:ritual_crafting_workbench",
   "sortnum": 1,
   "turnin": "gensokyou:guide/path/step_01_done",
   "pages": [

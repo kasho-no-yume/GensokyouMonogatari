@@ -57,6 +57,8 @@
 
 所有 Gradle 命令经 `tools/gradle_task.ps1` / `.sh`，隔离 `gameTestDirectory`，不覆盖玩家存档。
 
+全部已接入模型的阶级、layout、供位数、获取状态与交付入口见[逐阶覆盖台账](model-ritual-coverage.md)。运行 `python tools/audit_model_ritual_coverage.py --check` 核对布局、逐阶获取清单、正式配方、书页及物品外观枚举；新内容审核完成后用 `--write` 刷新台账。三项基础变更的归档、实际自动回归和实机授权范围见[收尾记录](ritual-model-changes-closeout.md)。
+
 玩家防卡可单独运行 `runGameTestServer -PmodelRitualPlayerSafetyTestsOnly -PgameTestDirectory=build/<独立目录>`，覆盖 T1–T5 祭品台占位、障碍确认、附近玩家/旁观者、顶部净空不足、提交失败回滚及凭证重试；也包含在 `-PmodelRitualTestsOnly` 和 `-PritualRegressionAll` 中。
 
 1. `test`：自动枚举正式布局、原 fingerprint/几何/结构快照、坏输入、登记冲突、非四槽和命名 clip。新增正式内容显式评审基线，不自动刷新旧期望。

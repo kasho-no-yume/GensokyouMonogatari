@@ -1,7 +1,7 @@
 # jei-ritual-display Specification
 
 ## Purpose
-在 JEI 中展示各仪式的多方块搭建方式：每个仪式一个条目，绘制可拖拽的分层结构视图，并提供按物品查找仪式的入口。本能力域为纯客户端展示层，只读消费 `ritual-pattern-system` 的数据，与 JEI 为可选软依赖。
+在 JEI 中按仪式展示配方、战利品和专用加工数据。客户端通过服务端快照与事件刷新内容，模型仪式展示使用现行配方和布局身份；JEI 为可选软依赖。
 ## Requirements
 ### Requirement: 软依赖接入
 本 mod 对 JEI SHALL 为可选依赖：JEI 插件类仅当 JEI 存在于运行时才被加载；JEI 缺席时本 mod 全部功能不受影响且无报错。JEI 依赖声明 MUST 使用 compileOnly API + localRuntime 完整包，不得进入发布产物依赖。
@@ -15,40 +15,33 @@
 - **THEN** JEI 中出现各仪式的配方页签（每仪式一页），不再出现「仪式结环」结构类别
 
 ### Requirement: 数据单源
+JEI 配方页签与卡片 SHALL 由模型仪式配方、仪式战利品、专用冶炼配方和海洋特产数据自动派生：`ritual_recipes/*.json` 派生仪式配方卡，`ritual_loot/*.json` 派生工具献祭权重卡，`watatsumi_special.json` 配合原版钓鱼掉落表派生绵津见池卡。新增、删除或修改这些数据文件后无需改动 Java 集成代码即随热重载增删卡片；绵津见原版掉落来源 MAY 由客户端静态表呈现，MUST NOT 要求 dedicated server 同步原版掉落表。客户端需要的数据 SHALL 经服务端快照通道获取，MUST NOT 直读仅在逻辑服务端加载的数据加载器静态状态。
 
-JEI 配方页签与配方卡 SHALL 由数据文件自动派生：`data/gensokyou/ritual_recipes/*.json` 派生仪式配方卡，`data/gensokyou/ritual_loot/*.json` 派生工具献祭权重卡，`watatsumi_special.json`（海洋特产池）配合原版钓鱼掉落表派生绵津见池卡。新增、删除或修改任一数据文件后无需改动任何 Java 集成代码即随热重载增删卡片（已登记专属页签的仪式进其页签，其余进兜底页签）。绵津见钓鱼池的内容来自原版掉落表、非 mod 数据文件，故其展示 MAY 由客户端静态表呈现，MUST NOT 要求 dedicated server 同步原版掉落表。
+客户端 SHALL 通过业务快照同步/消费仍参与配方和掉落展示的 recipe、smelt、brew、loot、special 与 fuel 数据；MUST NOT 加载、同步或依赖旧 pattern/多方块结构数据作为 JEI 展示的前置条件。模型布局由客户端与服务端各自加载静态资源。同步 SHALL 由 JEI runtime/服务端快照事件驱动，MUST NOT 每 tick 轮询。
 
-上述五类数据（`ritual_patterns` / `ritual_recipes` / `ritual_smelt_recipes` / `ritual_loot` / `ritual_special`）在客户端 SHALL 统一经服务端下发的数据快照通道获取，MUST NOT 直读仅在逻辑服务端加载的数据加载器静态状态。客户端同步 SHALL 由真实事件驱动（JEI 运行时建立、服务端快照到达），MUST NOT 使用每 tick 轮询检测数据变化。
-
-#### Scenario: 新增配方文件
-
-- **WHEN** 新增一个 ritual_recipes JSON 并 `/reload`
-- **THEN** 该配方卡自动出现在对应页签（未登记专属页签则现于兜底页签），无需代码改动
+#### Scenario: 新增仪式配方文件
+- **WHEN** 新增一个仪式配方 JSON 并执行 `/reload`
+- **THEN** 对应模型仪式配方卡随数据快照更新，无需旧 pattern 文件或 Java 改动
 
 #### Scenario: 新增献祭权重文件
+- **WHEN** 新增一个 `ritual_loot` JSON 并执行 `/reload`
+- **THEN** 该仪式的献祭权重卡自动出现在对应页签
 
-- **WHEN** 新增一个 ritual_loot JSON 并 `/reload`
-- **THEN** 该仪式的献祭权重卡自动出现于其专属页签，无需代码改动
+#### Scenario: 修改海洋特产池
+- **WHEN** 修改 `watatsumi_special.json` 并执行 `/reload`
+- **THEN** 绵津见页签的特产池内容更新
 
-#### Scenario: 修改特产池文件
+#### Scenario: 模型内容无旧 pattern 数据
+- **WHEN** 运行时不注册/不加载任何旧 pattern 数据，但加载模型布局和配方数据
+- **THEN** 所有现有 JEI 配方、战利品和专用配方页签仍能正确呈现
 
-- **WHEN** 修改 `watatsumi_special.json` 并 `/reload`
-- **THEN** 绵津见页签的特产池条目随热重载更新，无需代码改动
+#### Scenario: 专用服务器客户端内容
+- **WHEN** 玩家连接 dedicated server 并打开 JEI
+- **THEN** 客户端从服务端快照取得全部配方/战利品展示数据，内容与单人环境一致
 
-#### Scenario: 专用服务器客户端页签非空
-
-- **WHEN** 玩家连接到运行本 mod 的 dedicated server 并打开 JEI
-- **THEN** 仪式配方页签、四个工具献祭页签、绵津见页签、煅炉页签均有卡片，与单人存档下内容一致，无空白页签
-
-#### Scenario: 快照迟到不致内容错误
-
-- **WHEN** 数据文件被修改并 `/reload`，且服务端快照的重新下发晚于 JEI 运行时的重建
-- **THEN** 最终展示的是新数据而非旧数据或空白（二者到达顺序任意）
-
-#### Scenario: 无快照时降级为陈旧而非空白
-
-- **WHEN** JEI 运行时重建后未收到新的服务端快照
-- **THEN** 页签展示上一次已知的数据内容，而非空白
+#### Scenario: 快照延迟或缺失
+- **WHEN** JEI 重建先于服务端新快照，或本轮没有新快照
+- **THEN** 最终展示最新快照；新数据到达前保留上次已知内容，不因 pattern 数据不存在而显示空白
 
 ### Requirement: 双端安全
 

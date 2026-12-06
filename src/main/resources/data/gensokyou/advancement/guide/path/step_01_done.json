@@ -1,7 +1,12 @@
 {
   "criteria": {
     "has_item": {
-      "trigger": "minecraft:impossible"
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "items": "gensokyou:ritual_crafting_workbench" }
+        ]
+      }
     }
   }
 }

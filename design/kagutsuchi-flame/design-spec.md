@@ -108,4 +108,4 @@
 
 ## 8. 游戏接入
 
-已接入四阶核心与原界面、燃烧/缓存/注灵/路由、真实四供位、创造栏、无序配方、JEI/指导书及预览迁移。入口和复现命令见 [runtime.md](runtime.md)；实机与服务端验收边界见 [交付记录](../../openspec/changes/migrate-rituals-to-model-structures/kagutsuchi-delivery.md)。
+已接入四阶核心与原界面、燃烧/缓存/注灵/路由、真实四供位、创造栏、灵仪工坊配方、JEI/指导书及预览迁移。入口和复现命令见 [runtime.md](runtime.md)；实机与服务端验收边界见 [交付记录](../../openspec/changes/archive/2026-12-06-migrate-rituals-to-model-structures/kagutsuchi-delivery.md)。

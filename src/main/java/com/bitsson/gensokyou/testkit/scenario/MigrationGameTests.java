@@ -402,7 +402,7 @@ public final class MigrationGameTests {
         BlockPos anchor = core.getBlockPos();
         var session = (CraftSession) core.behaviorState();
         long generation = session.begin(ResourceLocation.parse("gensokyou:test_migration"), 100);
-        var flight = new com.bitsson.gensokyou.entity.ZaohuaFlightItem(level, anchor, 0, 1, core.pedestalPositions().getFirst(),
+        var flight = new com.bitsson.gensokyou.entity.ZaohuaFlightItem(level, core.pedestalPositions().getFirst(), 0, 1, anchor,
                 generation, 200, level.getGameTime(), new ItemStack(Items.GOLD_INGOT, 5));
         level.addFreshEntity(flight);
         session.enterFlight(List.of(flight.getId()));

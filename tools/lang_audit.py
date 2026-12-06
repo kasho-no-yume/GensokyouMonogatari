@@ -9,7 +9,7 @@
   3) 符卡表构造（BossCards 的 card("<boss_id>", <序号>) 展开为
      spellcard.gensokyou.<boss_id>.<序号>）——这些键在 Java 里是拼接出来的，
      字面量正则看不到；只把前缀列进「人工过目」等于不校验，故单独展开
-  4) 数据文件展开：rituals/<pattern>.json -> jei.gensokyou.ritual.<pattern>（页签/候选行标题，
+  4) 模型布局展开：model_rituals/<layout>.json 的 pattern -> jei.gensokyou.ritual.<pattern>（页签/候选行标题，
      动态拼 key 的重灾区）；ritual_recipes 每条 name -> jei.<ns>.recipe.<path>，
      effect -> jei.<ns>.effect.<path>；damage_type message_id -> death.attack.<id>；
      model_rituals 的 layout ID -> item.<ns>.<path>（全新核心与迁移物品名称）

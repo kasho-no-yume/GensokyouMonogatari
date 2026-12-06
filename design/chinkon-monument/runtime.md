@@ -27,4 +27,4 @@ python design/chinkon-monument/export_runtime.py --check
 
 需要 numpy、Pillow。源 `.bbmodel` 与图集不缩放，16 模型单位 = 1 格。导出包含世界/物品 OBJ、idle 轨道、真实槽定位、稀疏运动命中体积、布局版本及五个无序配方；滤除所有 `preview_item_*`。`--check` 比对实际运行资源逐字节是否可复现。
 
-验收记录见 [镇魂逐阶交付记录](../../openspec/changes/migrate-rituals-to-model-structures/chinkon-delivery.md)。
+验收记录见 [镇魂逐阶交付记录](../../openspec/changes/archive/2026-12-06-migrate-rituals-to-model-structures/chinkon-delivery.md)。

@@ -1,6 +1,6 @@
 ## Context
 
-历史证据见 `../migrate-rituals-to-model-structures/chinkon-performance.md`，当前静态主体仍经 `ModelRitualRenderer.renderModel` 每帧提交。原 `RitualMigration` 对新核心先封装再展开，成功路径三次维度 save/flush/readback；账本永久保存完整历史并在每次转移全量重写。现有根目录 `gradle.properties` 有用户修改，必须保留。
+历史证据见 `../2026-12-06-migrate-rituals-to-model-structures/chinkon-performance.md`，当前静态主体仍经 `ModelRitualRenderer.renderModel` 每帧提交。原 `RitualMigration` 对新核心先封装再展开，成功路径三次维度 save/flush/readback；账本永久保存完整历史并在每次转移全量重写。现有根目录 `gradle.properties` 有用户修改，必须保留。
 
 ## Goals / Non-Goals
 

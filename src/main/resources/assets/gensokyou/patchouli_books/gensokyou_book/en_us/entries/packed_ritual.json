@@ -2,7 +2,7 @@
   "name": "gensokyou.book.entry.packed_ritual",
   "category": "gensokyou:rituals",
   "icon": "gensokyou:packed_ritual",
-  "sortnum": 1,
+  "sortnum": 0,
   "pages": [
     {
       "type": "patchouli:text",

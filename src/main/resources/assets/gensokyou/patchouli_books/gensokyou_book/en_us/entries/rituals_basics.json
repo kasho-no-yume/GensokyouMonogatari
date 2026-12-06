@@ -2,7 +2,7 @@
   "name": "gensokyou.book.entry.rituals_basics",
   "category": "gensokyou:rituals",
   "icon": "gensokyou:ritual_core",
-  "sortnum": 0,
+  "sortnum": -2,
   "pages": [
     {
       "type": "patchouli:text",
@@ -10,8 +10,8 @@
     },
     {
       "type": "patchouli:spotlight",
-      "item": "gensokyou:ritual_builder",
-      "text": "gensokyou.book.entry.rituals_basics.builder"
+      "item": "gensokyou:ritual_crafting_workbench",
+      "text": "gensokyou.book.entry.rituals_basics.workbench"
     },
     {
       "type": "patchouli:text",
