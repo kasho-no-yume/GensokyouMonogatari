@@ -1,1 +1,86 @@
-{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"type":"neoforge:components","items":["gensokyou:model_ritual_core"],"components":{"gensokyou:model_ritual_layout":"gensokyou:oyamatsumi_shrine"}},{"item":"gensokyou:ritual_stone_1"},{"item":"gensokyou:ritual_stone_1"},{"item":"gensokyou:ritual_pedestal"},{"item":"gensokyou:ritual_pedestal"},{"item":"minecraft:amethyst_block"},{"item":"minecraft:waxed_copper_block"},{"item":"gensokyou:spirit_iron"},{"item":"gensokyou:spirit_iron"}],"result":{"id":"gensokyou:model_ritual_core","count":1,"components":{"gensokyou:model_ritual_layout":"gensokyou:oyamatsumi_shrine_t1"}}}
+{
+  "type": "gensokyou:ritual_workbench",
+  "ritual": "gensokyou:oyamatsumi_circle",
+  "tier": 1,
+  "gate": 1,
+  "materials": [
+    {
+      "type": "neoforge:components",
+      "items": [
+        "gensokyou:model_ritual_core"
+      ],
+      "components": {
+        "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine"
+      }
+    },
+    {
+      "item": "gensokyou:ritual_stone_1"
+    },
+    {
+      "item": "gensokyou:ritual_pedestal"
+    },
+    {
+      "item": "minecraft:amethyst_block"
+    },
+    {
+      "item": "minecraft:waxed_copper_block"
+    },
+    {
+      "item": "gensokyou:spirit_iron"
+    }
+  ],
+  "cells": [
+    {
+      "slot": 0,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 4,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 8,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 36,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 40,
+      "material": 0,
+      "count": 1
+    },
+    {
+      "slot": 44,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 72,
+      "material": 5,
+      "count": 1
+    },
+    {
+      "slot": 76,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 80,
+      "material": 5,
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "gensokyou:model_ritual_core",
+    "count": 1,
+    "components": {
+      "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine_t1"
+    }
+  }
+}

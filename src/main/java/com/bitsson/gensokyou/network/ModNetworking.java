@@ -42,6 +42,8 @@ public final class ModNetworking {
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("3");
+        registrar.playToServer(RitualWorkbenchActionPayload.TYPE, RitualWorkbenchActionPayload.STREAM_CODEC,
+                RitualWorkbenchActionPayload::handle);
         registrar.playToClient(QuestSyncPayload.TYPE, QuestSyncPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleQuestSync);
         registrar.playToServer(QuestTrackPayload.TYPE, QuestTrackPayload.STREAM_CODEC, QuestTrackPayload::handle);

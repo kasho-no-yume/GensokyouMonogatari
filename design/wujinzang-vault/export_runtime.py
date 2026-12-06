@@ -88,12 +88,16 @@ class WujinzangExporter(Exporter):
             value["cells"] = [c for c in value["cells"] if tuple(c["offset"]) not in crystal_cells]
             occupied = {tuple(c["offset"]) for c in value["cells"]}
             assert seats <= occupied and not crystal_cells.intersection(occupied)
+            # Preserve the published v1 document and its ownership/voucher hash.
+            # WujinzangLayoutCompatibility decodes these historical visual AABBs
+            # as crystal-only required air; physical geometry remains in cells.
             value["clearance"] = sorted((set(map(tuple, value["clearance"])) | crystal_cells) - occupied)
             # The original real crystal also has a 3.4-block flame and particles.
             for s in value["slots"]:
                 value["bounds"][4] = max(value["bounds"][4], s["position"][1] / 16 - .75 + 3.6)
             print(f"{value['id']}: clips=idle/opening/active/closing "
-                  f"real-hosts={len(seats)} proxies={len(value['cells'])} clearance={len(value['clearance'])}")
+                  f"real-hosts={len(seats)} proxies={len(value['cells'])} "
+                  f"published-clearance={len(value['clearance'])} required-air={len(crystal_cells)}")
         super().json(path, value)
 
 

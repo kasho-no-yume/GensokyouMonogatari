@@ -15,6 +15,12 @@
 - **禁止整读/整文件搜索 `preview/data/*.json`**。这是 MB 级回归基准；核对时只抽指定成员/tick，验证用 `.\tools\gradle_task.ps1 checkDanmakuPreview`。
 - 弹幕设计源在 `src/main/java/com/bitsson/gensokyou/danmaku/program/content/<owner>Programs.java` 与 `docs/danmaku-program/`；预览契约见 `preview/README.md`。普通小型仪式定义、lang/config JSON 可正常读取。
 
+## 设计表达
+
+- 设计说明、UI 原型与玩家可见文案使用正向、直接、面向体验的表达，优先描述目标、操作、反馈和状态。
+- 除用户明确要求边界说明，或技术规格必须精确定义行为外，避免防御式免责声明、排除句和自我辩解式描述；避免“这是 X，不会 Y”“不会……”“并非……”“不影响……”等对照句式。
+- 删除说明性文字后，优先把空间用于实际内容：拉长列表、加宽面板与控件、扩大有效操作区并强化视觉层级。
+
 ## 模型仪式与读取范围
 
 - 仅做模型外形/动画设计：用 `model-ritual-design`，仅读 `docs/model-ritual-design-briefs.md` 的使用说明、共通硬约束与目标仪式一行；不预读源码、旧 pattern、完整 spec 或其他仪式设计。表内已有模型源的仪式转目标交接续接，不重复建模。

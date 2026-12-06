@@ -1,0 +1,2175 @@
+[
+  {
+    "layout": "bafang_guiyuan_t2",
+    "ritual": "gensokyou:bafang_guiyuan_circle",
+    "tier": 2,
+    "origin": "legacy-structure:bafang_guiyuan_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bafang_guiyuan_t3",
+    "ritual": "gensokyou:bafang_guiyuan_circle",
+    "tier": 3,
+    "origin": "legacy-structure:bafang_guiyuan_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bafang_guiyuan_t4",
+    "ritual": "gensokyou:bafang_guiyuan_circle",
+    "tier": 4,
+    "origin": "legacy-structure:bafang_guiyuan_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bafang_guiyuan_t5",
+    "ritual": "gensokyou:bafang_guiyuan_circle",
+    "tier": 5,
+    "origin": "legacy-structure:bafang_guiyuan_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "barrier_break_circle",
+    "ritual": "gensokyou:barrier_break_circle",
+    "tier": 2,
+    "origin": "legacy-structure:barrier_break_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bousen_circle",
+    "ritual": "gensokyou:bousen_circle",
+    "tier": 1,
+    "origin": "legacy-structure:bousen_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bousen_circle_t2",
+    "ritual": "gensokyou:bousen_circle",
+    "tier": 2,
+    "origin": "legacy-structure:bousen_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "bousen_circle_t3",
+    "ritual": "gensokyou:bousen_circle",
+    "tier": 3,
+    "origin": "legacy-structure:bousen_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "chinkon_monument",
+    "ritual": "gensokyou:chinkon_hanshou_circle",
+    "tier": 1,
+    "origin": "3x3:chinkon_monument.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:soul_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:amethyst_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:chain"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "chinkon_monument_t2",
+    "ritual": "gensokyou:chinkon_hanshou_circle",
+    "tier": 2,
+    "origin": "3x3:chinkon_monument_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:chinkon_monument"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:crying_obsidian"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:soul_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:sacred_wood"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "chinkon_monument_t3",
+    "ritual": "gensokyou:chinkon_hanshou_circle",
+    "tier": 3,
+    "origin": "3x3:chinkon_monument_t3.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:chinkon_monument_t2"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t2"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_3"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:purpur_block"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:broken_spell_card_star"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:amethyst_block"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "chinkon_monument_t4",
+    "ritual": "gensokyou:chinkon_hanshou_circle",
+    "tier": 4,
+    "origin": "3x3:chinkon_monument_t4.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:chinkon_monument_t3"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t3"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_4"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:end_stone_bricks"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spellcard_star"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:magic_wood"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "chinkon_monument_t5",
+    "ritual": "gensokyou:chinkon_hanshou_circle",
+    "tier": 5,
+    "origin": "3x3:chinkon_monument_t5.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:chinkon_monument_t4"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t4"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_5"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:dragon_scale"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spellcard_star"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:eternal_wood"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:tide_crystal"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "doll_orchestration_t3",
+    "ritual": "gensokyou:doll_orchestration_circle",
+    "tier": 3,
+    "origin": "legacy-structure:doll_orchestration_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "doll_orchestration_t4",
+    "ritual": "gensokyou:doll_orchestration_circle",
+    "tier": 4,
+    "origin": "legacy-structure:doll_orchestration_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "doll_orchestration_t5",
+    "ritual": "gensokyou:doll_orchestration_circle",
+    "tier": 5,
+    "origin": "legacy-structure:doll_orchestration_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "haniyasu_kiln",
+    "ritual": "gensokyou:haniyasu_circle",
+    "tier": 0,
+    "origin": "3x3:haniyasu_kiln.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:mud_bricks"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:clay"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "haniyasu_kiln_t1",
+    "ritual": "gensokyou:haniyasu_circle",
+    "tier": 1,
+    "origin": "3x3:haniyasu_kiln_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:haniyasu_kiln"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:terracotta"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:packed_mud"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "haniyasu_kiln_t2",
+    "ritual": "gensokyou:haniyasu_circle",
+    "tier": 2,
+    "origin": "3x3:haniyasu_kiln_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:haniyasu_kiln_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:dripstone_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:calcite"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "houjouno_teihou",
+    "ritual": "gensokyou:houjouno_teihou_circle",
+    "tier": 0,
+    "origin": "legacy-structure:houjouno_teihou_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "houjouno_teihou_t1",
+    "ritual": "gensokyou:houjouno_teihou_circle",
+    "tier": 1,
+    "origin": "legacy-structure:houjouno_teihou_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "houjouno_teihou_t2",
+    "ritual": "gensokyou:houjouno_teihou_circle",
+    "tier": 2,
+    "origin": "legacy-structure:houjouno_teihou_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "hyakki_yagyo",
+    "ritual": "gensokyou:hyakki_yagyo_circle",
+    "tier": 1,
+    "origin": "legacy-structure:hyakki_yagyo_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "hyakki_yagyo_t2",
+    "ritual": "gensokyou:hyakki_yagyo_circle",
+    "tier": 2,
+    "origin": "legacy-structure:hyakki_yagyo_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "hyakki_yagyo_t3",
+    "ritual": "gensokyou:hyakki_yagyo_circle",
+    "tier": 3,
+    "origin": "legacy-structure:hyakki_yagyo_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kagutsuchi_hearth",
+    "ritual": "gensokyou:kagutsuchi_flame_circle",
+    "tier": 0,
+    "origin": "3x3:kagutsuchi_hearth.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:coal_block"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:copper_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kagutsuchi_hearth_t1",
+    "ritual": "gensokyou:kagutsuchi_flame_circle",
+    "tier": 1,
+    "origin": "3x3:kagutsuchi_hearth_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:kagutsuchi_hearth"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:polished_blackstone_bricks"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:copper_block"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:soul_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kagutsuchi_hearth_t2",
+    "ritual": "gensokyou:kagutsuchi_flame_circle",
+    "tier": 2,
+    "origin": "3x3:kagutsuchi_hearth_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:kagutsuchi_hearth_t1"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:crying_obsidian"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:polished_basalt"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:glowstone"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "kagutsuchi_hearth_t3",
+    "ritual": "gensokyou:kagutsuchi_flame_circle",
+    "tier": 3,
+    "origin": "3x3:kagutsuchi_hearth_t3.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core",
+            "gensokyou:kagutsuchi_hearth_t2"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth_t2"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_3"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:crying_obsidian"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:broken_spell_card_star"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:sacred_wood"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kami_no_megumi",
+    "ritual": "gensokyou:kami_no_megumi_circle",
+    "tier": 1,
+    "origin": "legacy-structure:kami_no_megumi_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kami_no_megumi_t2",
+    "ritual": "gensokyou:kami_no_megumi_circle",
+    "tier": 2,
+    "origin": "legacy-structure:kami_no_megumi_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kami_no_megumi_t3",
+    "ritual": "gensokyou:kami_no_megumi_circle",
+    "tier": 3,
+    "origin": "legacy-structure:kami_no_megumi_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kami_no_megumi_t4",
+    "ritual": "gensokyou:kami_no_megumi_circle",
+    "tier": 4,
+    "origin": "legacy-structure:kami_no_megumi_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kami_no_megumi_t5",
+    "ritual": "gensokyou:kami_no_megumi_circle",
+    "tier": 5,
+    "origin": "legacy-structure:kami_no_megumi_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kanayamahiko_forge",
+    "ritual": "gensokyou:kanayamahiko_circle",
+    "tier": 0,
+    "origin": "legacy-structure:kanayamahiko_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kanayamahiko_forge_t1",
+    "ritual": "gensokyou:kanayamahiko_circle",
+    "tier": 1,
+    "origin": "legacy-structure:kanayamahiko_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kanayamahiko_forge_t2",
+    "ritual": "gensokyou:kanayamahiko_circle",
+    "tier": 2,
+    "origin": "legacy-structure:kanayamahiko_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "kayanohime_arbor",
+    "ritual": "gensokyou:kaya_no_hime_circle",
+    "tier": 0,
+    "origin": "3x3:kayanohime_arbor.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:moss_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:oak_log"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:poppy"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kayanohime_arbor_t1",
+    "ritual": "gensokyou:kaya_no_hime_circle",
+    "tier": 1,
+    "origin": "3x3:kayanohime_arbor_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kayanohime_arbor"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:moss_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:cornflower"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "kayanohime_arbor_t2",
+    "ritual": "gensokyou:kaya_no_hime_circle",
+    "tier": 2,
+    "origin": "3x3:kayanohime_arbor_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kayanohime_arbor_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:flowering_azalea"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lily_of_the_valley"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kukunochi_grove",
+    "ritual": "gensokyou:kukunochi_circle",
+    "tier": 0,
+    "origin": "3x3:kukunochi_grove.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:dark_oak_log"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:stone_bricks"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:mossy_cobblestone"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "kukunochi_grove_t1",
+    "ritual": "gensokyou:kukunochi_circle",
+    "tier": 1,
+    "origin": "3x3:kukunochi_grove_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kukunochi_grove"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:cherry_log"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:deepslate_tiles"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "kukunochi_grove_t2",
+    "ritual": "gensokyou:kukunochi_circle",
+    "tier": 2,
+    "origin": "3x3:kukunochi_grove_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:kukunochi_grove_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:cherry_sapling"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:sea_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "nichirin_circle",
+    "ritual": "gensokyou:nichirin_circle",
+    "tier": 0,
+    "origin": "legacy-structure:nichirin_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "nichirin_circle_t1",
+    "ritual": "gensokyou:nichirin_circle",
+    "tier": 1,
+    "origin": "legacy-structure:nichirin_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "oyamatsumi_shrine",
+    "ritual": "gensokyou:oyamatsumi_circle",
+    "tier": 0,
+    "origin": "3x3:oyamatsumi_shrine.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:deepslate"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:raw_iron_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "oyamatsumi_shrine_t1",
+    "ritual": "gensokyou:oyamatsumi_circle",
+    "tier": 1,
+    "origin": "3x3:oyamatsumi_shrine_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:amethyst_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:waxed_copper_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "oyamatsumi_shrine_t2",
+    "ritual": "gensokyou:oyamatsumi_circle",
+    "tier": 2,
+    "origin": "3x3:oyamatsumi_shrine_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lapis_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:calcite"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "reiyoku_circle",
+    "ritual": "gensokyou:reiyoku_circle",
+    "tier": 1,
+    "origin": "legacy-structure:reiyoku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "reiyoku_circle_t2",
+    "ritual": "gensokyou:reiyoku_circle",
+    "tier": 2,
+    "origin": "legacy-structure:reiyoku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "reiyoku_circle_t3",
+    "ritual": "gensokyou:reiyoku_circle",
+    "tier": 3,
+    "origin": "legacy-structure:reiyoku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "reiyoku_circle_t4",
+    "ritual": "gensokyou:reiyoku_circle",
+    "tier": 4,
+    "origin": "legacy-structure:reiyoku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "reiyoku_circle_t5",
+    "ritual": "gensokyou:reiyoku_circle",
+    "tier": 5,
+    "origin": "legacy-structure:reiyoku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "resonance_relay_t2",
+    "ritual": "gensokyou:resonance_relay",
+    "tier": 2,
+    "origin": "legacy-structure:resonance_relay.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "resonance_relay_t3",
+    "ritual": "gensokyou:resonance_relay",
+    "tier": 3,
+    "origin": "legacy-structure:resonance_relay.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "resonance_relay_t4",
+    "ritual": "gensokyou:resonance_relay",
+    "tier": 4,
+    "origin": "legacy-structure:resonance_relay.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "resonance_relay_t5",
+    "ritual": "gensokyou:resonance_relay",
+    "tier": 5,
+    "origin": "legacy-structure:resonance_relay.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "seii_circle",
+    "ritual": "gensokyou:seii_circle",
+    "tier": 1,
+    "origin": "legacy-structure:seii_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "seii_circle_t3",
+    "ritual": "gensokyou:seii_circle",
+    "tier": 3,
+    "origin": "legacy-structure:seii_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "seii_circle_t5",
+    "ritual": "gensokyou:seii_circle",
+    "tier": 5,
+    "origin": "legacy-structure:seii_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shiken_circle",
+    "ritual": "gensokyou:shiken_circle",
+    "tier": 1,
+    "origin": "legacy-structure:shiken_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shiken_circle_t2",
+    "ritual": "gensokyou:shiken_circle",
+    "tier": 2,
+    "origin": "legacy-structure:shiken_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shiken_circle_t3",
+    "ritual": "gensokyou:shiken_circle",
+    "tier": 3,
+    "origin": "legacy-structure:shiken_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shujou_yoroku",
+    "ritual": "gensokyou:shujou_yoroku_circle",
+    "tier": 0,
+    "origin": "legacy-structure:shujou_yoroku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shujou_yoroku_t1",
+    "ritual": "gensokyou:shujou_yoroku_circle",
+    "tier": 1,
+    "origin": "legacy-structure:shujou_yoroku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "shujou_yoroku_t2",
+    "ritual": "gensokyou:shujou_yoroku_circle",
+    "tier": 2,
+    "origin": "legacy-structure:shujou_yoroku_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "sunako_apothecary",
+    "ritual": "gensokyou:sunako_circle",
+    "tier": 1,
+    "origin": "legacy-structure:sunako_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "sunako_apothecary_t2",
+    "ritual": "gensokyou:sunako_circle",
+    "tier": 2,
+    "origin": "legacy-structure:sunako_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "sunako_apothecary_t3",
+    "ritual": "gensokyou:sunako_circle",
+    "tier": 3,
+    "origin": "legacy-structure:sunako_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "tsukikage_circle",
+    "ritual": "gensokyou:tsukikage_circle",
+    "tier": 0,
+    "origin": "legacy-structure:tsukikage_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "tsukikage_circle_t1",
+    "ritual": "gensokyou:tsukikage_circle",
+    "tier": 1,
+    "origin": "legacy-structure:tsukikage_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "tsukumogami_mound",
+    "ritual": "gensokyou:tsukumogami_no_tsuka",
+    "tier": 0,
+    "origin": "legacy-structure:tsukumogami_no_tsuka.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "tsukumogami_mound_t1",
+    "ritual": "gensokyou:tsukumogami_no_tsuka",
+    "tier": 1,
+    "origin": "legacy-structure:tsukumogami_no_tsuka.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "tsukumogami_mound_t2",
+    "ritual": "gensokyou:tsukumogami_no_tsuka",
+    "tier": 2,
+    "origin": "legacy-structure:tsukumogami_no_tsuka.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "watatsumi_sanctuary",
+    "ritual": "gensokyou:watatsumi_circle",
+    "tier": 0,
+    "origin": "3x3:watatsumi_sanctuary.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:prismarine_bricks"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:blue_ice"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:fishing_rod"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "watatsumi_sanctuary_t1",
+    "ritual": "gensokyou:watatsumi_circle",
+    "tier": 1,
+    "origin": "3x3:watatsumi_sanctuary_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:watatsumi_sanctuary"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:dark_prismarine"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:sea_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:waxed_oxidized_copper"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:chain"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "watatsumi_sanctuary_t2",
+    "ritual": "gensokyou:watatsumi_circle",
+    "tier": 2,
+    "origin": "3x3:watatsumi_sanctuary_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:watatsumi_sanctuary_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:quartz_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:gold_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:sea_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:waxed_copper_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "wujinzang_vault",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 0,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "wujinzang_vault_t1",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 1,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "wujinzang_vault_t2",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 2,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "wujinzang_vault_t3",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 3,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "wujinzang_vault_t4",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 4,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "wujinzang_vault_t5",
+    "ritual": "gensokyou:wujinzang_circle",
+    "tier": 5,
+    "origin": "legacy-structure:wujinzang_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "yumewatari_circle",
+    "ritual": "gensokyou:yumewatari_circle",
+    "tier": 0,
+    "origin": "legacy-structure:yumewatari_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "yumewatari_circle_t1",
+    "ritual": "gensokyou:yumewatari_circle",
+    "tier": 1,
+    "origin": "legacy-structure:yumewatari_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "yumewatari_circle_t2",
+    "ritual": "gensokyou:yumewatari_circle",
+    "tier": 2,
+    "origin": "legacy-structure:yumewatari_circle.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "pending-independent-design",
+    "costs": []
+  },
+  {
+    "layout": "zaohua_orrery",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 0,
+    "origin": "3x3:zaohua_orrery.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_core"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_0"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:deepslate_bricks"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:chiseled_stone_bricks"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:copper_block"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "zaohua_orrery_t1",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 1,
+    "origin": "3x3:zaohua_orrery_t1.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_1"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:quartz_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:sea_lantern"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spirit_iron"
+        },
+        "count": 2
+      }
+    ]
+  },
+  {
+    "layout": "zaohua_orrery_t2",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 2,
+    "origin": "3x3:zaohua_orrery_t2.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t1"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_2"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:purpur_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:end_stone_bricks"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:amethyst_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:refined_cinnabar"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "zaohua_orrery_t3",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 3,
+    "origin": "3x3:zaohua_orrery_t3.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t2"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_3"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:obsidian"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:gold_block"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:broken_spell_card_star"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "zaohua_orrery_t4",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 4,
+    "origin": "3x3:zaohua_orrery_t4.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t3"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_4"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "minecraft:cherry_log"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:star_silver"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spellcard_star"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:magic_wood"
+        },
+        "count": 1
+      }
+    ]
+  },
+  {
+    "layout": "zaohua_orrery_t5",
+    "ritual": "gensokyou:zaohua_circle",
+    "tier": 5,
+    "origin": "3x3:zaohua_orrery_t5.json",
+    "model_status": "integrated; acceptance remains owned by model migration",
+    "recipe_status": "migrate-existing",
+    "costs": [
+      {
+        "ingredient": {
+          "type": "neoforge:components",
+          "items": [
+            "gensokyou:model_ritual_core"
+          ],
+          "components": {
+            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t4"
+          }
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_stone_5"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:ritual_pedestal"
+        },
+        "count": 2
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:eternal_wood"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:spellcard_star"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:dragon_scale"
+        },
+        "count": 1
+      },
+      {
+        "ingredient": {
+          "item": "gensokyou:tide_crystal"
+        },
+        "count": 1
+      }
+    ]
+  }
+]

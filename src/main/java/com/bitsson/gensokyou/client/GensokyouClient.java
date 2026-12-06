@@ -159,6 +159,8 @@ public final class GensokyouClient {
         event.registerBlockEntityRenderer(ModBlockEntities.PACKED_RITUAL.get(), PackedRitualPreviewRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SUKIMA.get(), SukimaPortalRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CRYSTAL.get(), CrystalRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_CRAFTING_WORKBENCH.get(),
+                com.bitsson.gensokyou.client.renderer.RitualCraftingWorkbenchRenderer::new);
         // 灵力筑基器的范围线框不用 BER（BER 阶段早于水，会被水盖住），改在 LandscapingBoxRenderer
         // 的 RenderLevelStageEvent(AFTER_TRANSLUCENT_BLOCKS) 里绘制。
     }
@@ -167,11 +169,13 @@ public final class GensokyouClient {
     @SubscribeEvent
     public static void registerModelRitualModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.register(event);
+        com.bitsson.gensokyou.client.renderer.RitualCraftingWorkbenchRenderer.register(event);
     }
 
     @SubscribeEvent
     public static void verifyModelRitualModels(net.neoforged.neoforge.client.event.ModelEvent.BakingCompleted event) {
         com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.verifyBake(event);
+        com.bitsson.gensokyou.client.renderer.RitualCraftingWorkbenchRenderer.verifyBake(event);
     }
 
     @SubscribeEvent
@@ -260,6 +264,7 @@ public final class GensokyouClient {
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.RITUAL_CORE.get(), RitualCoreScreen::new);
         event.register(ModMenus.DANMAKU_ASSEMBLY_BENCH.get(), DanmakuAssemblyBenchScreen::new);
+        event.register(ModMenus.RITUAL_CRAFTING_WORKBENCH.get(), com.bitsson.gensokyou.client.screen.RitualCraftingWorkbenchScreen::new);
         event.register(ModMenus.RITUAL_BUILDER.get(), RitualBuilderScreen::new);
         event.register(ModMenus.RITUAL_EDITOR.get(), com.bitsson.gensokyou.client.screen.RitualEditorScreen::new);
         event.register(ModMenus.CRYSTAL_STORAGE.get(),

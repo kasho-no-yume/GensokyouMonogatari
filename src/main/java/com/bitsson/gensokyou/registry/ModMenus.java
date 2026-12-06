@@ -19,6 +19,11 @@ public final class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, Gensokyou.MODID);
 
+    public static final DeferredHolder<MenuType<?>, MenuType<com.bitsson.gensokyou.menu.RitualCraftingWorkbenchMenu>> RITUAL_CRAFTING_WORKBENCH =
+            MENUS.register("ritual_crafting_workbench", () -> new MenuType<>(
+                    (IContainerFactory<com.bitsson.gensokyou.menu.RitualCraftingWorkbenchMenu>) com.bitsson.gensokyou.menu.RitualCraftingWorkbenchMenu::new,
+                    FeatureFlags.VANILLA_SET));
+
     public static final DeferredHolder<MenuType<?>, MenuType<RitualCoreMenu>> RITUAL_CORE =
             MENUS.register("ritual_core", () -> new MenuType<>(
                     (IContainerFactory<RitualCoreMenu>) RitualCoreMenu::new,

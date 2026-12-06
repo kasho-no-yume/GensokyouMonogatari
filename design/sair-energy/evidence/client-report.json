@@ -1,0 +1,36 @@
+[
+  {
+    "inventory": "PASS",
+    "tier": 0,
+    "guiQuads": 2,
+    "nonGui": "3D"
+  },
+  {
+    "crystalY": -0.20000000000000018,
+    "clip": "idle",
+    "seconds": 5.8,
+    "stage": 2
+  },
+  {
+    "crystalY": 1.2000000000000002,
+    "clip": "idle",
+    "seconds": 1.7999999999999998,
+    "stage": 3
+  },
+  {
+    "batteryCharged": 2000,
+    "capacity": 10000000000,
+    "enabled": false,
+    "business": "PASS"
+  },
+  {
+    "voucher": "COMPLETED",
+    "guiMigration": "PASS"
+  },
+  {
+    "crystalY": -0.1999999999999993,
+    "clip": "idle",
+    "seconds": 5.800000000000001,
+    "stage": 8
+  }
+]

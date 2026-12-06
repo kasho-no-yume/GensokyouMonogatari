@@ -1,1 +1,80 @@
-{"type":"minecraft:crafting_shapeless","category":"misc","ingredients":[{"item":"gensokyou:ritual_core"},{"item":"gensokyou:ritual_stone_0"},{"item":"gensokyou:ritual_stone_0"},{"item":"gensokyou:ritual_pedestal"},{"item":"gensokyou:ritual_pedestal"},{"item":"minecraft:mud_bricks"},{"item":"minecraft:mud_bricks"},{"item":"minecraft:clay"},{"item":"minecraft:lantern"}],"result":{"id":"gensokyou:model_ritual_core","count":1,"components":{"gensokyou:model_ritual_layout":"gensokyou:haniyasu_kiln"}}}
+{
+  "type": "gensokyou:ritual_workbench",
+  "ritual": "gensokyou:haniyasu_circle",
+  "tier": 0,
+  "gate": 0,
+  "materials": [
+    {
+      "item": "gensokyou:ritual_core"
+    },
+    {
+      "item": "gensokyou:ritual_stone_0"
+    },
+    {
+      "item": "gensokyou:ritual_pedestal"
+    },
+    {
+      "item": "minecraft:mud_bricks"
+    },
+    {
+      "item": "minecraft:clay"
+    },
+    {
+      "item": "minecraft:lantern"
+    }
+  ],
+  "cells": [
+    {
+      "slot": 0,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 4,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 8,
+      "material": 3,
+      "count": 1
+    },
+    {
+      "slot": 36,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 40,
+      "material": 0,
+      "count": 1
+    },
+    {
+      "slot": 44,
+      "material": 2,
+      "count": 1
+    },
+    {
+      "slot": 72,
+      "material": 4,
+      "count": 1
+    },
+    {
+      "slot": 76,
+      "material": 1,
+      "count": 1
+    },
+    {
+      "slot": 80,
+      "material": 5,
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "gensokyou:model_ritual_core",
+    "count": 1,
+    "components": {
+      "gensokyou:model_ritual_layout": "gensokyou:haniyasu_kiln"
+    }
+  }
+}

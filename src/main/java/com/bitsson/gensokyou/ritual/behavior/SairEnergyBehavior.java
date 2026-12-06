@@ -18,8 +18,9 @@ import java.util.List;
  * 赛尔能源（{@code gensokyou:sair_energy_circle}）：创造模式调试用的无限供灵源。
  *
  * <p>被动型仪式，成型即生效，无启动态、无配方、无激活费（pattern 不写 {@code toggleable}）。
- * 结构仅「核心 + 同层八邻 {@code minecraft:bedrock}」共 9 格——基岩无法在生存合法获取，天然构成
- * 创造门槛。行为每 1 秒（20 tick）在 {@code serverPassiveTick}（不受 enabled 门控）把核心缓存
+ * 旧结构为「核心 + 同层八邻 {@code minecraft:bedrock}」共 9 格；模型形态为零供位反应堆，
+ * 模型核心由创造栏提供。两种形态均沿用创造调试用途。行为每 1 秒（20 tick）在
+ * {@code serverPassiveTick}（不受 enabled 门控）把核心缓存
  * 补满至 {@link BalanceNumbers#SAIR_ENERGY_BASE_CAPACITY}（默认 100 亿），使本仪式对外表现为
  * 永不枯竭的源：缓存被路由抽取后于下个补满周期恢复满额。补满走普通 {@code receive} 通道，
  * MUST NOT 走 {@code extractRouted/receiveRouted}（否则被自身 in=0 账本误截）。

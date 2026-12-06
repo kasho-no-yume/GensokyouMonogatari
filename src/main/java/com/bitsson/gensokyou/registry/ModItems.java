@@ -259,6 +259,9 @@ public final class ModItems {
     /** 弹幕方术装配台：主武器模块化修改方块。 */
     public static final DeferredItem<BlockItem> DANMAKU_ASSEMBLY_BENCH_ITEM =
             ITEMS.registerSimpleBlockItem("danmaku_assembly_bench", ModBlocks.DANMAKU_ASSEMBLY_BENCH);
+
+    public static final DeferredItem<BlockItem> RITUAL_CRAFTING_WORKBENCH =
+            ITEMS.registerSimpleBlockItem("ritual_crafting_workbench", ModBlocks.RITUAL_CRAFTING_WORKBENCH);
     /** 仪式石装饰变种物品（台阶/楼梯/墙 × 品阶 0-5，名字染品阶色）。 */
     public static final List<DeferredItem<TieredBlockItem>> RITUAL_STONE_SLAB_ITEMS = new ArrayList<>();
     public static final List<DeferredItem<TieredBlockItem>> RITUAL_STONE_STAIRS_ITEMS = new ArrayList<>();

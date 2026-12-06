@@ -55,6 +55,36 @@ def arc_slab(m, name, r_inner, r_outer, a0, a1, y, thickness=6.0, top="oak_floor
     return slab(m, name, corners, y, thickness, top)
 
 
+def annular_sector_slab(
+    m, name, r_inner, r_outer, a0, a1, y, thickness=6.0, segments=24,
+    top="oak_floor", inner="brass_gold", side="walnut_dark",
+):
+    """Create one watertight, non-overlapping mesh for a curved gallery floor."""
+    angles = np.linspace(a0, a1, segments + 1)
+    inner_top = [polar(r_inner, angle, y) for angle in angles]
+    outer_top = [polar(r_outer, angle, y) for angle in angles]
+    inner_bottom = [polar(r_inner, angle, y - thickness) for angle in angles]
+    outer_bottom = [polar(r_outer, angle, y - thickness) for angle in angles]
+    vertices = inner_top + outer_top + inner_bottom + outer_bottom
+    count = len(angles)
+    it, ot, ib, ob = 0, count, 2 * count, 3 * count
+    faces = []
+
+    for index in range(segments):
+        nxt = index + 1
+        faces.extend((
+            ([it + index, ot + index, ot + nxt, it + nxt], top),
+            ([ib + index, ib + nxt, ob + nxt, ob + index], "plaster_panel"),
+            ([ot + index, ob + index, ob + nxt, ot + nxt], side),
+            ([it + index, it + nxt, ib + nxt, ib + index], inner),
+        ))
+    faces.extend((
+        ([it, ib, ob, ot], side),
+        ([it + segments, ot + segments, ob + segments, ib + segments], side),
+    ))
+    return solid(m, name, vertices, faces)
+
+
 def beam(m, name, p0, p1, width=2.0, material="walnut_trim", top="brass_gold"):
     delta = np.array(p1) - np.array(p0)
     length = float(np.linalg.norm(delta))
@@ -74,6 +104,15 @@ def circle_route(name, radius, a0, a1, y):
     return route(name, [polar(radius, a0 + (a1 - a0) * i / count, y) for i in range(count + 1)])
 
 
+def regular_polygon_ray_radius(apothem, sides, phase_deg, angle_deg):
+    """Radius where a ray meets ModelBuilder.profile_mesh's regular-polygon edge."""
+    step = 360.0 / sides
+    normal0 = 180.0 - phase_deg - step * 0.5
+    nearest_normal = normal0 + round((angle_deg - normal0) / step) * step
+    delta = math.radians(angle_deg - nearest_normal)
+    return apothem / math.cos(delta)
+
+
 def radial_bridge(m, name, angle, r_inner, r_outer, y, width=32.0):
     a = math.radians(angle)
     radial = np.array([math.sin(a), -math.cos(a)])
@@ -87,23 +126,38 @@ def radial_bridge(m, name, angle, r_inner, r_outer, y, width=32.0):
     # 桥道只有墙厚至平台内缘的一小段外露；两端敞开，避免扶手横挡转向。
 
 
-def add_stair_wing(m, name, sign, radius, floor_levels, walk_radii):
+def add_stair_wing(m, name, sign, radius, floor_levels, walk_radii, floor_edge_radii):
     """墙外双侧弧形阶梯；每跑高 56u、7 级，每级半格，两端有水平转向平台。"""
     width = 28.0
     ri, ro = radius - width / 2, radius + width / 2
     routes = []
+    if not (len(floor_levels) == len(walk_radii) == len(floor_edge_radii)):
+        raise ValueError(f"{name}: floor levels, walk radii and floor edges must have equal lengths")
     m.push_group(name)
     landings = [(150.0, floor_levels[0], walk_radii[0]), (90.0, floor_levels[1], walk_radii[1])]
     if len(floor_levels) == 3:
         landings.append((42.0, floor_levels[2], walk_radii[2]))
 
     for floor, (angle, y, walk_r) in enumerate(landings):
+        # Keep only a small 4u seating allowance under the threshold so the
+        # player's footprint remains supported while the bridge no longer
+        # visibly runs across the main floor.
+        bridge_start = floor_edge_radii[floor] - 4.0
+        if bridge_start >= ri:
+            raise ValueError(f"{name}: floor {floor + 1} edge must end before the stair landing")
         for j in range(8):
             a0 = sign * (angle - 12 + 3 * j)
             a1 = sign * (angle - 9 + 3 * j)
             arc_slab(m, f"{name}_landing_{floor}_{j}", ri, ro, a0, a1, y)
-        radial_bridge(m, f"{name}_bridge_{floor}", sign * angle, walk_r, ro, y)
-        routes.append(route(f"{name}/floor_{floor + 1}_bridge", [polar(walk_r, sign * angle, y), polar(radius, sign * angle, y)]))
+        # The short bridge joins just inside the walk surface edge to the landing's
+        # inner edge; a 0.25u rise prevents the threshold from z-fighting with it.
+        radial_bridge(m, f"{name}_bridge_{floor}", sign * angle, bridge_start, ri, y + 0.25)
+        routes.append(route(f"{name}/floor_{floor + 1}_bridge", [
+            polar(walk_r, sign * angle, y),
+            polar(bridge_start, sign * angle, y),
+            polar(ri, sign * angle, y),
+            polar(radius, sign * angle, y),
+        ]))
         routes.append(circle_route(f"{name}/floor_{floor + 1}_turn", radius, sign * (angle - 6), sign * (angle + 6), y))
 
         # 平台外缘有护栏，跨桥方向保持开放；承重柱止于平台底，不伸入转向空间。
@@ -117,7 +171,8 @@ def add_stair_wing(m, name, sign, radius, floor_levels, walk_radii):
                 m.cube(f"{name}_pier_{floor}_{offset}", (x, floor_levels[0] + height / 2, z),
                        (4.5, height, 4.5), "walnut_dark", top_mat="walnut_trim", bottom_mat="stone_base")
 
-    for flight, (a_start, a_end) in enumerate(((144.0, 96.0), (84.0, 48.0))[:len(floor_levels) - 1]):
+    flight_angles = ((138.0, 102.0), (78.0, 54.0))
+    for flight, (a_start, a_end) in enumerate(flight_angles[:len(floor_levels) - 1]):
         y_low, y_high = floor_levels[flight:flight + 2]
         steps = math.ceil((y_high - y_low) / 8)
         rise = (y_high - y_low) / steps

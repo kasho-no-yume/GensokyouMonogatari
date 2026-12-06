@@ -29,7 +29,8 @@ final class BuiltinModelRituals {
                 definition("barrier_break_circle", "barrier_break_circle", 2, false, 8),
                 definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8),
                 definition("wujinzang_vault", "wujinzang_circle", 0, true, 4, 8, 16, 32, 64, 128),
-                dollOrchestration());
+                dollOrchestration(),
+                definition("sair_energy", "sair_energy_circle", 0, false, 0));
     }
 
     private static ModelRitualDefinition dollOrchestration() {

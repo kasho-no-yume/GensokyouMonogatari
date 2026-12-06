@@ -56,4 +56,4 @@ class DollOrchestrationExporter(Exporter):
 
 if __name__ == "__main__":
     main(__file__, "doll_orchestration", "doll_orchestration", "doll_orchestration_circle",
-         (16, 32, 64), ((13, 14, 10), (19, 18, 14), (23, 22, 19)), DollOrchestrationExporter)
+         (16, 32, 64), ((13, 14, 10), (21, 19, 14), (23, 22, 19)), DollOrchestrationExporter)

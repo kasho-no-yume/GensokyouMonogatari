@@ -161,8 +161,9 @@ class ZaohuaModelTest {
             var result = json.getAsJsonObject("result");
             assertEquals("gensokyou:model_ritual_core", result.get("id").getAsString());
             assertEquals(layout.id().toString(), result.getAsJsonObject("components").get("gensokyou:model_ritual_layout").getAsString());
-            var ingredients = json.getAsJsonArray("ingredients");
-            assertEquals(9, ingredients.size());
+            assertEquals("gensokyou:ritual_workbench", json.get("type").getAsString());
+            var ingredients = json.getAsJsonArray("materials");
+            assertEquals(9, json.getAsJsonArray("cells").size());
             if (tier > 0) {
                 var previous = ingredients.get(0).getAsJsonObject();
                 assertEquals("neoforge:components", previous.get("type").getAsString());

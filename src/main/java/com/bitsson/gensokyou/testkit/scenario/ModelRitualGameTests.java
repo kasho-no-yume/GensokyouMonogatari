@@ -304,21 +304,20 @@ public final class ModelRitualGameTests {
             var layout = ModelRitualLayout.chinkon(i + 1); ItemStack stack = display.get(i);
             test.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "shared item, ordered ritual/tier components, stateless identity");
             var holder = level.getRecipeManager().byKey(layout.id()).orElseThrow();
-            test.assertTrue(holder.value() instanceof net.minecraft.world.item.crafting.ShapelessRecipe, "all tiers have real vanilla shapeless recipes discoverable by JEI");
-            var recipe = (net.minecraft.world.item.crafting.ShapelessRecipe) holder.value();
-            test.assertValueEqual(recipe.getIngredients().size(), 9, "recipe fits a standard crafting table");
-            List<ItemStack> grid = recipe.getIngredients().stream().map(ingredient -> ingredient.getItems()[0].copy()).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
-            grid.getFirst().set(DataComponents.CUSTOM_NAME, Component.literal("input components must not travel"));
-            Collections.reverse(grid);
-            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
-            test.assertTrue(recipe.matches(input, level), "ingredient order is irrelevant");
+            test.assertTrue(holder.value() instanceof com.bitsson.gensokyou.ritual.crafting.RitualWorkbenchRecipe, "all tiers use real dedicated workbench recipes discoverable by JEI");
+            var recipe = (com.bitsson.gensokyou.ritual.crafting.RitualWorkbenchRecipe) holder.value();
+            test.assertValueEqual(recipe.getIngredients().size(), 81, "recipe has an ordered 9x9 grid");
+            var input = new com.bitsson.gensokyou.ritual.crafting.WorkbenchInventory();
+            for (var cell : recipe.cells()) input.setStackInSlot(cell.slot(), recipe.ingredient(cell).getItems()[0].copyWithCount(cell.count()));
+            input.getStackInSlot(recipe.cells().getFirst().slot()).set(DataComponents.CUSTOM_NAME, Component.literal("input components must not travel"));
+            test.assertTrue(recipe.matches(input, level), "ordered material cells match");
             ItemStack result = recipe.assemble(input, level.registryAccess());
             test.assertTrue(result.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(result) == layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "crafting produces a fresh component core without copying input state");
             if (i > 0) {
-                int previous = -1; for (int j = 0; j < grid.size(); j++) if (grid.get(j).getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem) previous = j;
+                int previous = -1; for (int j = 0; j < 81; j++) if (input.getItem(j).getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem) previous = j;
                 test.assertTrue(previous >= 0, "higher tiers require the preceding fresh core");
-                grid.set(previous, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), i)));
-                test.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), level), "a stateful migration voucher cannot be consumed by an upgrade recipe");
+                input.setStackInSlot(previous, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), i)));
+                test.assertFalse(recipe.matches(input, level), "a stateful migration voucher cannot be consumed by an upgrade recipe");
             }
         }
         test.succeed();

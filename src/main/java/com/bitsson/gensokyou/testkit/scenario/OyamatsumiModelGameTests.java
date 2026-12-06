@@ -224,20 +224,20 @@ public final class OyamatsumiModelGameTests {
             var stack = display.get(index);
             h.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "one shared item, fresh component identity");
             h.assertValueEqual(ModelRitualCoreItem.layout(ItemStack.parse(world.registryAccess(), stack.save(world.registryAccess())).orElseThrow()), layout, "shared layout component serializes");
-            var recipe = (ShapelessRecipe) world.getRecipeManager().byKey(layout.id()).orElseThrow().value();
-            h.assertValueEqual(recipe.getIngredients().size(), 9, "survival recipe fits crafting table");
-            var grid = recipe.getIngredients().stream().map(i -> i.getItems()[0].copy()).collect(Collectors.toCollection(ArrayList::new));
-            grid.getFirst().set(DataComponents.CUSTOM_NAME, Component.literal("not inherited")); Collections.reverse(grid);
-            var input = CraftingInput.of(3,3,grid); h.assertTrue(recipe.matches(input, world), "shapeless recipe matches real ingredients");
+            var recipe = RitualWorkbenchRecipeTestSupport.recipe(h, world, layout);
+            var input = RitualWorkbenchRecipeTestSupport.filled(recipe);
+            input.getStackInSlot(recipe.cells().getFirst().slot()).set(DataComponents.CUSTOM_NAME, Component.literal("not inherited"));
+            h.assertTrue(recipe.matches(input, world), "ordered recipe matches real ingredients");
             var output = recipe.assemble(input, world.registryAccess());
             h.assertTrue(ModelRitualCoreItem.layout(output) == layout && !output.has(DataComponents.CUSTOM_NAME) && !output.has(ModDataComponents.RITUAL_MIGRATION.get()), "output never inherits source inventory or voucher");
             if (tier > 0) {
-                int prior = java.util.stream.IntStream.range(0,grid.size()).filter(i -> grid.get(i).is(ModItems.MODEL_RITUAL_CORE.get())).findFirst().orElseThrow();
-                grid.set(prior, layout.coreStack()); h.assertFalse(recipe.matches(CraftingInput.of(3,3,grid),world), "same family wrong tier cannot upgrade");
-                grid.set(prior, ModelRitualLayout.kagutsuchi(tier - 1).coreStack()); h.assertFalse(recipe.matches(CraftingInput.of(3,3,grid),world), "another family cannot substitute shared item");
-                grid.set(prior, new ItemStack(ModItems.MODEL_RITUAL_CORE.get())); h.assertFalse(recipe.matches(CraftingInput.of(3,3,grid),world), "bare shared item without layout is rejected");
-                grid.set(prior, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), tier - 1))); h.assertFalse(recipe.matches(CraftingInput.of(3,3,grid),world), "stateful migration package cannot be an upgrade input");
-                grid.set(prior, layout(tier - 1).coreStack()); h.assertTrue(recipe.matches(CraftingInput.of(3,3,grid),world), "exact preceding layout is accepted");
+                int prior = RitualWorkbenchRecipeTestSupport.coreSlot(input);
+                h.assertTrue(prior >= 0, "higher-tier recipe contains the preceding core");
+                input.setStackInSlot(prior, layout.coreStack()); h.assertFalse(recipe.matches(input, world), "same family wrong tier cannot upgrade");
+                input.setStackInSlot(prior, ModelRitualLayout.kagutsuchi(tier - 1).coreStack()); h.assertFalse(recipe.matches(input, world), "another family cannot substitute shared item");
+                input.setStackInSlot(prior, new ItemStack(ModItems.MODEL_RITUAL_CORE.get())); h.assertFalse(recipe.matches(input, world), "bare shared item without layout is rejected");
+                input.setStackInSlot(prior, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), tier - 1))); h.assertFalse(recipe.matches(input, world), "stateful migration package cannot be an upgrade input");
+                input.setStackInSlot(prior, layout(tier - 1).coreStack()); h.assertTrue(recipe.matches(input, world), "exact preceding layout is accepted");
             }
         }
         h.succeed();

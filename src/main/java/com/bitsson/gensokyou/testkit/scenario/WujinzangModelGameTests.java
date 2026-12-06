@@ -37,6 +37,7 @@ public final class WujinzangModelGameTests {
             result.add(test("t" + t + "_storage_reload", h -> storage(h, t)));
             result.add(test("t" + t + "_migration", h -> migration(h, t)));
             result.add(test("t" + t + "_protection", h -> protection(h, t)));
+            result.add(test("t" + t + "_flat_ground", h -> groundClearance(h, t)));
         }
         // Reuse the original ordinary-inventory/menu contracts after changing
         // shared model capabilities and the real-crystal migration transaction.
@@ -137,6 +138,40 @@ public final class WujinzangModelGameTests {
     private static IItemHandler handler(ServerLevel w, BlockPos at) {
         return Objects.requireNonNull(w.getCapability(Capabilities.ItemHandler.BLOCK, at, Direction.UP));
     }
+    private static void groundClearance(GameTestHelper h, int tier) {
+        var w = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var p = actor(w, at);
+        var l = layout(tier); var packed = fresh(h, tier, at, p); var originalStructure = packed.freshStructure();
+        Set<BlockPos> foundation = new HashSet<>();
+        for (var offset : BlockPos.betweenClosed((int) Math.floor(l.bounds().minX), -2, (int) Math.floor(l.bounds().minZ),
+                (int) Math.ceil(l.bounds().maxX), -1, (int) Math.ceil(l.bounds().maxZ))) {
+            BlockPos pos = at.offset(offset); foundation.add(pos);
+            w.setBlock(pos, Blocks.STONE.defaultBlockState(), FLAGS);
+        }
+        var preview = MigrationPreview.decode(packed.getUpdateTag(w.registryAccess()).getCompound("Preview"));
+        h.assertTrue(!preview.isEmpty() && MigrationPreview.classify(at, preview, w::getBlockState, w::hasChunkAt).conflicts().isEmpty(),
+                "solid flat ground produces no decorative conflict outlines");
+        RitualMigration.persistWorld(w, MigrationContents.snapshot(w, Set.of(at)));
+        ModelRitualGameTests.reloadBEs(w, Set.of(at));
+        packed = (PackedRitualBlockEntity) w.getBlockEntity(at);
+        h.assertValueEqual(packed.freshStructure(), originalStructure, "saved previews retain their published identity");
+        RitualMigration.useFresh(p, at, packed);
+        h.assertTrue(w.getBlockEntity(at) instanceof RitualCoreBlockEntity, "first confirmation expands directly on flat ground");
+        var core = (RitualCoreBlockEntity) w.getBlockEntity(at); tick(core, 20);
+        h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "all physical model parts form above the foundation");
+        verifyCrystals(h, core, tier, false); start(h, core, p);
+        h.assertTrue(handler(w, at).insertItem(0, new ItemStack(Items.DIAMOND, 37), false).isEmpty(), "flat-ground vault uses real storage");
+        var token = RitualMigration.pack(p, core, phase -> {});
+        w.setBlock(at, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), FLAGS);
+        ((PackedRitualBlockEntity) w.getBlockEntity(at)).setToken(token);
+        RitualMigration.use(p, at, token);
+        h.assertTrue(w.getBlockEntity(at) instanceof RitualCoreBlockEntity, "migration expands on the same flat ground without a second confirmation");
+        core = (RitualCoreBlockEntity) w.getBlockEntity(at); tick(core, 20);
+        verifyCrystals(h, core, tier, false);
+        h.assertValueEqual(WujinzangStorage.aggregate(w, core.activeMatch()).stream().mapToLong(WujinzangStorage.Agg::count).sum(),
+                37L, "flat-ground migration conserves real crystal contents");
+        h.assertTrue(foundation.stream().allMatch(pos -> w.getBlockState(pos).is(Blocks.STONE)), "preview, expansion and migration preserve every foundation block");
+        Gensokyou.LOGGER.info("[WUJINZANG-MODEL] T{} flat-ground/preview/reload/migration PASS", tier); h.succeed();
+    }
     static void storage(GameTestHelper h, int tier) {
         var w = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var p = actor(w, at);
         var core = build(h, tier, at, p); start(h, core, p); verifyCrystals(h, core, tier, true);
@@ -208,7 +243,15 @@ public final class WujinzangModelGameTests {
     }
     private static void protection(GameTestHelper h, int tier) {
         var w = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var p = actor(w, at);
-        var packed = fresh(h, tier, at, p); var obstacle = at.offset(layout(tier).logicalSlotAt(0).cell()).above();
+        var packed = fresh(h, tier, at, p);
+        var body = layout(tier).cells().values().stream().filter(c -> !c.offset().equals(BlockPos.ZERO)
+                && c.slot() < 0 && !c.collisionShape().isEmpty()).findFirst().orElseThrow();
+        var physicalObstacle = at.offset(body.offset());
+        w.setBlock(physicalObstacle, Blocks.CHEST.defaultBlockState(), FLAGS); RitualMigration.useFresh(p, at, packed);
+        h.assertTrue(w.getBlockEntity(at) == packed && w.getBlockState(physicalObstacle).is(Blocks.CHEST),
+                "physical floor and stair conflicts still preserve the package and obstacle");
+        w.setBlock(physicalObstacle, Blocks.AIR.defaultBlockState(), FLAGS);
+        var obstacle = at.offset(layout(tier).logicalSlotAt(0).cell()).above();
         w.setBlock(obstacle, Blocks.CHEST.defaultBlockState(), FLAGS); RitualMigration.useFresh(p, at, packed);
         h.assertTrue(w.getBlockEntity(at) == packed && w.getBlockState(obstacle).is(Blocks.CHEST), "real crystal host conflict preserves the package and obstacle");
         w.setBlock(obstacle, Blocks.AIR.defaultBlockState(), FLAGS);

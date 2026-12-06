@@ -309,19 +309,19 @@ public final class ZaohuaModelGameTests {
             var layout = layout(tier);
             int index = java.util.stream.IntStream.range(0, display.size()).filter(i -> ModelRitualCoreItem.layout(display.get(i)) == layout).findFirst().orElseThrow();
             h.assertTrue(previous < 0 || index == previous + 1, "all six creative cores grouped by ascending tier"); previous = index;
-            var recipe = (ShapelessRecipe) world.getRecipeManager().byKey(layout.id()).orElseThrow().value();
-            h.assertValueEqual(recipe.getIngredients().size(), 9, "nine-slot survival recipe");
-            var grid = recipe.getIngredients().stream().map(i -> i.getItems()[0].copy()).collect(Collectors.toCollection(ArrayList::new)); Collections.reverse(grid);
-            grid.getFirst().set(DataComponents.CUSTOM_NAME, Component.literal("do not inherit"));
-            h.assertTrue(recipe.matches(CraftingInput.of(3, 3, grid), world), "real recipe matches");
-            var result = recipe.assemble(CraftingInput.of(3, 3, grid), world.registryAccess());
+            var recipe = RitualWorkbenchRecipeTestSupport.recipe(h, world, layout);
+            var input = RitualWorkbenchRecipeTestSupport.filled(recipe);
+            input.getStackInSlot(recipe.cells().getFirst().slot()).set(DataComponents.CUSTOM_NAME, Component.literal("do not inherit"));
+            h.assertTrue(recipe.matches(input, world), "ordered workbench recipe matches");
+            var result = recipe.assemble(input, world.registryAccess());
             h.assertTrue(result.is(ModItems.MODEL_RITUAL_CORE.get()) && ModelRitualCoreItem.layout(result) == layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "new empty core with exact component");
             if (tier > 0) {
-                int prior = java.util.stream.IntStream.range(0, grid.size()).filter(i -> grid.get(i).is(ModItems.MODEL_RITUAL_CORE.get())).findFirst().orElseThrow();
+                int prior = RitualWorkbenchRecipeTestSupport.coreSlot(input);
+                h.assertTrue(prior >= 0, "higher-tier recipe contains the preceding core");
                 for (var wrong : List.of(layout.coreStack(), ModelRitualLayout.chinkon(tier).coreStack(), new ItemStack(ModItems.MODEL_RITUAL_CORE.get()), RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), tier - 1)))) {
-                    grid.set(prior, wrong); h.assertFalse(recipe.matches(CraftingInput.of(3, 3, grid), world), "wrong family/tier/bare item/voucher rejected");
+                    input.setStackInSlot(prior, wrong); h.assertFalse(recipe.matches(input, world), "wrong family/tier/bare item/voucher rejected");
                 }
-                grid.set(prior, layout(tier - 1).coreStack()); h.assertTrue(recipe.matches(CraftingInput.of(3, 3, grid), world), "exact previous identity accepted");
+                input.setStackInSlot(prior, layout(tier - 1).coreStack()); h.assertTrue(recipe.matches(input, world), "exact previous identity accepted");
             }
         }
         h.succeed();

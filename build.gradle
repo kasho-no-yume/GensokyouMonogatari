@@ -48,6 +48,7 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou_model_safety/**'
     exclude 'data/gensokyou_bousen/**'
     exclude 'data/gensokyou_mirror/**'
+    exclude 'data/gensokyou_workbench/**'
 }
 
 repositories {
@@ -92,6 +93,12 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('sairEnergyModelPreview').isPresent()) {
+                gameDirectory = project.file('build/sair-energy-model-preview')
+                systemProperty 'gensokyou.sairEnergyModelPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('wujinzangModelPreview').isPresent()) {
                 gameDirectory = project.file('build/wujinzang-model-preview')
                 systemProperty 'gensokyou.wujinzangModelPreview', 'true'
@@ -312,11 +319,13 @@ neoForge {
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
                     || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
                     || providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
-                    || providers.gradleProperty('wujinzangModelTestsOnly').isPresent()
+                    || providers.gradleProperty('wujinzangModelTestsOnly').isPresent() || providers.gradleProperty('sairEnergyModelTestsOnly').isPresent()
                     || providers.gradleProperty('modelRitualPlayerSafetyTestsOnly').isPresent()) {
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
             }
             gameDirectory = project.file(providers.gradleProperty('gameTestDirectory').getOrElse(
+                    providers.gradleProperty('sairEnergyModelTestsOnly').isPresent()
+                            ? 'build/sair-energy-model-gametest-run' :
                     providers.gradleProperty('wujinzangModelTestsOnly').isPresent()
                             ? 'build/wujinzang-model-gametest-run' :
                     providers.gradleProperty('hyakkiModelTestsOnly').isPresent()
@@ -348,6 +357,7 @@ neoForge {
                             ? 'build/migration-gametest-run' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                             ? 'build/wujinzang-gametest-run' : 'build/gametest-run'))
             systemProperty 'gensokyou.zaohuaModelTestsOnly', providers.gradleProperty('zaohuaModelTestsOnly').isPresent().toString()
+            systemProperty 'gensokyou.sairEnergyModelTestsOnly', providers.gradleProperty('sairEnergyModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.dayCycleModelTestsOnly', providers.gradleProperty('dayCycleModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.reiyokuModelTestsOnly', providers.gradleProperty('reiyokuModelTestsOnly').isPresent().toString()
             systemProperty 'gensokyou.houjounoModelTestsOnly', providers.gradleProperty('houjounoModelTestsOnly').isPresent().toString()
@@ -365,7 +375,8 @@ neoForge {
                     || providers.gradleProperty('shujouModelTestsOnly').isPresent() || providers.gradleProperty('kanayamahikoModelTestsOnly').isPresent()
                     || providers.gradleProperty('sunakoModelTestsOnly').isPresent() || providers.gradleProperty('shikenModelTestsOnly').isPresent()
                     || providers.gradleProperty('seiiModelTestsOnly').isPresent() || providers.gradleProperty('barrierBreakModelTestsOnly').isPresent()
-                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent() || providers.gradleProperty('wujinzangModelTestsOnly').isPresent())
+                    || providers.gradleProperty('hyakkiModelTestsOnly').isPresent() || providers.gradleProperty('wujinzangModelTestsOnly').isPresent()
+                    || providers.gradleProperty('sairEnergyModelTestsOnly').isPresent())
                     ? 'gensokyou_model_only' : providers.gradleProperty('tsukumogamiModelTestsOnly').isPresent()
                     ? 'gensokyou_tsukumogami' : providers.gradleProperty('yumewatariModelTestsOnly').isPresent()
                     ? 'gensokyou_yumewatari' : providers.gradleProperty('bousenModelTestsOnly').isPresent()
@@ -377,6 +388,27 @@ neoForge {
                     ? 'gensokyou_migration' : providers.gradleProperty('mirrorSampleTestsOnly').isPresent()
                     ? 'gensokyou_mirror' : providers.gradleProperty('wujinzangTestsOnly').isPresent()
                     ? 'gensokyou_wujinzang' : "${project.mod_id},gensokyou_wujinzang,gensokyou_mirror"
+        }
+
+        ritualWorkbenchGameTest {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/ritual-workbench-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_workbench'
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+        }
+        ritualCoreRecipeRegressionGameTest {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/ritual-core-recipe-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_models,gensokyou_zaohua'
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+        }
+        ritualWorkbenchPreview {
+            client()
+            gameDirectory = project.file('build/ritual-workbench-preview')
+            systemProperty 'gensokyou.ritualWorkbenchPreview', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+            programArguments.addAll '--width', '1280', '--height', '800'
         }
 
         data {
@@ -625,6 +657,22 @@ if (providers.gradleProperty('wujinzangModelPreview').isPresent()) {
         doLast {
             if (!vaultPassFile.exists() || vaultPassFile.getText('UTF-8').trim() != 'WUJINZANG_CLIENT PASS layouts=6 clips=4') {
                 throw new GradleException('Vault client acceptance failed; inspect build/wujinzang-model-preview/logs/latest.log')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('sairEnergyModelPreview').isPresent()) {
+    def sairPassFile = layout.projectDirectory.file('build/sair-energy-model-preview/sair-client-pass.txt').asFile
+    tasks.named('runClient').configure {
+        doFirst {
+            if (sairPassFile.exists() && !sairPassFile.delete()) {
+                throw new GradleException('Cannot clear stale Sair acceptance marker')
+            }
+        }
+        doLast {
+            if (!sairPassFile.exists() || sairPassFile.getText('UTF-8').trim() != 'SAIR_CLIENT PASS layouts=1') {
+                throw new GradleException('Sair client acceptance failed; inspect build/sair-energy-model-preview/logs/latest.log')
             }
         }
     }

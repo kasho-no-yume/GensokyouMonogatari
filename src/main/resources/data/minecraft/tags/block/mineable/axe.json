@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "gensokyou:ritual_crafting_workbench",
+    "gensokyou:ritual_crafting_workbench_part",
     "gensokyou:sacred_wood",
     "gensokyou:magic_wood",
     "gensokyou:eternal_wood",

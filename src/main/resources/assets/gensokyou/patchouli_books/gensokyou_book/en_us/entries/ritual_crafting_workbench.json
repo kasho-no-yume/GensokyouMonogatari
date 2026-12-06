@@ -1,0 +1,9 @@
+{
+  "name": "gensokyou.book.ritual.workbench.name",
+  "icon": "gensokyou:ritual_crafting_workbench",
+  "category": "gensokyou:rituals",
+  "pages": [
+    {"type": "patchouli:text", "text": "gensokyou.book.ritual.workbench.text"},
+    {"type": "patchouli:crafting", "recipe": "gensokyou:ritual_crafting_workbench"}
+  ]
+}

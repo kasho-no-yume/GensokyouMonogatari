@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/sair_energy/energy_core.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/sair_energy_atlas","atlas":"gensokyou:block/sair_energy_atlas"}}

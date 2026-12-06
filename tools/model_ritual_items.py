@@ -30,6 +30,7 @@ MODEL_ONLY_VARIANTS = (
     "wujinzang_vault", "wujinzang_vault_t1", "wujinzang_vault_t2",
     "wujinzang_vault_t3", "wujinzang_vault_t4", "wujinzang_vault_t5",
     "doll_orchestration_t3", "doll_orchestration_t4", "doll_orchestration_t5",
+    "sair_energy",
 )
 
 
@@ -42,17 +43,8 @@ def sources(families=(*LEGACY_FAMILIES, "oyamatsumi-shrine", "kukunochi-grove", 
 
 
 def recipe(name, ingredients):
-    variants = {f"gensokyou:{key}" for key in sources()}
-    legacy_variants = {f"gensokyou:{key}" for key in sources(LEGACY_FAMILIES)}
-    return {
-        "type": "minecraft:crafting_shapeless", "category": "misc",
-        "ingredients": [
-            {"type": "neoforge:components", "items": [ITEM, item] if item in legacy_variants else [ITEM],
-             "components": {COMPONENT: item}} if item in variants else {"item": item}
-            for item in ingredients
-        ],
-        "result": {"id": ITEM, "count": 1, "components": {COMPONENT: f"gensokyou:{name}"}},
-    }
+    from ritual_workbench_recipes import model_recipe
+    return model_recipe(name, ingredients)
 
 
 def model_variant(identifier):
@@ -82,7 +74,7 @@ def main():
     for path, data in assets.items():
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
         if args.check:
-            assert path.read_text(encoding="utf-8") == text, f"Stale core asset: {path}"
+            assert json.loads(path.read_text(encoding="utf-8")) == data, f"Stale core asset: {path}"
         else:
             path.write_text(text, encoding="utf-8")
     print(f"Model ritual items {'PASS' if args.check else 'generated'}: {len(variants)} model variants, {len(recipes)} recipes, one item")

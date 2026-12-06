@@ -147,6 +147,7 @@ public class GensokyouJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
+        registration.addRecipeCategories(new RitualWorkbenchCategory(guiHelper));
         List<RitualRecipeCategory> categories = new ArrayList<>();
         for (ResourceLocation patternId : DEDICATED_TABS) {
             // 造化页签配方卡不画配方名（原料/产物已足以辨识，且旧配方名多为无本地化的机翻串）
@@ -196,6 +197,7 @@ public class GensokyouJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalysts(RitualWorkbenchCategory.TYPE, ModBlocks.RITUAL_CRAFTING_WORKBENCH.get());
         registration.addRecipeCatalysts(SpiritTreatmentCategory.OXIDATION, ModBlocks.SPIRIT_OXIDIZER.get());
         registration.addRecipeCatalysts(SpiritTreatmentCategory.FREEZING, ModBlocks.SPIRIT_FREEZER.get());
         for (var layout : com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all()) {
@@ -211,6 +213,10 @@ public class GensokyouJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null) registration.addRecipes(RitualWorkbenchCategory.TYPE,
+                level.getRecipeManager().getAllRecipesFor(com.bitsson.gensokyou.registry.ModWorkbenchRecipes.TYPE.get())
+                        .stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList());
         var oxidation = WeatheringCopper.NEXT_BY_BLOCK.get().keySet().stream()
                 .sorted(java.util.Comparator.comparing(BuiltInRegistries.BLOCK::getKey))
                 .map(SpiritTreatmentRecipes::oxidation)

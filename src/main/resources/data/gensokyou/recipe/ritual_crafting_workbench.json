@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["SPS", "SCS", "WWW"],
+  "key": {
+    "S": {"item": "gensokyou:ritual_stone_0"},
+    "P": {"item": "gensokyou:ppoint"},
+    "C": {"item": "minecraft:crafting_table"},
+    "W": {"tag": "minecraft:planks"}
+  },
+  "result": {"id": "gensokyou:ritual_crafting_workbench", "count": 1}
+}

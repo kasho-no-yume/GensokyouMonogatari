@@ -42,7 +42,14 @@ from _bbmodel_kit import (
     render_view,
 )
 from _mesh_winding import outward_mesh
-from architecture import add_connected_roof, add_stair_wing, audit_access, circle_route
+from architecture import (
+    add_connected_roof,
+    add_stair_wing,
+    annular_sector_slab,
+    audit_access,
+    circle_route,
+    regular_polygon_ray_radius,
+)
 
 OUT_DIR = Path(__file__).resolve().parent
 NS = "doll_orchestration"
@@ -541,44 +548,32 @@ def add_arc_balcony_ring(
     add_outer_rail: bool = True,
 ) -> None:
     """
-    用平滑分段扇形块构建环形马蹄回廊楼板、内沿黄铜栏杆与外沿栏杆（楼梯口自动让位）。
+    用单片连续曲面构建环形马蹄回廊楼板，分段铺设内外沿栏杆（楼梯口自动让位）。
     """
     step = (deg_end - deg_start) / segments
-    mid_r = 0.5 * (r_inner + r_outer)
-    radial_w = r_outer - r_inner
 
     def in_gap(deg: float) -> bool:
         return any(a <= deg <= b for a, b in rail_gap_ranges)
+
+    # 楼板用单个闭合曲面承载，避免独立方形板在拼接处互相穿插。
+    annular_sector_slab(
+        m,
+        f"{prefix}_deck_continuous",
+        r_inner,
+        r_outer,
+        deg_start,
+        deg_end,
+        y_top,
+        thickness=thickness,
+        segments=segments,
+    )
 
     for i in range(segments):
         d0 = deg_start + i * step
         d1 = d0 + step
         dm = 0.5 * (d0 + d1)
-        chord_outer = 2.0 * r_outer * math.sin(math.radians(abs(step) * 0.52)) + 2.0
-        cx, cz = arc_pos(mid_r, dm)
-
-        # 楼板主段
-        m.cube(
-            f"{prefix}_deck_{i}",
-            (cx, y_top - thickness * 0.5, cz),
-            (chord_outer, thickness, radial_w),
-            "walnut_dark",
-            top_mat="oak_floor",
-            bottom_mat="plaster_panel",
-            rotation=(0.0, -dm, 0.0),
-        )
-        # 内沿装饰檐线
-        ix, iz = arc_pos(r_inner + 1.2, dm)
-        chord_in = 2.0 * r_inner * math.sin(math.radians(abs(step) * 0.52)) + 1.6
-        m.cube(
-            f"{prefix}_in_trim_{i}",
-            (ix, y_top - thickness * 0.5 - 1.2, iz),
-            (chord_in, thickness + 2.4, 2.8),
-            "brass_gold",
-            top_mat="walnut_trim",
-            bottom_mat="brass_dark",
-            rotation=(0.0, -dm, 0.0),
-        )
+        chord_in = 2.0 * (r_inner + 2.0) * math.sin(math.radians(abs(step) * 0.5))
+        chord_outer = 2.0 * (r_outer - 2.0) * math.sin(math.radians(abs(step) * 0.5))
 
         # 内侧护栏（始终连续，保障走廊不跌落）
         if add_inner_rail:
@@ -618,7 +613,7 @@ def add_arc_balcony_ring(
             m.cube(
                 f"{prefix}_out_rail_{i}",
                 (ox, y_top + 11.5, oz),
-                (chord_outer * 0.96, 2.2, 2.4),
+                (chord_outer, 2.2, 2.4),
                 "walnut_trim",
                 top_mat="brass_gold",
                 bottom_mat="walnut_dark",
@@ -1194,8 +1189,12 @@ def build_t4(uv: dict[str, tuple[int, int, int, int]]):
 
     t4_access = []
     for side, sign in (("west", -1), ("east", 1)):
-        t4_access.extend(add_stair_wing(m, f"t4_stair_{side}", sign, 132.0,
-                                        [y1, y2], [80.0, 90.0]))
+        t4_access.extend(add_stair_wing(
+            m, f"t4_stair_{side}", sign, 152.0, [y1, y2], [80.0, 90.0],
+            # Bridge only spans the gap from each floor's actual outer edge to
+            # the stair's inner edge; it must not lie on top of either floor.
+            [regular_polygon_ray_radius(126.0, 8, 22.5, 150.0), 114.0],
+        ))
         t4_access.append(circle_route(f"t4_stair_{side}/ground_approach", 80.0,
                                       sign * 180.0, sign * 150.0, y1))
         t4_access.append(circle_route(f"t4_stair_{side}/upper_gallery_aisle", 90.0,
@@ -1361,8 +1360,10 @@ def build_t5(uv: dict[str, tuple[int, int, int, int]]):
 
     t5_access = []
     for side, sign in (("west", -1), ("east", 1)):
-        t5_access.extend(add_stair_wing(m, f"t5_stair_{side}", sign, 164.0,
-                                        [y1, y2, y3], [80.0, 92.0, 108.0]))
+        t5_access.extend(add_stair_wing(
+            m, f"t5_stair_{side}", sign, 166.0, [y1, y2, y3], [80.0, 92.0, 108.0],
+            [regular_polygon_ray_radius(140.0, 8, 22.5, 150.0), 130.0, 140.0],
+        ))
         t5_access.append(circle_route(f"t5_stair_{side}/ground_approach", 80.0,
                                       sign * 180.0, sign * 150.0, y1))
         t5_access.append(circle_route(f"t5_stair_{side}/second_floor_aisle", 92.0,

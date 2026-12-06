@@ -137,36 +137,36 @@
     }
   },
   "T4": {
-    "static_quads": 6626,
+    "static_quads": 6436,
     "dynamic_quads": 684,
-    "total_quads": 7310,
-    "mesh_elements": 202,
-    "cube_elements": 495,
+    "total_quads": 7120,
+    "mesh_elements": 203,
+    "cube_elements": 447,
     "pedestal_count": 32,
     "bbox_min_units": [
-      -146.05,
+      -166.0,
       0.0,
       -133.39
     ],
     "bbox_max_units": [
-      146.05,
+      166.0,
       210.0,
-      138.85
+      157.88
     ],
     "static_size_blocks": [
-      18.26,
+      20.75,
       13.12,
-      17.02
+      18.2
     ],
     "anim_max_blocks": [
-      18.66,
+      21.15,
       13.72,
-      17.42
+      18.6
     ],
     "clearance_blocks": [
-      19,
+      22,
       14,
-      18
+      19
     ],
     "slots": [
       [
@@ -332,7 +332,7 @@
     ],
     "tier": "T4",
     "audit": {
-      "mesh_elements": 202,
+      "mesh_elements": 203,
       "reversed_faces": 0,
       "repaired_caps": 0,
       "open_components": 0,
@@ -341,7 +341,7 @@
       "idle_loop_seamless": true,
       "architecture": {
         "routes_checked": 16,
-        "player_volume_samples": 1530,
+        "player_volume_samples": 1596,
         "player_width_blocks": 0.6,
         "player_height_blocks": 1.8,
         "horizontal_margin_units": 1.0,
@@ -354,31 +354,31 @@
     }
   },
   "T5": {
-    "static_quads": 12982,
+    "static_quads": 12538,
     "dynamic_quads": 1530,
-    "total_quads": 14512,
-    "mesh_elements": 375,
-    "cube_elements": 1023,
+    "total_quads": 14068,
+    "mesh_elements": 377,
+    "cube_elements": 911,
     "pedestal_count": 64,
     "bbox_min_units": [
-      -178.0,
+      -180.0,
       0.0,
       -161.39
     ],
     "bbox_max_units": [
-      178.0,
+      180.0,
       292.0,
-      169.29
+      171.19
     ],
     "static_size_blocks": [
-      22.25,
+      22.5,
       18.25,
-      20.67
+      20.79
     ],
     "anim_max_blocks": [
-      22.65,
+      22.9,
       18.85,
-      21.07
+      21.19
     ],
     "clearance_blocks": [
       23,
@@ -709,7 +709,7 @@
     ],
     "tier": "T5",
     "audit": {
-      "mesh_elements": 375,
+      "mesh_elements": 377,
       "reversed_faces": 0,
       "repaired_caps": 0,
       "open_components": 0,
@@ -718,7 +718,7 @@
       "idle_loop_seamless": true,
       "architecture": {
         "routes_checked": 25,
-        "player_volume_samples": 2960,
+        "player_volume_samples": 2908,
         "player_width_blocks": 0.6,
         "player_height_blocks": 1.8,
         "horizontal_margin_units": 1.0,

@@ -217,25 +217,23 @@ public final class KagutsuchiModelGameTests {
             h.assertTrue(stack.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(stack) == layout && !stack.has(ModDataComponents.RITUAL_MIGRATION.get()), "one creative item, ritual-grouped tier components, no world token");
             var restored = ItemStack.parse(world.registryAccess(), stack.save(world.registryAccess())).orElseThrow();
             h.assertTrue(com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(restored) == layout, "layout component survives stack save/load");
-            var recipe = (net.minecraft.world.item.crafting.ShapelessRecipe) world.getRecipeManager().byKey(layout.id()).orElseThrow().value();
-            h.assertValueEqual(recipe.getIngredients().size(), 9, "real JEI-discoverable nine-slot recipe");
-            var grid = recipe.getIngredients().stream().map(i -> i.getItems()[0].copy()).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
-            grid.getFirst().set(DataComponents.CUSTOM_NAME, Component.literal("never copy input components")); Collections.reverse(grid);
-            var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
-            h.assertTrue(recipe.matches(input, world), "ingredient order irrelevant");
+            var recipe = RitualWorkbenchRecipeTestSupport.recipe(h, world, layout);
+            var input = RitualWorkbenchRecipeTestSupport.filled(recipe);
+            input.getStackInSlot(recipe.cells().getFirst().slot()).set(DataComponents.CUSTOM_NAME, Component.literal("never copy input components"));
+            h.assertTrue(recipe.matches(input, world), "ordered workbench cells match");
             var result = recipe.assemble(input, world.registryAccess());
             h.assertTrue(result.is(ModItems.MODEL_RITUAL_CORE.get()) && com.bitsson.gensokyou.item.ModelRitualCoreItem.layout(result) == layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()), "new component output never inherits inventory or migration identity");
             if (t > 0) {
-                int prior = java.util.stream.IntStream.range(0, grid.size()).filter(i -> grid.get(i).is(ModItems.MODEL_RITUAL_CORE.get())).findFirst().orElseThrow();
-                grid.set(prior, ModelRitualLayout.chinkon(t).coreStack());
-                h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "another ritual cannot replace an upgrade ingredient sharing the item ID");
-                grid.set(prior, layout.coreStack());
-                h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "another tier cannot replace the preceding core");
-                grid.set(prior, new ItemStack(ModItems.kagutsuchiModelCores().get(t - 1).get()));
-                h.assertTrue(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "legacy empty cores remain valid upgrade inputs");
-                for (int i = 0; i < grid.size(); i++) if (grid.get(i).getItem() instanceof com.bitsson.gensokyou.item.ModelRitualCoreItem)
-                    grid.set(i, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), t - 1)));
-                h.assertFalse(recipe.matches(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), world), "upgrade rejects stateful migration package");
+                int prior = RitualWorkbenchRecipeTestSupport.coreSlot(input);
+                h.assertTrue(prior >= 0, "higher-tier recipe contains the preceding core");
+                input.setStackInSlot(prior, ModelRitualLayout.chinkon(t).coreStack());
+                h.assertFalse(recipe.matches(input, world), "another ritual cannot replace an upgrade ingredient sharing the item ID");
+                input.setStackInSlot(prior, layout.coreStack());
+                h.assertFalse(recipe.matches(input, world), "another tier cannot replace the preceding core");
+                input.setStackInSlot(prior, new ItemStack(ModItems.kagutsuchiModelCores().get(t - 1).get()));
+                h.assertTrue(recipe.matches(input, world), "legacy empty cores remain valid upgrade inputs");
+                input.setStackInSlot(prior, RitualMigration.voucher(new MigrationToken(UUID.randomUUID(), layout.pattern(), t - 1)));
+                h.assertFalse(recipe.matches(input, world), "upgrade rejects stateful migration package");
             }
         }
         h.succeed();

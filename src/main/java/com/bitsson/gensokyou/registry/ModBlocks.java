@@ -288,6 +288,12 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPartBlock> DOLL_ORCHESTRATION_TRAY = modelPart("doll_orchestration_tray");
     public static final DeferredBlock<ModelRitualPedestalBlock> DOLL_ORCHESTRATION_PEDESTAL = modelPedestal("doll_orchestration_pedestal");
 
+    /** Creative debug source: T0, no offering stands, original passive energy behavior. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SAIR_ENERGY = modelCore("sair_energy");
+    public static final DeferredBlock<ModelRitualPartBlock> SAIR_ENERGY_PART = modelPart("sair_energy_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SAIR_ENERGY_TRAY = modelPart("sair_energy_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SAIR_ENERGY_PEDESTAL = modelPedestal("sair_energy_pedestal");
+
     private static BlockBehaviour.Properties modelProperties() {
         return BlockBehaviour.Properties.of().strength(-1F, 3600000F).noLootTable()
                 .noOcclusion().dynamicShape().pushReaction(PushReaction.BLOCK);
@@ -332,6 +338,15 @@ public final class ModBlocks {
             BLOCKS.registerBlock("danmaku_assembly_bench", DanmakuAssemblyBenchBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F, 6F)
                             .sound(SoundType.WOOD));
+
+    public static final DeferredBlock<com.bitsson.gensokyou.block.RitualCraftingWorkbenchBlock> RITUAL_CRAFTING_WORKBENCH =
+            BLOCKS.registerBlock("ritual_crafting_workbench", com.bitsson.gensokyou.block.RitualCraftingWorkbenchBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5F, 6F).sound(SoundType.WOOD)
+                            .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredBlock<com.bitsson.gensokyou.block.RitualCraftingWorkbenchPartBlock> RITUAL_CRAFTING_WORKBENCH_PART =
+            BLOCKS.registerBlock("ritual_crafting_workbench_part", com.bitsson.gensokyou.block.RitualCraftingWorkbenchPartBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5F, 6F).sound(SoundType.WOOD)
+                            .noOcclusion().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
 
     /**
      * 灵力引爆器：真正的可放置方块（碰撞箱 + 方块贴图 + 右键开配置界面）。

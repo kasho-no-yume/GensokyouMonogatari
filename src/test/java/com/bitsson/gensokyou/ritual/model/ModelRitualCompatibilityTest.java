@@ -48,6 +48,8 @@ class ModelRitualCompatibilityTest {
         expected.add("gensokyou:barrier_break_circle");
         for (int tier = 1; tier <= 3; tier++) expected.add("gensokyou:hyakki_yagyo" + (tier == 1 ? "" : "_t" + tier));
         for (int tier = 0; tier <= 5; tier++) expected.add("gensokyou:wujinzang_vault" + (tier == 0 ? "" : "_t" + tier));
+        for (int tier = 3; tier <= 5; tier++) expected.add("gensokyou:doll_orchestration_t" + tier);
+        expected.add("gensokyou:sair_energy");
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 

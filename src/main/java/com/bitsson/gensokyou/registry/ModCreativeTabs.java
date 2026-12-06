@@ -139,6 +139,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RITUAL_PEDESTAL_ITEM.get());
                         output.accept(ModItems.CRYSTAL_ITEM.get());
                         output.accept(ModItems.DANMAKU_ASSEMBLY_BENCH_ITEM.get());
+                        output.accept(ModItems.RITUAL_CRAFTING_WORKBENCH.get());
                         output.accept(ModItems.TREASURE_BASIN_ITEM.get());
                         output.accept(ModItems.SPIRIT_OXIDIZER_ITEM.get());
                         output.accept(ModItems.SPIRIT_FREEZER_ITEM.get());

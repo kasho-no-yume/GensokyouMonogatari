@@ -227,18 +227,19 @@ public final class ResourceSacrificeModelGameTests {
             h.assertTrue(previous<0 || index==previous+1,"family grouped in ascending tiers"); previous=index;
             var output=display.get(index); h.assertTrue(output.is(ModItems.MODEL_RITUAL_CORE.get()) && !output.has(ModDataComponents.RITUAL_MIGRATION.get()),"fresh shared component core");
             h.assertValueEqual(ModelRitualCoreItem.layout(ItemStack.parse(world.registryAccess(),output.save(world.registryAccess())).orElseThrow()),layout,"layout component serializes");
-            var recipe=(ShapelessRecipe)world.getRecipeManager().byKey(layout.id()).orElseThrow().value(); h.assertValueEqual(recipe.getIngredients().size(),9,"fits 3x3 workbench");
-            var grid=recipe.getIngredients().stream().map(i -> i.getItems()[0].copy()).collect(Collectors.toCollection(ArrayList::new)); Collections.reverse(grid);
-            grid.getFirst().set(DataComponents.CUSTOM_NAME,Component.literal("must not copy"));
-            h.assertTrue(recipe.matches(CraftingInput.of(3,3,grid),world),"real ingredient recipe matches");
-            var result=recipe.assemble(CraftingInput.of(3,3,grid),world.registryAccess());
+            var recipe=RitualWorkbenchRecipeTestSupport.recipe(h,world,layout);
+            var input=RitualWorkbenchRecipeTestSupport.filled(recipe);
+            input.getStackInSlot(recipe.cells().getFirst().slot()).set(DataComponents.CUSTOM_NAME,Component.literal("must not copy"));
+            h.assertTrue(recipe.matches(input,world),"ordered workbench recipe matches");
+            var result=recipe.assemble(input,world.registryAccess());
             h.assertTrue(ModelRitualCoreItem.layout(result)==layout && !result.has(DataComponents.CUSTOM_NAME) && !result.has(ModDataComponents.RITUAL_MIGRATION.get()),"crafting always produces new empty core");
             if(tier>0) {
-                int prior=java.util.stream.IntStream.range(0,grid.size()).filter(i -> grid.get(i).is(ModItems.MODEL_RITUAL_CORE.get())).findFirst().orElseThrow();
+                int prior=RitualWorkbenchRecipeTestSupport.coreSlot(input);
+                h.assertTrue(prior>=0,"higher-tier recipe contains the preceding core");
                 for(var wrong:List.of(layout.coreStack(),ModelRitualLayout.kagutsuchi(tier-1).coreStack(),new ItemStack(ModItems.MODEL_RITUAL_CORE.get()),RitualMigration.voucher(new MigrationToken(UUID.randomUUID(),layout.pattern(),tier-1)))) {
-                    grid.set(prior,wrong); h.assertFalse(recipe.matches(CraftingInput.of(3,3,grid),world),"wrong tier, family, bare shared item or migration voucher rejected");
+                    input.setStackInSlot(prior,wrong); h.assertFalse(recipe.matches(input,world),"wrong tier, family, bare shared item or migration voucher rejected");
                 }
-                grid.set(prior,family.layout(tier-1).coreStack()); h.assertTrue(recipe.matches(CraftingInput.of(3,3,grid),world),"exact preceding identity accepted");
+                input.setStackInSlot(prior,family.layout(tier-1).coreStack()); h.assertTrue(recipe.matches(input,world),"exact preceding identity accepted");
             }
         }} h.succeed();
     }

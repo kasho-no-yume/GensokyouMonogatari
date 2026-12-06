@@ -108,6 +108,7 @@ public final class ModelRitualLayoutLoader {
         CompoundTag canonical = new CompoundTag(); canonical.putString("Layout", data.toString());
         String fingerprint = WujinzangRecovery.fingerprint(canonical);
         ZaohuaLayoutCompatibility.correctClearance(id, version, fingerprint, clearance);
+        WujinzangLayoutCompatibility.correctClearance(id, version, fingerprint, slots, clearance);
         return new ModelRitualLayout(new Decoded(id, pattern, level, version, atlas, anchor,
                 ResourceLocation.parse(family + "_part"), ResourceLocation.parse(family + "_tray"), ResourceLocation.parse(family + "_pedestal"),
                 Collections.unmodifiableMap(cells), Collections.unmodifiableSet(clearance), List.copyOf(slots), List.copyOf(order),
