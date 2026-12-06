@@ -13,4 +13,4 @@
 - [ ] 逐阶实机交互、空满台、动画、核心菜单与证据；外部兼容/性能按需求实测。
 - [ ] 更新目标 `integration-status.md`：下一项任务、已核实事实、验证范围/证据与未完成项。
 
-已有模型且业务已实现时，直接用 [`model-ritual-integration`](../.opencode/skills/model-ritual-integration/SKILL.md) 续接，不重新走全新业务设计。旧 pattern 的 v5 增量/采集细节保存在 [旧多方块维护检查单](legacy-ritual-pattern-checklist.md)，仅维护 legacy 时读取。
+已有模型且业务已实现时，直接用 [`model-ritual-integration`](../.opencode/skills/model-ritual-integration/SKILL.md) 续接，不重新走全新业务设计。旧多方块的退役边界见 [退役说明](legacy-ritual-retirement.md)；开发与验收使用模型布局和独立规则。

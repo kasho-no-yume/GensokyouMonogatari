@@ -49,7 +49,7 @@ class SunakoBehaviorTest {
     void respondsToRedstoneByDefault() {
         // 手动触发型 → 框架代管红石上升沿，玩家不在场也能起批
         assertTrue(behavior.redstoneTriggersUiAction());
-        assertFalse(com.bitsson.gensokyou.block.RitualCoreBlock
+        assertFalse(com.bitsson.gensokyou.block.ModelRitualCoreBlock
                         .declaresOwnRedstoneHandler(behavior),
                 "少名未覆写 onRedstonePulse，故框架代管而非自身实现");
     }

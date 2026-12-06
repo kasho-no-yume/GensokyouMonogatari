@@ -23,51 +23,34 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 仪式配方的<b>祭品台容量</b>硬约束（全量，离线，不依赖加载器）。
- *
- * <p>来自 {@code RitualPedestalBlockEntity} 的单件不变量：一个祭品台只放一个物品、不可堆叠。
- * 故配方归一化原料总量 {@code Σcount} 不得超过其 {@code minTier} 生效结构阶级的祭品台数——
- * 超量配方在 {@code RitualRecipeMatcher.allocate} 处分配失败，实机<b>永久静默失配</b>。
- *
- * <p>口径：
- * <ul>
- *   <li>台数 = pattern 对应阶级<b>累积快照</b>里 {@code #gensokyou:ritual_pedestals} 格数
- *       （不是 {@code adds} 增量，否则跨阶重复计数）。</li>
- *   <li>{@code adds} 只存对称规范四分之一，需按 v5 规则四重展开（轴位/离轴位不同）。</li>
- *   <li>配方生效的最低结构 = 声明 level 中 {@code >= minTier} 的最小者。</li>
- * </ul>
- *
- * <p>八百万神恩额外要求逐阶<b>恰好填满</b>（{@code ==}），其余仪式为 {@code <=}。
- */
+/** Each recipe must fit the first eligible model layout; Kami recipes exactly fill its authored slots. */
 class RitualRecipePedestalCapacityTest {
 
     private static final Path DATA = Path.of("src", "main", "resources", "data", "gensokyou");
-    private static final Path RITUALS = DATA.resolve("rituals");
+    private static final Path RITUALS = DATA.resolve("model_rituals");
     private static final Path RECIPES = DATA.resolve("ritual_recipes");
     private static final String PEDESTAL_TAG = "#gensokyou:ritual_pedestals";
     private static final String EXACT_FILL_PATTERN = "gensokyou:kami_no_megumi_circle";
 
     @Test
     void everyRecipeFitsItsStructurePedestalCapacity() throws IOException {
-        Map<String, JsonObject> patterns = new LinkedHashMap<>();
+        Map<String, List<int[]>> patterns = new LinkedHashMap<>();
         try (Stream<Path> files = Files.list(RITUALS)) {
             for (Path path : files.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
                 JsonObject raw = readJson(path);
-                if (raw.has("id")) {
-                    patterns.put(raw.get("id").getAsString(), raw);
-                }
+                patterns.computeIfAbsent(raw.get("pattern").getAsString(), k -> new ArrayList<>())
+                        .add(new int[]{raw.get("level").getAsInt(), raw.getAsJsonArray("slotOrder").size()});
             }
         }
-        assertTrue(!patterns.isEmpty(), "未加载到任何 pattern");
+        patterns.values().forEach(caps -> caps.sort(Comparator.comparingInt(cap -> cap[0])));
+        assertTrue(!patterns.isEmpty(), "model layouts are loaded");
 
         try (Stream<Path> files = Files.list(RECIPES)) {
             for (Path path : files.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
                 JsonObject root = readJson(path);
                 String patternId = root.get("pattern").getAsString();
-                JsonObject pattern = patterns.get(patternId);
-                assertTrue(pattern != null, path.getFileName() + " 引用未知 pattern " + patternId);
-                List<int[]> caps = pedestalCountsByLevel(pattern);
+                List<int[]> caps = patterns.get(patternId);
+                assertTrue(caps != null, path.getFileName() + " 引用未知 pattern " + patternId);
                 for (JsonElement element : root.getAsJsonArray("recipes")) {
                     JsonObject recipe = element.getAsJsonObject();
                     String name = recipe.get("name").getAsString();
@@ -94,43 +77,6 @@ class RitualRecipePedestalCapacityTest {
         }
     }
 
-    /** 该 pattern 各声明 level 的累积祭品台数（level 升序）：{levelNo, count}。 */
-    private static List<int[]> pedestalCountsByLevel(JsonObject pattern) {
-        JsonObject palette = pattern.getAsJsonObject("palette");
-        Set<String> pedestalKeys = new HashSet<>();
-        for (String key : palette.keySet()) {
-            if (PEDESTAL_TAG.equals(palette.get(key).getAsString())) {
-                pedestalKeys.add(key);
-            }
-        }
-        List<JsonObject> levels = new ArrayList<>();
-        for (JsonElement element : pattern.getAsJsonArray("levels")) {
-            levels.add(element.getAsJsonObject());
-        }
-        levels.sort(Comparator.comparingInt(l -> l.get("level").getAsInt()));
-
-        Set<String> seen = new HashSet<>();
-        List<int[]> caps = new ArrayList<>();
-        int running = 0;
-        for (JsonObject level : levels) {
-            for (JsonElement entry : level.getAsJsonArray("adds")) {
-                JsonArray array = entry.getAsJsonArray();
-                String key = array.get(0).getAsString();
-                int x = array.get(1).getAsInt();
-                int y = array.get(2).getAsInt();
-                int z = array.get(3).getAsInt();
-                for (int[] pos : expand(x, y, z)) {
-                    if (seen.add(pos[0] + "," + pos[1] + "," + pos[2])
-                            && pedestalKeys.contains(key)) {
-                        running++;
-                    }
-                }
-            }
-            caps.add(new int[]{level.get("level").getAsInt(), running});
-        }
-        return caps;
-    }
-
     /** 最小声明 level >= minTier 的累积台数；无此 level 返回 null。 */
     private static Integer capacityAt(List<int[]> caps, int minTier) {
         for (int[] cap : caps) {
@@ -139,37 +85,6 @@ class RitualRecipePedestalCapacityTest {
             }
         }
         return null;
-    }
-
-    /** v5 四重对称展开（与 RitualPatternLoader / validate_ritual_pattern.expand_entry 同规则）。 */
-    private static List<int[]> expand(int x, int y, int z) {
-        List<int[]> out = new ArrayList<>(4);
-        if (x == 0 && z == 0) {
-            out.add(new int[]{0, y, 0});
-            return out;
-        }
-        if (x == 0) {
-            int d = z;
-            out.add(new int[]{0, y, d});
-            out.add(new int[]{0, y, -d});
-            out.add(new int[]{d, y, 0});
-            out.add(new int[]{-d, y, 0});
-            return out;
-        }
-        if (z == 0) {
-            int d = x;
-            out.add(new int[]{d, y, 0});
-            out.add(new int[]{-d, y, 0});
-            out.add(new int[]{0, y, d});
-            out.add(new int[]{0, y, -d});
-            return out;
-        }
-        for (int sx : new int[]{x, -x}) {
-            for (int sz : new int[]{z, -z}) {
-                out.add(new int[]{sx, y, sz});
-            }
-        }
-        return out;
     }
 
     private static JsonObject readJson(Path path) throws IOException {

@@ -5,11 +5,7 @@ import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.registry.ModItems;
-import com.bitsson.gensokyou.ritual.RitualBuilderPlacement;
 import com.bitsson.gensokyou.ritual.RitualMatch;
-import com.bitsson.gensokyou.ritual.RitualMatcher;
-import com.bitsson.gensokyou.ritual.RitualPattern;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.doll.DollWorkshopState;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
@@ -64,16 +60,13 @@ public final class DollWorkshopGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 900)
     public static void tierThreeWorkshopCraftsAndTransfersAtomically(GameTestHelper test) {
-        var pattern = RitualPatternLoader.byId(Gensokyou.id("doll_orchestration_circle"))
-                .orElseThrow(() -> new AssertionError("doll orchestration pattern did not load"));
-        var tierThree = pattern.levels().stream().filter(slice -> slice.level() == 3).findFirst()
-                .orElseThrow(() -> new AssertionError("doll orchestration tier three is missing"));
-        for (RitualPattern.BlockEntry entry : tierThree.blocks()) {
-            var state = RitualBuilderPlacement.resolveState(pattern, entry, 3);
-            if (state != null) {
-                test.setBlock(CORE.offset(entry.x(), entry.y(), entry.z()), state);
-            }
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forPattern(Gensokyou.id("doll_orchestration_circle"), 3).orElseThrow();
+        var at = test.absolutePos(CORE);
+        for (var entry : layout.targets(at).entrySet()) {
+            test.getLevel().getChunk(entry.getKey().getX() >> 4, entry.getKey().getZ() >> 4);
+            test.getLevel().setBlock(entry.getKey(), entry.getValue(), 2 | 16 | 32);
         }
+        com.bitsson.gensokyou.block.ModelRitualAssembly.bind(test.getLevel(), at, layout);
 
         placeAdjacentChests(test);
         ServerPlayer owner = mockPlayer(test);
@@ -191,7 +184,7 @@ public final class DollWorkshopGameTests {
         test.assertValueEqual(restored.tasks().stream().map(DollWorkshopState.TaskView::status).toList(),
                 tasks.stream().map(DollWorkshopState.TaskView::status).toList(),
                 "completed and failed task summaries survive NBT reload");
-        test.assertValueEqual(RitualMatcher.matchAt(test.getLevel(), test.absolutePos(CORE))
+        test.assertValueEqual(java.util.Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(test.getLevel(), test.absolutePos(CORE)))
                         .map(RitualMatch::level).orElse(-1), 3,
                 "workshop operations leave the tier-three array formed");
         test.succeed();

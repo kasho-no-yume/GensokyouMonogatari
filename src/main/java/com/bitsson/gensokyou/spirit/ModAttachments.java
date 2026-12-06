@@ -2,7 +2,6 @@ package com.bitsson.gensokyou.spirit;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.network.SkillSyncPayload;
-import com.bitsson.gensokyou.ritual.RitualPreviewState;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -75,18 +74,6 @@ public final class ModAttachments {
             ATTACHMENTS.register("npc_offense", () -> AttachmentType
                     .<NpcOffenseData>builder(NpcOffenseData::initial)
                     .serialize(NpcOffenseData.CODEC)
-                    .build());
-
-    /** 构建器预览态：会话级 transient（无 serialize/copyOnDeath），默认 null = 无预览。 */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<RitualPreviewState>> RITUAL_PREVIEW =
-            ATTACHMENTS.register("ritual_preview", () -> AttachmentType
-                    .<RitualPreviewState>builder(() -> null)
-                    .build());
-
-    /** 编辑杖力建预览态：会话级 transient，默认 null = 无预览。 */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.bitsson.gensokyou.ritual.editor.EditorPreviewState>> RITUAL_EDITOR_PREVIEW =
-            ATTACHMENTS.register("ritual_editor_preview", () -> AttachmentType
-                    .<com.bitsson.gensokyou.ritual.editor.EditorPreviewState>builder(() -> null)
                     .build());
 
     /** 《幻想乡物语》序言已读标记：玩家持久化、死亡保留。 */

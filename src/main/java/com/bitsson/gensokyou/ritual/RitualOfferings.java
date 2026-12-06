@@ -106,7 +106,7 @@ public final class RitualOfferings {
 
     @Nullable
     private static BlockPos slotPos(RitualMatch match, RitualRules.Offering requirement) {
-        List<BlockPos> positions = match.positionsOf(requirement.key());
+        List<BlockPos> positions = RitualPedestals.positions(match);
         if (requirement.slot() < 0 || requirement.slot() >= positions.size()) {
             return null;
         }

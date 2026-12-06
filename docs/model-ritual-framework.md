@@ -2,18 +2,13 @@
 
 从零新增或业务尚未实现时用 [`model-ritual-code-dev`](../.opencode/skills/model-ritual-code-dev/SKILL.md)；已有模型且业务已实现时用 [`model-ritual-integration`](../.opencode/skills/model-ritual-integration/SKILL.md)。两者按任务共用详细参考。本页用于核对共享框架边界，不是每次开发的前置全文。
 
-## 模型是权威，旧多方块仅作参考
+## 模型布局与独立业务定义
 
-旧阵暂留是为了参考和过渡兼容，并非永久双轨产品承诺。新模型不需要旧式 `rituals/<id>.json`、palette、levels、对称展开或旧匹配器；不要为了让模型工作补造一个旧阵。
+模型仪式由 `ModelRitualDefinition`、`ModelRitualLayout` 和模型核心承载。`patternId` 是稳定业务 ID，业务规则由 `RitualRulesResolver` 读取已登记 definition。供位、槽序、范围、清空区域、预览与迁移几何均取同一模型布局。
 
-- **业务**：`RitualRules`（身份、启停、祭品、允许阶级）+ 已注册的 `RitualBehavior`、配方和经济结算；全新仪式新建行为，迁移仪式复用既有业务。
-- **结构**：`ModelRitualDefinition` + 版本化 `ModelRitualLayout`；角色、台位、净空、包络和动画均由此决定。
-- **实例**：原核心和真实祭品台 BE 是库存/业务权威；部件只有归属元数据。
-- **公共事务**：模型和暂存的旧表示共用预览、权限、账本、提交与回滚流程，但模型迁移不读取旧结构模板。
+`gensokyou:ritual_core` 是保留六档颜色的装饰方块与合成材料；真实 BE、菜单、红石和业务生命周期属于 `ModelRitualCoreBlock`。两根旧手杖保留物品身份和图标，作为隐藏的普通物品。
 
-`patternId` 是保留的业务 ID，不代表必须存在旧结构 JSON。`RitualRulesResolver` 只在 legacy 分支取旧模板的业务规则；模型分支取自身内容定义。以后移除旧系统，应删除该 legacy 分支及旧 matcher/结构凭证适配，不改模型注册、装配、槽映射或动画算法。
-
-兼容边界见 `openspec/changes/refactor-model-ritual-framework/compatibility.md`；本次不直接删除玩家旧存档/凭证，也不重写已发布布局。
+`RitualMatch` 只接受 model 表示和有效版本。迁移要求精确 layout ID/version/fingerprint；旧多方块及缺少模型身份的凭证停止识别。升级前备份存档，详见 [退役说明](legacy-ritual-retirement.md)。
 
 ## 新增正式模型的最小改码面
 
@@ -52,7 +47,7 @@
 
 - `ChinkonLayoutCompatibility`：已发布镇魂模型的缺省字段、缺 ID ownership 和旧 tier=0 解释；不属于新模型接入前提。
 - `ChinkonPrototypeCompatibility`：早期 T1 样板的受限归属恢复、旧 tray 兼容及预检升级。歧义/缺区块/障碍不写入，不扩大搜索范围。
-- `RitualRulesResolver`、共同匹配/迁移分派中的 legacy 分支：仅服务暂存旧阵/旧凭证。旧兼容不拥有模型身份或库存。
+- 历史旧阵匹配和凭证 fixture 只保留为交付记录；当前测试断言旧表示被拒绝。模型布局、动画、槽序和事务基线继续执行。
 
 不要在普通 `onFormed` 中展开模型或转换旧阵。放置、预览、两次确认及原 GUI 迁移继续走公共事务。
 
@@ -66,7 +61,7 @@
 
 1. `test`：自动枚举正式布局、原 fingerprint/几何/结构快照、坏输入、登记冲突、非四槽和命名 clip。新增正式内容显式评审基线，不自动刷新旧期望。
 2. `runGameTestServer -PmodelRitualTestsOnly -PgameTestDirectory=build/<独立目录>`：真实业务、组件槽序、模拟/陈旧 handler、归属、预览、确认和迁移，以及独立测试 registry 的第三定义零/六槽世界寻址。另以 `-PmodelRitualNoLegacy` 在专用 `gensokyou_model_only` 命名空间/独立世界执行旧模板集合为空的业务与迁移验收，避免临时清空参考表或批次残留干扰其他测试。
-3. `-PritualRegressionAll`：在旧兼容仍保留期间验证旧凭证、旧样板和迁移故障边界；这些是兼容测试，不是模型运行依赖。
+3. `-PritualRegressionAll`：验证所有已登记模型、玩家防卡、实际业务及模型迁移持久化故障边界；包含装饰核心和无功能手杖退役断言。
 4. 两套导出器 `--check`、`python tools/check_model_ritual_baseline.py --check`、`python tools/lang_audit.py`，不得借重构重绘/重导资产。
 5. 隔离客户端逐阶实际执行业务、供物/空台、idle/burning、投影、顶部菜单距离、离开后失效、迁移回放；保存并打开截图。
 6. 固定机器、GPU、分辨率、镜头、视距、限帧、特效、实例与供物，比较实际提交数、代理/BE 数、P95 帧时、服务端 P95/P99 MSPT，单列加载/展开/重新追踪尖峰和同步频度。没有噪声/后测证据不能签性能通过。

@@ -3,8 +3,6 @@ package com.bitsson.gensokyou.client.ritual;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.ritual.RitualLootLoader;
 import com.bitsson.gensokyou.ritual.RitualLootTable;
-import com.bitsson.gensokyou.ritual.RitualPattern;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.RitualRecipe;
 import com.bitsson.gensokyou.ritual.RitualRecipeLoader;
 import com.bitsson.gensokyou.ritual.RitualSmeltRule;
@@ -31,7 +29,7 @@ import java.util.Optional;
 
 /**
  * 客户端仪式数据缓存（guide-book 方案 B）：接收服务端下发的原始 JSON，复用现有 parser
- * 重建 RitualPattern / RitualRecipe / RitualLootTable / WatatsumiSpecialLoot，
+ * 重建 RitualRecipe / RitualLootTable / WatatsumiSpecialLoot，
  * 并落盘缓存（config/gensokyou/ritual_data.json）。断线/重连时先读缓存，保证离线可读；
  * 数据未到达时查询为空，页面显示占位。
  *
@@ -44,7 +42,7 @@ public final class ClientRitualData {
     private static final Path CACHE =
             FMLPaths.CONFIGDIR.get().resolve("gensokyou").resolve("ritual_data.json");
 
-    private static volatile Map<ResourceLocation, RitualPattern> patterns = Map.of();
+    private static volatile boolean receivedSnapshot;
     private static volatile List<RitualRecipe> recipes = List.of();
     private static volatile List<RitualSmeltRule> smeltRules = List.of();
     private static volatile List<RitualBrewRule> brewRules = List.of();
@@ -56,9 +54,8 @@ public final class ClientRitualData {
     private ClientRitualData() {
     }
 
-    public static Optional<RitualPattern> pattern(ResourceLocation id) {
-        ensureLoaded();
-        return Optional.ofNullable(patterns.get(id));
+    public static Optional<com.bitsson.gensokyou.ritual.RitualRules> rules(ResourceLocation id) {
+        return com.bitsson.gensokyou.ritual.RitualRulesResolver.forPattern(id);
     }
 
     public static List<RitualRecipe> recipesFor(ResourceLocation patternId) {
@@ -122,7 +119,7 @@ public final class ClientRitualData {
 
     public static boolean hasData() {
         ensureLoaded();
-        return !patterns.isEmpty();
+        return receivedSnapshot;
     }
 
     /**
@@ -132,8 +129,6 @@ public final class ClientRitualData {
      *         是否需要刷新下游（JEI 页签）——用陈旧数据刷新优于用空数据刷新。
      */
     public static boolean applyJson(String snapshotJson) {
-        Map<ResourceLocation, RitualPattern> parsedPatterns = new LinkedHashMap<>();
-        Map<ResourceLocation, JsonObject> rawPatterns = new LinkedHashMap<>();
         List<RitualRecipe> parsedRecipes = new ArrayList<>();
         List<RitualSmeltRule> parsedSmelts = new ArrayList<>();
         List<RitualBrewRule> parsedBrews = new ArrayList<>();
@@ -142,22 +137,8 @@ public final class ClientRitualData {
         List<TsukumogamiFuelLoader.Entry> parsedTsukumogamiFuel = List.of();
         try {
             JsonObject root = JsonParser.parseString(snapshotJson).getAsJsonObject();
-            if (root.has("patterns")) {
-                for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("patterns").entrySet()) {
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
-                    if (id == null) {
-                        continue;
-                    }
-                    try {
-                        JsonObject raw = entry.getValue().getAsJsonObject();
-                        parsedPatterns.put(id, RitualPatternLoader.parseForEdit(id, raw));
-                        rawPatterns.put(id, raw.deepCopy().getAsJsonObject());
-                    } catch (Exception ex) {
-                        Gensokyou.LOGGER.warn("Client rejected ritual pattern {}: {}",
-                                id, ex.getMessage());
-                    }
-                }
-            }
+            root.remove("patterns");
+            snapshotJson = root.toString();
             if (root.has("recipes")) {
                 for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("recipes").entrySet()) {
                     ResourceLocation fileId = ResourceLocation.tryParse(entry.getKey());
@@ -241,10 +222,7 @@ public final class ClientRitualData {
             Gensokyou.LOGGER.warn("Client rejected ritual data sync: {}", ex.getMessage());
             return false;
         }
-        patterns = Map.copyOf(parsedPatterns);
-        // 回填到 loader：构建杖选择界面/预览渲染/编辑杖仍读 RitualPatternLoader，
-        // 该 loader 在专用服客户端不随 reload listener 加载，缺此步则列表恒空。
-        RitualPatternLoader.installClientPatterns(parsedPatterns, rawPatterns);
+        receivedSnapshot = true;
         recipes = List.copyOf(parsedRecipes);
         smeltRules = List.copyOf(parsedSmelts);
         brewRules = List.copyOf(parsedBrews);

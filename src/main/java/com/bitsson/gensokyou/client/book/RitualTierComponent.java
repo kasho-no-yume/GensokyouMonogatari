@@ -4,7 +4,7 @@ import com.bitsson.gensokyou.balance.BalanceNumbers;
 import com.bitsson.gensokyou.config.GensokyouServerConfig;
 
 import com.bitsson.gensokyou.client.ritual.ClientRitualData;
-import com.bitsson.gensokyou.ritual.RitualPattern;
+import com.bitsson.gensokyou.ritual.RitualRules;
 import com.bitsson.gensokyou.ritual.RitualRecipe;
 import com.bitsson.gensokyou.ritual.RitualScaling;
 import com.bitsson.gensokyou.ritual.behavior.SunakoScaling;
@@ -82,13 +82,13 @@ public class RitualTierComponent implements ICustomComponent {
                     x, y, BODY_COLOR, false);
             return;
         }
-        var patternOpt = ClientRitualData.pattern(ritualId);
+        var patternOpt = ClientRitualData.rules(ritualId);
         if (patternOpt.isEmpty()) {
             graphics.drawString(mc.font, Component.translatable("gensokyou.book.ritual.no_structure"),
                     x, y, BODY_COLOR, false);
             return;
         }
-        RitualPattern pattern = patternOpt.get();
+        RitualRules pattern = patternOpt.get();
 
         List<Component> params = paramLines(ritualId, tier);
         if (showRecipes) {
@@ -115,7 +115,7 @@ public class RitualTierComponent implements ICustomComponent {
         }
 
         List<Component> offers = new ArrayList<>();
-        for (RitualPattern.Offering offering : pattern.requirements()) {
+        for (RitualRules.Offering offering : pattern.requirements()) {
             String itemName = offering.item().item() != null
                     ? new net.minecraft.world.item.ItemStack(offering.item().item())
                             .getHoverName().getString()
@@ -359,8 +359,8 @@ public class RitualTierComponent implements ICustomComponent {
 
     /** 忘川该阶蜡烛数（从已同步的 pattern 切片本地枚举，零世界访问）。 */
     private static int bousenCandleCount(ResourceLocation id, int level) {
-        return ClientRitualData.pattern(id)
-                .map(pattern -> BousenLanterns.offsets(pattern, level).size())
+        return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forPattern(id, level)
+                .map(layout -> BousenLanterns.offsets(layout).size())
                 .orElse(0);
     }
 

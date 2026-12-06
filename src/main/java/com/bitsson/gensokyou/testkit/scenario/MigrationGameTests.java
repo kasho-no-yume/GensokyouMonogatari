@@ -103,30 +103,6 @@ public final class MigrationGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
-    public static void downgradeIndependentCrystalsStayAtSource(GameTestHelper test) {
-        var core = build(test, RitualBehaviors.WUJINZANG, 3);
-        var level = test.getLevel();
-        var pattern = RitualPatternLoader.byId(RitualBehaviors.WUJINZANG).orElseThrow();
-        Set<BlockPos> low = new HashSet<>(RitualPedestals.offsets(pattern, 2).stream().map(offset -> core.getBlockPos().offset(offset).above()).toList());
-        BlockPos independentPos = RitualPedestals.positions(core.activeMatch()).stream().map(BlockPos::above).filter(pos -> !low.contains(pos)).findFirst().orElseThrow();
-        var independent = (CrystalBlockEntity) level.getBlockEntity(independentPos);
-        independent.restoreContentsExact(contents(level, new ItemStack(Items.EMERALD), 321, "TYPED"));
-        Set<BlockPos> lowCells = new HashSet<>();
-        for (var entry : RitualBuilderPlacement.sliceFor(pattern, 2).blocks()) lowCells.add(new BlockPos(entry.x(), entry.y(), entry.z()));
-        var removed = RitualBuilderPlacement.sliceFor(pattern, 3).blocks().stream().filter(entry -> !lowCells.contains(new BlockPos(entry.x(), entry.y(), entry.z()))).findFirst().orElseThrow();
-        level.setBlock(core.getBlockPos().offset(removed.x(), removed.y(), removed.z()), Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
-        tick(core);
-        test.assertValueEqual(core.activeMatch().level(), 2, "fixture downgrade");
-        test.assertFalse(independent.hasOwner(), "higher crystal is independent before packing");
-        var token = RitualMigration.pack(actor(test, core.getBlockPos()), core, stage -> {});
-        test.assertTrue(level.getBlockEntity(independentPos) == independent, "independent crystal remains at original position");
-        test.assertValueEqual(independent.totalCount(), 321L, "independent inventory untouched");
-        test.assertTrue(independent.directAccessAllowed(), "independent crystal remains accessible");
-        test.assertFalse(MigrationLedger.get(level).record(token.id()).data().getCompound("SourceBefore").contains(Long.toString(independentPos.asLong())), "independent crystal never enters the migration plan");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 400)
     public static void unresolvedLegacyRefusesWithoutChangingAnything(GameTestHelper test) {
         var core = build(test, RitualBehaviors.WUJINZANG, 0);
         var level = test.getLevel();
@@ -217,13 +193,6 @@ public final class MigrationGameTests {
         named.set(DataComponents.CUSTOM_NAME, Component.literal("migration components"));
         var namedContents = contents(level, named, 3L, "TOTAL");
         test.assertTrue(((CrystalBlockEntity) level.getBlockEntity(second)).restoreContentsExact(namedContents), "fixture component contents");
-        // A higher-grade material in a lower template must retain its identity.
-        var tagCell = RitualPatternLoader.byId(RitualBehaviors.WUJINZANG).orElseThrow().levels().getFirst().blocks().stream()
-                .filter(entry -> RitualPatternLoader.byId(RitualBehaviors.WUJINZANG).orElseThrow().palette().get(entry.key()).kind() == RitualPattern.Kind.TAG
-                        && level.getBlockState(core.getBlockPos().offset(entry.x(), entry.y(), entry.z())).is(ModBlocks.RITUAL_STONES.get(0).get())).findFirst().orElseThrow();
-        BlockPos mixed = core.getBlockPos().offset(tagCell.x(), tagCell.y(), tagCell.z());
-        level.setBlock(mixed, ModBlocks.RITUAL_STONES.get(2).get().defaultBlockState(), 2 | 16 | 32);
-        tick(core);
         core.receive(1234);
         BlockPos anchor = core.getBlockPos();
         var token = RitualMigration.pack(player, core, stage -> {});
@@ -243,7 +212,6 @@ public final class MigrationGameTests {
         var segments = WujinzangStorage.segments(level, restored.activeMatch(), restored.getWujinzangVault());
         test.assertValueEqual(segments.stream().filter(segment -> segment.pos().equals(source)).findFirst().orElseThrow().group(), WujinzangStorage.GROUP_TYPED, "typed group restored at stable position");
         test.assertValueEqual(segments.stream().filter(segment -> segment.pos().equals(second)).findFirst().orElseThrow().group(), WujinzangStorage.GROUP_TOTAL, "total group restored at stable position");
-        test.assertTrue(level.getBlockState(mixed).is(ModBlocks.RITUAL_STONES.get(2).get()), "mixed material exact");
         expectArgument(test, () -> RitualMigration.expand(player, anchor, record, targets, List.of(), stage -> {}));
         test.assertValueEqual(((CrystalBlockEntity) level.getBlockEntity(source)).totalCount(), 4_000_000_000L, "aggregate above int range survives and duplicate voucher never appends");
         var reloaded = reload(level);
@@ -349,36 +317,6 @@ public final class MigrationGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 400)
-    public static void vanillaContainerSlotsAreDroppedOnceAndProgressCleared(GameTestHelper test) {
-        var id = ResourceLocation.parse("gensokyou:kanayamahiko_circle");
-        var core = build(test, id, 2);
-        var level = test.getLevel();
-        var player = actor(test, core.getBlockPos());
-        BlockPos anchor = core.getBlockPos();
-        BlockPos furnacePos = core.activeMatch().keyedPositions().values().stream().flatMap(Collection::stream)
-                .filter(pos -> level.getBlockEntity(pos) instanceof FurnaceBlockEntity).findFirst().orElseThrow();
-        FurnaceBlockEntity furnace = (FurnaceBlockEntity) level.getBlockEntity(furnacePos);
-        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 3));
-        CompoundTag furnaceData = furnace.saveWithFullMetadata(level.registryAccess());
-        furnaceData.putInt("BurnTime", 120);
-        furnaceData.putInt("CookTime", 50);
-        furnace.loadWithComponents(furnaceData, level.registryAccess());
-        test.assertTrue(RitualMigration.packingPlan(player, core).getBoolean("Risk"), "vanilla processing also requires confirmation");
-        var token = RitualMigration.pack(player, core, stage -> {});
-        test.assertValueEqual(items(level, anchor, Items.RAW_IRON), 3, "container content dropped once at source");
-        place(level, anchor, token);
-        var record = MigrationLedger.get(level).record(token.id());
-        RitualMigration.expand(player, anchor, record, RitualMigration.expansionPlan(level, anchor, record), List.of(), stage -> {});
-        FurnaceBlockEntity restored = (FurnaceBlockEntity) level.getBlockEntity(furnacePos);
-        test.assertTrue(restored.isEmpty(), "restored furnace has no duplicate items");
-        var restoredTag = restored.saveWithFullMetadata(level.registryAccess());
-        test.assertValueEqual(restoredTag.getInt("BurnTime"), 0, "fuel progress discarded");
-        test.assertValueEqual(restoredTag.getInt("CookTime"), 0, "cook progress discarded");
-        test.assertValueEqual(items(level, anchor, Items.RAW_IRON), 3, "expansion does not repeat slot drops");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 400)
     public static void missingSupportIsRejectedBeforeAnyWrites(GameTestHelper test) {
         ServerLevel level = test.getLevel();
         BlockPos flower = test.absolutePos(CORE);
@@ -464,7 +402,7 @@ public final class MigrationGameTests {
         BlockPos anchor = core.getBlockPos();
         var session = (CraftSession) core.behaviorState();
         long generation = session.begin(ResourceLocation.parse("gensokyou:test_migration"), 100);
-        var flight = new com.bitsson.gensokyou.entity.ZaohuaFlightItem(level, anchor, 0, 1, anchor,
+        var flight = new com.bitsson.gensokyou.entity.ZaohuaFlightItem(level, anchor, 0, 1, core.pedestalPositions().getFirst(),
                 generation, 200, level.getGameTime(), new ItemStack(Items.GOLD_INGOT, 5));
         level.addFreshEntity(flight);
         session.enterFlight(List.of(flight.getId()));
@@ -475,60 +413,6 @@ public final class MigrationGameTests {
         var ledger = reload(level);
         test.assertValueEqual(ledger.flightDisposition(flight.getUUID()), 2, "late-loaded flight is permanently prevented from refunding");
         test.assertFalse(ledger.record(token.id()).data().getList("SourceFlights", Tag.TAG_COMPOUND).isEmpty(), "flight evidence retained for interrupted recovery");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 400)
-    public static void bannerPatternsSurviveRealMigration(GameTestHelper test) {
-        var core = build(test, ResourceLocation.parse("gensokyou:chinkon_hanshou_circle"), 2);
-        var level = test.getLevel();
-        var player = actor(test, core.getBlockPos());
-        BlockPos anchor = core.getBlockPos();
-        BlockPos bannerPos = core.activeMatch().keyedPositions().values().stream().flatMap(Collection::stream)
-                .filter(pos -> level.getBlockEntity(pos) instanceof BannerBlockEntity).findFirst().orElseThrow();
-        var banner = (BannerBlockEntity) level.getBlockEntity(bannerPos);
-        CompoundTag raw = banner.saveWithFullMetadata(level.registryAccess());
-        CompoundTag stripe = new CompoundTag();
-        stripe.putString("pattern", "minecraft:stripe_bottom");
-        stripe.putString("color", "blue");
-        ListTag patterns = new ListTag();
-        patterns.add(stripe);
-        raw.put("patterns", patterns);
-        banner.loadWithComponents(raw, level.registryAccess());
-        Tag expected = banner.saveWithFullMetadata(level.registryAccess()).get("patterns");
-        test.assertTrue(expected != null, "fixture has a real banner pattern");
-        var token = RitualMigration.pack(player, core, stage -> {});
-        place(level, anchor, token);
-        var record = MigrationLedger.get(level).record(token.id());
-        RitualMigration.expand(player, anchor, record, RitualMigration.expansionPlan(level, anchor, record), List.of(), stage -> {});
-        test.assertValueEqual(level.getBlockEntity(bannerPos).saveWithFullMetadata(level.registryAccess()).get("patterns"), expected, "banner decorations retained");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 400)
-    public static void decoratedPotKeepsSherdsButDropsContainerContent(GameTestHelper test) {
-        var core = build(test, ResourceLocation.parse("gensokyou:tsukumogami_no_tsuka"), 0);
-        var level = test.getLevel();
-        var player = actor(test, core.getBlockPos());
-        BlockPos anchor = core.getBlockPos();
-        BlockPos potPos = core.activeMatch().keyedPositions().values().stream().flatMap(Collection::stream)
-                .filter(pos -> level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity).findFirst().orElseThrow();
-        var pot = (DecoratedPotBlockEntity) level.getBlockEntity(potPos);
-        var raw = pot.saveWithFullMetadata(level.registryAccess());
-        ListTag sherds = new ListTag();
-        for (int i = 0; i < 4; i++) sherds.add(StringTag.valueOf("minecraft:archer_pottery_sherd"));
-        raw.put("sherds", sherds);
-        pot.loadWithComponents(raw, level.registryAccess());
-        pot.setTheItem(new ItemStack(Items.EMERALD, 7));
-        var expected = pot.getDecorations();
-        var token = RitualMigration.pack(player, core, stage -> {});
-        test.assertValueEqual(items(level, anchor, Items.EMERALD), 7, "pot contents drop at source");
-        place(level, anchor, token);
-        var record = MigrationLedger.get(level).record(token.id());
-        RitualMigration.expand(player, anchor, record, RitualMigration.expansionPlan(level, anchor, record), List.of(), stage -> {});
-        var restored = (DecoratedPotBlockEntity) level.getBlockEntity(potPos);
-        test.assertValueEqual(restored.getDecorations(), expected, "sherds retained");
-        test.assertTrue(restored.getTheItem().isEmpty(), "pot does not duplicate its original inventory");
         test.succeed();
     }
 
@@ -745,7 +629,7 @@ public final class MigrationGameTests {
         var targets = RitualMigration.expansionPlan(level, anchor, record);
         var preview = MigrationPreview.decode(((PackedRitualBlockEntity) level.getBlockEntity(anchor)).getUpdateTag(level.registryAccess()).getCompound("Preview"));
         BlockPos air = targets.entrySet().stream().filter(entry -> entry.getValue().isAir()).findFirst().orElseThrow().getKey();
-        BlockPos solid = targets.entrySet().stream().filter(entry -> !entry.getKey().equals(anchor) && !entry.getValue().isAir() && !entry.getValue().hasBlockEntity()).findFirst().orElseThrow().getKey();
+        BlockPos solid = targets.entrySet().stream().filter(entry -> !entry.getKey().equals(anchor) && !entry.getValue().isAir()).findFirst().orElseThrow().getKey();
         level.setBlock(air, Blocks.DIRT.defaultBlockState(), 2 | 16 | 32);
         level.setBlock(solid, targets.get(solid), 2 | 16 | 32);
         var classification = MigrationPreview.classify(anchor, preview, level::getBlockState, level::hasChunkAt);
@@ -774,23 +658,16 @@ public final class MigrationGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper test, ResourceLocation id, int tier) {
-        var level = test.getLevel();
-        var anchor = test.absolutePos(CORE);
-        var pattern = RitualPatternLoader.byId(id).orElseThrow();
-        // Deliberately load the fixture; production preflight itself must never load chunks.
-        for (var slice : pattern.levels()) for (var entry : slice.blocks()) {
-            for (int rotation = 0; rotation < 4; rotation++) {
-                var pos = anchor.offset(MigrationStructure.orient(new BlockPos(entry.x(), entry.y(), entry.z()), rotation));
-                level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            }
+        var level = test.getLevel(); var anchor = test.absolutePos(CORE);
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forPattern(id, tier).orElseThrow();
+        ModelRitualFrameworkGameTests.loadNeighborFixtures(level, anchor);
+        for (var entry : layout.targets(anchor).entrySet()) {
+            level.getChunk(entry.getKey().getX() >> 4, entry.getKey().getZ() >> 4);
+            level.setBlock(entry.getKey(), entry.getValue(), 2 | 16 | 32);
         }
-        for (var entry : RitualBuilderPlacement.sliceFor(pattern, tier).blocks()) {
-            var state = RitualBuilderPlacement.resolveState(pattern, entry, tier);
-            if (state != null) level.setBlock(anchor.offset(entry.x(), entry.y(), entry.z()), state, 2 | 16 | 32);
-        }
-        var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);
-        tick(core);
-        test.assertTrue(core.activeMatch() != null && core.activeMatch().patternId().equals(id), "fixture forms requested real ritual");
+        com.bitsson.gensokyou.block.ModelRitualAssembly.bind(level, anchor, layout);
+        var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor); tick(core);
+        test.assertTrue(core.activeMatch() != null && core.activeMatch().patternId().equals(id), "fixture forms requested real model");
         test.assertValueEqual(core.activeMatch().level(), tier, "fixture tier");
         return core;
     }

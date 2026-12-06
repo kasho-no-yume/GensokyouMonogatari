@@ -15,7 +15,6 @@ import com.bitsson.gensokyou.network.ModNetworking;
 import com.bitsson.gensokyou.ritual.RitualBehavior;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualMatch;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.RitualRecipe;
 import com.bitsson.gensokyou.ritual.RitualRecipeLoader;
 import com.bitsson.gensokyou.ritual.RitualRecipeMatcher;
@@ -525,6 +524,6 @@ public class HyakkiYagyoBehavior implements RitualBehavior {
 
     /** pattern 是否已加载（调试与自检用）。 */
     public static boolean patternLoaded() {
-        return RitualPatternLoader.byId(RitualBehaviors.HYAKKI_YAGYO).isPresent();
+        return com.bitsson.gensokyou.ritual.RitualRulesResolver.forPattern(RitualBehaviors.HYAKKI_YAGYO).isPresent();
     }
 }

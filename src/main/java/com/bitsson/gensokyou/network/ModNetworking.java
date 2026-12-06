@@ -7,14 +7,10 @@ import com.bitsson.gensokyou.dialogue.DialogueManager;
 import com.bitsson.gensokyou.entity.AbstractDanmakuProjectile;
 import com.bitsson.gensokyou.entity.AbstractTouhouBoss;
 import com.bitsson.gensokyou.entity.TouhouBoss;
-import com.bitsson.gensokyou.item.BuilderSelection;
-import com.bitsson.gensokyou.item.RitualBuilderItem;
 import com.bitsson.gensokyou.network.SpiritBombConfigPayload;
 import com.bitsson.gensokyou.network.SpiritBombStatePayload;
 import com.bitsson.gensokyou.registry.ModDataComponents;
 import com.bitsson.gensokyou.ritual.RitualMatch;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
-import com.bitsson.gensokyou.ritual.RitualPreviewState;
 import com.bitsson.gensokyou.spirit.ModAttachments;
 import com.bitsson.gensokyou.spirit.SkillStateData;
 import com.bitsson.gensokyou.spirit.SpellCardEffects;
@@ -41,7 +37,7 @@ public final class ModNetworking {
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("3");
+        PayloadRegistrar registrar = event.registrar("4");
         registrar.playToServer(RitualWorkbenchActionPayload.TYPE, RitualWorkbenchActionPayload.STREAM_CODEC,
                 RitualWorkbenchActionPayload::handle);
         registrar.playToClient(QuestSyncPayload.TYPE, QuestSyncPayload.STREAM_CODEC,
@@ -69,23 +65,15 @@ public final class ModNetworking {
                 ModNetworking::handleCastSkill);
         registrar.playToServer(RitualTogglePayload.TYPE, RitualTogglePayload.STREAM_CODEC,
                 ModNetworking::handleRitualToggle);
-        registrar.playToServer(RitualSelectPayload.TYPE, RitualSelectPayload.STREAM_CODEC,
-                ModNetworking::handleRitualSelect);
         registrar.playToServer(DollWorkshopSubmitPayload.TYPE, DollWorkshopSubmitPayload.STREAM_CODEC,
                 DollWorkshopSubmitPayload::handle);
         registrar.playToClient(DollWorkshopStatePayload.TYPE, DollWorkshopStatePayload.STREAM_CODEC,
                 ClientPayloadHandler::handleDollWorkshopState);
-        registrar.playToClient(RitualConflictPayload.TYPE, RitualConflictPayload.STREAM_CODEC,
-                ClientPayloadHandler::handleRitualConflict);
         registrar.playToClient(MigrationConflictPayload.TYPE, MigrationConflictPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleMigrationConflict);
         registrar.playToClient(MigrationPromptPayload.TYPE, MigrationPromptPayload.STREAM_CODEC,
                 (payload, context) -> com.bitsson.gensokyou.client.MigrationClient.handle(payload, context));
         registrar.playToServer(MigrationConfirmPayload.TYPE, MigrationConfirmPayload.STREAM_CODEC, MigrationConfirmPayload::handle);
-        registrar.playToClient(RitualPreviewPayload.TYPE, RitualPreviewPayload.STREAM_CODEC,
-                ClientPayloadHandler::handleRitualPreview);
-        registrar.playToClient(BoundSupplyCountsPayload.TYPE, BoundSupplyCountsPayload.STREAM_CODEC,
-                ClientPayloadHandler::handleBoundSupplyCounts);
         registrar.playToClient(SpiritBombStatePayload.TYPE, SpiritBombStatePayload.STREAM_CODEC,
                 ClientPayloadHandler::handleSpiritBombState);
         registrar.playToServer(SpiritBombConfigPayload.TYPE, SpiritBombConfigPayload.STREAM_CODEC,
@@ -98,12 +86,8 @@ public final class ModNetworking {
                 LandscapingConfigPayload::handle);
         registrar.playToServer(LandscapingRequestPayload.TYPE, LandscapingRequestPayload.STREAM_CODEC,
                 LandscapingRequestPayload::handle);
-        registrar.playToClient(EditorPreviewPayload.TYPE, EditorPreviewPayload.STREAM_CODEC,
-                ClientPayloadHandler::handleEditorPreview);
         registrar.playToClient(RitualDataSyncPayload.TYPE, RitualDataSyncPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualDataSync);
-        registrar.playToServer(EditorCommandPayload.TYPE, EditorCommandPayload.STREAM_CODEC,
-                ModNetworking::handleEditorCommand);
         registrar.playToClient(DialogSyncPayload.TYPE, DialogSyncPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleDialogSync);
         registrar.playToServer(DialogActionPayload.TYPE, DialogActionPayload.STREAM_CODEC,
@@ -246,10 +230,6 @@ public final class ModNetworking {
     }
 
     /** 下发冲突坐标供客户端红框渲染。 */
-    public static void sendRitualConflicts(ServerPlayer player, java.util.List<BlockPos> positions) {
-        PacketDistributor.sendToPlayer(player, new RitualConflictPayload(positions));
-    }
-
     public static void sendMigrationConflicts(ServerPlayer player, BlockPos source, java.util.List<BlockPos> positions) {
         PacketDistributor.sendToPlayer(player, new MigrationConflictPayload(source.immutable(), positions));
     }
@@ -257,112 +237,6 @@ public final class ModNetworking {
     public static void clearMigrationConflicts(ServerLevel level, BlockPos source) {
         var payload = new MigrationConflictPayload(source.immutable(), java.util.List.of());
         for (ServerPlayer player : level.players()) PacketDistributor.sendToPlayer(player, payload);
-    }
-
-    /** 下发构建器预览态（有值置入/替换，空清除）。 */
-    public static void sendRitualPreview(ServerPlayer player,
-                                         java.util.Optional<RitualPreviewState> preview) {
-        PacketDistributor.sendToPlayer(player, new RitualPreviewPayload(preview));
-    }
-
-    /** 下发编辑杖力建预览（null = 清除；带草稿时附合成 pattern JSON 供客户端每帧本地重算三色）。 */
-    public static void sendEditorPreview(ServerPlayer player,
-                                         @javax.annotation.Nullable com.bitsson.gensokyou.ritual.editor.EditorPreviewState state) {
-        String json = null;
-        if (state != null && player.level() instanceof ServerLevel level
-                && com.bitsson.gensokyou.ritual.editor.RitualEditorActions.hasDrafts(level, state.patternId())) {
-            json = com.bitsson.gensokyou.ritual.editor.RitualEditorActions.composedRaw(level, state.patternId())
-                    .map(com.bitsson.gensokyou.ritual.editor.RitualPatternSerializer::serialize).orElse(null);
-        }
-        PacketDistributor.sendToPlayer(player, state == null
-                ? EditorPreviewPayload.CLEAR : EditorPreviewPayload.of(state, json));
-    }
-
-    /** C2S 编辑杖命令：创造硬闸后分发动作（UI 隐藏不算防御，spec 要求逐入口重复校验）。 */
-    private static void handleEditorCommand(EditorCommandPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)
-                    || com.bitsson.gensokyou.ritual.editor.RitualEditorActions.gated(player) == null) {
-                return;
-            }
-            net.minecraft.world.InteractionHand hand =
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.handWithWand(player);
-            if (hand == null) {
-                return;
-            }
-            var stack = player.getItemInHand(hand);
-            var state = com.bitsson.gensokyou.ritual.editor.RitualEditorActions.stateOf(stack);
-            switch (payload.action()) {
-                case EditorCommandPayload.ACTION_SELECT -> {
-                    if (payload.patternId() == null) {
-                        return;
-                    }
-                    var pattern = com.bitsson.gensokyou.ritual.RitualPatternLoader
-                            .byId(payload.patternId()).orElse(null);
-                    if (pattern == null || !com.bitsson.gensokyou.ritual.RitualBuilderPlacement
-                            .hasLevel(pattern, payload.level())) {
-                        player.displayClientMessage(Component.translatable(
-                                "msg.gensokyou.editor_pattern_gone"), true);
-                        return;
-                    }
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.storeState(player, hand,
-                            state.withSelection(new com.bitsson.gensokyou.item.BuilderSelection(
-                                    payload.patternId(), payload.level())));
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.invalidatePreview(player);
-                }
-                case EditorCommandPayload.ACTION_SET_WORKSPACE -> {
-                    if (payload.workspace() == null) {
-                        return;
-                    }
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.storeState(player, hand,
-                            state.withWorkspace(payload.level(), payload.workspace()
-                                    .clamped(com.bitsson.gensokyou.item.RitualWandItem.maxDimension())));
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.invalidatePreview(player);
-                }
-                case EditorCommandPayload.ACTION_CAPTURE_DRAFT ->
-                        com.bitsson.gensokyou.ritual.editor.RitualEditorActions
-                                .captureDraft(player, hand);
-                case EditorCommandPayload.ACTION_SAVE_RITUAL ->
-                        com.bitsson.gensokyou.ritual.editor.RitualEditorActions
-                                .saveRitual(player, hand);
-                case EditorCommandPayload.ACTION_CLEAR_ANCHOR -> {
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.storeState(player, hand,
-                            state.withAnchor(null, null));
-                    com.bitsson.gensokyou.ritual.editor.RitualEditorActions.invalidatePreview(player);
-                }
-                default -> {
-                }
-            }
-        });
-    }
-
-    /** C2S 选择：校验图案存在 + 品阶合法后写回手上构建器组件。 */
-    private static void handleRitualSelect(RitualSelectPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) {
-                return;
-            }
-            var patternOpt = RitualPatternLoader.byId(payload.patternId());
-            if (patternOpt.isEmpty() || !patternOpt.get().tiers().contains(payload.tier())) {
-                player.displayClientMessage(
-                        Component.translatable("msg.gensokyou.builder_pattern_gone"), true);
-                return;
-            }
-            if (payload.tier() > com.bitsson.gensokyou.event.GuideTierProgress.worldTier(player)) {
-                player.displayClientMessage(Component.translatable(
-                        "msg.gensokyou.builder_tier_locked",
-                        com.bitsson.gensokyou.event.GuideTierProgress.worldTier(player)), true);
-                return;
-            }
-            for (InteractionHand hand : InteractionHand.values()) {
-                ItemStack stack = player.getItemInHand(hand);
-                if (stack.getItem() instanceof RitualBuilderItem) {
-                    stack.set(ModDataComponents.RITUAL_BUILDER_SELECTION.get(),
-                            new BuilderSelection(payload.patternId(), payload.tier()));
-                    return;
-                }
-            }
-        });
     }
 
     /** 服务端权威启停处理：距离/存在性校验后执行，并回推最新界面信息。 */

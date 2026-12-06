@@ -12,7 +12,6 @@ import com.bitsson.gensokyou.ritual.RitualBehavior;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualExtraSlots;
 import com.bitsson.gensokyou.ritual.RitualMatch;
-import com.bitsson.gensokyou.ritual.RitualMatcher;
 import com.bitsson.gensokyou.ritual.RitualCoreRegistry;
 import com.bitsson.gensokyou.ritual.RitualLink;
 import com.bitsson.gensokyou.ritual.RitualOfferings;
@@ -1625,24 +1624,9 @@ public class RitualCoreBlockEntity extends BlockEntity
         return Math.min(space, carry.accumulate((long) ratePerSecond * 50L, 1000L));
     }
 
-    /** 成型结构内全部祭品台位（按 BE 类型判定、跨 key 汇总后规范序 y,z,x）；未成型为空。 */
+    /** Authored logical offering order; stable across world positions and automation endpoints. */
     public List<BlockPos> pedestalPositions() {
-        if (activeMatch == null || level == null) {
-            return List.of();
-        }
-        if (activeMatch.isModel()) return RitualPedestals.positions(activeMatch);
-        List<BlockPos> out = new ArrayList<>();
-        for (List<BlockPos> positions : activeMatch.keyedPositions().values()) {
-            for (BlockPos p : positions) {
-                if (level.getBlockEntity(p) instanceof RitualPedestalBlockEntity) {
-                    out.add(p.immutable());
-                }
-            }
-        }
-        out.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY)
-                .thenComparingInt(BlockPos::getZ)
-                .thenComparingInt(BlockPos::getX));
-        return out;
+        return activeMatch == null || level == null ? List.of() : RitualPedestals.positions(activeMatch);
     }
 
     RitualPedestalBlockEntity pedestalAt(int slot) {
@@ -1668,7 +1652,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         RitualMatch previous = core.activeMatch;
         if (rescan) {
             com.bitsson.gensokyou.block.ChinkonPrototypeCompatibility.upgradePrototype(serverLevel, pos);
-            core.activeMatch = RitualMatcher.matchAt(serverLevel, pos).orElse(null);
+            core.activeMatch = com.bitsson.gensokyou.block.ModelRitualAssembly.match(serverLevel, pos);
             RitualCoreRegistry registry = RitualCoreRegistry.forLevel(serverLevel);
             if (core.activeMatch != null) {
                 registry.register(pos, core.activeMatch.patternId(), core.activeMatch.level());
@@ -1690,7 +1674,7 @@ public class RitualCoreBlockEntity extends BlockEntity
                 core.setEnabled(false);
                 core.activeRecipeId = null;
                 core.setPedestalsActive(serverLevel, previous, false);
-                writePedestalTiers(serverLevel, previous, 0);
+
                 RitualBehaviors.get(previous.patternId())
                         .ifPresent(behavior -> behavior.onStructureLost(serverLevel, pos));
             }
@@ -1705,13 +1689,6 @@ public class RitualCoreBlockEntity extends BlockEntity
                         .ifPresent(behavior -> behavior.onFormed(serverLevel, pos, core.activeMatch));
             }
             core.deferredFormation = false;
-            // 品阶视觉随仪式等级（结构内仪式石最高品阶）；结构失效回落 0 级灰。
-            // 仅在值变化时写块（重扫幂等，无循环）；setBlock 触发的邻居更新不参与重扫。
-            int ritualTier = core.activeMatch == null ? 0 : core.activeMatch.ritualTier();
-            writeTier(serverLevel, pos, ritualTier);
-            if (core.activeMatch != null) {
-                writePedestalTiers(serverLevel, core.activeMatch, ritualTier);
-            }
         }
         if (core.deferredFormation) return;
         if (core.activeMatch == null) {
@@ -1723,7 +1700,7 @@ public class RitualCoreBlockEntity extends BlockEntity
                 core.setEnabled(false);
                 core.activeRecipeId = null;
                 core.setPedestalsActive(serverLevel, previous, false);
-                writePedestalTiers(serverLevel, previous, 0);
+
                 RitualBehaviors.get(previous.patternId())
                         .ifPresent(behavior -> behavior.onStructureLost(serverLevel, pos));
             }
@@ -1756,33 +1733,6 @@ public class RitualCoreBlockEntity extends BlockEntity
         }
     }
 
-    /** 将核心方块的 tier 属性更新为指定品阶（仅在变化时 setBlock，避免重扫循环）。 */
-    private static void writeTier(ServerLevel level, BlockPos pos, int tier) {
-        BlockState state = level.getBlockState(pos);
-        // Model tier selects a physical layout. Partial chunk unload must never recolor it into T1.
-        if (com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(state) != null) return;
-        if (state.getBlock() instanceof com.bitsson.gensokyou.block.RitualCoreBlock
-                && state.getValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER) != tier) {
-            level.setBlock(pos, state.setValue(com.bitsson.gensokyou.block.RitualCoreBlock.TIER, tier), 3);
-        }
-    }
-
-    /**
-     * 将匹配结构内全部祭品台的 tier 属性同步为仪式等级（与核心同源同值）。
-     * 仅变化时写块；同方块改属性不重建 BE，台面物品无损。
-     */
-    private static void writePedestalTiers(ServerLevel level, RitualMatch match, int tier) {
-        for (BlockPos p : RitualPedestals.positions(match)) {
-            if (match.isModel()) continue;
-            BlockState state = level.getBlockState(p);
-            if (state.getBlock() instanceof com.bitsson.gensokyou.block.RitualPedestalBlock
-                    && state.getValue(RitualPedestalBlock.TIER) != tier) {
-                level.setBlock(p, state.setValue(RitualPedestalBlock.TIER, tier), 3);
-            }
-        }
-    }
-
-    /** 持续型配方循环：成型即可运行（不受 enabled 门控），成功一条即结束本周期。 */
     private static void tickPassiveRecipes(ServerLevel level, BlockPos pos,
                                            RitualCoreBlockEntity core, RitualRules pattern) {
         if (core.ageTicks % BalanceNumbers.PASSIVE_CYCLE_TICKS != 0) {

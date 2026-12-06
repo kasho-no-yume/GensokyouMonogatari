@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """批量生成仪式指导书条目（complete-ritual-book-entries）。
 
-读取 data/gensokyou/rituals/*.json 与 ritual_recipes/，为每个**可正常游玩**的
-已实现仪式生成独立 Patchouli 条目：
-  故事+引言（.text 单页，或 .pN 拆多页）→ 逐阶结构页 / 阶级参数页 → 配方页 / 献祭产出页。
+保留现有仪式条目及通用物品/战利品辅助生成能力。仪式页面由作者维护，
+后续模型指导书变更以 model_rituals 和工作台配方为数据源。
 
 - 最低结构阶 ≥ 1 的仪式，条目挂该阶对应的**世界进度门槛**（secret），否则常驻可见。
 - 阶级参数由客户端组件（RitualTierComponent）按该阶从 config 计算，不写公式。
@@ -19,12 +18,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gen_ritual_multiblock import (  # noqa: E402
-    build_multiblock, count_recipes, cumulative_cells, gate_for,
-)
-
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RITUALS_DIR = os.path.join(REPO, "src/main/resources/data/gensokyou/rituals")
 RECIPES_DIR = os.path.join(REPO, "src/main/resources/data/gensokyou/ritual_recipes")
 LOOT_DIR = os.path.join(REPO, "src/main/resources/data/gensokyou/ritual_loot")
 SPECIAL_DIR = os.path.join(REPO, "src/main/resources/data/gensokyou/ritual_special")
@@ -328,159 +322,8 @@ def intro_text_keys(path):
 
 
 def build_entry(path, icon, no_recipes, sortnum):
-    ritual_file = os.path.join(RITUALS_DIR, path + ".json")
-    with open(ritual_file, "r", encoding="utf-8") as handle:
-        data = json.load(handle)
-    ritual_id = data["id"]
-    palette = data["palette"]
-    anchor = data["anchorKey"]
-    levels = sorted({entry["level"] for entry in data["levels"]})
-
-    intro_keys = intro_text_keys(path)
-    if not intro_keys:
-        MISSING_TEXT.append(path)
-    pages = [{"type": "patchouli:text", "text": key} for key in intro_keys]
-    if path in ("nichirin_circle", "tsukikage_circle"):
-        pages.append({"type": "patchouli:text", "text": "gensokyou.book.ritual.daycycle.model"})
-    if path == "reiyoku_circle":
-        pages.append({"type": "patchouli:text", "text": "gensokyou.book.ritual.reiyoku.model"})
-    if path == "houjouno_teihou_circle":
-        pages.append({"type": "patchouli:text", "text": "gensokyou.book.entry.ritual.houjouno_teihou_circle.model"})
-    if path == "shujou_yoroku_circle":
-        pages.append({"type": "patchouli:text", "text": "gensokyou.book.entry.ritual.shujou_yoroku_circle.model"})
-    if path == "seii_circle":
-        pages.extend({"type": "patchouli:text", "text": f"gensokyou.book.entry.ritual.seii_circle.{suffix}"}
-                     for suffix in ("model", "model_usage"))
-    if path in ("barrier_break_circle", "hyakki_yagyo_circle"):
-        pages.extend({"type": "patchouli:text", "text": f"gensokyou.book.entry.ritual.{path}.{suffix}"}
-                     for suffix in ("model", "model_usage"))
-
-    for level in levels:
-        multiblock = build_multiblock(cumulative_cells(data, level), palette, anchor)
-        if multiblock is None:
-            continue
-        gate = gate_for(level)
-        structure_page = {
-            "type": "patchouli:multiblock",
-            "name": f"gensokyou.book.ritual.structure.{level}",
-            "multiblock": multiblock,
-            "enable_visualize": True,
-        }
-        tier_page = {
-            "type": "gensokyou:ritual_tier_page",
-            "ritual": ritual_id,
-            "tier": level,
-        }
-        if gate:
-            structure_page["advancement"] = gate
-            tier_page["advancement"] = gate
-        if no_recipes:
-            tier_page["show_recipes"] = False
-        pages.append(structure_page)
-        pages.append(tier_page)
-        model_family = {
-            "chinkon_hanshou_circle": ("chinkon_monument", 1),
-            "kagutsuchi_flame_circle": ("kagutsuchi_hearth", 0),
-            "oyamatsumi_circle": ("oyamatsumi_shrine", 0),
-            "kukunochi_circle": ("kukunochi_grove", 0),
-            "kaya_no_hime_circle": ("kayanohime_arbor", 0),
-            "watatsumi_circle": ("watatsumi_sanctuary", 0),
-            "haniyasu_circle": ("haniyasu_kiln", 0),
-            "zaohua_circle": ("zaohua_orrery", 0),
-        }.get(path)
-        if model_family:
-            family, first_level = model_family
-            model_id = family if level == first_level else f"{family}_t{level}"
-            model_page = {
-                "type": "patchouli:crafting",
-                "recipe": f"gensokyou:{model_id}",
-                "text": "gensokyou.book.ritual.model_core.operation",
-            }
-            if gate:
-                model_page["advancement"] = gate
-            pages.append(model_page)
-
-    recipe_count = count_recipes(RECIPES_DIR, ritual_id)
-    recipe_pages = 0
-    if not no_recipes and 0 < recipe_count <= MAX_RECIPE_PAGES:
-        for index in range(recipe_count):
-            pages.append({
-                "type": "gensokyou:ritual_page",
-                "ritual": ritual_id,
-                "recipe_index": index,
-            })
-        recipe_pages = recipe_count
-
-    loot_pages = 0
-    if path in TOOL_LOOT_RITUALS:
-        with open(os.path.join(LOOT_DIR, path + ".json"), encoding="utf-8") as handle:
-            loot = json.load(handle)
-        tool_tag = loot["toolTag"]
-        for table in loot["tables"]:
-            tool_item = tool_item_for(tool_tag, table["tier"])
-            if loot.get("output_channels"):
-                for channel in loot["output_channels"]:
-                    entries = tool_channel_entries(path, channel["id"], table["tier"])
-                    pages.append({
-                        "type": "gensokyou:loot_page",
-                        "tool_item": tool_item,
-                        "tier": table["tier"],
-                        "mode": f"oyamatsumi_{channel['id']}",
-                        "entries": _enc(entries),
-                    })
-                    loot_pages += 1
-            else:
-                entries = tool_loot_entries(path, table["tier"])
-                base = [e for e in entries if e[2] <= 2]
-                gk = [e for e in entries if e[2] >= 3]
-                pages.append({
-                    "type": "gensokyou:loot_page",
-                    "tool_item": tool_item,
-                    "tier": table["tier"],
-                    "mode": "tool",
-                    "entries": _enc(base),
-                })
-                loot_pages += 1
-                # 信物带（低/中）单开一页，避免与基础池同页超框。
-                if gk:
-                    pages.append({
-                        "type": "gensokyou:loot_page",
-                        "tool_item": tool_item,
-                        "tier": table["tier"],
-                        "mode": "tool",
-                        "entries": _enc(gk),
-                    })
-                    loot_pages += 1
-    elif path == "watatsumi_circle":
-        for level in (0, 1, 2):
-            pages.append({
-                "type": "gensokyou:loot_page",
-                "tool_item": "minecraft:fishing_rod",
-                "tier": str(level),
-                "count": 5 * (4 ** level),
-                "mode": "watatsumi",
-                "entries": _enc(watatsumi_entries(level)),
-            })
-            loot_pages += 1
-
-    entry = {
-        "name": f"jei.gensokyou.ritual.{path}",
-        "category": CATEGORY,
-        "icon": icon,
-        "sortnum": sortnum,
-        "pages": pages,
-    }
-    # 最低结构阶 ≥ 1 的仪式：条目挂该阶世界进度门槛（其余常驻可见）。
-    entry_gate = gate_for(levels[0]) or ""
-    if entry_gate:
-        entry["advancement"] = entry_gate
-        entry["secret"] = True
-
-    out = os.path.join(ENTRIES_DIR, f"ritual_{path}.json")
-    with open(out, "w", encoding="utf-8") as handle:
-        json.dump(entry, handle, ensure_ascii=False, indent=2)
-    print(f"{path:<26} sortnum={sortnum:<3} tiers={levels} recipe_pages={recipe_pages} "
-          f"loot_pages={loot_pages} entry_gate={entry_gate or '-'} pages={len(pages)}")
+    """Existing ritual pages are authored content pending the separate book revision."""
+    print(f"{path}: preserve authored ritual pages; model-book revision is a separate change")
 
 
 def build_item_entry(item_id, source, recipe_name, category, sortnum):

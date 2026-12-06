@@ -143,8 +143,6 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TREASURE_BASIN_ITEM.get());
                         output.accept(ModItems.SPIRIT_OXIDIZER_ITEM.get());
                         output.accept(ModItems.SPIRIT_FREEZER_ITEM.get());
-                        output.accept(ModItems.RITUAL_WAND.get());
-                        output.accept(ModItems.RITUAL_BUILDER.get());
                         output.accept(ModItems.JOB_MARKER.get());
                         ModItems.SPIRIT_CORES.forEach(core -> output.accept(core.get()));
                         output.accept(ModItems.DANMAKU_WEAPON.get());

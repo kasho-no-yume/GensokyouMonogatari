@@ -8,12 +8,10 @@ import com.bitsson.gensokyou.block.RitualCoreBlock;
 import com.bitsson.gensokyou.registry.TierPalette;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
-import com.bitsson.gensokyou.client.ritual.ClientRitualData;
 import com.bitsson.gensokyou.client.VisualPreferences;
 import com.bitsson.gensokyou.ritual.BousenLanterns;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualFxLayout;
-import com.bitsson.gensokyou.ritual.RitualPattern;
 import com.bitsson.gensokyou.ritual.RitualPedestals;
 import com.bitsson.gensokyou.ritual.RitualRenderState;
 import com.bitsson.gensokyou.ritual.behavior.BousenBehavior;
@@ -180,29 +178,13 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     /**
      * 八方归元台位偏移缓存：阶级 → 该阶台位（相对核心，规范序）。
      *
-     * <p>纯函数结果，故可长期缓存；数据源（pattern JSON）登录时一次性下发，之后不变。
+     * <p>纯函数结果，故可长期缓存；数据源（模型布局）登录时一次性下发，之后不变。
      * 用 ConcurrentHashMap 而非 WeakHashMap：key 是小整数 boxed，无需也不应回收。
      */
     private static final Map<Integer, List<BlockPos>> BAFANG_PEDESTALS = new ConcurrentHashMap<>();
     /**
-     * 灵浴水面布局缓存：结构等级 → 该阶底层格位（相对核心）。与 {@link #BAFANG_PEDESTALS} 同理，
-     * 是 {@code (patternId, level)} 的纯函数（pattern JSON 加载期已完成四重展开与规范排序）。
-     *
-     * <p>key 是小整数 boxed，用 ConcurrentHashMap 而非 WeakHashMap：无需也不应回收。
-     */
-    private static final Map<Integer, RitualFxLayout.BathSurface> REIYOKU_SURFACE =            new ConcurrentHashMap<>();
-    /**
-     * 少名汤池水面布局缓存：结构等级 → 该阶池面格位（相对核心）。与 {@link #REIYOKU_SURFACE}
-     * 同理，是 {@code (patternId, level)} 的纯函数，pattern JSON 登录时一次性下发。
-     *
-     * <p>与灵浴<b>刻意不共用</b> {@link RitualFxLayout#bathSurface}：少名的最低层只是一圈
-     * 滴水石，其上的实心圆台会把该函数认定的「下沉院子」全部盖死（水完全不可见）。
-     */
-    private static final Map<Integer, RitualFxLayout.BathSurface> SUNAKO_SURFACE = new ConcurrentHashMap<>();
-
-    /**
      * 忘川灯坛逐阶蜡烛偏移（相对锚点，规范序）。与 {@link #bafangPedestalOffsets} 同源同法：
-     * kind 唯一定位 patternId 后经客户端数据通道读<b>同一份</b> pattern JSON 推导，
+     * kind 唯一定位 patternId 后经客户端数据通道读<b>同一份</b> 模型布局 推导，
      * 故 64 根蜡烛坐标不进渲染态的 {@code linkPos}、MUST NOT 新增 payload 字段或逐 tick 广播。
      *
      * <p>⚠️ <b>跨端位序不变量</b>：本列表的顺序 MUST 与服务端
@@ -594,7 +576,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             double qi = GensokyouServerConfig.REIYOKU_BATH_RADIUS.get()
                     * BalanceNumbers.FX_REIYOKU_QI_WIDTH_RATIO
                     * (1.0F + BalanceNumbers.FX_REIYOKU_QI_GROW);
-            double reach = Math.max(r, Math.max(bathSurface(level1).radiusXZ() + 2.0D, qi + 2.0D));
+            double reach = Math.max(r, Math.max(com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState()).radiusXZ() + 2.0D, qi + 2.0D));
             double minOffset = blockEntity.renderState().minY() - p.getY();
             double worldTop = blockEntity.getLevel() == null
                     ? 320.0D : blockEntity.getLevel().getMaxBuildHeight();
@@ -610,15 +592,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                 return layout.bounds().inflate(1).minmax(new AABB(-1, 0, -1, 2,
                         Math.max(8, BalanceNumbers.FX_PILLAR_HEIGHT + 2), 2)).move(p.getX(), p.getY(), p.getZ());
             }
-            // 汤池只在核心脚下，但产出光柱高 FX_PILLAR_HEIGHT 格、竖直向上，两轴都得放得下。
-            // 水平取池面切比雪夫半径（含 +2 余量），垂直上界取光柱高（+2），下界取结构最低点
-            // （须减 coreY 换成偏移，同 KIND_REIYOKU：渲染态的 Y 是绝对世界 Y）。
-            double reach = sunakoPool(blockEntity.renderState().tier()).radiusXZ() + 2.0D;
-            double top = Math.max(8.0D, blockEntity.renderState().minY() + 2.0D);
-            double minOffset = blockEntity.structureMinY() - p.getY();
-            double drop = Math.max(8.0D, -minOffset + 2.0D);
-            return new AABB(p.getX() - reach, p.getY() - drop, p.getZ() - reach,
-                    p.getX() + reach, p.getY() + top, p.getZ() + reach);
+            return new AABB(p).inflate(16);
         }
         AABB box = new AABB(p.getX() - radius, p.getY() - 16.0D, p.getZ() - radius,
                 p.getX() + radius, p.getY() + up, p.getZ() + radius);
@@ -1097,7 +1071,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      * </ol>
      * 反过来（场先、核后）会让场的前半球先写入深度、把核整颗剔掉。
      *
-     * <p><b>零新增网络包</b>：祭品台坐标由已同步的 pattern JSON 本地推导（见
+     * <p><b>零新增网络包</b>：祭品台坐标由已同步的 模型布局 本地推导（见
      * {@link RitualPedestals#offsets}），台内是否合格由祭品台方块实体已同步的 held 判定
      * （与服务端 {@code BafangGuiyuanBehavior} 同一判据）。
      */
@@ -1252,47 +1226,15 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     /**
      * 八方归元该阶的祭品台偏移（相对核心），纯客户端推导。
      *
-     * <p>数据源全部是已同步内容：仪式 pattern JSON（{@code RitualDataSyncPayload} →
+     * <p>数据源全部是已同步内容：仪式 模型布局（{@code RitualDataSyncPayload} →
      * {@code ClientRitualData}）在<b>加载期</b>就完成了四重展开与 {@code (y,z,x)} 规范排序，
      * 故台位集合是 {@code (patternId, tier)} 的纯函数。缓存命中失败时返回空列表。
      */
     private static List<BlockPos> bafangPedestalOffsets(int tier) {
-        return BAFANG_PEDESTALS.computeIfAbsent(tier, t -> ClientRitualData
-                .pattern(RitualBehaviors.BAFANG_GUIYUAN)
-                .map(pattern -> RitualPedestals.offsets(pattern, t))
+        return BAFANG_PEDESTALS.computeIfAbsent(tier, t -> com.bitsson.gensokyou.ritual.model.ModelRitualLayout
+                .forPattern(RitualBehaviors.BAFANG_GUIYUAN, t)
+                .map(RitualPedestals::offsets)
                 .orElse(List.of()));
-    }
-
-    /**
-     * 灵浴该阶的水面布局，纯客户端推导。
-     *
-     * <p>数据源与 {@link #bafangPedestalOffsets} 同源：已全量下发的 pattern JSON
-     * （{@code RitualDataSyncPayload} → {@code ClientRitualData}）。kind 唯一定位 patternId，
-     * 故读的是<b>同一份</b> pattern 切片——不是第二套几何语义，也无需任何新增 payload。
-     * 占地 = 主池（浴区半径内的未声明格）+ 外圈院子（最低层被结构包围的空块，见
-     * {@link RitualFxLayout#bathSurface}），<b>走道不铺水</b>。空布局表示"该阶无水面格位"，
-     * 调用方 MUST 视为不绘制。
-     */
-    private static RitualFxLayout.BathSurface bathSurface(int level) {
-        return REIYOKU_SURFACE.computeIfAbsent(level, lv -> ClientRitualData
-                .pattern(RitualBehaviors.REIYOKU)
-                .map(pattern -> RitualFxLayout.bathSurface(pattern, lv,
-                        GensokyouServerConfig.REIYOKU_BATH_RADIUS.get()))
-                .orElseGet(() -> new RitualFxLayout.BathSurface(List.of(), 0)));
-    }
-
-    /**
-     * 少名该阶的汤池布局，纯客户端推导（同 {@link #bathSurface} 的数据源与理由）。
-     *
-     * <p>占地 = 核心脚下那层<b>实心</b>地板上、半径内且<b>本格为空</b>的格位：既挡掉结构孔洞
-     * （水不会悬在空洞上），也天然绕开核心与祭品台（水从它们脚下流过、被它们顶出水面）。
-     */
-    private static RitualFxLayout.BathSurface sunakoPool(int level) {
-        return SUNAKO_SURFACE.computeIfAbsent(level, lv -> ClientRitualData
-                .pattern(RitualBehaviors.SUNAKO)
-                .map(pattern -> RitualFxLayout.brewPool(pattern, lv,
-                        BalanceNumbers.FX_SUNAKO_WATER_RADIUS))
-                .orElseGet(() -> new RitualFxLayout.BathSurface(List.of(), 0)));
     }
 
     private static float[] bafangBeamEnvelopes(BlockPos core, int channels) {
@@ -1634,39 +1576,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         BlockPos core = be.getBlockPos();
-        RitualFxLayout.BathSurface surface = bathSurface(state.tier());
         // ⚠️ 渲染态的 minY/maxY 是**绝对世界 Y**，BER 局部系原点在核心方块 → 必须先减 coreY。
         //    （漏这一步会把水面与柱底画到核心上方几十格处，看上去就是"完全没有特效"。）
         //    maxY 此处不再用于灵气（顶面改取世界建筑上限），保留读取以便调试对照。
         float minOffset = state.minY() - core.getY();
-
-        // 呼吸：整片水面同步起伏，幅度极小（读作"水面在动"而非"整块在缩放"）。
-        float period = Math.max(1, BalanceNumbers.FX_REIYOKU_WATER_BREATH_PERIOD_TICKS);
-        float breath = 1.0F + BalanceNumbers.FX_REIYOKU_WATER_BREATH_AMP.floatValue()
-                * (float) Mth.sin((float) (now * (Math.PI * 2.0D / period)));
-
-        var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
-        boolean modelWater = modelLayout != null && modelLayout.pattern().equals(RitualBehaviors.REIYOKU);
-        if (!modelWater && !surface.cells().isEmpty()) {
-            float waterH = BalanceNumbers.FX_REIYOKU_WATER_HEIGHT.floatValue() * breath;
-            int r = BalanceNumbers.FX_REIYOKU_WATER_R;
-            int g = BalanceNumbers.FX_REIYOKU_WATER_G;
-            int b = BalanceNumbers.FX_REIYOKU_WATER_B;
-            // ⚠️ 配置项是 0..1 不透明度，vertex alpha 要 0..255 —— 必须先乘 255 再截断。
-            //    直接 (int)(0.55f * env) 会截成 0，整片水面全透明（"只有一小块"）。
-            float opacity = BalanceNumbers.FX_REIYOKU_WATER_ALPHA.floatValue() * env;
-            float scroll = (float) (now * BalanceNumbers.FX_REIYOKU_WATER_SCROLL_SPEED);
-            // 远距降采样：主池 + 4 院子共 328 格，逐帧全画在多人观察时无谓。
-            int stride = waterStride(core, surface.cells().size());
-            // 底面 Y 由 WaterCell 自带：主池 = minY+1，院子低一格（见 RitualFxLayout.bathSurface）
-            emitBathWater(poseStack, buffers, core, surface, stride, waterH,
-                    scroll, r, g, b, opacity,
-                    BalanceNumbers.FX_REIYOKU_WATER_RIM_FADE.floatValue());
-            // 池底辉光：紧贴各自底面的一层暗面，给 0.8 格水深以体积感（不滚动）。
-            emitBathWater(poseStack, buffers, core, surface, stride, 0.02F,
-                    0F, r, g, b, opacity * 0.35F,
-                    BalanceNumbers.FX_REIYOKU_WATER_RIM_FADE.floatValue());
-        }
 
         renderBathQi(be, poseStack, buffers, minOffset, env, now);
     }
@@ -1684,126 +1597,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      */
     private void renderSunako(RitualCoreBlockEntity be, RitualRenderState state, double now,
                                PoseStack poseStack, MultiBufferSource buffers) {
-        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
-        if (layout != null && layout.pattern().equals(RitualBehaviors.SUNAKO)) {
-            // The delivered model already contains its pool. Legacy water cells
-            // belong to the old structure and must not flood the new pavilion.
-            if (state.maxY() > 0) renderPillar(be, state, now, poseStack, buffers);
-            return;
-        }
-        float env = advanceEnvelope(be.getBlockPos(), 6, state.enabled() ? 1F : 0F, now);
-        if (env <= 0F) {
-            return;
-        }
-        RitualFxLayout.BathSurface pool = sunakoPool(state.tier());
-        if (!pool.cells().isEmpty()) {
-            // 呼吸：整片水面同步起伏，幅度极小（读作"水面在动"而非"整块在缩放"）。
-            float period = Math.max(1, BalanceNumbers.FX_SUNAKO_WATER_BREATH_PERIOD_TICKS);
-            float breath = 1.0F + BalanceNumbers.FX_SUNAKO_WATER_BREATH_AMP.floatValue()
-                    * (float) Mth.sin((float) (now * (Math.PI * 2.0D / period)));
-            int r = BalanceNumbers.FX_SUNAKO_WATER_R;
-            int g = BalanceNumbers.FX_SUNAKO_WATER_G;
-            int b = BalanceNumbers.FX_SUNAKO_WATER_B;
-            // ⚠️ 配置项是 0..1 不透明度，vertex alpha 要 0..255 —— 必须先乘 255 再截断。
-            float opacity = BalanceNumbers.FX_SUNAKO_WATER_ALPHA.floatValue() * env;
-            float rim = BalanceNumbers.FX_SUNAKO_WATER_RIM_FADE.floatValue();
-            float scroll = (float) (now * BalanceNumbers.FX_SUNAKO_WATER_SCROLL_SPEED);
-            float waterH = BalanceNumbers.FX_SUNAKO_WATER_HEIGHT.floatValue() * breath;
-            int stride = sunakoWaterStride(be.getBlockPos(), pool.cells().size());
-            emitBathWater(poseStack, buffers, be.getBlockPos(), pool, stride, waterH,
-                    scroll, r, g, b, opacity, rim);
-            // 池底辉光：紧贴底面的一层暗面，给 0.8 格水深以体积感（不滚动）。
-            emitBathWater(poseStack, buffers, be.getBlockPos(), pool, stride, 0.02F,
-                    0F, r, g, b, opacity * 0.35F, rim);
-        }
-        if (state.maxY() > 0) {
-            renderPillar(be, state, now, poseStack, buffers);
-        }
-    }
-
-    /** 远距 LOD：返回抽样步长（1 = 全画）。 */
-    private static int sunakoWaterStride(BlockPos core, int cells) {
-        net.minecraft.client.player.LocalPlayer player =
-                net.minecraft.client.Minecraft.getInstance().player;
-        if (player == null) {
-            return 1;
-        }
-        double limit = VisualPreferences.lodDistance();
-        double distSq = player.distanceToSqr(core.getX() + 0.5D, core.getY() + 0.5D,
-                core.getZ() + 0.5D);
-        if (distSq <= limit * limit) {
-            return 1;
-        }
-        double keep = BalanceNumbers.FX_SUNAKO_WATER_LOD_RATIO;
-        if (keep >= 1.0D || cells <= 0) {
-            return 1;
-        }
-        return Math.max(1, (int) Math.round(1.0D / Math.max(0.01D, keep)));
-    }
-
-    /** 远距 LOD：返回抽样步长（1 = 全画）。 */
-    private static int waterStride(BlockPos core, int cells) {
-        net.minecraft.client.player.LocalPlayer player =
-                net.minecraft.client.Minecraft.getInstance().player;
-        if (player == null) {
-            return 1;
-        }
-        double limit = VisualPreferences.lodDistance();
-        double distSq = player.distanceToSqr(core.getX() + 0.5D, core.getY() + 0.5D,
-                core.getZ() + 0.5D);
-        if (distSq <= limit * limit) {
-            return 1;
-        }
-        double keep = BalanceNumbers.FX_REIYOKU_WATER_LOD_RATIO;
-        if (keep >= 1.0D || cells <= 0) {
-            return 1;
-        }
-        return Math.max(1, (int) Math.round(1.0D / Math.max(0.01D, keep)));
-    }
-
-    /**
-     * 铺一层水面：每格一张水平面片，UV 取世界坐标（跨格连续）。
-     *
-     * <p>底面 Y <b>逐格自带</b>（{@link RitualFxLayout.WaterCell#y()}）：主池坐在最低层顶面，
-     * 院子低一格。{@code yLift} 是对<b>各自底面</b>的额外抬升 —— 传水深得水面，传 0.02
-     * 得紧贴底面的池底辉光。切勿在这里再加整体基准 Y：{@code cell.y()} 已是完整局部偏移，
-     * 叠加 {@code minOffset} 会重复计数，把水面顶到结构上方去。
-     *
-     * @param opacity 0..1 基础不透明度（调用方须已乘包络）；内部换算到 0..255
-     * @param yLift   水面相对各自底面的抬升高度（块）
-     */
-    private void emitBathWater(PoseStack poseStack, MultiBufferSource buffers, BlockPos core,
-                               RitualFxLayout.BathSurface surface, int stride,
-                               float yLift, float scroll,
-                               int r, int g, int b, float opacity, float rim) {
-        if (opacity <= 0.001F) {
-            return;
-        }
-        VertexConsumer c = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(BATH_WATER_TEXTURE));
-        PoseStack.Pose pose = poseStack.last();
-        List<RitualFxLayout.WaterCell> cells = surface.cells();
-        for (int i = 0; i < cells.size(); i += stride) {
-            RitualFxLayout.WaterCell cell = cells.get(i);
-            // edge 只标记最外 1~2 圈（见 RitualFxLayout.bathSurface），故这里只在贴边处减光，
-            // 池内保持均匀——渐隐读作"水边薄"，不是"水少"。
-            int cellAlpha = (int) (255.0F * opacity * (1.0F - cell.edge() * rim));
-            if (cellAlpha <= 0) {
-                continue;
-            }
-            // 世界坐标（BER 局部系已平移到核心方块原点）→ UV；GL_REPEAT 负责取模，
-            // 保留未取模值才能让相邻格边界 UV 严格相等（涟漪不断缝）。
-            float cx = (float) cell.x();
-            float cz = (float) cell.z();
-            float wx = (float) core.getX() + cx;
-            float wz = (float) core.getZ() + cz - scroll;
-            float uL = wx - 0.5F, uR = wx + 0.5F;
-            float vN = wz - 0.5F, vF = wz + 0.5F;
-            float y = (float) cell.y() + yLift;
-            FxGeometry.vertex(c, pose, cx - 0.5F, y, cz - 0.5F, uL, vN, r, g, b, cellAlpha);
-            FxGeometry.vertex(c, pose, cx + 0.5F, y, cz - 0.5F, uR, vN, r, g, b, cellAlpha);
-            FxGeometry.vertex(c, pose, cx + 0.5F, y, cz + 0.5F, uR, vF, r, g, b, cellAlpha);
-            FxGeometry.vertex(c, pose, cx - 0.5F, y, cz + 0.5F, uL, vF, r, g, b, cellAlpha);
-        }
+        if (state.maxY() > 0) renderPillar(be, state, now, poseStack, buffers);
     }
 
     /**
@@ -2428,9 +2222,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
     /** 逐阶蜡烛偏移（相对锚点、规范序）；与 {@link #bafangPedestalOffsets} 同源同法。 */
     private static List<BlockPos> bousenLanternOffsets(int tier) {
-        return BOUSEN_LANTERNS.computeIfAbsent(tier, t -> ClientRitualData
-                .pattern(RitualBehaviors.BOUSEN)
-                .map(pattern -> BousenLanterns.offsets(pattern, t))
+        return BOUSEN_LANTERNS.computeIfAbsent(tier, t -> com.bitsson.gensokyou.ritual.model.ModelRitualLayout
+                .forPattern(RitualBehaviors.BOUSEN, t)
+                .map(BousenLanterns::offsets)
                 .orElse(List.of()));
     }
 
@@ -2450,37 +2244,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     /** 付丧之冢的烟色：近黑灰（alpha 混合会让它压底背景、读作烟，而不是实心深色面片）。 */
     private static final int TSUKU_R = 28, TSUKU_G = 28, TSUKU_B = 34;
 
-    /** 逐阶结构柱顶（相对核心，每 (x,z) 取该柱最高方块的 y）；客户端本地推导，整座统一布气。 */
-    private static final Map<Integer, List<BlockPos>> TSUKUMOGAMI_FIELD = new ConcurrentHashMap<>();
-
-    private static List<BlockPos> tsukumogamiFieldColumns(int tier) {
-        return TSUKUMOGAMI_FIELD.computeIfAbsent(tier, t -> ClientRitualData
-                .pattern(RitualBehaviors.TSUKUMOGAMI)
-                .map(pattern -> {
-                    // 累计该阶全部切片，按 (x,z) 取最高 y 作为柱顶
-                    java.util.HashMap<Long, Integer> top = new java.util.HashMap<>();
-                    for (RitualPattern.LevelSlice slice : pattern.levels()) {
-                        if (slice.level() > t) {
-                            continue;
-                        }
-                        for (RitualPattern.BlockEntry b : slice.blocks()) {
-                            long key = (((long) b.x()) << 32) ^ (b.z() & 0xFFFFFFFFL);
-                            top.merge(key, b.y(), Math::max);
-                        }
-                    }
-                    List<BlockPos> out = new java.util.ArrayList<>();
-                    for (var entry : top.entrySet()) {
-                        int x = (int) (entry.getKey() >> 32);
-                        int z = (int) (entry.getKey() & 0xFFFFFFFFL);
-                        out.add(new BlockPos(x, entry.getValue(), z));
-                    }
-                    out.sort(java.util.Comparator.<BlockPos>comparingInt(BlockPos::getZ)
-                            .thenComparingInt(BlockPos::getX));
-                    return out;
-                })
-                .orElse(List.of()));
-    }
-
     /**
      * 付丧之冢燃烧黑烟：整座仪式统一冒黑气——以结构每根竖柱的柱顶为布点，上升烟片铺满整座形态。
      *
@@ -2494,8 +2257,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             var origin = layout.bones().stream().filter(b -> b.name().equals("burn_origin")).findFirst().orElseThrow();
             columns = List.of(new net.minecraft.world.phys.Vec3(origin.x() / 16 + .5, origin.y() / 16, origin.z() / 16 + .5));
         } else {
-            columns = tsukumogamiFieldColumns(state.tier()).stream()
-                    .map(p -> new net.minecraft.world.phys.Vec3(p.getX() + .5, p.getY() + 1, p.getZ() + .5)).toList();
+            columns = List.of();
         }
         if (columns.isEmpty()) {
             return;

@@ -20,8 +20,8 @@ public final class GensokyouClientConfig {
     public static final ModConfigSpec.DoubleValue CAMERA_SHAKE;
     /** HUD 咒符条宽度（原 talismanBarWidth）。 */
     public static final ModConfigSpec.IntValue BOSS_BAR_WIDTH;
-    /** 仪式建造器冲突线框的停留秒数（原 ritualBuilderOutlineSeconds）。 */
-    public static final ModConfigSpec.IntValue BUILDER_OUTLINE_SECONDS;
+    /** 模型迁移障碍线框的停留秒数。 */
+    public static final ModConfigSpec.IntValue MIGRATION_OUTLINE_SECONDS;
     /** 全局特效画质档：off / low / medium / high。 */
     public static final ModConfigSpec.ConfigValue<String> FX_QUALITY;
     /** 超出该距离（格）只绘制低 LOD 特效。 */
@@ -38,8 +38,8 @@ public final class GensokyouClientConfig {
         BOSS_BAR_WIDTH = BUILDER.comment("Talisman boss bar: total width in pixels.")
                 .defineInRange("bossBarWidth", 182, 120, 400);
 
-        BUILDER_OUTLINE_SECONDS = BUILDER.comment("How long the red conflict outline lingers after a blocked ritual build (seconds).")
-                .defineInRange("builderOutlineSeconds", 15, 1, 60);
+        MIGRATION_OUTLINE_SECONDS = BUILDER.comment("How long model migration obstruction outlines remain visible (seconds).")
+                .defineInRange("migrationOutlineSeconds", 15, 1, 60);
 
         FX_QUALITY = BUILDER.comment(
                         "Global ritual/entity FX quality: off | low | medium | high.",

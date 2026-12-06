@@ -81,7 +81,7 @@ public final class HoujounoModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "legacy templates are actually absent");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, tier, at, player));
         h.assertTrue(h.getLevel().getBlockEntity(at) instanceof RitualCoreBlockEntity, "confirmed preview unfolds");
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core, 20);

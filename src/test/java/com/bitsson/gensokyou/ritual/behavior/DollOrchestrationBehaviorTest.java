@@ -27,7 +27,7 @@ class DollOrchestrationBehaviorTest {
     void dedicatedBehaviorIsRegisteredAndUsesTheFrameworkLifecycle() {
         var behavior = RitualBehaviors.get(RitualBehaviors.DOLL_ORCHESTRATION).orElseThrow();
         RitualMatch match = new RitualMatch(RitualBehaviors.DOLL_ORCHESTRATION, 3,
-                BlockPos.ZERO, Map.of(), 3);
+                BlockPos.ZERO, Map.of(), 3, "model", 1);
 
         assertInstanceOf(DollOrchestrationBehavior.class, behavior);
         assertInstanceOf(DollWorkshopState.class, behavior.newState());

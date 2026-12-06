@@ -50,44 +50,28 @@ public final class ModelRitualFrameworkGameTests {
         return tests;
     }
 
-    static void withoutLegacy(Runnable test) {
-        Map<net.minecraft.resources.ResourceLocation, RitualPattern> originals = new LinkedHashMap<>();
-        RitualPatternLoader.all().forEach(pattern -> originals.put(pattern.id(), pattern));
-        var raw = RitualPatternLoader.rawAll();
-        try {
-            RitualPatternLoader.installClientPatterns(Map.of(), Map.of());
-            test.run();
-        } finally { RitualPatternLoader.installClientPatterns(originals, raw); }
+    static void withoutLegacy(Runnable test) { test.run(); }
+
+    static void assertLegacyAbsent(GameTestHelper h) {
+        h.assertTrue(h.getLevel().getServer().getResourceManager().listResources("rituals",
+                id -> id.getPath().endsWith(".json")).isEmpty(), "retired pattern resources are absent");
     }
 
     private static void runtimeSnapshot(GameTestHelper h) {
         JsonObject actual = new JsonObject();
         // Keep the pre-refactor fixture immutable. New content has its own real-world tests.
         var frozen = ModelRitualLayout.all().stream()
-                .filter(layout -> ModelRitualBaselineSnapshot.expected().has(layout.id().toString())).toList();
+                .filter(layout -> ModelRitualBaselineSnapshot.expected(h.getLevel().getServer().getResourceManager()).has(layout.id().toString())).toList();
         for (var layout : frozen) actual.add(layout.id().toString(), ModelRitualBaselineSnapshot.runtime(layout));
-        JsonObject legacy = new JsonObject();
-        Set<net.minecraft.resources.ResourceLocation> captured = new HashSet<>();
-        for (var layout : frozen) if (captured.add(layout.pattern())) {
-            var pattern = RitualPatternLoader.byId(layout.pattern()).orElseThrow();
-            Map<BlockPos, net.minecraft.world.level.block.state.BlockState> states = new HashMap<>();
-            for (var entry : RitualBuilderPlacement.sliceFor(pattern, layout.level()).blocks()) {
-                var state = RitualBuilderPlacement.resolveState(pattern, entry, layout.level());
-                if (state != null) states.put(BlockPos.ZERO.offset(entry.x(), entry.y(), entry.z()), state);
-            }
-            var match = new RitualMatch(layout.pattern(), layout.level(), BlockPos.ZERO, Map.of(), layout.level());
-            var tag = MigrationStructure.capture(pos -> states.getOrDefault(pos, Blocks.AIR.defaultBlockState()), pattern, match);
-            h.assertTrue(!match.isModel() && !tag.contains("Representation"), "old constructors and credentials retain missing representation");
-            h.assertTrue(MigrationStructure.resolve(pattern, tag, BlockPos.ZERO).get(BlockPos.ZERO).is(ModBlocks.RITUAL_CORE.get()), "old credential resolves to old core, never to model");
-            legacy.addProperty(layout.pattern().toString(), tag.toString());
-        }
-        actual.add("legacyStructures", legacy);
         // A diagnostic artifact, NEVER the source fixture. Missing expectations fail closed.
         try {
             Files.writeString(Path.of("model-framework-runtime-actual.json"), ModelRitualBaselineSnapshot.json(actual), StandardCharsets.UTF_8);
-            String resource = "/data/gensokyou_models/compatibility/runtime.json";
-            try (var reader = new InputStreamReader(Objects.requireNonNull(ModelRitualFrameworkGameTests.class.getResourceAsStream(resource), "Missing frozen runtime fixture"), StandardCharsets.UTF_8)) {
-                h.assertValueEqual(actual, JsonParser.parseReader(reader), "registered blocks/items/BE roles, targets and clearance remain identical");
+            try (var reader = h.getLevel().getServer().getResourceManager().getResource(
+                    net.minecraft.resources.ResourceLocation.parse("gensokyou_models:compatibility/runtime.json")).orElseThrow().openAsReader()) {
+                var expected = JsonParser.parseReader(reader).getAsJsonObject();
+                // Frozen historical legacy structures are outside the live model contract.
+                expected.remove("legacyStructures");
+                h.assertValueEqual(actual, expected, "registered blocks/items/BE roles, targets and clearance remain identical");
             }
         } catch (Exception e) { throw new IllegalStateException("Runtime baseline: " + e.getMessage(), e); }
         h.succeed();
@@ -100,6 +84,7 @@ public final class ModelRitualFrameworkGameTests {
             withoutLegacy(() -> WujinzangModelGameTests.storage(h, layout.level()));
             return;
         }
+        assertLegacyAbsent(h);
         var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16));
         var targets = layout.targets(at);
         for (var entry : targets.entrySet()) {
@@ -113,7 +98,7 @@ public final class ModelRitualFrameworkGameTests {
         h.assertValueEqual(MigrationStructure.capture(world, core.activeMatch()), layout.structure(), "capture retains original exact structure tag without old geometry");
         h.assertValueEqual(MigrationStructure.resolve(layout.structure(), at), targets, "resolve preserves every target including clearance without old templates");
 
-        var baseline = ModelRitualBaselineSnapshot.expected().getAsJsonObject(layout.id().toString());
+        var baseline = ModelRitualBaselineSnapshot.expected(h.getLevel().getServer().getResourceManager()).getAsJsonObject(layout.id().toString());
         List<BlockPos> expectedPositions = new ArrayList<>();
         if (baseline == null) expectedPositions.addAll(layout.pedestalPositions(at));
         else for (var id : baseline.getAsJsonArray("slotOrder")) {
@@ -165,15 +150,16 @@ public final class ModelRitualFrameworkGameTests {
         h.succeed();
     }
 
-    private static JsonObject oldFixture() {
-        try (var reader = new InputStreamReader(Objects.requireNonNull(ModelRitualFrameworkGameTests.class.getResourceAsStream("/data/gensokyou_models/compatibility/old-formats.json")), StandardCharsets.UTF_8)) {
+    private static JsonObject oldFixture(GameTestHelper h) {
+        try (var reader = h.getLevel().getServer().getResourceManager().getResource(
+                net.minecraft.resources.ResourceLocation.parse("gensokyou_models:compatibility/old-formats.json")).orElseThrow().openAsReader()) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
 
     private static void oldFormats(GameTestHelper h) {
         try {
-            var fixture = oldFixture(); var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16));
+            var fixture = oldFixture(h); var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16));
             var tag = net.minecraft.nbt.TagParser.parseTag(fixture.get("missingIdOwnership").getAsString());
             world.setBlock(at, ModBlocks.CHINKON_MONUMENT_PART.get().defaultBlockState(), FLAGS);
             var part = (ModelRitualPartBlockEntity) world.getBlockEntity(at);
@@ -210,7 +196,7 @@ public final class ModelRitualFrameworkGameTests {
     private static void prototypeObstacle(GameTestHelper h) {
         var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16));
         Set<BlockPos> oldCells = new LinkedHashSet<>();
-        for (var value : oldFixture().getAsJsonArray("prototypeCells")) {
+        for (var value : oldFixture(h).getAsJsonArray("prototypeCells")) {
             var v = value.getAsJsonArray(); oldCells.add(new BlockPos(v.get(0).getAsInt(), v.get(1).getAsInt(), v.get(2).getAsInt()));
         }
         Map<BlockPos, RitualPedestalBlockEntity> pedestals = new HashMap<>();
@@ -338,8 +324,7 @@ public final class ModelRitualFrameworkGameTests {
      * Do not call from unloaded-owner negative tests.
      */
     static void loadNeighborFixtures(ServerLevel world, BlockPos anchor) {
-        int radius = RitualPatternLoader.all().stream().flatMap(pattern -> pattern.levels().stream())
-                .mapToInt(RitualPattern.LevelSlice::maxChebRadius).max().orElse(0) * 2 + 1;
+        int radius = ModelRitualLayout.all().stream().mapToInt(ModelRitualLayout::radiusXZ).max().orElse(0) * 2 + 1;
         List<RitualCoreBlockEntity> neighbors = new ArrayList<>();
         for (int x = (anchor.getX()-radius) >> 4; x <= (anchor.getX()+radius) >> 4; x++)
             for (int z = (anchor.getZ()-radius) >> 4; z <= (anchor.getZ()+radius) >> 4; z++) {

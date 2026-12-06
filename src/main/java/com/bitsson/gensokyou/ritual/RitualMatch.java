@@ -10,9 +10,13 @@ public record RitualMatch(ResourceLocation patternId, int level, BlockPos anchor
                           Map<Character, List<BlockPos>> keyedPositions, int ritualTier,
                           String representation, int layoutVersion) {
 
-    public RitualMatch(ResourceLocation patternId, int level, BlockPos anchorPos,
-                       Map<Character, List<BlockPos>> keyedPositions, int ritualTier) {
-        this(patternId, level, anchorPos, keyedPositions, ritualTier, "legacy", 0);
+    public RitualMatch {
+        if (!"model".equals(representation) || layoutVersion < 1) {
+            throw new IllegalArgumentException("template_changed");
+        }
+        anchorPos = anchorPos.immutable();
+        keyedPositions = keyedPositions.entrySet().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                Map.Entry::getKey, entry -> entry.getValue().stream().map(BlockPos::immutable).toList()));
     }
 
     public boolean isModel() { return representation.equals("model"); }

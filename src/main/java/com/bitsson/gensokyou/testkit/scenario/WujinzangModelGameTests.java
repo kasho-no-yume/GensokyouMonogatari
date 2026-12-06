@@ -99,8 +99,8 @@ public final class WujinzangModelGameTests {
         h.assertTrue(occupied.isEmpty(), "fixture clearance: " + occupied);
         return (PackedRitualBlockEntity) w.getBlockEntity(at);
     }
-    private static RitualCoreBlockEntity build(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "no old template is available");
+    static RitualCoreBlockEntity build(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, tier, at, player));
         h.assertTrue(h.getLevel().getBlockEntity(at) instanceof RitualCoreBlockEntity, "fresh model expands");
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core, 20);

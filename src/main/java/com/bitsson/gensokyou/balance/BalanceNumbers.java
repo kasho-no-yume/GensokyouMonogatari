@@ -291,8 +291,6 @@ public final class BalanceNumbers {
     public static final Double ICICLE_SPEED = 0.9D;
     /** 由原 COMMON 配置迁移（键名 BARRIER_PORTAL_SCALE）。 */
     public static final Double BARRIER_PORTAL_SCALE = 2.0D;
-    /** 由原 COMMON 配置迁移（键名 BUILDER_BIND_SYNC_INTERVAL_TICKS）。 */
-    public static final Integer BUILDER_BIND_SYNC_INTERVAL_TICKS = 20;
     /** 由原 COMMON 配置迁移（键名 PASSIVE_CYCLE_TICKS）。 */
     public static final Integer PASSIVE_CYCLE_TICKS = 40;
     /** 由原 COMMON 配置迁移（键名 TSUKIKAGE_MOON_PHASE_SCALING）。 */

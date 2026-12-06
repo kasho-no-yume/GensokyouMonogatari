@@ -126,6 +126,9 @@ public final class ModelRitualLayout {
     public static ModelRitualLayout forMatch(RitualMatch match) {
         return ModelRituals.registry().forMatch(match);
     }
+    public static Optional<ModelRitualLayout> forPattern(ResourceLocation pattern, int level) {
+        return all().stream().filter(layout -> layout.pattern().equals(pattern) && layout.level() == level).findFirst();
+    }
     public static ModelRitualLayout at(BlockState state) {
         return ModelRituals.registry().at(state);
     }
@@ -136,7 +139,12 @@ public final class ModelRitualLayout {
     public double period() { return clip("idle").period(); }
     public String fingerprint() { return fingerprint; }
     public Map<BlockPos, Cell> cells() { return cells; }
-    Set<BlockPos> clearance() { return clearance; }
+    public Set<BlockPos> clearance() { return clearance; }
+    /** Horizontal occupancy including placement clearance, used by migration preflight. */
+    public int radiusXZ() {
+        return Math.max(Math.max(Math.abs(minCellX), Math.abs(maxCellX)),
+                Math.max(Math.abs(minCellZ), Math.abs(maxCellZ)));
+    }
     public List<Slot> slots() { return slots; }
     public Slot slot(int id) { return Objects.requireNonNull(slotsById.get(id), "Unknown authored slot " + id); }
     public List<Integer> slotOrder() { return slotOrder; }

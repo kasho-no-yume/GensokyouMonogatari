@@ -5,7 +5,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "src/main/resources/data/gensokyou"
 ASSETS = ROOT / "src/main/resources/assets/gensokyou"
 RECIPE_PATH = DATA / "ritual_recipes/zaohua_circle.json"
-PATTERN_PATH = DATA / "rituals/zaohua_circle.json"
 ENTRIES = ASSETS / "patchouli_books/gensokyou_book/en_us/entries"
 
 EXPECTED = {
@@ -129,13 +128,11 @@ assert len(recipes) == 17
 assert set(recipes) == set(EXPECTED) | PREEXISTING_RECIPES
 assert "zaohua_spirit_core_0" not in recipes
 
-pattern = json.loads(PATTERN_PATH.read_text(encoding="utf-8"))
-pedestal_capacity = {0: 0}
-for level in sorted(entry["level"] for entry in pattern["levels"]):
-    tier = next(entry for entry in pattern["levels"] if entry["level"] == level)
-    added = sum(1 if entry[0] == "P" and entry[1] == 0 and entry[3] == 0 else 4
-                for entry in tier["adds"] if entry[0] == "P")
-    pedestal_capacity[level] = pedestal_capacity.get(level - 1, 0) + added
+pedestal_capacity = {}
+for path in (DATA / "model_rituals").glob("*.json"):
+    layout = json.loads(path.read_text(encoding="utf-8"))
+    if layout["pattern"] == "gensokyou:zaohua_circle":
+        pedestal_capacity[layout["level"]] = len(layout["slotOrder"])
 assert pedestal_capacity[0] >= 8
 assert pedestal_capacity[1] >= 12
 assert pedestal_capacity[2] >= 20

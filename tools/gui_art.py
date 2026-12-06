@@ -41,8 +41,6 @@ PREVIEW = TEX_DIR / "_preview"
 ASSET_PATH = {
     "ritual_core": "gui/ritual_core",
     "danmaku_assembly_bench": "gui/danmaku_assembly_bench",
-    "ritual_builder": "gui/ritual_builder",
-    "ritual_editor": "gui/ritual_editor",
     "crystal_storage": "gui/crystal_storage",
     "wujinzang_terminal": "gui/wujinzang_terminal",
     "dialog": "gui/dialog",

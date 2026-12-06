@@ -64,7 +64,7 @@ public record DollWorkshopSubmitPayload(BlockPos pos, int revision, String progr
                 return;
             }
             BlockState state = level.getBlockState(payload.pos());
-            if (!state.is(ModBlocks.RITUAL_CORE.get())
+            if (com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(state) == null
                     || !(level.getBlockEntity(payload.pos()) instanceof RitualCoreBlockEntity core)
                     || core.getLevel() != level
                     || !core.isPattern(Gensokyou.id("doll_orchestration_circle"))

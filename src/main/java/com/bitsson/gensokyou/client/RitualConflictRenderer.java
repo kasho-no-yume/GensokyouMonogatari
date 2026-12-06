@@ -20,14 +20,14 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.OptionalDouble;
 
 /**
- * 构建器冲突红框渲染：在关卡粒子阶段后，对 {@link ClientRitualConflictState} 中的
+ * 模型迁移障碍红框渲染：在关卡粒子阶段后，对 {@link ClientRitualConflictState} 中的
  * 每个冲突方块绘制贴合单格轮廓的红色线框（{@link LevelRenderer#renderLineBox}）。
  * 用无深度测试的自定义 {@link RenderType}，使线框不被前方方块遮挡（始终可见）。
  */
 @EventBusSubscriber(modid = Gensokyou.MODID, value = Dist.CLIENT)
 public final class RitualConflictRenderer {
 
-    /** 冲突红框线渲染类型（ RitualPreviewRenderer 的 AIR 冲突红框复用同一实例）。 */
+    /** 模型预览与迁移障碍共用的红框线渲染类型。 */
     static final RenderType OVERLAY_LINES = RenderType.create(
             "ritual_conflict_overlay_lines",
             DefaultVertexFormat.POSITION_COLOR_NORMAL,

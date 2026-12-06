@@ -1,7 +1,6 @@
 package com.bitsson.gensokyou.registry;
 
 import com.bitsson.gensokyou.Gensokyou;
-import com.bitsson.gensokyou.item.BuilderSelection;
 import com.bitsson.gensokyou.item.DollIdentity;
 import com.bitsson.gensokyou.item.DollInventory;
 import com.bitsson.gensokyou.item.codex.CodexData;
@@ -80,20 +79,6 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
-    /** 仪式构建器当前选择（图案 id + 品阶），随物品持久化并同步客户端。 */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BuilderSelection>> RITUAL_BUILDER_SELECTION =
-            DATA_COMPONENTS.register("ritual_builder_selection", () -> DataComponentType.<BuilderSelection>builder()
-                    .persistent(BuilderSelection.CODEC)
-                    .networkSynchronized(BuilderSelection.STREAM_CODEC)
-                    .build());
-
-    /** 仪式构建器是否允许替换冲突方块，缺失即关闭。 */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> RITUAL_BUILDER_REPLACE_BLOCKS =
-            DATA_COMPONENTS.register("ritual_builder_replace_blocks", () -> DataComponentType.<Boolean>builder()
-                    .persistent(Codec.BOOL)
-                    .networkSynchronized(ByteBufCodecs.BOOL)
-                    .build());
-
     /** Inventory carried by an orchestration doll item (nine backpack slots and two hands). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DollInventory>> DOLL_INVENTORY =
             DATA_COMPONENTS.register("doll_inventory", () -> DataComponentType.<DollInventory>builder()
@@ -108,27 +93,12 @@ public final class ModDataComponents {
                     .networkSynchronized(DollIdentity.STREAM_CODEC)
                     .build());
 
-    /** 仪式构建器绑定的无尽藏核心（维度 + 坐标），缺失即未绑定；随物品持久化并同步客户端。 */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.item.BuilderBind>> RITUAL_BUILDER_BIND =
-            DATA_COMPONENTS.register("ritual_builder_bind", () -> DataComponentType.<com.bitsson.gensokyou.item.BuilderBind>builder()
-                    .persistent(com.bitsson.gensokyou.item.BuilderBind.CODEC)
-                    .networkSynchronized(com.bitsson.gensokyou.item.BuilderBind.STREAM_CODEC)
-                    .build());
-
     /** Container-face marker carried by the job marker item. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.item.JobMarker>> JOB_MARKER =
             DATA_COMPONENTS.register("job_marker", () -> DataComponentType.<com.bitsson.gensokyou.item.JobMarker>builder()
                     .persistent(com.bitsson.gensokyou.item.JobMarker.CODEC)
                     .networkSynchronized(com.bitsson.gensokyou.item.JobMarker.STREAM_CODEC)
                     .build());
-
-    /** 编辑杖会话态（锚点/维度/选择/按阶级工作区），随物品持久化并同步客户端。 */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.ritual.editor.EditorState>> RITUAL_EDITOR_STATE =
-            DATA_COMPONENTS.register("ritual_editor_state",
-                    () -> DataComponentType.<com.bitsson.gensokyou.ritual.editor.EditorState>builder()
-                            .persistent(com.bitsson.gensokyou.ritual.editor.EditorState.CODEC)
-                            .networkSynchronized(com.bitsson.gensokyou.ritual.editor.EditorState.STREAM_CODEC)
-                            .build());
 
     /** 灵力核心已存灵力（long；容量/速率是物品定值，不入组件）。 */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.bitsson.gensokyou.spirit.SpiritCoreData>> SPIRIT_CORE_POWER =

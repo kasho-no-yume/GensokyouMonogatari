@@ -52,7 +52,7 @@
 
 ## 维护与事实来源（设计 agent 默认不读）
 
-- 阶级和台数：[`rituals/<业务ID>.json`](../src/main/resources/data/gensokyou/rituals/) 的 `tiers`、`levels[].adds` 和 palette；用 [`validate_ritual_pattern.py`](../tools/validate_ritual_pattern.py) 的 `parse_entry` / `expand_entry` **逐阶展开并累计**，按祭品台谓词计数，不能只数 `P` 字符或当前层。
+- 阶级和台数：`BuiltinModelRituals` 登记的 layout 与 `data/gensokyou/model_rituals/*.json` 的 `level`、`slots`、`slotOrder`；以 authored slot ID 和逻辑槽序核对真实供位。
 - 模型状态：[`BuiltinModelRituals`](../src/main/java/com/bitsson/gensokyou/ritual/model/BuiltinModelRituals.java) + `design/` 的实际主体 `.bbmodel` 与交接；旧 pattern 脚本、人形实体模型、预览页面不算仪式主体模型源。盘点合计：7 个已登记 + 3 个已有源待接入/核对 + 17 个生存待建模 + 1 个调试 = 28 个业务。
 - 用途/意象：[`zh_cn.json`](../src/main/resources/assets/gensokyou/lang/zh_cn.json) 的仪式名称与书本文案；行为事实以 [`RitualBehaviors`](../src/main/java/com/bitsson/gensokyou/ritual/RitualBehaviors.java) 指向的当前行为为准。旧文案中“忘川少一灯即全停”等描述不能覆盖现行逻辑；右列是基于用途整理的可选美术方向。
 - 特殊接口仅需定点核对：`BousenLanterns` / `BousenBehavior`（真实蜡烛与序）；`WujinzangStorage`（台上晶位）；`YumewatariBehavior.scanRect/scanBeds`（床区）；`ReiyokuBehavior.insideBath` + [`GensokyouServerConfig`](../src/main/java/com/bitsson/gensokyou/config/GensokyouServerConfig.java)（默认半径 3、高差 0…2）；`YaoyorozuGraceService.performAnchor`、`BarrierBreakBehavior.mainPortalPos`、`SummonBossEffects`（玩家/门/BOSS 净空）。这些是开发核对入口，不是设计前置阅读包。

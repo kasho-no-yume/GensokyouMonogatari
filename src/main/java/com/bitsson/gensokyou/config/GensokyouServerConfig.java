@@ -24,8 +24,6 @@ public final class GensokyouServerConfig {
     public static final ModConfigSpec.LongValue BARRIER_CAPACITY;
     public static final ModConfigSpec.LongValue BARRIER_DRAIN_PER_SECOND;
     public static final ModConfigSpec.LongValue BARRIER_SUPPLY_HINT;
-    public static final ModConfigSpec.IntValue WAND_MAX_DIMENSION;
-    public static final ModConfigSpec.IntValue EDITOR_MAX_DIMENSION;
     public static final ModConfigSpec.IntValue RITUAL_OUTPUT_DROP_RADIUS;
     public static final ModConfigSpec.IntValue KANAYAMAHIKO_BASE_DURATION_SECONDS;
     public static final ModConfigSpec.IntValue KANAYAMAHIKO_DURATION_LEVEL_DIVISOR;
@@ -178,8 +176,6 @@ public final class GensokyouServerConfig {
         BARRIER_SUPPLY_HINT = BUILDER.comment("Barrier-break rite: advisory total supply the player should prepare, losses included. Informational only - never blocks charging").defineInRange("barrierSupplyHint", 6000000L, 0L, 1000000000L);
         BUILDER.pop();
         BUILDER.push("ritual");
-        WAND_MAX_DIMENSION = BUILDER.comment("Max AABB dimension (blocks) the ritual wand can capture").defineInRange("wandMaxDimension", 16, 1, 64);
-        EDITOR_MAX_DIMENSION = BUILDER.comment("Max per-axis size (blocks) of an editor-wand workspace").defineInRange("editorMaxDimension", 48, 4, 128);
         RITUAL_OUTPUT_DROP_RADIUS = BUILDER.comment("Horizontal spawn radius (blocks, uniform over disc) around the ritual core for passive recipe output drops").defineInRange("ritualOutputDropRadius", 3, 0, 16);
         KANAYAMAHIKO_BASE_DURATION_SECONDS = BUILDER.defineInRange("kanayamahikoBaseDurationSeconds", 8, 1, 3600);
         KANAYAMAHIKO_DURATION_LEVEL_DIVISOR = BUILDER.defineInRange("kanayamahikoDurationLevelDivisor", 2, 1, 100);

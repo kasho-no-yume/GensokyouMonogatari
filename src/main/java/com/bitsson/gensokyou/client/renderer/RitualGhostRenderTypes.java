@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
  * Tint uniform——BLOCK 顶点色 alpha 恒 255，原版 shader 下不透明贴图无法半透明）。
  * 混合 translucent、深度测试开、深度写入关（COLOR_WRITE）。
  *
- * <p>Tint 在渲染器逐批设置（{@code RitualPreviewRenderer} 在各 {@code endBatch} 前
+ * <p>Tint 在渲染器逐批设置（{@code PackedRitualPreviewRenderer} 在各 {@code endBatch} 前
  * 写入白/红值，{@code Uniform.set} 的脏标记延迟上传保证各批次取值正确）；
  * 两实例共用同一 ShaderInstance，仅状态一致、颜色分批。
  */

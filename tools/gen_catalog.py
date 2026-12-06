@@ -92,53 +92,6 @@ def collect_tags():
     return tags
 
 
-def expand_count(x, z):
-    """四分之一规范形单格的对称展开格数：轴上(含互换)4格、off-axis 4格、原点1格。"""
-    if x == 0 and z == 0:
-        return 1
-    return 4
-
-
-def pattern_summaries():
-    out = []
-    for p in sorted((DATA / "rituals").glob("*.json")):
-        j = read_json(p)
-        pid = j["id"]
-        anchor = j["anchorKey"]
-        levels = sorted(j.get("levels", []), key=lambda lv: lv["level"])
-        lv_rows = []
-        total = 0
-        cumulative = {}  # (x,y,z) -> key，逐级增量累积的规范四分之一格（v5；v4 blocks 快照兼容）
-        for lv in levels:
-            adds = lv.get("adds")
-            if adds is None:
-                adds = lv.get("blocks", [])
-            for b in adds:
-                if isinstance(b, dict):
-                    key, x, y, z = b["key"], b["x"], b["y"], b["z"]
-                else:
-                    key, x, y, z = b[0], b[1], b[2], b[3]
-                cumulative[(x, y, z)] = key
-            cnt = 0
-            rmax = 0
-            ys = {}
-            for x, y, z in cumulative:
-                cnt += expand_count(x, z)
-                rmax = max(rmax, x * x + z * z)
-                ys[y] = ys.get(y, 0) + 1
-            lv_rows.append((lv["level"], len(cumulative), cnt, rmax, ys))
-            total += cnt
-        pal = j.get("palette", {})
-
-        def _disp(v):
-            return v if v.startswith("#") or ":" in v else "gensokyou:" + v
-
-        pal_s = " · ".join("%s=%s" % (k, _disp(v)) for k, v in sorted(pal.items()))
-        toggle = j.get("toggleable", False)
-        out.append((pid, anchor, toggle, lv_rows, total, pal_s))
-    return out
-
-
 def gen_blocks_md(out_dir):
     tex_fams, var_fams = collect_custom_blocks()
     L = []
@@ -147,7 +100,7 @@ def gen_blocks_md(out_dir):
     L.append("> id 可省略 `gensokyou:` 前缀书写；主色为该品阶贴图均值（参考用，非精确色）。\n")
 
     L.append("## 自定义方块\n")
-    L.append("- `ritual_core`：**仪式锚点**（核心方块，pattern anchorKey 专用）。")
+    L.append("- `ritual_core`：**装饰方块与合成材料**。")
     L.append("  贴图 `ritual_core_0..5` 按 blockstate tier 切换；颜色随品阶（0灰/1绿/2蓝/3琥珀/4红/5紫主色调晶体）。")
     L.append("- `sukima`：隙间传送门（功能方块）。\n")
     for fam, entries in tex_fams:
@@ -162,9 +115,6 @@ def gen_blocks_md(out_dir):
             L.append("- 品阶变体：%s（无独立贴图，复用本族贴图；id 形如 `<族>_N`）" % vs)
             L.append("")
     L.append("## 品阶标签（下限语义）\n")
-    L.append("- `#gensokyou:ritual_stones_N_plus` ⊇ 品阶 ≥N 的仪式石（N=1..5）；`#gensokyou:ritual_stones` = 0..5 全部。")
-    L.append("- `#gensokyou:ritual_pedestals_N_plus` ⊇ 品阶 ≥N 的基座（N=2..5）；`#gensokyou:ritual_pedestals` = 全部。")
-    L.append("- pattern palette 中 `品阶下限 = key 首现层级`（硬性不变量，详见 SKILL.md）。\n")
 
     L.append("## 原版常用建材（可自由使用，选材速记）\n")
     for bid, desc in VANILLA:
@@ -174,27 +124,6 @@ def gen_blocks_md(out_dir):
     (out_dir / "BLOCKS.md").write_text("\n".join(L), encoding="utf-8")
 
 
-def gen_patterns_md(out_dir):
-    L = []
-    L.append("# 仪式 Pattern 摘要（机器生成：`python tools/gen_catalog.py`，勿手改）\n")
-    L.append("> 坐标为四分之一规范形（x≥0,z≥0）；「展开格数」= 该级四重对称展开后的建筑总格数")
-    L.append("> （该级完整总量，纯增量下含低层全部格）。")
-    L.append("> 尝试优先级 = 全层级展开格数总和，大者先试（大仪式不得劫持小仪式建筑）。\n")
-    for pid, anchor, toggle, lv_rows, total, pal_s in pattern_summaries():
-        name = pid.split(":")[1]
-        L.append("## %s\n" % pid)
-        L.append("- 锚点 key：`%s`（全文件唯一，仅最低级声明，位于 (0,0,0)）· toggleable=%s · 优先级 %d" % (anchor, str(toggle).lower(), total))
-        L.append("- palette：`%s`" % pal_s)
-        L.append("")
-        L.append("| 层 | 规范格数 | 展开格数 | 最大半径² | y 分布(格数) |")
-        L.append("|---|---|---|---|---|")
-        for lv, norm, cnt, rmax, ys in lv_rows:
-            yd = " ".join("y%d:%d" % (y, n) for y, n in sorted(ys.items()))
-            L.append("| %d | %d | %d | %d | %s |" % (lv, norm, cnt, rmax, yd))
-        L.append("")
-    (out_dir / "PATTERNS.md").write_text("\n".join(L), encoding="utf-8")
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / ".opencode" / "skills" / "ritual-design"))
@@ -202,8 +131,7 @@ def main():
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     gen_blocks_md(out_dir)
-    gen_patterns_md(out_dir)
-    print("gen_catalog: BLOCKS.md, PATTERNS.md -> %s" % out_dir)
+    print("gen_catalog: BLOCKS.md -> %s" % out_dir)
 
 
 if __name__ == "__main__":

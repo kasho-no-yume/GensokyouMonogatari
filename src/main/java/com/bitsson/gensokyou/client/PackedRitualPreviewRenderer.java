@@ -44,7 +44,7 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
         FRAME_PREVIEWS.clear();
         var level = Minecraft.getInstance().level;
         if (level == null || previews.isEmpty()) return;
-        // BER supplies culling; draw alongside the builder preview, after water/translucent blocks.
+        // BER supplies culling; draw model previews after water/translucent blocks.
         var pose = event.getPoseStack();
         var camera = event.getCamera().getPosition();
         pose.pushPose();
@@ -70,7 +70,7 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
         var dispatcher = minecraft.getBlockRenderer();
         var modelLayout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(packed.preview().getOrDefault(BlockPos.ZERO, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
         if (RitualGhostRenderTypes.ritualGhostShader != null) {
-            RitualPreviewRenderer.setTint(WHITE);
+            setTint(WHITE);
             if (modelLayout != null) {
                 com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.render(modelLayout,
                         packed.preview().get(BlockPos.ZERO), level.getGameTime(), pose, buffers,
@@ -78,14 +78,14 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
             }
             for (var cell : modelLayout == null ? cells.pending() : List.<MigrationPreview.Cell>of()) {
                 if (cell.state().getRenderShape() == RenderShape.MODEL) {
-                    RitualPreviewRenderer.renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST);
+                    renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST);
                 }
             }
             buffers.endBatch(RitualGhostRenderTypes.GHOST);
-            RitualPreviewRenderer.setTint(RED);
+            setTint(RED);
             for (var cell : modelLayout == null ? cells.conflicts() : List.<MigrationPreview.Cell>of()) {
                 if (cell.state().getRenderShape() == RenderShape.MODEL) {
-                    RitualPreviewRenderer.renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST_CONFLICT);
+                    renderGhostState(dispatcher, pose, buffers, cell.pos().subtract(anchor), cell.state(), RitualGhostRenderTypes.GHOST_CONFLICT);
                 }
             }
             buffers.endBatch(RitualGhostRenderTypes.GHOST_CONFLICT);
@@ -108,6 +108,22 @@ public final class PackedRitualPreviewRenderer implements BlockEntityRenderer<Pa
 
     @Override
     public boolean shouldRenderOffScreen(PackedRitualBlockEntity packed) { return true; }
+
+    private static void setTint(float[] tint) {
+        if (RitualGhostRenderTypes.tintUniform != null)
+            RitualGhostRenderTypes.tintUniform.set(tint[0], tint[1], tint[2], tint[3]);
+    }
+
+    private static void renderGhostState(net.minecraft.client.renderer.block.BlockRenderDispatcher dispatcher,
+            PoseStack pose, MultiBufferSource buffers, BlockPos target,
+            net.minecraft.world.level.block.state.BlockState state, RenderType type) {
+        pose.pushPose();
+        pose.translate(target.getX(), target.getY(), target.getZ());
+        dispatcher.renderSingleBlock(state, pose, buffers, LightTexture.FULL_BRIGHT,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                net.neoforged.neoforge.client.model.data.ModelData.EMPTY, type);
+        pose.popPose();
+    }
 
     @Override
     public AABB getRenderBoundingBox(PackedRitualBlockEntity packed) {

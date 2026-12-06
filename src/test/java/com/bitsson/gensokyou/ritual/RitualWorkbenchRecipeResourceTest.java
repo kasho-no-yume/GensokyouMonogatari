@@ -16,11 +16,11 @@ class RitualWorkbenchRecipeResourceTest {
     }
     @Test void everyTierHasExplicitOwnershipAndProductionOrPendingStatus() throws Exception {
         Set<String> expected = new HashSet<>(), actual = new HashSet<>();
-        try (var files = Files.list(RES.resolve("data/gensokyou/rituals"))) {
+        try (var files = Files.list(RES.resolve("data/gensokyou/model_rituals"))) {
             for (var path : files.filter(p -> p.toString().endsWith(".json")).toList()) {
-                var pattern = json(path);
-                if (path.getFileName().toString().equals("sair_energy_circle.json")) continue;
-                for (var tier : pattern.getAsJsonArray("tiers")) expected.add(pattern.get("id").getAsString() + "/" + tier.getAsInt());
+                var layout = json(path);
+                if (layout.get("pattern").getAsString().equals("gensokyou:sair_energy_circle")) continue;
+                expected.add(layout.get("pattern").getAsString() + "/" + layout.get("level").getAsInt());
             }
         }
         int production = 0, pending = 0;

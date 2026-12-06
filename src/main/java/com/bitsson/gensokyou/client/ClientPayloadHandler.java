@@ -4,9 +4,7 @@ import com.bitsson.gensokyou.client.ritual.ClientRitualData;
 import com.bitsson.gensokyou.danmaku.render.DanmakuClientClock;
 import com.bitsson.gensokyou.jei.GensokyouJeiPlugin;
 import com.bitsson.gensokyou.network.DialogSyncPayload;
-import com.bitsson.gensokyou.network.RitualConflictPayload;
 import com.bitsson.gensokyou.network.RitualInfoPayload;
-import com.bitsson.gensokyou.network.RitualPreviewPayload;
 import com.bitsson.gensokyou.network.SkillSyncPayload;
 import com.bitsson.gensokyou.network.SpellBuffSyncPayload;
 import com.bitsson.gensokyou.network.SpiritBombStatePayload;
@@ -141,8 +139,7 @@ public final class ClientPayloadHandler {
                     || minecraft.player.distanceToSqr(payload.pos().getX() + 0.5,
                             payload.pos().getY() + 0.5, payload.pos().getZ() + 0.5) > 64.0
                     || !minecraft.level.hasChunkAt(payload.pos())
-                    || !minecraft.level.getBlockState(payload.pos())
-                            .is(com.bitsson.gensokyou.registry.ModBlocks.RITUAL_CORE.get())) {
+                    || com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(minecraft.level.getBlockState(payload.pos())) == null) {
                 return;
             }
             minecraft.setScreen(new com.bitsson.gensokyou.client.screen.DollEditorScreen(
@@ -167,10 +164,6 @@ public final class ClientPayloadHandler {
                 net.minecraft.client.Minecraft.getInstance().level));
     }
 
-    public static void handleRitualConflict(RitualConflictPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> ClientRitualConflictState.update(payload.positions()));
-    }
-
     public static void handleMigrationConflict(
             com.bitsson.gensokyou.network.MigrationConflictPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
@@ -179,21 +172,7 @@ public final class ClientPayloadHandler {
         });
     }
 
-    public static void handleRitualPreview(RitualPreviewPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> ClientRitualPreviewState.update(payload.preview()));
-    }
-
     /** 绑定无尽藏仓储计数快照：写入按核心坐标索引的客户端缓存。 */
-    public static void handleBoundSupplyCounts(
-            com.bitsson.gensokyou.network.BoundSupplyCountsPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> ClientBoundSupplyState.update(payload));
-    }
-
-    public static void handleEditorPreview(com.bitsson.gensokyou.network.EditorPreviewPayload payload,
-                                           IPayloadContext context) {
-        context.enqueueWork(() -> ClientRitualEditorState.update(payload));
-    }
-
     /** 对话同步：委托客户端专属类处理（服务端不加载 DialogScreen/Minecraft）。 */
     public static void handleDialogSync(DialogSyncPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> ClientDialog.handle(payload));

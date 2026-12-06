@@ -266,24 +266,18 @@ public final class ModelRitualGameTests {
         test.succeed();
     }
     private static void legacy(GameTestHelper test) {
-        var level = test.getLevel(); BlockPos anchor = test.absolutePos(ANCHOR); var player = actor(level, anchor); build(test, 1, anchor, player);
-        BlockPos old = anchor.offset(20, 2, 0); var pattern = RitualPatternLoader.byId(RitualBehaviors.CHINKON_HANSHOU).orElseThrow();
-        for (var entry : RitualBuilderPlacement.sliceFor(pattern, 1).blocks()) {
-            BlockPos pos = old.offset(entry.x(), entry.y(), entry.z()); level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            BlockState state = RitualBuilderPlacement.resolveState(pattern, entry, 1); if (state != null) level.setBlock(pos, state, FLAGS);
-        }
-        var core = (RitualCoreBlockEntity) level.getBlockEntity(old); tick(core);
-        test.assertTrue(core.activeMatch() != null && !core.activeMatch().isModel(), "old structure still forms alongside the model");
-        player.setPos(old.getX() + .5, old.getY() + 1, old.getZ() + 2);
-        var token = RitualMigration.pack(player, core, stage -> {}); var record = MigrationLedger.get(level).record(token.id());
-        test.assertFalse(record.data().getCompound("Structure").contains("Representation"), "old voucher keeps the original missing-field legacy format");
-        level.setBlock(old, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), FLAGS); ((PackedRitualBlockEntity) level.getBlockEntity(old)).setToken(token);
-        test.assertValueEqual(level.getBlockState(old).getValue(PackedRitualBlock.MODEL_TIER), 0, "legacy voucher keeps its original package appearance");
-        RitualMigration.use(player, old, token);
-        test.assertTrue(level.getBlockState(old).is(ModBlocks.RITUAL_CORE.get()), "old voucher restores old geometry, not a monument");
-        test.assertTrue(level.getBlockState(anchor).is(ModBlocks.CHINKON_MONUMENT.get()), "old migration leaves the neighboring model untouched");
+        var level = test.getLevel(); BlockPos anchor = test.absolutePos(ANCHOR);
+        var player = actor(level, anchor); build(test, 1, anchor, player);
+        BlockPos old = anchor.offset(20, 2, 0);
+        level.setBlock(old, ModBlocks.RITUAL_CORE.get().defaultBlockState(), FLAGS);
+        level.setBlock(old.north(), ModBlocks.RITUAL_STONES.get(1).get().defaultBlockState(), FLAGS);
+        level.setBlock(old.south(), ModBlocks.RITUAL_PEDESTAL.get().defaultBlockState(), FLAGS);
+        test.assertTrue(level.getBlockEntity(old) == null, "decorative core has no runtime BE");
+        test.assertTrue(MigrationStructure.matchLoaded(level, old).isEmpty(), "old material assembly cannot match or migrate");
+        test.assertTrue(ModelRitualAssembly.match(level, anchor) != null, "neighboring model retains its running identity");
         test.succeed();
     }
+
     private static void rollback(GameTestHelper test) {
         var level = test.getLevel(); BlockPos anchor = test.absolutePos(ANCHOR); var player = actor(level, anchor); var core = build(test, 2, anchor, player); core.receive(98765);
         var token = RitualMigration.pack(player, core, stage -> {}); var record = MigrationLedger.get(level).record(token.id());

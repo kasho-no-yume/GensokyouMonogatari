@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RedstoneTriggerContractTest {
 
     private static boolean declaresOwn(RitualBehavior behavior) {
-        return RitualCoreBlock.declaresOwnRedstoneHandler(behavior);
+        return com.bitsson.gensokyou.block.ModelRitualCoreBlock.declaresOwnRedstoneHandler(behavior);
     }
 
     /** 覆写了 onRedstonePulse 的行为：只走自己的实现。 */
@@ -102,7 +102,7 @@ class RedstoneTriggerContractTest {
 
     @Test
     void dispatchMethodSignatureStaysStable() throws Exception {
-        Method dispatch = RitualCoreBlock.class.getDeclaredMethod("dispatchRedstoneRise",
+        Method dispatch = com.bitsson.gensokyou.block.ModelRitualCoreBlock.class.getDeclaredMethod("dispatchRedstoneRise",
                 net.minecraft.server.level.ServerLevel.class, net.minecraft.core.BlockPos.class,
                 RitualMatch.class, com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity.class,
                 RitualBehavior.class);
@@ -114,7 +114,7 @@ class RedstoneTriggerContractTest {
     void detectionResultIsCachedPerBehaviorClass() {
         // 反射判定必须有缓存，否则每次红石变化都反射
         java.util.Map<?, ?> cache = null;
-        for (java.lang.reflect.Field field : RitualCoreBlock.class.getDeclaredFields()) {
+        for (java.lang.reflect.Field field : com.bitsson.gensokyou.block.ModelRitualCoreBlock.class.getDeclaredFields()) {
             if (java.util.Map.class.equals(field.getType())) {
                 cache = readField(field);
                 break;

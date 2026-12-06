@@ -82,7 +82,7 @@ public final class ShikenModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "legacy patterns absent");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, tier, at, player));
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core);
         h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "independent model forms");

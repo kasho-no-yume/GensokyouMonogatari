@@ -100,7 +100,7 @@ public final class HyakkiYagyoModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, BlockPos at, int tier, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "legacy patterns are absent");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, at, tier, player));
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core, 20);
         h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "model forms independently");

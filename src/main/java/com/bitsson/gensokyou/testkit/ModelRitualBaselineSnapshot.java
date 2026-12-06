@@ -27,6 +27,14 @@ public final class ModelRitualBaselineSnapshot {
         } catch (IOException e) { throw new IllegalStateException(e); }
     }
 
+    /** Dedicated-server fixtures use the same data-pack resource view as GameTest templates. */
+    public static JsonObject expected(net.minecraft.server.packs.resources.ResourceManager resources) {
+        try (var reader = resources.getResource(net.minecraft.resources.ResourceLocation.parse(
+                "gensokyou_models:compatibility/layouts.json")).orElseThrow().openAsReader()) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException e) { throw new IllegalStateException(e); }
+    }
+
     public static String json(JsonElement value) { return JSON.toJson(value) + "\n"; }
 
     public static JsonObject layout(ModelRitualLayout layout) {

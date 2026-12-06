@@ -40,113 +40,9 @@ public final class WujinzangGameTests {
     private WujinzangGameTests() {}
 
     @GameTest(template = TEMPLATE, timeoutTicks = 300)
-    public static void downgradeReattachOwnershipAndLoss(GameTestHelper test) {
-        var core = build(test, 3);
-        ServerLevel level = test.getLevel();
-        var pattern = pattern();
-        Set<Long> lowPositions = new HashSet<>();
-        for (BlockPos offset : RitualPedestals.offsets(pattern, 2)) lowPositions.add(core.getBlockPos().offset(offset).above().asLong());
-        List<BlockPos> leaving = RitualPedestals.positions(core.activeMatch()).stream().map(BlockPos::above)
-                .filter(position -> !lowPositions.contains(position.asLong())).toList();
-        test.assertValueEqual(leaving.size(), 16, "3 to 2 leaves sixteen physical crystals");
-        CrystalBlockEntity typed = crystal(level, leaving.get(0));
-        CrystalBlockEntity total = crystal(level, leaving.get(1));
-        CrystalBlockEntity buildingMaterial = crystal(level, leaving.get(2));
-        buildingMaterial.insert(new ItemStack(Items.COBBLESTONE, 12));
-        test.assertTrue(typed.restoreContentsExact(contents(level, new ItemStack(Items.DIAMOND), 2_000_000_000L, "TYPED")), "long count import");
-        ItemStack named = new ItemStack(Items.DIAMOND_SWORD);
-        named.set(DataComponents.CUSTOM_NAME, Component.literal("custody regression"));
-        total.setMode(CrystalBlockEntity.Mode.TOTAL, true);
-        total.insert(named.copyWithCount(5));
-        var cachedDirect = typed.itemHandler();
-        var cachedCore = new WujinzangStorage.ProxyHandler(core);
-        test.assertValueEqual(cachedDirect.getSlots(), 0, "bound direct handler is locked");
-        core.receive(10000);
-        core.setEnabled(true);
-        BlockPos broken = breakTier(test, core, 3, 2);
-        tick(core);
-        test.assertValueEqual(core.activeMatch().level(), 2, "actual matcher downgrades");
-        test.assertFalse(typed.hasOwner(), "leaving crystal becomes independent");
-        test.assertFalse(typed.getBlockState().getValue(CrystalBlock.CONCEALED), "independent crystal is visible");
-        test.assertValueEqual(typed.totalCount(), 2_000_000_000L, "long inventory remains in its physical crystal");
-        test.assertValueEqual(total.mode(), CrystalBlockEntity.Mode.TOTAL, "nonempty mode retained");
-        test.assertTrue(ItemStack.isSameItemSameComponents(total.icon(0), named), "components preserved");
-        test.assertValueEqual(cachedCore.getSlots(), 0, "old core snapshot excludes independent inventory");
-        test.assertTrue(cachedCore.extractItem(0, 64, false).isEmpty(), "old proxy cannot extract independent inventory");
-        test.assertValueEqual(VaultPositions.set(core.getWujinzangVault().getLongArray("Seg")), lowPositions,
-                "migration boundary contains exactly the current physical custody set");
-        var bind = new com.bitsson.gensokyou.item.BuilderBind(level.dimension().location(), core.getBlockPos());
-        test.assertFalse(BoundSupply.tryConsumeOne(level, bind, Blocks.COBBLESTONE), "builder cannot consume independent higher-tier material");
-        test.assertValueEqual(buildingMaterial.totalCount(), 12L, "builder exclusion preserves independent inventory");
-        test.assertValueEqual(cachedDirect.extractItem(0, 64, false).getCount(), 64, "cached direct handler becomes usable after detach");
-        cachedDirect.insertItem(0, new ItemStack(Items.DIAMOND, 7), false);
-        long modified = typed.totalCount();
-        // A foreign binding remains a conflict even if the foreign core is not visible.
-        total.setBinding(level.dimension().location().toString(), core.getBlockPos().offset(1000, 0, 0), 0);
-        restoreTierBlock(core, 3, broken);
-        tick(core);
-        test.assertFalse(core.isEnabled(), "running upgrade with a foreign crystal stops");
-        test.assertValueEqual(total.ownerPos(), core.getBlockPos().offset(1000, 0, 0), "foreign owner is not stolen");
-        test.assertValueEqual(typed.totalCount(), modified, "standalone changes survive reattachment");
-        test.assertValueEqual(cachedDirect.getSlots(), 0, "old standalone handler is locked again");
-        test.assertTrue(cachedDirect.extractItem(0, 64, false).isEmpty(), "old standalone extraction is denied");
-        total.setBinding(null, null, -1);
-        tick(core);
-        test.assertFalse(core.isEnabled(), "conflict resolution never restarts automatically");
-        test.assertTrue(total.hasOwner(), "independent total-mode crystal reattaches");
-        test.assertValueEqual(total.mode(), CrystalBlockEntity.Mode.TOTAL, "reattachment preserves mode");
-        test.assertTrue(WujinzangStorage.segments(level, core.activeMatch(), core.getWujinzangVault()).stream()
-                .anyMatch(segment -> segment.crystal() == total && segment.group() == WujinzangStorage.GROUP_TOTAL),
-                "grouping is rebuilt from the actual nonempty crystal mode");
-        test.assertFalse(core.getWujinzangVault().contains("Orp"), "new downgrade creates no orphan inventory");
-        // Break the base slice so the current match is null when the old behavior receives its callback.
-        var base = pattern.levels().getFirst().blocks().stream().filter(entry -> entry.key() != pattern.anchorKey()
-                && pattern.palette().get(entry.key()).kind() != RitualPattern.Kind.AIR).findFirst().orElseThrow();
-        level.setBlock(core.getBlockPos().offset(base.x(), base.y(), base.z()), Blocks.AIR.defaultBlockState(), 3);
-        tick(core);
-        test.assertTrue(core.activeMatch() == null, "structure is fully invalid");
-        test.assertFalse(typed.hasOwner(), "loss callback detaches via old state despite null current match");
-        test.assertValueEqual(typed.totalCount(), modified, "structure loss never moves inventory");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 300)
-    public static void reloadLowerTierOtherPatternAndUnformedRemoval(GameTestHelper test) {
-        var core = build(test, 3);
-        ServerLevel level = test.getLevel();
-        List<BlockPos> high = RitualPedestals.positions(core.activeMatch()).stream().map(BlockPos::above).toList();
-        for (int i = 0; i < high.size(); i++) crystal(level, high.get(i)).insert(new ItemStack(Items.COBBLESTONE, i + 1));
-        CompoundTag saved = core.saveWithFullMetadata(level.registryAccess());
-        breakTier(test, core, 3, 2);
-        RitualCoreBlockEntity reloaded = (RitualCoreBlockEntity) BlockEntity.loadStatic(core.getBlockPos(), core.getBlockState(), saved, level.registryAccess());
-        level.setBlockEntity(reloaded);
-        tick(reloaded);
-        test.assertValueEqual(reloaded.activeMatch().level(), 2, "first reload scan recognizes lower tier");
-        long independent = high.stream().map(position -> crystal(level, position)).filter(crystal -> !crystal.hasOwner()).count();
-        test.assertValueEqual(independent, 16L, "persisted high positions are reconciled before replacement");
-        for (int i = 0; i < high.size(); i++) test.assertValueEqual(crystal(level, high.get(i)).totalCount(), (long) i + 1, "no remapped inventories");
-        CompoundTag legacy = new CompoundTag();
-        CompoundTag orphans = new CompoundTag();
-        orphans.put("127", contents(level, new ItemStack(Items.EMERALD), 1234, "TYPED"));
-        legacy.put("Orp", orphans);
-        reloaded.setWujinzangVault(legacy);
-        // A fresh BE with no runtime match must still preserve historical data on removal.
-        CompoundTag unformed = reloaded.saveWithFullMetadata(level.registryAccess());
-        RitualCoreBlockEntity fresh = (RitualCoreBlockEntity) BlockEntity.loadStatic(reloaded.getBlockPos(), reloaded.getBlockState(), unformed, level.registryAccess());
-        level.setBlockEntity(fresh);
-        test.assertTrue(fresh.activeMatch() == null, "newly loaded core has no runtime match");
-        level.removeBlock(fresh.getBlockPos(), false);
-        var records = WujinzangRecovery.get(level).unresolved(level, fresh.getBlockPos());
-        test.assertValueEqual(records.size(), 1, "unformed removal preserves one legacy identity");
-        test.assertValueEqual(records.getFirst().status, WujinzangRecovery.Status.FROZEN, "legacy indices without origins are frozen");
-        test.assertValueEqual(records.getFirst().original().getList("Entries", Tag.TAG_COMPOUND).getCompound(0).getLong("Count"), 1234L, "raw legacy count preserved");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 300)
     public static void recoveryReceiptsAndInterruptedWrites(GameTestHelper test) {
         var level = test.getLevel();
-        test.setBlock(CORE, ModBlocks.RITUAL_CORE.get());
+        test.setBlock(CORE, ModBlocks.WUJINZANG_VAULT.get());
         var core = (RitualCoreBlockEntity) level.getBlockEntity(test.absolutePos(CORE));
         var ledger = WujinzangRecovery.get(level);
         BlockPos target = core.getBlockPos().east(2);
@@ -195,8 +91,8 @@ public final class WujinzangGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 300)
     public static void ticketsAreOwnedAndDoNotRemoveGlobalLoads(GameTestHelper test) {
         ServerLevel level = test.getLevel();
-        test.setBlock(CORE, ModBlocks.RITUAL_CORE.get());
-        test.setBlock(CORE.east(), ModBlocks.RITUAL_CORE.get());
+        test.setBlock(CORE, ModBlocks.WUJINZANG_VAULT.get());
+        test.setBlock(CORE.east(), ModBlocks.WUJINZANG_VAULT.get());
         var a = (RitualCoreBlockEntity) level.getBlockEntity(test.absolutePos(CORE));
         var b = (RitualCoreBlockEntity) level.getBlockEntity(test.absolutePos(CORE.east()));
         ChunkPos chunk = new ChunkPos(a.getBlockPos());
@@ -273,7 +169,7 @@ public final class WujinzangGameTests {
         test.assertValueEqual(proxy.getSlots(), 0, "removed core proxy is denied");
         var reloaded = reloadCore(level, core, saved);
         test.assertTrue(WujinzangStorage.aggregate(level, new RitualMatch(RitualBehaviors.WUJINZANG, 0,
-                reloaded.getBlockPos(), Map.of(), 0)).isEmpty(), "unverified reload has no accessible inventory");
+                reloaded.getBlockPos(), Map.of(), 0, "model", 1)).isEmpty(), "unverified reload has no accessible inventory");
         tick(reloaded);
         test.assertValueEqual(crystal.totalCount(), 12L, "reload does not import a second inventory");
         test.assertTrue(crystal.hasOwner(), "reload restores custody idempotently");
@@ -293,51 +189,9 @@ public final class WujinzangGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 300)
-    public static void patternSwitchAndFirstReloadScanPreserveHistory(GameTestHelper test) {
-        var core = build(test, 0);
-        ServerLevel level = test.getLevel();
-        BlockPos position = RitualPedestals.positions(core.activeMatch()).getFirst().above();
-        var crystal = crystal(level, position);
-        crystal.insert(new ItemStack(Items.IRON_INGOT, 17));
-        var oldState = core.existingBehaviorState(RitualBehaviors.WUJINZANG);
-        core.setWujinzangVault(withLegacy(core.getWujinzangVault(), contents(level, new ItemStack(Items.GOLD_INGOT), 42, "TYPED")));
-        switchToSair(core);
-        tick(core);
-        test.assertTrue(core.isPattern(RitualBehaviors.SAIR_ENERGY), "real matcher switches directly to another pattern");
-        test.assertFalse(crystal.hasOwner(), "old state cleaned while current match is the new pattern");
-        test.assertValueEqual(crystal.totalCount(), 17L, "switch preserves physical inventory");
-        test.assertTrue(((WujinzangState) oldState).rawVault() == null, "old state clears after preservation");
-        var records = WujinzangRecovery.get(level).unresolved(level, core.getBlockPos());
-        test.assertValueEqual(records.size(), 1, "migration preflight still finds unresolved source after pattern change");
-        test.assertTrue(!records.getFirst().reason.isEmpty(), "unresolved diagnostics retain reason");
-
-        // Recreate a historical save with no previous runtime match and an independent current pattern.
-        crystal.setBinding(level.dimension().location().toString(), core.getBlockPos(), 0);
-        CompoundTag history = new CompoundTag();
-        history.putLongArray("Seg", new long[]{position.asLong()});
-        core.setWujinzangVault(history);
-        var reloaded = reloadCore(level, core, core.saveWithFullMetadata(level.registryAccess()));
-        test.assertTrue(reloaded.activeMatch() == null, "reload starts without previous match");
-        tick(reloaded);
-        test.assertTrue(reloaded.isPattern(RitualBehaviors.SAIR_ENERGY), "first scan matches other pattern");
-        test.assertFalse(crystal.hasOwner(), "first scan processes historical binding before new formation");
-        test.assertValueEqual(WujinzangRecovery.get(level).unresolved(level, reloaded.getBlockPos()).getFirst().id,
-                records.getFirst().id, "unresolved identity survives reload and pattern cleanup");
-        // A first scan with no match also has to release historical custody.
-        crystal.setBinding(level.dimension().location().toString(), core.getBlockPos(), 0);
-        reloaded.setWujinzangVault(history.copy());
-        level.removeBlock(core.getBlockPos().south(), false);
-        var mismatched = reloadCore(level, reloaded, reloaded.saveWithFullMetadata(level.registryAccess()));
-        tick(mismatched);
-        test.assertTrue(mismatched.activeMatch() == null, "first scan can be completely mismatched");
-        test.assertFalse(crystal.hasOwner(), "no previous match still releases historical binding");
-        test.succeed();
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 300)
     public static void recoveryConflictsCapacityAndEvidenceRemainIntact(GameTestHelper test) {
         ServerLevel level = test.getLevel();
-        test.setBlock(CORE, ModBlocks.RITUAL_CORE.get());
+        test.setBlock(CORE, ModBlocks.WUJINZANG_VAULT.get());
         var core = (RitualCoreBlockEntity) level.getBlockEntity(test.absolutePos(CORE));
         var ledger = WujinzangRecovery.get(level);
         BlockPos occupied = core.getBlockPos().east(2);
@@ -367,7 +221,7 @@ public final class WujinzangGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 300)
     public static void recoveryCompletionAndUncertainReceiptsAfterReload(GameTestHelper test) {
         ServerLevel level = test.getLevel();
-        test.setBlock(CORE, ModBlocks.RITUAL_CORE.get());
+        test.setBlock(CORE, ModBlocks.WUJINZANG_VAULT.get());
         var core = (RitualCoreBlockEntity) level.getBlockEntity(test.absolutePos(CORE));
         var ledger = WujinzangRecovery.get(level);
         ItemStack named = new ItemStack(Items.DIAMOND);
@@ -412,7 +266,7 @@ public final class WujinzangGameTests {
         var crystal = crystal(level, position);
         crystal.insert(new ItemStack(Items.IRON_INGOT, 13));
         core.setWujinzangVault(withLegacy(core.getWujinzangVault(), contents(level, new ItemStack(Items.GOLD_INGOT), 71, "TYPED")));
-        switchToSair(core);
+        invalidateModel(core);
         core = reloadCore(level, core, core.saveWithFullMetadata(level.registryAccess()));
         test.assertTrue(core.activeMatch() == null, "preservation failure guard must also work without a runtime match");
         // Block only this test world's temporary ledger output, then remove exactly the fixture we create.
@@ -425,11 +279,11 @@ public final class WujinzangGameTests {
             WujinzangRemovalGuard.breaking(event);
             test.assertTrue(event.isCanceled(), "failed preservation cancels break before source removal");
             tick(core);
-            test.assertTrue(core.isPattern(RitualBehaviors.SAIR_ENERGY), "current match updates despite deferred cleanup");
+            test.assertTrue(core.activeMatch() == null, "invalid model suspends business during deferred cleanup");
             test.assertTrue(core.getWujinzangVault().contains("Orp"), "failed preservation leaves source inventory intact");
             test.assertTrue(crystal.hasOwner(), "failed cleanup does not detach historical custody");
             test.assertValueEqual(core.getStored(), 0L, "new pattern has not run while cleanup is pending");
-            test.assertTrue(WujinzangStorage.aggregate(level, core.activeMatch()).isEmpty(), "pending cleanup exposes no old inventory to new pattern");
+            test.assertValueEqual(new WujinzangStorage.ProxyHandler(core).getSlots(), 0, "pending cleanup exposes no inventory endpoint");
         } finally {
             Files.delete(pending);
         }
@@ -553,35 +407,22 @@ public final class WujinzangGameTests {
         return contents;
     }
 
-    private static void switchToSair(RitualCoreBlockEntity core) {
-        var slice = pattern().levels().getFirst();
-        for (var entry : slice.blocks()) {
-            BlockPos position = core.getBlockPos().offset(entry.x(), entry.y(), entry.z());
-            if (!position.equals(core.getBlockPos()) && !(core.getLevel().getBlockEntity(position) instanceof CrystalBlockEntity))
-                core.getLevel().setBlock(position, Blocks.AIR.defaultBlockState(), 3);
-        }
-        var next = RitualPatternLoader.byId(RitualBehaviors.SAIR_ENERGY).orElseThrow();
-        for (var entry : next.levels().getFirst().blocks()) {
-            var state = RitualBuilderPlacement.resolveState(next, entry, 0);
-            if (state != null) core.getLevel().setBlock(core.getBlockPos().offset(entry.x(), entry.y(), entry.z()), state, 3);
-        }
-    }
-
-    private static RitualPattern pattern() {
-        return RitualPatternLoader.byId(RitualBehaviors.WUJINZANG).orElseThrow();
+    private static void invalidateModel(RitualCoreBlockEntity core) {
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forMatch(core.activeMatch());
+        var offset = layout.cells().keySet().stream().filter(p -> !p.equals(BlockPos.ZERO)
+                && core.getLevel().getBlockEntity(core.getBlockPos().offset(p)) instanceof com.bitsson.gensokyou.block.entity.ModelRitualPartBlockEntity).findFirst().orElseThrow();
+        core.getLevel().setBlock(core.getBlockPos().offset(offset), Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper test, int tier) {
-        var pattern = pattern();
-        var slice = pattern.levels().stream().filter(level -> level.level() == tier).findFirst().orElseThrow();
-        for (var entry : slice.blocks()) {
-            var state = RitualBuilderPlacement.resolveState(pattern, entry, tier);
-            if (state != null) test.setBlock(CORE.offset(entry.x(), entry.y(), entry.z()), state);
-        }
-        var core = (RitualCoreBlockEntity) test.getLevel().getBlockEntity(test.absolutePos(CORE));
-        tick(core);
-        test.assertTrue(core.isPattern(RitualBehaviors.WUJINZANG), "real matcher selects Wujinzang");
-        test.assertValueEqual(core.activeMatch().level(), tier, "real matcher selects requested tier");
+        var level = test.getLevel(); var anchor = test.absolutePos(CORE);
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                new com.mojang.authlib.GameProfile(UUID.randomUUID(), "vault-ledger-test"));
+        player.getAbilities().mayBuild = true;
+        player.setPos(anchor.getX() + .5, anchor.getY() + 1, anchor.getZ() + 2);
+        var core = WujinzangModelGameTests.build(test, tier, anchor, player);
+        test.assertTrue(core.isPattern(RitualBehaviors.WUJINZANG), "model assembly selects Wujinzang");
+        test.assertValueEqual(core.activeMatch().level(), tier, "model requested tier");
         return core;
     }
 
@@ -591,25 +432,6 @@ public final class WujinzangGameTests {
 
     private static CrystalBlockEntity crystal(ServerLevel level, BlockPos position) {
         return (CrystalBlockEntity) Objects.requireNonNull(level.getBlockEntity(position));
-    }
-
-    private static BlockPos breakTier(GameTestHelper test, RitualCoreBlockEntity core, int from, int to) {
-        var pattern = pattern();
-        Set<BlockPos> lower = new HashSet<>();
-        for (var entry : pattern.levels().get(to).blocks()) lower.add(new BlockPos(entry.x(), entry.y(), entry.z()));
-        var chosen = pattern.levels().get(from).blocks().stream().filter(entry -> !lower.contains(new BlockPos(entry.x(), entry.y(), entry.z()))
-                && pattern.palette().get(entry.key()).kind() != RitualPattern.Kind.AIR
-                && pattern.palette().get(entry.key()).kind() != RitualPattern.Kind.IGNORE).findFirst().orElseThrow();
-        BlockPos relative = new BlockPos(chosen.x(), chosen.y(), chosen.z());
-        test.getLevel().setBlock(core.getBlockPos().offset(relative), Blocks.AIR.defaultBlockState(), 3);
-        return relative;
-    }
-
-    private static void restoreTierBlock(RitualCoreBlockEntity core, int tier, BlockPos relative) {
-        var pattern = pattern();
-        var entry = pattern.levels().get(tier).blocks().stream().filter(block -> block.x() == relative.getX()
-                && block.y() == relative.getY() && block.z() == relative.getZ()).findFirst().orElseThrow();
-        core.getLevel().setBlock(core.getBlockPos().offset(relative), RitualBuilderPlacement.resolveState(pattern, entry, tier), 3);
     }
 
     private static CompoundTag contents(ServerLevel level, ItemStack key, long count, String mode) {

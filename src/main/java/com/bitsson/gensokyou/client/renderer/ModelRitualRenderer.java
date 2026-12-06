@@ -62,7 +62,7 @@ public final class ModelRitualRenderer {
     }
     private static void render(ModelRitualAnimation animation, BlockState state, PoseStack pose,
                                MultiBufferSource buffers, int light, int overlay, RenderType type, boolean world) {
-        if (PERF) com.bitsson.gensokyou.testkit.ModelRitualPerformance.submitted();
+        if (PERF) com.bitsson.gensokyou.testkit.client.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
         var layout = animation.layout();
         for (var bone : animation.clip().bones()) {

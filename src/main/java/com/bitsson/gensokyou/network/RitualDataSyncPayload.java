@@ -2,7 +2,6 @@ package com.bitsson.gensokyou.network;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.ritual.RitualLootLoader;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.RitualRecipeLoader;
 import com.bitsson.gensokyou.ritual.RitualSmeltRuleLoader;
 import com.bitsson.gensokyou.ritual.brew.RitualBrewRuleLoader;
@@ -22,11 +21,10 @@ import java.util.zip.GZIPOutputStream;
 
 /**
  * S2C 全量仪式数据快照（guide-book 方案 B）。
- * 登录与 datapack 重载时下发 ritual_patterns / ritual_recipes / ritual_smelt_recipes /
- * ritual_loot / ritual_special 的原始 JSON。原始约 150KB，超过 STRING_UTF8 默认上限，
- * 故 GZIP 压缩为 byte[] 传输（压缩后约 15KB）。
+ * 登录与 datapack 重载时下发配方、冶炼、炼药、战利品、特产与燃料数据。
+ * 模型布局由客户端和服务端各自加载静态资源；业务快照以 GZIP 压缩传输。
  *
- * <p>五类数据都要走这条路：{@code AddReloadListenerEvent} 只在逻辑服务端触发，
+ * <p>业务数据走这条路：{@code AddReloadListenerEvent} 只在逻辑服务端触发，
  * 专用客户端不加载这些 reload listener，直接读 loader 在联机上恒为空。
  */
 public record RitualDataSyncPayload(byte[] data) implements CustomPacketPayload {
@@ -41,8 +39,6 @@ public record RitualDataSyncPayload(byte[] data) implements CustomPacketPayload 
 
     /** 服务端组装：六类数据以 id → 原始 JSON 对象打包并 GZIP。 */
     public static RitualDataSyncPayload snapshot() {
-        JsonObject patterns = new JsonObject();
-        RitualPatternLoader.rawAll().forEach((id, json) -> patterns.add(id.toString(), json));
         JsonObject recipes = new JsonObject();
         RitualRecipeLoader.rawAll().forEach((id, json) -> recipes.add(id.toString(), json));
         JsonObject smeltRules = new JsonObject();
@@ -52,7 +48,6 @@ public record RitualDataSyncPayload(byte[] data) implements CustomPacketPayload 
         JsonObject brewRules = new JsonObject();
         RitualBrewRuleLoader.rawAll().forEach((id, json) -> brewRules.add(id.toString(), json));
         JsonObject root = new JsonObject();
-        root.add("patterns", patterns);
         root.add("recipes", recipes);
         root.add("smelt_rules", smeltRules);
         root.add("ritual_loot", lootTables);

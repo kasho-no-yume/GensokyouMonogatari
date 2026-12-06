@@ -82,7 +82,7 @@ public final class BarrierBreakModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "the legacy pattern set is empty");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, at, player));
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core, 20);
         h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "model forms independently");

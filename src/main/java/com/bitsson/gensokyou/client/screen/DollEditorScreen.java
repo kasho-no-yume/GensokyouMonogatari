@@ -1,6 +1,6 @@
 package com.bitsson.gensokyou.client.screen;
 
-import com.bitsson.gensokyou.ritual.editor.JobMarkerHelper;
+import com.bitsson.gensokyou.ritual.doll.JobMarkerHelper;
 import com.bitsson.gensokyou.ritual.doll.DollProgram;
 import com.google.gson.*;
 import net.minecraft.client.gui.GuiGraphics;

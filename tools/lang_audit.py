@@ -107,13 +107,10 @@ else:
           "(pattern drift? cards=%d)" % len(card_keys))
 
 expanded = set()
-for fp in glob.glob("src/main/resources/data/gensokyou/rituals/*.json"):
-    path = os.path.basename(fp)[:-len(".json")]
-    data = read_json(fp)
-    ns = data.get("id", path).split(":")[0]
-    expanded.add("jei.%s.ritual.%s" % (ns, path))
 for fp in glob.glob("src/main/resources/data/gensokyou/model_rituals/*.json"):
     data = read_json(fp)
+    pns, pattern = data["pattern"].split(":")
+    expanded.add("jei.%s.ritual.%s" % (pns, pattern))
     ns, path = data["id"].split(":")
     expanded.add("item.%s.%s" % (ns, path))
 for fp in glob.glob("src/main/resources/data/gensokyou/ritual_recipes/*.json"):

@@ -56,7 +56,7 @@ public final class DollRecoveryCommands {
                 || player.distanceToSqr(corePos.getX() + 0.5, corePos.getY() + 0.5,
                         corePos.getZ() + 0.5) > 64.0
                 || !level.hasChunkAt(corePos)
-                || !level.getBlockState(corePos).is(ModBlocks.RITUAL_CORE.get())
+                || com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(level.getBlockState(corePos)) == null
                 || !(level.getBlockEntity(corePos) instanceof RitualCoreBlockEntity core)
                 || core.getLevel() != level
                 || !core.isPattern(RitualBehaviors.DOLL_ORCHESTRATION)

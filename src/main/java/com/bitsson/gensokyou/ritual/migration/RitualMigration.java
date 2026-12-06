@@ -397,6 +397,8 @@ public final class RitualMigration {
         MigrationLedger ledger = MigrationLedger.get(level);
         if (record.stage() != MigrationLedger.Stage.SEALED) throw new IllegalArgumentException("invalid_token");
         CompoundTag data = record.data();
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
+        if (!targets.equals(expansionPlan(level, anchor, record))) throw new IllegalArgumentException("template_changed");
         data.putString("TargetDim", level.dimension().location().toString());
         data.putLong("Target", anchor.asLong());
         data.put("TargetBefore", MigrationContents.snapshot(level, targets.keySet()));
@@ -416,10 +418,7 @@ public final class RitualMigration {
         List<ModelRitualPlayerSafety.Relocation> relocations = List.of();
         try {
             for (var entry : targets.entrySet()) write(level, entry.getKey(), entry.getValue(), null);
-            if (data.getCompound("Structure").getString("Representation").equals("model")) {
-                var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
-                com.bitsson.gensokyou.block.ModelRitualAssembly.bind(level, anchor, layout);
-            }
+            com.bitsson.gensokyou.block.ModelRitualAssembly.bind(level, anchor, layout);
             phase = tracePhase("expand.blocksAndBind", phase);
             var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);
             var match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("support"));
@@ -457,10 +456,7 @@ public final class RitualMigration {
                     }
                 }
             }
-            if (match.isModel()) {
-                var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
-                relocations = ModelRitualPlayerSafety.plan(level, anchor, layout, player);
-            }
+            relocations = ModelRitualPlayerSafety.plan(level, anchor, layout, player);
             data.put("TargetAfter", MigrationContents.snapshot(level, targets.keySet()));
             phase = tracePhase("expand.validateAndSnapshot", phase);
             checkpoint.accept("target_written");
@@ -647,8 +643,8 @@ public final class RitualMigration {
 
     private static void rejectShared(ServerLevel level, BlockPos anchor, Collection<BlockPos> cells) {
         Set<BlockPos> actual = new HashSet<>(cells);
-        int radius = RitualPatternLoader.all().stream().flatMap(pattern -> pattern.levels().stream())
-                .mapToInt(RitualPattern.LevelSlice::maxChebRadius).max().orElse(0) * 2 + 1;
+        int radius = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all().stream()
+                .mapToInt(com.bitsson.gensokyou.ritual.model.ModelRitualLayout::radiusXZ).max().orElse(0) * 2 + 1;
         // Inspect loaded chunk BEs as well as the runtime registry: a freshly placed core may not be registered yet.
         Set<RitualCoreBlockEntity> candidates = new HashSet<>(RitualCoreRegistry.formedWithin(level, anchor, radius, null));
         for (int x = (anchor.getX() - radius) >> 4; x <= (anchor.getX() + radius) >> 4; x++) {
@@ -705,6 +701,8 @@ public final class RitualMigration {
     public static boolean reconcile(MinecraftServer server, MigrationLedger.Record record) {
         if (record.stage() != MigrationLedger.Stage.FROZEN || !record.data().getString("Reason").startsWith("interrupted_")) return false;
         var data = record.data();
+        try { com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure")); }
+        catch (IllegalArgumentException retiredRepresentation) { return false; }
         var interrupted = MigrationLedger.Stage.valueOf(data.getString("InterruptedStage"));
         boolean target = data.contains("TargetDim");
         var dimension = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,

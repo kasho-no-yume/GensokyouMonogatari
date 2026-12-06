@@ -265,7 +265,7 @@ public class RitualRecipeLoader extends SimpleJsonResourceReloadListener {
     /**
      * 使用期缺失警告：pattern 引用不存在时其配方永远无法生效，每配方 id 仅警告一次。
      *
-     * @param patternExists 调用方以 RitualPatternLoader.byId 确认的存在性
+     * @param patternExists 调用方以模型 definition 确认的存在性
      */
     public static void warnIfPatternMissing(ResourceLocation patternId, boolean patternExists) {
         if (patternExists) {

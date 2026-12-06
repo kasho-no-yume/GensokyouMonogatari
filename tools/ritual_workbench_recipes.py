@@ -71,49 +71,8 @@ def model_recipe(name, ingredients):
 
 
 def capture():
-    """One-time cost audit, before converting any ordinary crafting recipe."""
-    if MANIFEST.exists():
-        raise ValueError("The reviewed acquisition snapshot already exists")
-    old = {}
-    for path in DATA.joinpath("recipe").glob("*.json"):
-        recipe = read(path)
-        result = recipe.get("result", {})
-        layout = result.get("components", {}).get(COMPONENT) if isinstance(result, dict) else None
-        if layout:
-            old[layout] = (path.name, recipe)
-    layouts = {}
-    for path in DATA.joinpath("model_rituals").glob("*.json"):
-        model = read(path)
-        layouts[(model["pattern"], model["level"])] = model["id"].split(":")[1]
-    entries = []
-    for path in sorted(DATA.joinpath("rituals").glob("*.json")):
-        pattern = read(path)
-        if path.stem == "sair_energy_circle":
-            continue  # Explicitly creative-only in the existing migration ledger.
-        for level in pattern["levels"]:
-            tier = level["level"]
-            if tier not in pattern["tiers"]:
-                continue
-            layout = layouts[(pattern["id"], tier)]
-            previous = old.get("gensokyou:" + layout)
-            if previous:
-                source, recipe = previous
-                costs = counted(recipe["ingredients"])
-                origin = "3x3:" + source
-            else:
-                # User decision: remaining recipes will be independently designed.
-                # Do not turn old world-structure materials into production costs.
-                costs = []
-                origin = "legacy-structure:" + path.name
-            entry = {"layout": layout, "ritual": pattern["id"], "tier": tier, "origin": origin,
-                     "model_status": "integrated; acceptance remains owned by model migration",
-                     "recipe_status": "migrate-existing" if previous else "pending-independent-design", "costs": costs}
-            if previous:
-                ordered_recipe(entry)
-            entries.append(entry)
-    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    MANIFEST.write_text(text(entries), encoding="utf-8")
-    print(f"Captured {len(entries)} tiers: {len(old)} existing recipes; {len(entries)-len(old)} pending independent design")
+    """The reviewed snapshot is historical evidence; production reads it unchanged."""
+    raise ValueError("Acquisition snapshot is frozen; author new costs in the reviewed manifest")
 
 
 def assets():

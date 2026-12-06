@@ -75,9 +75,10 @@ class ModelRitualCompatibilityTest {
         }
         var unknownVersion = layout.structure(); unknownVersion.putInt("LayoutVersion", layout.version() + 1);
         assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.fromStructure(unknownVersion));
-        var legacy = new RitualMatch(layout.pattern(), layout.level(), BlockPos.ZERO, Map.of(), layout.level());
-        assertEquals("legacy", legacy.representation()); assertEquals(0, legacy.layoutVersion());
-        assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.forMatch(legacy));
+        assertThrows(IllegalArgumentException.class, () -> new RitualMatch(layout.pattern(), layout.level(),
+                BlockPos.ZERO, Map.of(), layout.level(), "legacy", 0));
+        var missingRepresentation = layout.structure(); missingRepresentation.remove("Representation");
+        assertThrows(IllegalArgumentException.class, () -> ModelRitualLayout.fromStructure(missingRepresentation));
     }
 
     @ParameterizedTest @MethodSource("layouts")

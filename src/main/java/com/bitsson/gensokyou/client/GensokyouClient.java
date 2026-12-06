@@ -24,8 +24,6 @@ import com.bitsson.gensokyou.client.renderer.SukimaPortalRenderer;
 import com.bitsson.gensokyou.client.renderer.SukimaPortalRenderTypes;
 import com.bitsson.gensokyou.client.renderer.SpiritOrbRenderTypes;
 import com.bitsson.gensokyou.client.renderer.RitualGhostRenderTypes;
-import com.bitsson.gensokyou.client.screen.RitualBuilderScreen;
-import com.bitsson.gensokyou.client.screen.RitualBuilderScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
 import com.bitsson.gensokyou.client.screen.DanmakuAssemblyBenchScreen;
 import com.bitsson.gensokyou.client.screen.ChinkonMirrorSampleScreen;
@@ -220,7 +218,6 @@ public final class GensokyouClient {
     @SubscribeEvent
     public static void onLoggingOut(
             net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientBoundSupplyState.clear();
     }
 
     /**
@@ -265,8 +262,6 @@ public final class GensokyouClient {
         event.register(ModMenus.RITUAL_CORE.get(), RitualCoreScreen::new);
         event.register(ModMenus.DANMAKU_ASSEMBLY_BENCH.get(), DanmakuAssemblyBenchScreen::new);
         event.register(ModMenus.RITUAL_CRAFTING_WORKBENCH.get(), com.bitsson.gensokyou.client.screen.RitualCraftingWorkbenchScreen::new);
-        event.register(ModMenus.RITUAL_BUILDER.get(), RitualBuilderScreen::new);
-        event.register(ModMenus.RITUAL_EDITOR.get(), com.bitsson.gensokyou.client.screen.RitualEditorScreen::new);
         event.register(ModMenus.CRYSTAL_STORAGE.get(),
                 com.bitsson.gensokyou.client.screen.CrystalStorageScreen::new);
         event.register(ModMenus.WUJINZANG_TERMINAL.get(),

@@ -1,3 +1,5 @@
+> 2026-12-06 范围更新：`retire-legacy-multiblock-rituals` 已接管旧多方块/旧凭证退役。旧阵长期双轨、旧凭证兼容及旧 matcher fixture 验收不再作为当前要求；模型布局、注册、槽序、动画、迁移事务、库存、性能与尚未完成的客户端证据继续有效。下文已完成交付记录保留为历史证据。
+
 ## 1. 接手与不可变基线（先于运行代码修改）
 
 - [x] 1.1 阅读 `handoff.md`、本 change 的 proposal/design/spec、相关 skills 和当前根 AGENTS；重新检查 Git 状态及前序模型迁移 change，记录本次接手的实际内容集合与他人改动边界。

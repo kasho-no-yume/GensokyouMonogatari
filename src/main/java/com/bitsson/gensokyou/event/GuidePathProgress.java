@@ -60,12 +60,6 @@ public final class GuidePathProgress {
     }
 
     /** 仪式搭建成功时调用：仅迦具土炎祭计入第 4 步。 */
-    public static void onRitualBuilt(ServerPlayer player, ResourceLocation patternId) {
-        if (RitualBehaviors.KAGUTSUICHI.equals(patternId)) {
-            award(player, 4);
-        }
-    }
-
     /** 神恩进阶成功时调用：1 阶记第 7 步，2 阶及以上同时记第 7、10 步。 */
     public static void onGraceAdvanced(ServerPlayer player, int newTier) {
         if (newTier >= 1) {
@@ -84,9 +78,6 @@ public final class GuidePathProgress {
     public static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) {
             return;
-        }
-        if (has(player, ModItems.RITUAL_BUILDER.get())) {
-            award(player, 1);
         }
         if (has(player, ModItems.RITUAL_CORE_ITEM.get())) {
             award(player, 2);
@@ -131,11 +122,12 @@ public final class GuidePathProgress {
         }
     }
 
-    /** 附近（48 格内）存在已成型的迦具土炎祭——手工摆放与构建器搭建都算。 */
+    /** 附近（48 格内）存在已成型的迦具土炎祭——由有效模型布局判定。 */
     private static boolean hasFormedKagutsuchiNear(ServerPlayer player) {
         return RitualCoreRegistry.formedOfPattern(player.serverLevel(), RitualBehaviors.KAGUTSUICHI)
                 .stream()
-                .anyMatch(core -> core.getBlockPos().closerThan(player.blockPosition(), 48.0D));
+                .anyMatch(core -> core.activeMatch() != null && core.activeMatch().isModel()
+                        && core.getBlockPos().closerThan(player.blockPosition(), 48.0D));
     }
 
     private static boolean has(ServerPlayer player, Item item) {

@@ -41,8 +41,6 @@ class SummonBossRecipeCapacityTest {
     /** pattern v5：每层 adds 只存对称规范四分之一，加载期四重展开。 */
     private static final int SYMMETRY_QUADRANTS = 4;
 
-    private static final Path PATTERN =
-            Path.of("src/main/resources/data/gensokyou/rituals/hyakki_yagyo_circle.json");
     private static final Path RECIPES =
             Path.of("src/main/resources/data/gensokyou/ritual_recipes/hyakki_yagyo_circle.json");
 
@@ -57,29 +55,11 @@ class SummonBossRecipeCapacityTest {
      * </ol>
      */
     private static int[] pedestalCountsByLevel() throws IOException {
-        JsonObject pattern = readJson(PATTERN);
-        JsonObject palette = pattern.getAsJsonObject("palette");
-        String pedestalChar = null;
-        for (String key : palette.keySet()) {
-            if (palette.get(key).getAsString().contains("ritual_pedestals")) {
-                pedestalChar = key;
-                break;
-            }
-        }
-        assertTrue(pedestalChar != null, "百鬼夜行 pattern 的 palette 里找不到祭品台字符");
-
-        JsonArray levels = pattern.getAsJsonArray("levels");
-        int[] counts = new int[levels.size()];
-        int running = 0;
-        for (int i = 0; i < counts.length; i++) {
-            int quadrant = 0;
-            for (JsonElement element : levels.get(i).getAsJsonObject().getAsJsonArray("adds")) {
-                if (element.getAsJsonArray().get(0).getAsString().equals(pedestalChar)) {
-                    quadrant++;
-                }
-            }
-            running += quadrant * SYMMETRY_QUADRANTS;
-            counts[i] = running;
+        int[] counts = new int[3];
+        for (int tier = 1; tier <= 3; tier++) {
+            var suffix = tier == 1 ? "" : "_t" + tier;
+            counts[tier - 1] = readJson(Path.of("src/main/resources/data/gensokyou/model_rituals/hyakki_yagyo" + suffix + ".json"))
+                    .getAsJsonArray("slotOrder").size();
         }
         return counts;
     }

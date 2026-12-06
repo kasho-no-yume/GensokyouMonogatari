@@ -24,7 +24,7 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualCoreBlockEntity>> RITUAL_CORE =
             BLOCK_ENTITIES.register("ritual_core", () -> new BlockEntityType<>(
                     RitualCoreBlockEntity::new,
-                    Set.of(ModBlocks.RITUAL_CORE.get(), ModBlocks.CHINKON_MONUMENT.get(), ModBlocks.KAGUTSUCHI_HEARTH.get(), ModBlocks.OYAMATSUMI_SHRINE.get(),
+                    Set.of(ModBlocks.CHINKON_MONUMENT.get(), ModBlocks.KAGUTSUCHI_HEARTH.get(), ModBlocks.OYAMATSUMI_SHRINE.get(),
                             ModBlocks.KUKUNOCHI_GROVE.get(), ModBlocks.KAYANOHIME_ARBOR.get(), ModBlocks.WATATSUMI_SANCTUARY.get(), ModBlocks.HANIYASU_KILN.get(), ModBlocks.ZAOHUA_ORRERY.get(),
                             ModBlocks.RESONANCE_RELAY.get(), ModBlocks.BAFANG_GUIYUAN.get(),
                             ModBlocks.NICHIRIN_CIRCLE.get(), ModBlocks.TSUKIKAGE_CIRCLE.get(), ModBlocks.YUMEWATARI_CIRCLE.get(), ModBlocks.TSUKUMOGAMI_MOUND.get(),

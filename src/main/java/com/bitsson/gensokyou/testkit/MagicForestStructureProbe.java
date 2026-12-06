@@ -1,7 +1,6 @@
 package com.bitsson.gensokyou.testkit;
 
 import com.bitsson.gensokyou.Gensokyou;
-import com.bitsson.gensokyou.ritual.RitualMatcher;
 import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,7 +44,7 @@ public final class MagicForestStructureProbe {
             if (level == null) throw new AssertionError("missing dimension");
             var alice = origin(level, "alice");
             var core = alice.offset(12, 2, 0);
-            var match = RitualMatcher.matchAt(level, core).orElseThrow(() -> new AssertionError("no array at " + core));
+            var match = java.util.Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(level, core)).orElseThrow(() -> new AssertionError("no array at " + core));
             if (!match.patternId().equals(Gensokyou.id("doll_orchestration_circle")) || match.level() != 3)
                 throw new AssertionError("unexpected ritual " + match);
             check(level, alice.offset(-1, 1, 0), "landmark_brick_stairs");

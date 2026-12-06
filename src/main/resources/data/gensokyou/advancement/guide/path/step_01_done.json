@@ -1,13 +1,7 @@
 {
-
   "criteria": {
     "has_item": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          { "items": "gensokyou:ritual_builder" }
-        ]
-      }
+      "trigger": "minecraft:impossible"
     }
   }
 }

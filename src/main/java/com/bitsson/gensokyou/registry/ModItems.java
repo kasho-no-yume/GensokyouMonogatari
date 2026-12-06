@@ -22,9 +22,7 @@ import com.bitsson.gensokyou.item.LandscapingToolItem;
 import com.bitsson.gensokyou.item.SpiritBombItem;
 import com.bitsson.gensokyou.item.LaevateinTier;
 import com.bitsson.gensokyou.item.MemoryFragmentItem;
-import com.bitsson.gensokyou.item.RitualBuilderItem;
 import com.bitsson.gensokyou.item.JobMarkerItem;
-import com.bitsson.gensokyou.item.RitualWandItem;
 import com.bitsson.gensokyou.item.TieredBlockItem;
 import com.bitsson.gensokyou.item.spellcard.IcicleFallCardItem;
 import com.bitsson.gensokyou.item.spellcard.LightReflectCardItem;
@@ -284,11 +282,11 @@ public final class ModItems {
                             new Item.Properties(), tier)));
         }
     }
-    public static final DeferredItem<RitualWandItem> RITUAL_WAND =
-            ITEMS.register("ritual_wand", () -> new RitualWandItem(
+    public static final DeferredItem<Item> RITUAL_WAND =
+            ITEMS.register("ritual_wand", () -> new Item(
                     new Item.Properties().stacksTo(1)));
-    public static final DeferredItem<RitualBuilderItem> RITUAL_BUILDER =
-            ITEMS.register("ritual_builder", () -> new RitualBuilderItem(
+    public static final DeferredItem<Item> RITUAL_BUILDER =
+            ITEMS.register("ritual_builder", () -> new Item(
                     new Item.Properties().stacksTo(1)));
     public static final DeferredItem<JobMarkerItem> JOB_MARKER =
             ITEMS.register("job_marker", () -> new JobMarkerItem(new Item.Properties().stacksTo(1)));

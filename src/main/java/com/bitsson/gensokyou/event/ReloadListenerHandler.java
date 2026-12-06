@@ -2,7 +2,6 @@ package com.bitsson.gensokyou.event;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.ritual.RitualLootLoader;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.RitualRecipeLoader;
 import com.bitsson.gensokyou.ritual.RitualSmeltRuleLoader;
 import com.bitsson.gensokyou.ritual.WatatsumiSpecialLootLoader;
@@ -21,7 +20,6 @@ public final class ReloadListenerHandler {
     @SubscribeEvent
     public static void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new com.bitsson.gensokyou.quest.QuestDefinitionLoader());
-        event.addListener(new RitualPatternLoader());
         event.addListener(new RitualRecipeLoader());
         event.addListener(new RitualSmeltRuleLoader());
         event.addListener(new RitualLootLoader());

@@ -1,5 +1,4 @@
 package com.bitsson.gensokyou.ritual.command;
-
 import com.bitsson.gensokyou.balance.BalanceNumbers;
 import com.bitsson.gensokyou.command.DimensionDebugTeleport;
 import com.bitsson.gensokyou.config.GensokyouServerConfig;
@@ -90,8 +89,7 @@ public final class DebugCommands {
                                 .executes(context -> probeWujinzang(context.getSource(),
                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument
                                                 .getLoadedBlockPos(context, "core")))))
-                .then(Commands.literal("builderbind")
-                        .executes(context -> probeBuilderBind(context.getSource())))
+                
                 .then(Commands.literal("kanayamahiko")
                         .then(Commands.argument("core",
                                         net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
@@ -438,7 +436,7 @@ public final class DebugCommands {
         if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
             return 0;
         }
-        var direct = com.bitsson.gensokyou.ritual.RitualMatcher.matchAt(serverLevel, pos);
+        var direct = java.util.Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(serverLevel, pos));
         line(player, "[kagu] direct match: " + (direct.isEmpty() ? "NONE"
                 : direct.get().patternId() + " L" + direct.get().level()));
         if (!(serverLevel.getBlockEntity(pos)
@@ -455,11 +453,11 @@ public final class DebugCommands {
             return 1;
         }
         line(player, "[kagu] loader toggleable="
-                + com.bitsson.gensokyou.ritual.RitualPatternLoader.byId(am.patternId())
-                        .map(com.bitsson.gensokyou.ritual.RitualPattern::toggleable)
+                + com.bitsson.gensokyou.ritual.RitualRulesResolver.forMatch(am)
+                        .map(com.bitsson.gensokyou.ritual.RitualRules::toggleable)
                         .map(String::valueOf).orElse("PATTERN-MISSING")
                 + " requirements="
-                + com.bitsson.gensokyou.ritual.RitualPatternLoader.byId(am.patternId())
+                + com.bitsson.gensokyou.ritual.RitualRulesResolver.forMatch(am)
                         .map(p -> p.requirements().size()).map(String::valueOf).orElse("?"));
         for (net.minecraft.core.BlockPos p : am.positionsOf('P')) {
             var be = serverLevel.getBlockEntity(p);
@@ -998,43 +996,6 @@ public final class DebugCommands {
         return 1;
     }
 
-    /** 构建器绑定探针：手上构建器的绑定坐标/维度/闸门状态与仓储聚合计数（机读单行）。 */
-    private static int probeBuilderBind(net.minecraft.commands.CommandSourceStack source)
-            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        net.minecraft.world.item.ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof com.bitsson.gensokyou.item.RitualBuilderItem)) {
-            stack = player.getOffhandItem();
-        }
-        com.bitsson.gensokyou.item.BuilderBind bind =
-                com.bitsson.gensokyou.item.RitualBuilderItem.bind(stack);
-        String msg;
-        if (bind == null) {
-            msg = "[GS-AUTO] BUILDERBIND none";
-        } else if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) {
-            return 0;
-        } else {
-            int status = com.bitsson.gensokyou.ritual.BoundSupply.status(level, bind);
-            com.bitsson.gensokyou.ritual.RitualMatch match =
-                    com.bitsson.gensokyou.ritual.BoundSupply.wujinzangMatch(level, bind);
-            int entries = 0;
-            long total = 0L;
-            if (match != null) {
-                for (com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.Agg agg
-                        : com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.aggregate(level, match)) {
-                    entries++;
-                    total += agg.count();
-                }
-            }
-            msg = "[GS-AUTO] BUILDERBIND pos=" + bind.pos().toShortString()
-                    + " dim=" + bind.dimension() + " status=" + status
-                    + " entries=" + entries + " total=" + total;
-        }
-        Gensokyou.LOGGER.info(msg);
-        source.sendSystemMessage(Component.literal(msg));
-        return 1;
-    }
-
     /** 星移之仪探针：机读单行（phase / 核阶 / 花费 / 缓存 / 暂存条数 / 洗练度）。 */
     private static int probeSeii(net.minecraft.commands.CommandSourceStack source,
                                  net.minecraft.core.BlockPos pos) {
@@ -1352,19 +1313,11 @@ public final class DebugCommands {
      * 用于确认四重展开与 16/32/64 的预期一致——位掩码宽度依赖它。
      */
     private static String bousenCandleCounts() {
-        var pattern = com.bitsson.gensokyou.ritual.RitualPatternLoader
-                .byId(com.bitsson.gensokyou.ritual.RitualBehaviors.BOUSEN);
-        if (pattern.isEmpty()) {
-            return "pattern-missing";
-        }
-        var p = pattern.get();
         StringBuilder sb = new StringBuilder();
-        for (var slice : p.levels()) {
-            if (sb.length() > 0) {
-                sb.append(',');
-            }
-            sb.append(slice.level()).append('=')
-                    .append(com.bitsson.gensokyou.ritual.BousenLanterns.offsets(p, slice.level()).size());
+        for (var layout : com.bitsson.gensokyou.ritual.model.ModelRitualLayout.all()) {
+            if (!layout.pattern().equals(com.bitsson.gensokyou.ritual.RitualBehaviors.BOUSEN)) continue;
+            if (!sb.isEmpty()) sb.append(',');
+            sb.append(layout.level()).append('=').append(com.bitsson.gensokyou.ritual.BousenLanterns.offsets(layout).size());
         }
         return sb.toString();
     }

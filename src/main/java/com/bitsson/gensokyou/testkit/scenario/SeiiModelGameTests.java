@@ -89,7 +89,7 @@ public final class SeiiModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, int tier, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "legacy templates absent");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, tier, at, player));
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at); tick(core, 20);
         h.assertTrue(core.activeMatch() != null && core.activeMatch().isModel(), "independent model forms");

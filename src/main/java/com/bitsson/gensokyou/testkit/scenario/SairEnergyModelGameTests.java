@@ -5,7 +5,6 @@ import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.item.ModelRitualCoreItem;
 import com.bitsson.gensokyou.menu.RitualCoreMenu;
 import com.bitsson.gensokyou.registry.*;
-import com.bitsson.gensokyou.ritual.RitualPatternLoader;
 import com.bitsson.gensokyou.ritual.behavior.SairEnergyBehavior;
 import com.bitsson.gensokyou.ritual.migration.*;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
@@ -70,7 +69,7 @@ public final class SairEnergyModelGameTests {
     }
 
     private static RitualCoreBlockEntity build(GameTestHelper h, BlockPos at, FakePlayer player) {
-        h.assertTrue(RitualPatternLoader.all().isEmpty(), "no legacy bedrock pattern is loaded");
+        ModelRitualFrameworkGameTests.assertLegacyAbsent(h);
         RitualMigration.useFresh(player, at, fresh(h, at, player));
         var core = (RitualCoreBlockEntity) h.getLevel().getBlockEntity(at);
         tick(core, 20);

@@ -247,16 +247,11 @@ public final class KagutsuchiModelGameTests {
         RitualMigration.persistWorld(world, MigrationContents.snapshot(world, positions)); ModelRitualGameTests.reloadBEs(world, positions);
         h.assertValueEqual(ModelRitualAssembly.link(world, at.offset(ModelRitualLayout.kagutsuchi(1).slot(0).cell())).layout().pattern(), RitualBehaviors.KAGUTSUICHI, "flame ownership survives next to same-tier Chinkon");
         h.assertValueEqual(ModelRitualAssembly.link(world, chinkon.offset(other.slot(0).cell())).layout(), other, "same-tier Chinkon ownership unchanged");
-        BlockPos old = at.offset(0, 0, 20); var pattern = RitualPatternLoader.byId(RitualBehaviors.KAGUTSUICHI).orElseThrow();
-        for (var e : RitualBuilderPlacement.sliceFor(pattern, 0).blocks()) {
-            var pos = old.offset(e.x(), e.y(), e.z()); world.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            var state = RitualBuilderPlacement.resolveState(pattern, e, 0); if (state != null) world.setBlock(pos, state, FLAGS);
-        }
-        var legacy = (RitualCoreBlockEntity) world.getBlockEntity(old); tick(legacy, 20);
-        h.assertTrue(legacy.activeMatch() != null && !legacy.activeMatch().isModel(), "legacy flame array still forms");
-        player.setPos(old.getX() + .5, old.getY() + 1, old.getZ() + 2); var token = RitualMigration.pack(player, legacy, s -> {});
-        world.setBlock(old, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), FLAGS); ((PackedRitualBlockEntity) world.getBlockEntity(old)).setToken(token); RitualMigration.use(player, old, token);
-        h.assertTrue(world.getBlockState(old).is(ModBlocks.RITUAL_CORE.get()), "old voucher restores old array, not model"); h.succeed();
+        BlockPos old = at.offset(0, 0, 20);
+        world.setBlock(old, ModBlocks.RITUAL_CORE.get().defaultBlockState(), FLAGS);
+        h.assertTrue(world.getBlockEntity(old) == null && ModelRitualAssembly.match(world, old) == null,
+                "decorative core beside models stays decorative");
+        h.succeed();
     }
     private static void rollback(GameTestHelper h) {
         var world = h.getLevel(); var at = h.absolutePos(ANCHOR); var player = actor(world, at); var core = build(h, 3, at, player); core.receive(789);
