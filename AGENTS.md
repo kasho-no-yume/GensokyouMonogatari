@@ -33,5 +33,5 @@
 
 ## 本机
 
-- JDK 21：`F:/application/jdk-21`（`gradle.properties`）。
+- JDK 21 路径不写进仓库：各机器在用户级 `~/.gradle/gradle.properties` 里用 `org.gradle.java.home` 指向本机的 JDK 21 目录（本机为 `C:/jdk21`）。
 - Mojang libraries 镜像配置见 `build.gradle` 的 `afterEvaluate`；构建日志在 `build/agent-logs/`。

@@ -40,7 +40,6 @@ run-test/
 repo/
 !**/src/**/repo/
 # Gradle (extra local files)
-gradle.properties
 gradle-app.setting
 .gradletasknamecache
 

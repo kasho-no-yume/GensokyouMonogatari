@@ -42,11 +42,15 @@ displayName="${mod_name}" #mandatory
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+#authors="Bitsson"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-A Touhou Project themed mod set in Gensokyo.
+一道无形的博丽大结界，将早已被外界遗忘的神明、妖怪与传说，尽数封存在名为「幻想乡」的彼岸。
+
+某一天，散落的记忆残页与游荡的妖精悄然越过界限，把古老的秘仪、灵力与弹幕之术带到了你的面前。当你一步步聚敛天地灵力、唤醒八百万神明的恩泽，直至亲手撬开那道紧绷的隙间时——
+
+结界彼端的迷雾深处，究竟是谁在等待着你这位被选中的外来人？
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
