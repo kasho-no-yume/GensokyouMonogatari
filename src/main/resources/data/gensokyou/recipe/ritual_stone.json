@@ -7,11 +7,11 @@
     "###"
   ],
   "key": {
-    "#": { "item": "minecraft:cobblestone" },
+    "#": { "item": "minecraft:stone" },
     "P": { "item": "gensokyou:ppoint" }
   },
   "result": {
     "id": "gensokyou:ritual_stone_0",
-    "count": 8
+    "count": 1
   }
 }

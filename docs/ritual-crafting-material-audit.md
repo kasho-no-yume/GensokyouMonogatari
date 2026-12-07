@@ -25,9 +25,9 @@
 | `gensokyou:ritual_core` | 0 | `recipe/ritual_core` | `tag:gensokyou:ritual_stones`, `gensokyou:ppoint`, `minecraft:diamond` |
 | `gensokyou:ritual_crafting_workbench` | 0 | `recipe/ritual_crafting_workbench` | `gensokyou:ritual_stone_0`, `gensokyou:ppoint`, `minecraft:crafting_table`, `tag:minecraft:planks` |
 | `gensokyou:ritual_pedestal` | 0 | `recipe/ritual_pedestal` | `minecraft:smooth_stone`, `gensokyou:ritual_stone_0`, `gensokyou:ppoint` |
-| `gensokyou:ritual_stone_0` | 0 | `recipe/ritual_stone` | `minecraft:cobblestone`, `gensokyou:ppoint` |
-| `gensokyou:ritual_stone_1` | 1 | `ritual_recipes/zaohua_stone_t1` | `layout:gensokyou:zaohua_orrery`, `ritual-power`, `minecraft:diamond`, `gensokyou:ritual_stone_0`, `gensokyou:cinnabar`, `minecraft:blackstone` |
-| `gensokyou:ritual_stone_2` | 2 | `ritual_recipes/zaohua_stone_t2` | `layout:gensokyou:zaohua_orrery_t1`, `ritual-power`, `gensokyou:ritual_stone_1`, `gensokyou:spirit_iron`, `gensokyou:tide_crystal`, `gensokyou:spirit_herb`, `gensokyou:gentian`, `gensokyou:higanbana`, `minecraft:purpur_block` |
+| `gensokyou:ritual_stone_0` | 0 | `recipe/ritual_stone` | `minecraft:stone`, `gensokyou:ppoint` |
+| `gensokyou:ritual_stone_1` | 1 | `ritual_recipes/zaohua_stone_t1` | `layout:gensokyou:zaohua_orrery`, `ritual-power`, `minecraft:diamond`, `gensokyou:ritual_stone_0`, `gensokyou:magic_wood`, `minecraft:blackstone` |
+| `gensokyou:ritual_stone_2` | 2 | `ritual_recipes/zaohua_stone_t2` | `layout:gensokyou:zaohua_orrery_t1`, `ritual-power`, `gensokyou:ritual_stone_1`, `gensokyou:spirit_iron`, `gensokyou:star_silver`, `gensokyou:tide_crystal`, `gensokyou:spirit_herb`, `gensokyou:gentian`, `gensokyou:higanbana`, `minecraft:purpur_block` |
 | `gensokyou:ritual_stone_slab_2` | 2 | `recipe/ritual_stone_slab_2` | `gensokyou:ritual_stone_2` |
 | `gensokyou:ritual_stone_stairs_0` | 0 | `recipe/ritual_stone_stairs_0` | `gensokyou:ritual_stone_0` |
 | `gensokyou:ritual_stone_stairs_1` | 1 | `recipe/ritual_stone_stairs_1` | `gensokyou:ritual_stone_1` |

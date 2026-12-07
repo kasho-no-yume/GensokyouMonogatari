@@ -10,7 +10,7 @@
       "ingredients": [
         { "item": "minecraft:diamond", "count": 1 },
         { "item": "gensokyou:ritual_stone_0", "count": 2 },
-        { "item": "gensokyou:cinnabar", "count": 1 },
+        { "item": "gensokyou:magic_wood", "count": 1 },
         { "item": "minecraft:blackstone", "count": 4 }
       ],
       "result": { "item": "gensokyou:ritual_stone_1", "count": 1 }
@@ -23,7 +23,8 @@
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 2 },
-        { "item": "gensokyou:spirit_iron", "count": 4 },
+        { "item": "gensokyou:spirit_iron", "count": 2 },
+        { "item": "gensokyou:star_silver", "count": 2 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
         { "item": "gensokyou:spirit_herb", "count": 1 },
         { "item": "gensokyou:gentian", "count": 1 },

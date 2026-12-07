@@ -73,7 +73,7 @@ class EarlyProgressionRecipeResourceTest {
     // ---------------------------------------------------------------- 仪式石
 
     @Test
-    void tierOneStoneFitsZeroTierAndSkipsRefinedCinnabar() throws Exception {
+    void tierOneStoneFitsZeroTierAndUsesMagicWood() throws Exception {
         JsonObject stone = byName(recipes(ZAOHUA), "zaohua_stone_t1");
         assertEquals(0, stone.get("minTier").getAsInt());
         assertEquals(2000, stone.get("spCost").getAsInt());
@@ -81,9 +81,10 @@ class EarlyProgressionRecipeResourceTest {
         Map<String, Integer> counts = ingredientCounts(stone);
         assertEquals(1, counts.get("minecraft:diamond"));
         assertEquals(2, counts.get("gensokyou:ritual_stone_0"));
-        assertEquals(1, counts.get("gensokyou:cinnabar"));
+        assertEquals(1, counts.get("gensokyou:magic_wood"));
         assertEquals(4, counts.get("minecraft:blackstone"));
-        assertFalse(counts.containsKey("gensokyou:refined_cinnabar"), "灵炭闭环必须解除");
+        assertFalse(counts.containsKey("gensokyou:cinnabar"), "1 阶石不再使用辰砂矿石");
+        assertFalse(counts.containsKey("gensokyou:refined_cinnabar"), "1 阶石不再使用精炼辰砂");
         assertEquals(1, stone.getAsJsonObject("result").get("count").getAsInt());
     }
 
@@ -95,15 +96,15 @@ class EarlyProgressionRecipeResourceTest {
         assertEquals(16, total(stone), "Σcount 必须恰好填满 1 阶的 16 台");
         Map<String, Integer> counts = ingredientCounts(stone);
         assertEquals(2, counts.get("gensokyou:ritual_stone_1"));
-        assertEquals(4, counts.get("gensokyou:spirit_iron"));
+        assertEquals(2, counts.get("gensokyou:spirit_iron"));
+        assertEquals(2, counts.get("gensokyou:star_silver"));
         assertEquals(1, counts.get("gensokyou:tide_crystal"));
         assertEquals(1, counts.get("gensokyou:spirit_herb"));
         assertEquals(1, counts.get("gensokyou:gentian"));
         assertEquals(1, counts.get("gensokyou:higanbana"));
         assertEquals(6, counts.get("minecraft:purpur_block"));
-        for (String banned : List.of("gensokyou:refined_cinnabar", "gensokyou:star_silver",
-                "gensokyou:sukima_fragment")) {
-            assertFalse(counts.containsKey(banned), "1/2 阶石不得以 " + banned + " 为门");
+        for (String banned : List.of("gensokyou:sukima_fragment")) {
+            assertFalse(counts.containsKey(banned), "2 阶石不得以 " + banned + " 为门");
         }
         assertEquals(4, stone.getAsJsonObject("result").get("count").getAsInt(),
                 "2 阶石一次产 4 块");
