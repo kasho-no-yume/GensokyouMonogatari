@@ -5,7 +5,6 @@
       "name": "zaohua_stone_t1",
       "mode": "activation",
       "match": "max",
-      "minTier": 0,
       "spCost": 2000,
       "ingredients": [
         { "item": "minecraft:diamond", "count": 1 },
@@ -19,7 +18,6 @@
       "name": "zaohua_stone_t2",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 2 },
@@ -37,7 +35,6 @@
       "name": "zaohua_talisman_paper",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 500,
       "ingredients": [
         { "item": "gensokyou:sacred_wood", "count": 2 },
@@ -49,7 +46,6 @@
       "name": "zaohua_spirit_charcoal",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 1000,
       "ingredients": [
         { "item": "minecraft:charcoal", "count": 4 },
@@ -61,7 +57,6 @@
       "name": "zaohua_codex_of_beings",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 12000,
       "ingredients": [
         { "item": "gensokyou:memory_fragment", "count": 8 },
@@ -75,7 +70,6 @@
       "name": "zaohua_spellcard_star",
       "mode": "activation",
       "match": "max",
-      "minTier": 0,
       "spCost": 8000,
       "ingredients": [
         { "item": "gensokyou:broken_spell_card_star", "count": 8 }
@@ -86,7 +80,6 @@
       "name": "zaohua_treasure_basin",
       "mode": "activation",
       "match": "max",
-      "minTier": 0,
       "spCost": 6000,
       "ingredients": [
         { "item": "minecraft:hopper", "count": 2 },
@@ -99,7 +92,6 @@
       "name": "zaohua_spirit_oxidizer",
       "mode": "activation",
       "match": "max",
-      "minTier": 0,
       "spCost": 2000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_0", "count": 1 },
@@ -112,7 +104,6 @@
       "name": "zaohua_spirit_freezer",
       "mode": "activation",
       "match": "max",
-      "minTier": 0,
       "spCost": 2000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_0", "count": 1 },
@@ -125,7 +116,6 @@
       "name": "zaohua_spirit_bomb",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 1 },
@@ -140,7 +130,6 @@
       "name": "zaohua_danmaku_weapon_frame",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 1 },
@@ -154,7 +143,6 @@
       "name": "zaohua_core_qilin",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 8000,
       "ingredients": [
         { "item": "gensokyou:refined_cinnabar", "count": 1 },
@@ -168,7 +156,6 @@
       "name": "zaohua_core_sphere_single",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:refined_cinnabar", "count": 4 },
@@ -183,7 +170,6 @@
       "name": "zaohua_core_sphere_shotgun",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 12000,
       "ingredients": [
         { "item": "gensokyou:refined_cinnabar", "count": 2 },
@@ -197,7 +183,6 @@
       "name": "zaohua_core_knife",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 10000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 1 },
@@ -211,7 +196,6 @@
       "name": "zaohua_core_talisman",
       "mode": "activation",
       "match": "max",
-      "minTier": 2,
       "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:talisman_paper", "count": 4 },
@@ -225,7 +209,6 @@
       "name": "zaohua_core_laser_gun",
       "mode": "activation",
       "match": "max",
-      "minTier": 2,
       "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 2 },
@@ -239,7 +222,6 @@
       "name": "zaohua_weapon_core_lv1",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 1 },
@@ -253,7 +235,6 @@
       "name": "zaohua_weapon_core_lv2",
       "mode": "activation",
       "match": "max",
-      "minTier": 2,
       "spCost": 40000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_2", "count": 1 },
@@ -267,7 +248,6 @@
       "name": "zaohua_amp_core_t1",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 30000,
       "ingredients": [
         { "item": "gensokyou:talisman_paper", "count": 2 },
@@ -281,7 +261,6 @@
       "name": "zaohua_amp_core_t2",
       "mode": "activation",
       "match": "max",
-      "minTier": 2,
       "spCost": 60000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 1 },
@@ -295,7 +274,6 @@
       "name": "zaohua_spirit_core_1",
       "mode": "activation",
       "match": "max",
-      "minTier": 1,
       "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_1", "count": 1 },
@@ -309,7 +287,6 @@
       "name": "zaohua_spirit_core_2",
       "mode": "activation",
       "match": "max",
-      "minTier": 2,
       "spCost": 50000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_2", "count": 1 },
@@ -323,7 +300,6 @@
       "name": "zaohua_spirit_core_3",
       "mode": "activation",
       "match": "max",
-      "minTier": 3,
       "spCost": 120000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_3", "count": 1 },
@@ -339,7 +315,6 @@
       "name": "zaohua_spirit_core_4",
       "mode": "activation",
       "match": "max",
-      "minTier": 4,
       "spCost": 400000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_4", "count": 1 },
@@ -354,7 +329,6 @@
       "name": "zaohua_spirit_core_5",
       "mode": "activation",
       "match": "max",
-      "minTier": 5,
       "spCost": 1200000,
       "ingredients": [
         { "item": "gensokyou:ritual_stone_5", "count": 1 },
@@ -369,7 +343,7 @@
     {
       "_comment": "灵铁装备：T1 成品金属 + 金刚级凡材。一组 4~8 件原料对应一件成品。",
       "name": "zaohua_spirit_iron_sword",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 6000,
+      "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 3 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -378,7 +352,7 @@
     },
     {
       "name": "zaohua_spirit_iron_pickaxe",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 6000,
+      "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 4 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -387,7 +361,7 @@
     },
     {
       "name": "zaohua_spirit_iron_axe",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 6000,
+      "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 4 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -396,7 +370,7 @@
     },
     {
       "name": "zaohua_spirit_iron_shovel",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 5000,
+      "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 3 },
         { "item": "minecraft:iron_ingot", "count": 1 }
@@ -405,7 +379,7 @@
     },
     {
       "name": "zaohua_spirit_iron_hoe",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 5000,
+      "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 3 },
         { "item": "minecraft:iron_ingot", "count": 1 }
@@ -414,7 +388,7 @@
     },
     {
       "name": "zaohua_spirit_iron_helmet",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 6000,
+      "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 5 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -423,7 +397,7 @@
     },
     {
       "name": "zaohua_spirit_iron_chestplate",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 9000,
+      "mode": "activation", "match": "max", "spCost": 9000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 8 },
         { "item": "minecraft:iron_ingot", "count": 3 }
@@ -432,7 +406,7 @@
     },
     {
       "name": "zaohua_spirit_iron_leggings",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 7000,
+      "mode": "activation", "match": "max", "spCost": 7000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 7 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -441,7 +415,7 @@
     },
     {
       "name": "zaohua_spirit_iron_boots",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 5000,
+      "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 4 },
         { "item": "minecraft:iron_ingot", "count": 2 }
@@ -451,7 +425,7 @@
     {
       "_comment": "星银装备：T2 成品金属 + 至少一件别的幻想乡素材（独有品规则）。",
       "name": "zaohua_star_silver_sword",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 3 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
@@ -461,7 +435,7 @@
     },
     {
       "name": "zaohua_star_silver_pickaxe",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 4 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
@@ -471,7 +445,7 @@
     },
     {
       "name": "zaohua_star_silver_axe",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 4 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
@@ -481,7 +455,7 @@
     },
     {
       "name": "zaohua_star_silver_shovel",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 20000,
+      "mode": "activation", "match": "max", "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 3 },
         { "item": "gensokyou:moon_sand", "count": 1 },
@@ -491,7 +465,7 @@
     },
     {
       "name": "zaohua_star_silver_hoe",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 20000,
+      "mode": "activation", "match": "max", "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 3 },
         { "item": "gensokyou:moon_sand", "count": 1 },
@@ -501,7 +475,7 @@
     },
     {
       "name": "zaohua_star_silver_helmet",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 5 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
@@ -511,7 +485,7 @@
     },
     {
       "name": "zaohua_star_silver_chestplate",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 36000,
+      "mode": "activation", "match": "max", "spCost": 36000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 8 },
         { "item": "gensokyou:tide_crystal", "count": 2 },
@@ -522,7 +496,7 @@
     },
     {
       "name": "zaohua_star_silver_leggings",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 28000,
+      "mode": "activation", "match": "max", "spCost": 28000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 7 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
@@ -533,7 +507,7 @@
     },
     {
       "name": "zaohua_star_silver_boots",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 20000,
+      "mode": "activation", "match": "max", "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 4 },
         { "item": "gensokyou:moon_sand", "count": 2 },
@@ -544,7 +518,7 @@
     {
       "_comment": "人鱼鳞铠甲：T1 水产线功能甲。主材 5/8/7/4 + 海晶凡材；数值同钻石甲，全套给水下呼吸与仅水下夜视。",
       "name": "zaohua_mermaid_scale_helmet",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 6000,
+      "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:mermaid_scale", "count": 5 },
         { "item": "minecraft:prismarine_shard", "count": 1 },
@@ -554,7 +528,7 @@
     },
     {
       "name": "zaohua_mermaid_scale_chestplate",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 9000,
+      "mode": "activation", "match": "max", "spCost": 9000,
       "ingredients": [
         { "item": "gensokyou:mermaid_scale", "count": 8 },
         { "item": "minecraft:prismarine_shard", "count": 2 },
@@ -564,7 +538,7 @@
     },
     {
       "name": "zaohua_mermaid_scale_leggings",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 7000,
+      "mode": "activation", "match": "max", "spCost": 7000,
       "ingredients": [
         { "item": "gensokyou:mermaid_scale", "count": 7 },
         { "item": "minecraft:prismarine_shard", "count": 1 },
@@ -574,7 +548,7 @@
     },
     {
       "name": "zaohua_mermaid_scale_boots",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 5000,
+      "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:mermaid_scale", "count": 4 },
         { "item": "minecraft:prismarine_shard", "count": 1 },
@@ -585,7 +559,7 @@
     {
       "_comment": "龙鳞铠甲：T2 水产线重甲。主材 5/8/7/4 + 下界合金碎凡材；数值同钻石甲，全套给火焰伤害全免与 100% 抗击退。",
       "name": "zaohua_dragon_scale_helmet",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:dragon_scale", "count": 5 },
         { "item": "minecraft:netherite_scrap", "count": 1 },
@@ -595,7 +569,7 @@
     },
     {
       "name": "zaohua_dragon_scale_chestplate",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 36000,
+      "mode": "activation", "match": "max", "spCost": 36000,
       "ingredients": [
         { "item": "gensokyou:dragon_scale", "count": 8 },
         { "item": "minecraft:netherite_scrap", "count": 2 },
@@ -605,7 +579,7 @@
     },
     {
       "name": "zaohua_dragon_scale_leggings",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 28000,
+      "mode": "activation", "match": "max", "spCost": 28000,
       "ingredients": [
         { "item": "gensokyou:dragon_scale", "count": 7 },
         { "item": "minecraft:netherite_scrap", "count": 1 },
@@ -615,7 +589,7 @@
     },
     {
       "name": "zaohua_dragon_scale_boots",
-      "mode": "activation", "match": "max", "minTier": 2, "spCost": 20000,
+      "mode": "activation", "match": "max", "spCost": 20000,
       "ingredients": [
         { "item": "gensokyou:dragon_scale", "count": 4 },
         { "item": "minecraft:netherite_scrap", "count": 1 },
@@ -626,7 +600,7 @@
     {
       "_comment": "玩家符卡获取（spellcard-crafting-and-boss-signatures）：低档=碎符卡星mod门；中/高档=符卡星门。主题卡另含对应主题信物。",
       "name": "zaohua_spellcard_spider_web",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 12000,
+      "mode": "activation", "match": "max", "spCost": 12000,
       "ingredients": [
         { "item": "gensokyou:broken_spell_card_star", "count": 2 },
         { "item": "gensokyou:bpoint", "count": 1 },
@@ -639,7 +613,7 @@
     },
     {
       "name": "zaohua_spellcard_plague_repay",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 12000,
+      "mode": "activation", "match": "max", "spCost": 12000,
       "ingredients": [
         { "item": "gensokyou:broken_spell_card_star", "count": 2 },
         { "item": "gensokyou:bpoint", "count": 1 },
@@ -652,7 +626,7 @@
     },
     {
       "name": "zaohua_spellcard_light_reflect",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 12000,
+      "mode": "activation", "match": "max", "spCost": 12000,
       "ingredients": [
         { "item": "gensokyou:broken_spell_card_star", "count": 2 },
         { "item": "gensokyou:bpoint", "count": 1 },
@@ -664,7 +638,7 @@
     },
     {
       "name": "zaohua_spellcard_healing_garden",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 1 },
         { "item": "gensokyou:bpoint", "count": 2 },
@@ -677,7 +651,7 @@
     },
     {
       "name": "zaohua_spellcard_flower_armor",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 1 },
         { "item": "gensokyou:bpoint", "count": 2 },
@@ -691,7 +665,7 @@
     {
       "_comment": "demarcation：露米娅主题卡，吃宵暗之核（Rumia 落地前该信物无掉源，故本卡暂不可合成）。",
       "name": "zaohua_spellcard_demarcation",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 1 },
         { "item": "gensokyou:bpoint", "count": 2 },
@@ -704,7 +678,7 @@
     },
     {
       "name": "zaohua_spellcard_icicle_fall",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 24000,
+      "mode": "activation", "match": "max", "spCost": 24000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 1 },
         { "item": "gensokyou:bpoint", "count": 2 },
@@ -717,7 +691,7 @@
     {
       "_comment": "fox_servant：蓝的主题卡，保留隙间碎片（主题卡使用主题信物，属既定例外）。",
       "name": "zaohua_spellcard_fox_servant",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 48000,
+      "mode": "activation", "match": "max", "spCost": 48000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 2 },
         { "item": "gensokyou:bpoint", "count": 2 },
@@ -730,7 +704,7 @@
     },
     {
       "name": "zaohua_spellcard_musou_fuuin",
-      "mode": "activation", "match": "max", "minTier": 1, "spCost": 48000,
+      "mode": "activation", "match": "max", "spCost": 48000,
       "ingredients": [
         { "item": "gensokyou:spellcard_star", "count": 2 },
         { "item": "gensokyou:bpoint", "count": 2 },

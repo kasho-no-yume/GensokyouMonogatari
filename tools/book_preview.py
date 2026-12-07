@@ -1028,12 +1028,15 @@ function recipeCard(page){
   const out = r.result
     ? stackHTML(r.result.item, r.result.count||1, 32)
     : `<span class="muted">效果：${esc(r.effect||"—")}</span>`;
+  const requirement = page.ritual === "gensokyou:zaohua_circle"
+    ? `祭品台 ${ing.reduce((sum, g)=>sum + Number(g.count||1), 0)} 座`
+    : `${Number(r.minTier||0)} 阶仪式`;
   return `<div class="card">
     <h4>${esc(title)}</h4>
     ${rows.join("")}
     <div class="row" style="margin-top:6px"><span class="muted">→</span>${out}</div>
     <div class="muted" style="margin-top:6px">灵力消耗 ${Number(r.spCost||0).toLocaleString()}
-      · ${Number(r.minTier||0)} 阶仪式${r.minPlayerTier?(" · 玩家 "+r.minPlayerTier+" 阶"):""}</div>
+      · ${requirement}${r.minPlayerTier?(" · 玩家 "+r.minPlayerTier+" 阶"):""}</div>
   </div>`;
 }
 function tierCard(page){

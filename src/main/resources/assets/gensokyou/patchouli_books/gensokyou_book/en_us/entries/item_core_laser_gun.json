@@ -14,7 +14,5 @@
       "ritual": "gensokyou:zaohua_circle",
       "recipe": "gensokyou:zaohua_core_laser_gun"
     }
-  ],
-  "advancement": "gensokyou:guide/end_unlock",
-  "secret": true
+  ]
 }

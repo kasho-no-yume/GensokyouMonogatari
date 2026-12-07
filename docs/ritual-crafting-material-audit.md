@@ -18,10 +18,10 @@
 | `gensokyou:magic_wood` | 0 | `ritual_loot/kukunochi_circle/gensokyou_low` | `layout:gensokyou:kukunochi_grove`, `minecraft:iron_axe`, `gensokyou:guide_book`, `ritual-power` |
 | `gensokyou:memory_fragment` | 0 | `loot_table/entities/fairy` | 主世界妖精掉落 |
 | `gensokyou:mermaid_scale` | 1 | `ritual_special/watatsumi_special/gensokyou_low` | `layout:gensokyou:watatsumi_sanctuary_t1`, `minecraft:fishing_rod`, `gensokyou:guide_book`, `ritual-power` |
-| `gensokyou:porcelain` | 1 | `ritual_smelt_recipes/gensokyou:kanayamahiko_porcelain` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:porcelain_clay`, `gensokyou:spirit_charcoal`, `ritual-power` |
+| `gensokyou:porcelain` | 0 | `ritual_smelt_recipes/gensokyou:kanayamahiko_porcelain` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:porcelain_clay`, `gensokyou:spirit_charcoal`, `ritual-power` |
 | `gensokyou:porcelain_clay` | 0 | `ritual_loot/haniyasu_circle/gensokyou_low` | `layout:gensokyou:haniyasu_kiln`, `minecraft:iron_shovel`, `gensokyou:guide_book`, `ritual-power` |
 | `gensokyou:ppoint` | 0 | `loot_table/entities/fairy` | 主世界妖精掉落 |
-| `gensokyou:refined_cinnabar` | 1 | `ritual_smelt_recipes/gensokyou:kanayamahiko_cinnabar` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:cinnabar`, `gensokyou:spirit_charcoal`, `ritual-power` |
+| `gensokyou:refined_cinnabar` | 0 | `ritual_smelt_recipes/gensokyou:kanayamahiko_cinnabar` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:cinnabar`, `gensokyou:spirit_charcoal`, `ritual-power` |
 | `gensokyou:ritual_core` | 0 | `recipe/ritual_core` | `tag:gensokyou:ritual_stones`, `gensokyou:ppoint`, `minecraft:diamond` |
 | `gensokyou:ritual_crafting_workbench` | 0 | `recipe/ritual_crafting_workbench` | `gensokyou:ritual_stone_0`, `gensokyou:ppoint`, `minecraft:crafting_table`, `tag:minecraft:planks` |
 | `gensokyou:ritual_pedestal` | 0 | `recipe/ritual_pedestal` | `minecraft:smooth_stone`, `gensokyou:ritual_stone_0`, `gensokyou:ppoint` |
@@ -33,15 +33,15 @@
 | `gensokyou:ritual_stone_stairs_1` | 1 | `recipe/ritual_stone_stairs_1` | `gensokyou:ritual_stone_1` |
 | `gensokyou:ritual_stone_stairs_2` | 2 | `recipe/ritual_stone_stairs_2` | `gensokyou:ritual_stone_2` |
 | `gensokyou:sacred_wood` | 0 | `ritual_loot/kukunochi_circle/gensokyou_low` | `layout:gensokyou:kukunochi_grove`, `minecraft:iron_axe`, `gensokyou:guide_book`, `ritual-power` |
-| `gensokyou:spirit_charcoal` | 1 | `ritual_recipes/zaohua_spirit_charcoal` | `layout:gensokyou:zaohua_orrery_t1`, `ritual-power`, `minecraft:charcoal`, `gensokyou:sacred_wood` |
+| `gensokyou:spirit_charcoal` | 0 | `ritual_recipes/zaohua_spirit_charcoal` | `layout:gensokyou:zaohua_orrery`, `ritual-power`, `minecraft:charcoal`, `gensokyou:sacred_wood` |
 | `gensokyou:spirit_herb` | 0 | `loot_table/blocks/spirit_herb_crop` | `gensokyou:spirit_herb_seeds` |
 | `gensokyou:spirit_herb_seeds` | 0 | `ritual_loot/kaya_no_hime_circle/gensokyou_low` | `layout:gensokyou:kayanohime_arbor`, `minecraft:iron_hoe`, `gensokyou:guide_book`, `ritual-power` |
-| `gensokyou:spirit_iron` | 1 | `ritual_smelt_recipes/gensokyou:kanayamahiko_spirit_iron` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:spirit_iron_ore`, `gensokyou:spirit_charcoal`, `ritual-power` |
+| `gensokyou:spirit_iron` | 0 | `ritual_smelt_recipes/gensokyou:kanayamahiko_spirit_iron` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:spirit_iron_ore`, `gensokyou:spirit_charcoal`, `ritual-power` |
 | `gensokyou:spirit_iron_ore` | 0 | `ritual_loot/oyamatsumi_circle/gensokyou_low` | `layout:gensokyou:oyamatsumi_shrine`, `minecraft:iron_pickaxe`, `gensokyou:guide_book`, `ritual-power` |
 | `gensokyou:spirit_soil` | 0 | `ritual_loot/haniyasu_circle/gensokyou_low` | `layout:gensokyou:haniyasu_kiln`, `minecraft:iron_shovel`, `gensokyou:guide_book`, `ritual-power` |
 | `gensokyou:star_silver` | 1 | `ritual_smelt_recipes/gensokyou:kanayamahiko_star_silver` | `layout:gensokyou:kanayamahiko_forge`, `gensokyou:star_silver_ore`, `gensokyou:spirit_charcoal`, `ritual-power` |
 | `gensokyou:star_silver_ore` | 1 | `ritual_loot/oyamatsumi_circle/gensokyou_high` | `layout:gensokyou:oyamatsumi_shrine`, `minecraft:iron_pickaxe`, `gensokyou:fairy_nectar`, `ritual-power` |
-| `gensokyou:talisman_paper` | 1 | `ritual_recipes/zaohua_talisman_paper` | `layout:gensokyou:zaohua_orrery_t1`, `ritual-power`, `gensokyou:sacred_wood`, `gensokyou:spirit_herb` |
+| `gensokyou:talisman_paper` | 0 | `ritual_recipes/zaohua_talisman_paper` | `layout:gensokyou:zaohua_orrery`, `ritual-power`, `gensokyou:sacred_wood`, `gensokyou:spirit_herb` |
 | `gensokyou:tide_crystal` | 1 | `ritual_special/watatsumi_special/gensokyou_high` | `layout:gensokyou:watatsumi_sanctuary_t1`, `minecraft:fishing_rod`, `gensokyou:fairy_nectar`, `ritual-power` |
 
 高阶：7 条既有配方沿用主题材料并标记待复核，另外 24 个高阶保持待设计。

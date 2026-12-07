@@ -25,8 +25,7 @@
     {
       "type": "gensokyou:ritual_page",
       "ritual": "gensokyou:zaohua_circle",
-      "recipe": "gensokyou:zaohua_stone_t2",
-      "advancement": "gensokyou:guide/end_unlock"
+      "recipe": "gensokyou:zaohua_stone_t2"
     }
   ]
 }

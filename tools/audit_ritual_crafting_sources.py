@@ -103,8 +103,16 @@ def graph(entries):
                 ingredient(c["ingredient"], source + "/" + str(n)) for n, c in enumerate(entry["costs"])],
                 tier=entry["tier"], source=source)
 
-    def ritual(pattern, minimum=0):
+    pedestal_counts = {}
+
+    def ritual(pattern, minimum=0, offerings=0):
         available = [e for e in layouts.get(pattern, []) if e["tier"] >= minimum]
+        if offerings:
+            for entry in available:
+                name = entry["layout"]
+                if name not in pedestal_counts:
+                    pedestal_counts[name] = len(read(DATA / "model_rituals" / (name + ".json"))["slotOrder"])
+            available = [e for e in available if pedestal_counts[e["layout"]] >= offerings]
         return layout_node(min(available, key=lambda e: e["tier"])["layout"]) if available else "missing:" + pattern
 
     add("ritual-power", [ritual("gensokyou:kagutsuchi_flame_circle"), "minecraft:coal_block"], source="kagutsuchi/coal fuel")
@@ -117,7 +125,12 @@ def graph(entries):
         data = read(path)
         for recipe in data["recipes"]:
             source = "ritual_recipes/" + recipe["name"]
-            requires = [ritual(data["pattern"], recipe.get("minTier", 0)), "ritual-power"]
+            if data["pattern"] == "gensokyou:zaohua_circle":
+                offerings = sum(i.get("count", 1) for i in recipe["ingredients"])
+                structure = ritual(data["pattern"], offerings=offerings)
+            else:
+                structure = ritual(data["pattern"], recipe.get("minTier", 1))
+            requires = [structure, "ritual-power"]
             requires += [ingredient(i, source + "/" + str(n)) for n, i in enumerate(recipe.get("ingredients", []))]
             output = recipe.get("result", {}).get("item")
             if output:

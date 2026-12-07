@@ -13,6 +13,7 @@ import com.bitsson.gensokyou.network.RitualInfoPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.LightTexture;
 import com.bitsson.gensokyou.client.SakuraPalette;
 import com.bitsson.gensokyou.client.widget.SakuraSearchField;
 import net.minecraft.network.chat.Component;
@@ -52,9 +53,9 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
     private static final int COLOR_TEXT = 0xFF404040;
     private static final int COLOR_OK = 0xFF2E8B57;
     private static final int COLOR_BAD = 0xFFB22222;
-    /** 数量标记：米白字配实色墨底，叠在物品图标上仍保持清晰。 */
+    /** 数量标记：米白字配一像素墨色描边。 */
     private static final int COLOR_COUNT = SakuraPalette.CREAM;
-    private static final int COLOR_COUNT_BG = SakuraPalette.INK;
+    private static final int COLOR_COUNT_OUTLINE = SakuraPalette.INK;
     private static final int COLOR_BAR_TRACK = SakuraPalette.SCROLL_TRACK;
     private static final int COLOR_BAR_THUMB = SakuraPalette.SCROLL_THUMB;
 
@@ -283,14 +284,14 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
             graphics.renderItem(view.stack(), x, y);
             String text = InfoLine.compact(view.count());
             int width = this.font.width(text);
-            // 连同左右各 1px 的底衬留白一起限制在 16px 内。
+            // 字形与一像素描边一起收进格内，按实际字宽缩放并锚定右下角。
             float scale = Math.min(1.0F, 16.0F / (width + 2));
             graphics.pose().pushPose();
-            graphics.pose().translate(x + 16.0F, y + 16.0F, 200.0F);
+            graphics.pose().translate(x + 16.0F - scale, y + 16.0F - scale, 200.0F);
             graphics.pose().scale(scale, scale, 1.0F);
-            graphics.fill(-width - 1, -this.font.lineHeight - 1, 1, 0, COLOR_COUNT_BG);
-            graphics.pose().translate(0.0F, 0.0F, 1.0F);
-            graphics.drawString(this.font, text, -width, -this.font.lineHeight, COLOR_COUNT, false);
+            this.font.drawInBatch8xOutline(Component.literal(text).getVisualOrderText(),
+                    -width, -this.font.lineHeight, COLOR_COUNT, COLOR_COUNT_OUTLINE,
+                    graphics.pose().last().pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT);
             graphics.pose().popPose();
         }
     }

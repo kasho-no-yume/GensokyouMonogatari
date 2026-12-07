@@ -3,6 +3,27 @@
 ## Purpose
 TBD - created by archiving change implement-zaohua-crafting. Update Purpose after archive.
 ## Requirements
+### Requirement: 配方以实际供位容量为准
+源初造化之仪的全部配方 SHALL 对任意成型阶级开放，以实际祭品台上的完整原料匹配决定可用性。每座祭品台承载一件原料，配方需求供位为原料总件数 `Σcount`；0～5 阶分别提供 8 / 16 / 24 / 32 / 40 / 48 个供位。升阶 SHALL 增加供位与受灵速率，配方的灵力消耗仍按其 `spCost` 足额结算。
+
+自带造化配方 SHALL 省略 `minTier`；服务端与客户端加载旧数据包时 SHALL 将遗留 `minTier` 归一为 0。JEI 造化配方卡 SHALL 仅呈现原料、产物与灵力费用，顶部留白。指导书与书本预览 SHALL 显示原料所需祭品台数量；造化物品的配方词条 SHALL 常驻可见。物品品阶及其材料获取进度独立于造化仪式的配方可用性。
+
+#### Scenario: 零阶制作二阶灵力核心
+- **WHEN** 零阶仪式的 8 个供位中摆齐二阶灵力核心的 4 件原料并触发合成
+- **THEN** 按配方聚灵、扣料与产出二阶核心
+
+#### Scenario: 三阶制作五阶灵力核心
+- **WHEN** 三阶仪式的 32 个供位中摆齐五阶灵力核心的 31 件原料并触发合成
+- **THEN** 消耗 1,200,000 灵力与完整原料，产出五阶灵力核心
+
+#### Scenario: 原料超出供位容量
+- **WHEN** 配方需要 31 件原料，而零阶仪式仅能摆入其中 8 件
+- **THEN** 原料匹配失败，保留台面物品与供能核心灵力
+
+#### Scenario: 旧数据包携带阶级字段
+- **WHEN** 造化配方仍声明 `minTier:5`，低阶仪式已摆齐其全部原料
+- **THEN** 该配方按实际原料匹配启动，指导书配方页显示需求供位数，JEI 配方卡顶部留白
+
 ### Requirement: 合成触发接口与触发源
 源初造化之仪（`gensokyou:zaohua_circle`）SHALL 提供唯一会话入口 `trigger(source, player?)`，所有触发源经此启动一次合成；触发源类型 SHALL 以可扩展枚举声明（本期含 GUI 按钮、红石脉冲），后续新增触发方式 MUST NOT 改动执行路径。GUI 侧 SHALL 以行为注入的自定义操作按钮「开始合成」呈现（仪式 pattern 保持 `toggleable:false`，通用启停按钮不出现）。红石侧 SHALL 由核心方块接收邻居信号变化并做**上升沿**判定：仅"未充能→充能"跳变触发一次，常亮信号 MUST NOT 重复触发；该脉冲链路 MUST NOT 影响其他仪式（仅覆写脉冲钩子的仪式响应）。面向玩家的失败提示仅在存在触发玩家时回显。
 
@@ -69,14 +90,14 @@ TBD - created by archiving change implement-zaohua-crafting. Update Purpose afte
 
 ### Requirement: 示例配方与本地化
 
-系统 SHALL 交付一仪式一文件的配方数据 `data/gensokyou/ritual_recipes/zaohua_circle.json`（顶层 `pattern` + `recipes[]`，每条含 `name`/`mode`/`match:"max"`/`minTier`）：
+系统 SHALL 交付一仪式一文件的配方数据 `data/gensokyou/ritual_recipes/zaohua_circle.json`（顶层 `pattern` + `recipes[]`，每条含 `name`/`mode`/`match:"max"`）：
 
 1. `zaohua_stone_t1`：`1×diamond + 2×ritual_stone_0 + 1×magic_wood + 4×blackstone → 1×ritual_stone_1`
-   （spCost 2,000，`minTier:0`，`Σcount=8` 恰为 0 阶源初造化的祭品台数）。
+   （spCost 2,000，`Σcount=8` 恰为 0 阶源初造化的祭品台数）。
 2. `zaohua_stone_t2`：`2×ritual_stone_1 + 2×spirit_iron + 2×star_silver + 1×tide_crystal + 1×spirit_herb + 1×gentian + 1×higanbana + 6×purpur_block → 4×ritual_stone_2`
-   （spCost 20,000，`minTier:1`，`Σcount=16` 恰为 1 阶源初造化的祭品台数）。
+   （spCost 20,000，`Σcount=16` 恰为 1 阶源初造化的祭品台数）。
 3. `zaohua_spellcard_star`：`8×broken_spell_card_star → 1×spellcard_star`
-   （spCost 8,000，`minTier:0`）。
+   （spCost 8,000，需求 8 座祭品台）。
 
 spCost 数值为可调占位（改 JSON 即生效，MUST NOT 硬编码进 Java）。仪式名、按钮文案、状态与失败消息 SHALL 备齐中英语言键。配方目录展示归 JEI，仪式 GUI MUST NOT 罗列可用配方。
 
@@ -98,7 +119,7 @@ spCost 数值为可调占位（改 JSON 即生效，MUST NOT 硬编码进 Java�
 - **THEN** 仅按可命中的最大匹配配方消耗对应件数，其余物品留在原台面
 
 ### Requirement: 碎符卡星为 BOSS 专属稀缺物，不提供配方
-`broken_spell_card_star` SHALL 为**有意的稀缺材料**：当前 MUST NOT 存在任何工作台配方、源初造化配方、锻造配方或其它可稳定量产的生产路径，其唯一来源为 BOSS 掉落。系统 MUST NOT 为其补任何合成配方，`zaohua_spellcard_star` SHALL 保持 `minTier:0`、8×碎符卡星配方不变。
+`broken_spell_card_star` SHALL 为**有意的稀缺材料**：当前 MUST NOT 存在任何工作台配方、源初造化配方、锻造配方或其它可稳定量产的生产路径，其唯一来源为 BOSS 掉落。系统 MUST NOT 为其补任何合成配方，`zaohua_spellcard_star` SHALL 保持 8×碎符卡星配方不变，任意阶级供位足够时均可重铸。
 
 该设计为有意决策而非遗漏：弹幕方术台与符星铳因此位于 BOSS 之后，属于中期目标而非开局可及。任何变更若要为其增加生产路径，SHALL 先作为独立的稀缺度调整变更讨论，MUST NOT 在补链类变更中顺带加入。
 
@@ -111,10 +132,10 @@ spCost 数值为可调占位（改 JSON 即生效，MUST NOT 硬编码进 Java�
 - **THEN** 可在 0 阶源初造化之仪上重铸出 1 枚符卡星（8,000 灵力）
 
 ### Requirement: 高阶灵力核心配方
-源初造化之仪的配方数据 SHALL 新增三条配方，产出 `gensokyou:spirit_core_3` / `spirit_core_4` / `spirit_core_5`，分别对应 `minTier` 3 / 4 / 5。每条配方 SHALL 以 `gensokyou:eternal_wood`（常世木）为主材之一，并 SHALL 至少含一件除常世木以外的幻想乡素材，满足 `gensokyo-materials` 的「mod 独有品 SHALL 含至少一件 mod 料」规则。spCost SHALL 高于既有的 `spirit_core_1` / `spirit_core_2`，并 SHALL 随 `minTier` 递增。
+源初造化之仪的配方数据 SHALL 提供三条配方，产出 `gensokyou:spirit_core_3` / `spirit_core_4` / `spirit_core_5`，分别需要 14 / 19 / 31 座祭品台。每条配方 SHALL 以 `gensokyou:eternal_wood`（常世木）为主材之一，并 SHALL 至少含一件除常世木以外的幻想乡素材，满足 `gensokyo-materials` 的「mod 独有品 SHALL 含至少一件 mod 料」规则。spCost SHALL 高于既有的 `spirit_core_1` / `spirit_core_2`，并 SHALL 随产物核心品阶递增。
 
 #### Scenario: 三档核心可炼制
-- **WHEN** 玩家在满足 `minTier` 的源初造化之仪上按配方摆放含 `gensokyou:eternal_wood` 的原料且灵力足额
+- **WHEN** 玩家在供位足够的任意阶源初造化之仪上按配方摆放含 `gensokyou:eternal_wood` 的原料且灵力足额
 - **THEN** 产出对应的 `gensokyou:spirit_core_3` / `_4` / `_5`
 
 #### Scenario: 常世木不是唯一 mod 料

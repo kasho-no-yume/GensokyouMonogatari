@@ -44,12 +44,14 @@ public final class ZaohuaModelGameTests {
             int t = tier;
             String name = "gensokyou_zaohua:zaohua_t" + tier;
             tests.add(new TestFunction("modelRitual", name + "_business", TEMPLATE, 400, 0, true, h -> business(h, t)));
+            tests.add(new TestFunction("modelRitual", name + "_capacity_crafting", TEMPLATE, 400, 0, true, h -> capacityCrafting(h, t)));
             tests.add(new TestFunction("modelRitual", name + "_migration", TEMPLATE, 400, 0, true, h -> migration(h, t)));
             tests.add(new TestFunction("modelRitual", name + "_flight_migration", TEMPLATE, 400, 0, true, h -> flightMigration(h, t)));
             tests.add(new TestFunction("modelRitual", name + "_abort", TEMPLATE, 400, 0, true, h -> abort(h, t)));
             if (tier >= 4) tests.add(new TestFunction("modelRitual", name + "_ground_clearance", TEMPLATE, 400, 0, true, h -> groundClearance(h, t)));
         }
         tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_recipes_creative", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::recipes));
+        tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_insufficient_capacity", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::insufficientCapacity));
         return tests;
     }
 
@@ -123,6 +125,52 @@ public final class ZaohuaModelGameTests {
         SpiritCoreItem.receive(stack, amount);
         return stack;
     }
+
+    private static void capacityCrafting(GameTestHelper h, int tier) {
+        var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
+        var core = build(h, tier, at, player);
+        var recipe = recipe(Math.min(5, tier + 2));
+        h.assertValueEqual(recipe.minTier(), 0, "loaded creation recipes have no tier gate");
+        h.assertTrue(recipe.totalCount() <= core.pedestalPositions().size(), "higher-tier output fits actual offering slots");
+        ingredients(world, core, recipe);
+        core.setBatteryStack(battery(recipe.spCost() + 77));
+        if (tier % 2 == 0) {
+            var menu = new RitualCoreMenu(1, player.getInventory(), at); player.containerMenu = menu;
+            h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_ACTION_BASE + ZaohuaCraftingService.ACTION_CRAFT), "GUI starts a recipe that fits below its former tier gate");
+        } else {
+            world.setBlockAndUpdate(at.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        }
+        h.assertValueEqual(session(core).phase(), CraftPhase.FLIGHT, "capacity alone permits paid recipe through both trigger paths");
+        h.assertValueEqual(session(core).recipeId(), recipe.id(), "the intended higher-tier output is selected");
+        h.assertValueEqual(SpiritCoreItem.getStored(core.batteryStack()), 77L, "cross-tier crafting pays its full spirit cost");
+        h.assertValueEqual(flights(world, at).stream().mapToInt(f -> f.getItem().getCount()).sum(), recipe.totalCount(), "one flight item per consumed offering");
+        tick(core, com.bitsson.gensokyou.config.GensokyouServerConfig.ZAOHUA_CRAFT_DURATION_TICKS.get());
+        h.assertValueEqual(session(core).phase(), CraftPhase.IDLE, "cross-tier session completes");
+        h.assertValueEqual(drops(world, at).stream().filter(e -> e.getItem().is(recipe.result().item())).mapToInt(e -> e.getItem().getCount()).sum(), recipe.result().count(), "higher-tier output is produced exactly once");
+        h.succeed();
+    }
+
+    private static void insufficientCapacity(GameTestHelper h) {
+        var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
+        var core = build(h, 0, at, player); var recipe = recipe(5);
+        int index = 0;
+        for (var ingredient : recipe.ingredients()) {
+            for (int count = 0; count < ingredient.count() && index < core.pedestalPositions().size(); count++) {
+                pedestal(world, core.pedestalPositions().get(index++)).setHeld(new ItemStack(Objects.requireNonNull(ingredient.item())));
+            }
+        }
+        var before = core.pedestalPositions().stream().map(p -> pedestal(world, p).getHeld().copy()).toList();
+        core.setBatteryStack(battery(recipe.spCost() + 77));
+        h.assertFalse(ZaohuaCraftingService.trigger(world, at, ZaohuaCraftingService.TriggerSource.UI_BUTTON, player), "partial recipe cannot bypass physical offering capacity");
+        h.assertValueEqual(session(core).phase(), CraftPhase.IDLE, "incomplete recipe stays idle");
+        h.assertValueEqual(SpiritCoreItem.getStored(core.batteryStack()), (long) recipe.spCost() + 77, "failed match consumes no spirit");
+        for (int i = 0; i < before.size(); i++) {
+            h.assertTrue(ItemStack.matches(before.get(i), pedestal(world, core.pedestalPositions().get(i)).getHeld()), "failed match preserves each offering");
+        }
+        h.assertTrue(flights(world, at).isEmpty() && drops(world, at).isEmpty(), "failed match creates neither flights nor output");
+        h.succeed();
+    }
+
     public static void business(GameTestHelper h, int tier) {
         var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
         var core = build(h, tier, at, player); var layout = layout(tier);

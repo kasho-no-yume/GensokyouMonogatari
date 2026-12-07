@@ -340,7 +340,7 @@ def build_item_entry(item_id, source, recipe_name, category, sortnum):
             "ritual": recipe_data["pattern"],
             "recipe": f"gensokyou:{recipe_name}",
         }
-        entry_gate = gate_for(recipe.get("minTier", 1)) or ""
+        entry_gate = ""
     elif source == "crafting":
         description_key = "gensokyou.book.entry.item_recipe.crafting.p1"
         recipe_page = {

@@ -100,9 +100,9 @@ public final class ZaohuaCraftingService {
     private static boolean startSession(ServerLevel level, BlockPos corePos,
                                         SpiritPowerAccess core, @Nullable ServerPlayer player) {
         RitualMatch match = core.activeMatch();
+        // 造化按完整原料匹配，结构阶级决定供位容量与受灵速率。
         List<RitualRecipe> candidates = RitualRecipeLoader.forPattern(match.patternId()).stream()
                 .filter(RitualRecipe::activation)
-                .filter(r -> r.minTier() <= match.level())
                 .toList();
         if (candidates.isEmpty()) {
             RitualRecipeLoader.warnIfPatternMissing(match.patternId(), true);

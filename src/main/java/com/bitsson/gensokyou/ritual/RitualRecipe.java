@@ -76,6 +76,13 @@ public record RitualRecipe(ResourceLocation id, ResourceLocation patternId, Mode
                 id.getPath().replace('_', ' '));
     }
 
+    /** 造化以一台一件的供位数显示需求；其他仪式显示最低结构阶级。 */
+    public Component structureRequirement() {
+        return patternId.equals(RitualBehaviors.ZAOHUA)
+                ? Component.translatable("jei.gensokyou.recipe.pedestals", totalCount())
+                : Component.translatable("jei.gensokyou.recipe.tier", minTier);
+    }
+
     @Nullable
     public ItemStack resultStack() {
         return result == null ? null : result.stack();

@@ -1,7 +1,11 @@
 package com.bitsson.gensokyou.ritual;
 
+import com.google.gson.JsonObject;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +24,49 @@ class RitualRecipeLoaderLogicTest {
         assertEquals(0, RitualRecipeLoader.clampMinTier(0));
         assertEquals(0, RitualRecipeLoader.clampMinTier(-5));
         assertEquals(3, RitualRecipeLoader.clampMinTier(3));
+    }
+
+    @Test
+    void creationIgnoresLegacyTierAndHasNoDefaultTierGate() {
+        ResourceLocation pattern = ResourceLocation.parse("gensokyou:zaohua_circle");
+        JsonObject json = new JsonObject();
+        assertEquals(0, RitualRecipeLoader.parseMinTier(pattern, json));
+        for (int tier : List.of(0, 1, 2, 3, 4, 5, 99)) {
+            json.addProperty("minTier", tier);
+            assertEquals(0, RitualRecipeLoader.parseMinTier(pattern, json));
+        }
+    }
+
+    @Test
+    void otherRitualsKeepTheirDefaultAndDeclaredTierGates() {
+        for (String id : List.of("gensokyou:kami_no_megumi_circle",
+                "gensokyou:hyakki_yagyo_circle", "other:zaohua_circle")) {
+            ResourceLocation pattern = ResourceLocation.parse(id);
+            JsonObject json = new JsonObject();
+            assertEquals(1, RitualRecipeLoader.parseMinTier(pattern, json));
+            json.addProperty("minTier", 5);
+            assertEquals(5, RitualRecipeLoader.parseMinTier(pattern, json));
+            json.addProperty("minTier", -1);
+            assertEquals(0, RitualRecipeLoader.parseMinTier(pattern, json));
+        }
+    }
+
+    @Test
+    void creationDisplaysTotalPedestalsRatherThanLegacyTier() {
+        var ingredients = List.of(new RitualRecipe.Ingredient(null,
+                RitualRecipe.tagOf("#minecraft:logs"), 8));
+        var creation = new RitualRecipe(ResourceLocation.parse("gensokyou:test"),
+                ResourceLocation.parse("gensokyou:zaohua_circle"), RitualRecipe.Mode.ACTIVATION,
+                RitualRecipe.MatchMode.MAX, 5, 0, ingredients, 100, null, "test");
+        var requirement = (TranslatableContents) creation.structureRequirement().getContents();
+        assertEquals("jei.gensokyou.recipe.pedestals", requirement.getKey());
+        assertEquals(8, requirement.getArgs()[0]);
+
+        var other = new RitualRecipe(creation.id(), ResourceLocation.parse("gensokyou:hyakki_yagyo_circle"),
+                creation.mode(), creation.match(), 5, 0, ingredients, 100, null, "test");
+        var tier = (TranslatableContents) other.structureRequirement().getContents();
+        assertEquals("jei.gensokyou.recipe.tier", tier.getKey());
+        assertEquals(5, tier.getArgs()[0]);
     }
 
     @Test

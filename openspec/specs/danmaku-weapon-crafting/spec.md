@@ -1,18 +1,18 @@
 # danmaku-weapon-crafting Specification
 
 ## Purpose
-弹幕主武器与前中期战斗核心（弹幕核、武器等级核、增幅核）的生存获取路径：全部经源初造化之仪按阶级产出，主武器采用「中门槛」（只要求建成并运行对应阶级仪式，不记录维度访问历史），指导书在对应物品词条中按精确配方 ID 展示配方。
+弹幕主武器与前中期战斗核心（弹幕核、武器等级核、增幅核）的生存获取路径：全部经源初造化之仪按原料和实际供位容量产出，主武器的进度由材料获取链决定，指导书在对应物品词条中按精确配方 ID 展示配方。本文其他既有条目中的 `minTier` 数值按 `zaohua-crafting` 的供位容量契约统一处理。
 ## Requirements
-### Requirement: 弹幕主武器框采用一阶仪式中门槛
-系统 SHALL 移除 `danmaku_weapon` 的普通工作台配方，并仅通过源初造化之仪配方 `zaohua_danmaku_weapon_frame` 产出主武器框。该配方 SHALL 使用 `mode:"activation"`、`match:"max"`、`minTier:1`、`spCost:20000`，消耗 `ritual_stone_1×1 + spirit_iron×2 + minecraft:netherite_ingot×1 + gensokyou:ppoint×4`，产出 `gensokyou:danmaku_weapon×1`。配方 SHALL NOT 校验玩家维度访问历史或仪式运行地点。
+### Requirement: 弹幕主武器框按八座供位配方铸造
+系统 SHALL 移除 `danmaku_weapon` 的普通工作台配方，并仅通过源初造化之仪配方 `zaohua_danmaku_weapon_frame` 产出主武器框。该配方 SHALL 使用 `mode:"activation"`、`match:"max"`、`spCost:20000`，消耗 `ritual_stone_1×1 + spirit_iron×2 + minecraft:netherite_ingot×1 + gensokyou:ppoint×4`，产出 `gensokyou:danmaku_weapon×1`。完整配方需求 8 座祭品台，任意阶级造化仪式 SHALL 可按原料与灵力条件铸造。
 
 该配方 MUST NOT 包含任何 T2 及以上材料：`star_silver`（星银）原为本配方的第五项材料，因其属 T2 材料带而须移除。T2 材料带的唯一钥匙是 `fairy_nectar`（花精之滴，首 BOSS 大妖精的信物），若入口级配方以 T2 材料为门，则「获得弹幕武器」将被锁在「击败 BOSS」之后，与 BOSS 需要弹幕武器对抗形成倒挂死锁。
 
 该配方 MUST NOT 以 `spellcard_star` 或 `broken_spell_card_star` 为原料：符卡之星属于符卡一系，若武器本体也卡在 BOSS 掉落之后，则「无武器 → 打不过 BOSS → 无星 → 无武器」同样成环。武器的入口级材料 SHALL 全部可经 0 阶源初造化与金山彦命锻造在击败 BOSS 之前取得。
 
-#### Scenario: 零阶造化不能铸造武器框
+#### Scenario: 零阶造化可铸造武器框
 - **WHEN** 玩家在 0 阶源初造化之仪摆齐全部武器框原料并触发合成
-- **THEN** 配方因 `minTier:1` 不匹配而拒绝执行，不消耗灵力或原料，不产出武器框
+- **THEN** 按配方聚灵，消耗 20,000 灵力与完整原料后产出武器框
 
 #### Scenario: 一阶造化可铸造武器框
 - **WHEN** 玩家在 1 阶及以上源初造化之仪摆齐全部武器框原料且灵力足额并触发合成
@@ -107,7 +107,7 @@
 
 #### Scenario: 物品词条显示准确配方
 - **WHEN** 玩家打开任一新增战斗部件或灵力核心的指导书词条
-- **THEN** 页面显示该物品自身对应的源初造化配方输入、产物、结构等级与灵力费用，不显示其它配方
+- **THEN** 页面显示该物品自身对应的源初造化配方输入、产物、所需祭品台数量与灵力费用，不显示其它配方
 
 #### Scenario: 麟弹词条存在
 - **WHEN** 玩家在指导书「武器系统」章查看弹幕核词条

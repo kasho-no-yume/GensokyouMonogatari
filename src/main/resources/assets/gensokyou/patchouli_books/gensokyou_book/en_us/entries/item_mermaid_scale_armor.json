@@ -28,7 +28,5 @@
       "ritual": "gensokyou:zaohua_circle",
       "recipe": "gensokyou:zaohua_mermaid_scale_boots"
     }
-  ],
-  "advancement": "gensokyou:guide/nether_unlock",
-  "secret": true
+  ]
 }

@@ -5,13 +5,14 @@ rem ============================================================
 rem  build_release.bat - package a release build of the mod
 rem ============================================================
 rem  What it does:
-rem    1. Runs the full Gradle 'build' (includes verifyNoTestContent) plus
+rem    1. Runs Gradle 'assemble', 'verifyNoTestContent' and
 rem       'copyReleaseDeps' via tools\gradle_task.ps1.
 rem    2. Copies the mod jar into .\release\ and writes a SHA-256 checksum.
 rem    3. Copies third-party mod jars into release\required\ (GeckoLib,
 rem       Patchouli) and release\optional\ (JEI).
 rem
 rem  Docs and non-mod libraries are intentionally NOT bundled.
+rem  Run tools\gradle_task.ps1 build separately for full validation.
 rem
 rem  Safe to run from any working directory; every path is resolved
 rem  relative to this script's own location.
@@ -35,9 +36,9 @@ if not exist "%WRAPPER%" (
     exit /b 1
 )
 
-rem ---- 1/3 : build (full chain, including verifyNoTestContent) + collect deps ----
-echo [release] 1/3  Running full build and collecting dependencies ...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%WRAPPER%" build copyReleaseDeps
+rem ---- 1/3 : assemble + verify release jar + collect deps ----
+echo [release] 1/3  Assembling release, verifying jar and collecting dependencies ...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%WRAPPER%" assemble verifyNoTestContent copyReleaseDeps
 if errorlevel 1 (
     echo [release] ERROR: build failed. Nothing was packaged.
     exit /b 1

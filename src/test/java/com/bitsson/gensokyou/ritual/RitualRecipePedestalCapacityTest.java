@@ -21,9 +21,10 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Each recipe must fit the first eligible model layout; Kami recipes exactly fill its authored slots. */
+/** Creation recipes must fit a model layout; tier-gated recipes must fit their first eligible layout. */
 class RitualRecipePedestalCapacityTest {
 
     private static final Path DATA = Path.of("src", "main", "resources", "data", "gensokyou");
@@ -54,11 +55,19 @@ class RitualRecipePedestalCapacityTest {
                 for (JsonElement element : root.getAsJsonArray("recipes")) {
                     JsonObject recipe = element.getAsJsonObject();
                     String name = recipe.get("name").getAsString();
-                    int minTier = recipe.has("minTier") ? recipe.get("minTier").getAsInt() : 1;
                     int total = 0;
                     for (JsonElement ing : recipe.getAsJsonArray("ingredients")) {
                         total += ing.getAsJsonObject().get("count").getAsInt();
                     }
+                    if (patternId.equals("gensokyou:zaohua_circle")) {
+                        assertFalse(recipe.has("minTier"), name + " 以供位容量为准");
+                        int maximum = caps.stream().mapToInt(cap -> cap[1]).max().orElseThrow();
+                        assertTrue(total <= maximum, String.format(
+                                "%s:%s 原料总量 Σcount=%d 超过最大祭品台数 %d",
+                                patternId, name, total, maximum));
+                        continue;
+                    }
+                    int minTier = recipe.has("minTier") ? recipe.get("minTier").getAsInt() : 1;
                     Integer cap = capacityAt(caps, minTier);
                     assertTrue(cap != null, String.format(
                             "%s:%s minTier=%d 超过该 pattern 最高阶，配方永不可用",

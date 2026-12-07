@@ -1,6 +1,6 @@
 # 源初造化之仪 模型接入状态
 
-更新时间：2026-12-01；T0–T5 代码接入完成，目标世界测试、无旧模板测试与隔离客户端六阶验收通过；活跃飞行迁移覆盖和模型广集 147/147 为前轮证据。本轮修复 T5 地下 5×5 错误净空，模型单测 175/175、造化世界测试 27/27、无旧模板回归 24/24 通过，详见地下净空修复记录。
+更新时间：2026-12-07；本轮恢复配方按实际供位容量开放的规则，仪式相关 JUnit 814/814、造化世界测试 34/34 通过。T0–T5 模型接入、地下净空、无旧模板与客户端验收的既有证据见下方各轮记录。
 目标范围：`gensokyou:zaohua_circle`，模型 family `zaohua_orrery`，T0–T5；复用既有业务。
 开发模式：已有业务接入（`ZaohuaCraftingBehavior` / `ZaohuaCraftingService` 已实现，开发侧走 `model-ritual-integration`）。
 
@@ -10,6 +10,15 @@
 - 文件/符号：`ritual/model/ZaohuaLayoutCompatibility.java`、`ritual/model/ModelRitualLayoutLoader.java`、`testkit/scenario/ZaohuaModelGameTests.java`、`testkit/ZaohuaModelPreview.java`、`ritual/behavior/ZaohuaCraftingBehavior.java`、`entity/ZaohuaFlightItem.java`。
 - 完成判据：`export_runtime.py --check` 通过、`ZaohuaCraftingBehavior` 与红石上升沿/飞行汇聚/防吞件在 T0–T5 模型仪式上通过 JUnit/GameTest 与客户端截图核验。
 - 阻塞/未知：无接入阻塞。第三方管线/Jade、T5 批量性能及远距/低特效/全视角裁剪未专项实测。旧资产全量基线检查器包含其他已接入内容及共享生成器差异，未刷新冻结基线。
+
+## 2026-12-07：配方按实际供位容量开放
+
+- 业务规则：任意阶级都在造化全部 activation 配方中执行完整原料匹配；每台一件，实际供位为 8 / 16 / 24 / 32 / 40 / 48。升阶提升供位与受灵速率。
+- 数据与兼容：61 条自带配方移除 `minTier`；服务端和客户端加载旧数据包时将遗留字段归一为 0。原料、件数、产物和灵力费用逐条与修改前数据比对一致。
+- 展示与工具：JEI 造化卡仅保留原料、产物和灵力费用，顶部留白；指导书和书本预览显示需求祭品台数，造化配方页常驻可见。材料获取审计按实际供位选择最低可容纳结构，规范入口为 `openspec/specs/zaohua-crafting/spec.md`。
+- JUnit：`test --tests 'com.bitsson.gensokyou.ritual.*'` 通过，75 个测试类、814 项，0 失败/错误/跳过；日志 `build/agent-logs/20261207-205236-test.log`。
+- 世界测试：`runGameTestServer -PzaohuaModelTestsOnly -PgameTestDirectory=build/zaohua-capacity-crafting` 34/34 required 通过，含新增六阶容量合成和一项容量不足守恒测试；日志 `build/agent-logs/20261207-205601-runGameTestServer.log`。
+- 离线检查：材料来源回归 6/6、材料来源审计、武器/核心配方审计和语言键审计通过。模型资产沿用既有交付，本轮测试覆盖实际业务合成与扣费。
 
 ## 2026-12-01：T5 地下净空修复
 

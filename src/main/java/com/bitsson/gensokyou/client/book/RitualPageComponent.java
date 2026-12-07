@@ -19,7 +19,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * 仪式配方卡组件（一页一配方）：读取 {@code ritual} + {@code recipe_index}，
- * 渲染该仪式的第 recipe_index 个配方（原料×数量 / 产物或本地化效果名 / spCost / minTier）。
+ * 渲染该仪式的第 recipe_index 个配方（原料×数量 / 产物或本地化效果名 / spCost / 结构需求）。
  * 数据未同步时显示占位。头部与效果名经 {@code Font.split} 自动换行（complete-ritual-book-entries D3）。
  * 原料超过一行时按 {@link #WRAP_WIDTH} 折行，避免 8 个祭品的配方横向溢出页面。
  */
@@ -105,9 +105,7 @@ public class RitualPageComponent implements ICustomComponent {
         y = drawWrapped(graphics, mc,
                 Component.translatable("jei.gensokyou.recipe.spirit_cost", recipe.spCost()),
                 x, y, BODY_COLOR);
-        y = drawWrapped(graphics, mc,
-                Component.translatable("jei.gensokyou.recipe.tier", recipe.minTier()),
-                x, y, BODY_COLOR);
+        y = drawWrapped(graphics, mc, recipe.structureRequirement(), x, y, BODY_COLOR);
         if (recipe.minPlayerTier() > 0) {
             y = drawWrapped(graphics, mc,
                     Component.translatable("jei.gensokyou.recipe.player_tier", recipe.minPlayerTier()),

@@ -14,7 +14,5 @@
       "ritual": "gensokyou:zaohua_circle",
       "recipe": "gensokyou:zaohua_core_sphere_shotgun"
     }
-  ],
-  "advancement": "gensokyou:guide/nether_unlock",
-  "secret": true
+  ]
 }

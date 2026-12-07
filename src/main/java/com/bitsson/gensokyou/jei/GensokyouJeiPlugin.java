@@ -147,7 +147,8 @@ public class GensokyouJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         IGuiHelper guiHelper = registration.getJeiHelpers().getGuiHelper();
-        registration.addRecipeCategories(new RitualWorkbenchCategory(guiHelper));
+        registration.addRecipeCategories(new RitualWorkbenchCategory(guiHelper,
+                registration.getJeiHelpers().getIngredientManager().getIngredientRenderer(VanillaTypes.ITEM_STACK)));
         List<RitualRecipeCategory> categories = new ArrayList<>();
         for (ResourceLocation patternId : DEDICATED_TABS) {
             // 造化页签配方卡不画配方名（原料/产物已足以辨识，且旧配方名多为无本地化的机翻串）

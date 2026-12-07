@@ -47,34 +47,51 @@
 2. 加工链
 ---------
 
-统一一条命令（源文件来自 `下载/`，原始为 320 kbps / 48 kHz / 立体声 MP3）：
+2026-12-07 从 `下载/` 中的 320 kbps / 48 kHz / 立体声 MP3 原曲重新编码，
+采用 Vorbis q1（标称约 80 kbps），保留 44.1 kHz 立体声与原有整首重播方式。
+各候选版本共用从原曲生成的无损 FLAC 中间文件。
+
+原曲与旧版音频经首尾波形匹配后，固定下列裁剪范围。样本位置均以原曲解码、
+重采样到 44.1 kHz 后计数；END 为不包含的结束位置，SAMPLES = END - START。
+
+| 文件 | 原曲文件名匹配 | START | END | SAMPLES | TP |
+|---|---|---|---|---|---|
+| tier1.ogg | TH10_08.*.mp3 | 70529 | 8837609 | 8767080 | -2 |
+| tier2.ogg | TH11_05.*.mp3 | 104210 | 4853781 | 4749571 | -2 |
+| tier3.ogg | sh01_07.*.mp3 | 36726 | 12763986 | 12727260 | -2 |
+| tier4.ogg | TH09_15.*.mp3 | 72842 | 22819622 | 22746780 | -3 |
+| tier5.ogg | Complete Darkness.mp3 | 143955 | 12421396 | 12277441 | -2 |
+
+以下合并命令对应同一处理链，将 START、END、SAMPLES、TP 替换为上表的值：
 
 ```
 ffmpeg -i <源>.mp3 \
-  -af "silenceremove=start_periods=1:start_threshold=-50dB:start_duration=0.1,\
-areverse,\
-silenceremove=start_periods=1:start_threshold=-50dB:start_duration=0.1,\
-areverse,\
-loudnorm=I=-16:TP=-2.0:LRA=11" \
-  -map_metadata -1 -ar 44100 -ac 2 -c:a libvorbis -q:a 4 <tierN>.ogg
+  -af "aresample=44100,atrim=start_sample=START:end_sample=END,\
+asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=TP:LRA=11,aresample=44100,\
+apad=whole_len=SAMPLES,atrim=end_sample=SAMPLES" \
+  -map_metadata -1 -ar 44100 -ac 2 -c:a libvorbis -q:a 1 <tierN>.ogg
 ```
 
-- **只做静音/淡出裁剪**，不做音乐结构编辑（不剪前奏、不重排、不改变曲式）。
-- 响度归一到 −16 LUFS、真峰 −2 dBTP（Vorbis 编码会有约 1 dB 过冲，故留余量）。
-- tier4 因真峰过冲，单独以 `TP=-3.0` 重编过一次，最终真峰 −1.9 dBTP。
+- 按既有版本保留曲首与自然收尾，时长精确到 44.1 kHz 样本。
+- 响度归一到约 −16 LUFS，编码前真峰目标 −2 dBTP；tier4 使用 −3 dBTP 留出编码余量。
+- Vorbis 编码后逐曲重新测量积分响度与真峰，指标见下表。
 
 3. 逐曲实测
 -----------
 
-| 文件 | 时长 | 体积 | 码率 | 积分响度 | 真峰 | 首 2s 均值 | 尾 2s 均值 | 循环处理 |
+| 文件 | 时长 | 体积（MiB） | 实测码率 | 积分响度 | 真峰 | 首 2s 均值 | 尾 2s 均值 | 循环处理 |
 |---|---|---|---|---|---|---|---|---|
-| tier1.ogg | 3:18.8 | 3.03 MB | 128 kbps | −15.7 LUFS | −1.9 dBTP | −17.4 dB | −20.5 dB | 首部静音已裁，整首重播 |
-| tier2.ogg | 1:47.7 | 1.66 MB | 129 kbps | −15.7 LUFS | −6.3 dBTP | −16.9 dB | −17.8 dB | 首部静音已裁，整首重播 |
-| tier3.ogg | 4:48.6 | 4.36 MB | 127 kbps | −15.9 LUFS | −6.0 dBTP | −17.3 dB | −18.7 dB | 首部静音已裁，整首重播 |
-| tier4.ogg | 8:35.8 | 8.40 MB | 137 kbps | −15.8 LUFS | −1.9 dBTP | −20.1 dB | −20.6 dB | 首部静音已裁，整首重播 |
-| tier5.ogg | 4:38.4 | 4.14 MB | 125 kbps | −16.1 LUFS | −5.7 dBTP | −16.2 dB | **−48.7 dB** | 首部静音已裁；尾部淡出**保留** |
+| tier1.ogg | 3:18.8 | 1.84 | 77.7 kbps | −15.74 LUFS | −1.90 dBTP | −17.4 dB | −20.5 dB | 首部静音已裁，整首重播 |
+| tier2.ogg | 1:47.7 | 0.98 | 76.0 kbps | −15.78 LUFS | −6.07 dBTP | −16.9 dB | −18.0 dB | 首部静音已裁，整首重播 |
+| tier3.ogg | 4:48.6 | 2.64 | 76.9 kbps | −15.98 LUFS | −5.60 dBTP | −17.3 dB | −18.9 dB | 首部静音已裁，整首重播 |
+| tier4.ogg | 8:35.8 | 4.97 | 80.8 kbps | −15.81 LUFS | −1.83 dBTP | −20.0 dB | −20.7 dB | 首部静音已裁，整首重播 |
+| tier5.ogg | 4:38.4 | 2.48 | 74.6 kbps | −16.10 LUFS | −5.46 dBTP | −16.2 dB | **−48.9 dB** | 首部静音已裁；尾部淡出**保留** |
 
-合计 21.6 MB。
+合计 13,533,737 字节（12.91 MiB），旧 q4 版本为 22,646,197 字节（21.60 MiB），
+减少 40.2%。同源 q0 候选为 10.53 MiB；当前随包采用较保守的 q1 档。
+
+五首均已完整解码校验；采样率、声道、容器时长与流式资源引用保持一致。
+实测响度相对旧版的最大差值为 0.03 LU，编码后最高真峰为 −1.83 dBTP。
 
 ### 关于循环
 
@@ -86,7 +103,7 @@ loudnorm=I=-16:TP=-2.0:LRA=11" \
 1. **裁掉首部静音**（否则进入战斗要等几秒才有声）—— tier5 开头原有近 3 秒静音；
 2. **响度归一**（五首都在 −16 LUFS 附近，换阶时不会忽大忽小）。
 
-曲末的自然收尾原样保留。tier5 的最后约 4 秒是渐弱淡出（尾 2 秒均值 −48.7 dB），
+曲末的自然收尾原样保留。tier5 的最后约 4 秒是渐弱淡出（尾 2 秒均值 −48.9 dB），
 循环时会出现一次**约 4 秒的回落**再从满音量重来。这是已接受的取舍：
 为接缝而剪掉作品结尾属于改作，不做。其余四首尾部与主体只差 1~3 dB，回落不明显。
 
