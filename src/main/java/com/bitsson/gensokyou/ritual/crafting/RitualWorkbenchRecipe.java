@@ -4,6 +4,8 @@ import com.bitsson.gensokyou.registry.ModDataComponents;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.registry.ModWorkbenchRecipes;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
+import com.bitsson.gensokyou.ritual.migration.RitualCoreUpgrade;
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -25,14 +27,14 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 
-/** The same ordered, counted recipe drives the server, menu, JEI and book. */
+/** The same ordered recipe, with one item per cell, drives the server, menu, JEI and book. */
 public final class RitualWorkbenchRecipe implements Recipe<RecipeInput> {
     public static final int INPUTS = 81;
     public record Cell(int slot, int material, int count) {
         public static final Codec<Cell> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.intRange(0, 80).fieldOf("slot").forGetter(Cell::slot),
                 Codec.intRange(0, 80).fieldOf("material").forGetter(Cell::material),
-                Codec.intRange(1, 64).fieldOf("count").forGetter(Cell::count)).apply(i, Cell::new));
+                Codec.intRange(1, 1).fieldOf("count").forGetter(Cell::count)).apply(i, Cell::new));
     }
 
     private final ResourceLocation ritual;
@@ -52,7 +54,7 @@ public final class RitualWorkbenchRecipe implements Recipe<RecipeInput> {
         var used = new HashSet<Integer>();
         for (Cell cell : cells) {
             if (cell.slot < 0 || cell.slot >= INPUTS || !slots.add(cell.slot)
-                    || cell.material < 0 || cell.material >= materials.size() || cell.count < 1 || cell.count > 64)
+                    || cell.material < 0 || cell.material >= materials.size() || cell.count != 1)
                 throw new IllegalArgumentException("Invalid/duplicate workbench cell: " + cell);
             used.add(cell.material);
         }
@@ -64,6 +66,16 @@ public final class RitualWorkbenchRecipe implements Recipe<RecipeInput> {
                 || !layout.pattern().equals(ritual) || layout.level() != tier
                 || !ItemStack.isSameItemSameComponents(result, layout.coreStack()))
             throw new IllegalArgumentException("Output must be the correct fresh ritual/tier core: " + ritual + "/" + tier);
+        boolean upgrade = false;
+        for (Cell cell : cells) {
+            if (!(materials.get(cell.material).getCustomIngredient() instanceof RitualCoreUpgradeIngredient core)) continue;
+            var predecessor = ModelRitualLayout.byId(core.layout().toString());
+            var expected = ModelRitualLayout.all().stream().filter(l -> l.pattern().equals(ritual) && l.level() < tier)
+                    .max(Comparator.comparingInt(ModelRitualLayout::level)).orElse(null);
+            if (upgrade || cell.slot != 40 || predecessor == null || predecessor != expected)
+                throw new IllegalArgumentException("Upgrade needs one central predecessor of the same ritual");
+            upgrade = true;
+        }
         this.ritual = ritual;
         this.tier = tier;
         this.gate = gate;
@@ -90,10 +102,24 @@ public final class RitualWorkbenchRecipe implements Recipe<RecipeInput> {
         for (Cell cell : cells) {
             ItemStack stack = input.getItem(cell.slot);
             if (!ingredient(cell).test(stack) || stack.getCount() < cell.count) return false;
+            if (ingredient(cell).getCustomIngredient() instanceof RitualCoreUpgradeIngredient
+                    && stack.has(ModDataComponents.RITUAL_MIGRATION.get()) && level instanceof ServerLevel server
+                    && !RitualCoreUpgrade.available(server, stack)) return false;
         }
         return true;
     }
-    @Override public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) { return output(); }
+    @Override public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
+        for (Cell cell : cells) {
+            if (!(ingredient(cell).getCustomIngredient() instanceof RitualCoreUpgradeIngredient)) continue;
+            ItemStack source = input.getItem(cell.slot);
+            if (!ingredient(cell).test(source)) return ItemStack.EMPTY;
+            ItemStack upgraded = source.has(ModDataComponents.RITUAL_MIGRATION.get()) ? source.copyWithCount(1) : output();
+            upgraded.applyComponents(source.getComponentsPatch());
+            upgraded.set(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), result.get(ModDataComponents.MODEL_RITUAL_LAYOUT.get()));
+            return upgraded;
+        }
+        return output();
+    }
     @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return output(); }
     @Override public boolean canCraftInDimensions(int width, int height) { return width >= 9 && height >= 9; }
     @Override public boolean isSpecial() { return true; }

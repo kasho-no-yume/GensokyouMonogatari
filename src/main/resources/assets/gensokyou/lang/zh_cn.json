@@ -16,7 +16,7 @@
   "gui.gensokyou.ritual_workbench.gate.5": "解锁：超人类阶级 5",
   "gensokyou.book.ritual.workbench.name": "灵仪工坊",
   "gensokyou.book.ritual.workbench.text": "既要行秘仪，总得先有一方像样的案台。在左栏择定心仪的仪式，中央九乘九的阵盘便会浮现对应的排布。$(br2)点一点右侧的材料清单，随身带够的材石便会自行归位；备齐后落锤铸成，取出仪式核心即可。未取走的材石与成品都会安稳留在工坊里，随时回来接着备料便是。",
-  "gensokyou.book.ritual.workbench.upgrades": "新铸一座仪式，从它的最低阶开始，以通用仪式核心镇住阵心。升阶时，把同一仪式上一可用阶的物品放在正中，再添本阶仪式石、祭品台和对应材石。$(br2)请备好全新、空置的仪式物品，容器材料也先取出内容。携有原坛状态的封装仪式，留作展开原仪式之用。",
+  "gensokyou.book.ritual.workbench.upgrades": "新铸一座仪式，从它的最低阶开始，以通用仪式核心镇住阵心。升阶时，把同一仪式上一可用阶的核心或封装仪式放在正中，再添本阶仪式石、祭品台和对应材石。$(br2)用过的仪式同样可以升阶，剩余灵力缓存、配置、改名和无尽藏库存随核心保留。封装后可连续升阶，准备好场地再展开。作为材料消耗的箱子等容器请先取出内容。",
   "block.gensokyou.wujinzang_vault": "无尽藏之仪",
   "block.gensokyou.wujinzang_vault_part": "无尽藏阁",
   "block.gensokyou.wujinzang_vault_tray": "藏晶供台",

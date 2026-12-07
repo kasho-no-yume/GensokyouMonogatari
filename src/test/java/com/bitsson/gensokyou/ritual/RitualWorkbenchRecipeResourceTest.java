@@ -91,7 +91,7 @@ class RitualWorkbenchRecipeResourceTest {
         var template = json(RES.resolve("assets/gensokyou/patchouli_books/gensokyou_book/en_us/templates/ritual_workbench_page.json"));
         assertEquals("com.bitsson.gensokyou.client.book.RitualWorkbenchComponent", template.getAsJsonArray("components").get(0).getAsJsonObject().get("class").getAsString());
     }
-    @Test void recipesHaveOneCentralStrictPredecessorAndCompactTierCosts() throws Exception {
+    @Test void recipesHaveOneCentralPredecessorAndCompactTierCosts() throws Exception {
         Map<String, NavigableMap<Integer, String>> families = new HashMap<>();
         for (var e : manifest()) {
             var entry = e.getAsJsonObject();
@@ -132,14 +132,14 @@ class RitualWorkbenchRecipeResourceTest {
             }
             assertEquals(slots, connected, "all recipe cells connect to the central core");
             var core = recipe.getAsJsonArray("materials").get(0).getAsJsonObject();
-            assertEquals("neoforge:components", core.get("type").getAsString()); assertTrue(core.get("strict").getAsBoolean());
             var previous = families.get(entry.get("ritual").getAsString()).lowerEntry(tier);
             if (previous == null) {
+                assertEquals("neoforge:components", core.get("type").getAsString()); assertTrue(core.get("strict").getAsBoolean());
                 assertEquals("gensokyou:ritual_core", core.getAsJsonArray("items").get(0).getAsString());
                 assertTrue(core.getAsJsonObject("components").isEmpty());
             } else {
-                assertEquals("gensokyou:model_ritual_core", core.getAsJsonArray("items").get(0).getAsString());
-                assertEquals("gensokyou:" + previous.getValue(), core.getAsJsonObject("components").get("gensokyou:model_ritual_layout").getAsString());
+                assertEquals("gensokyou:ritual_core_upgrade", core.get("type").getAsString());
+                assertEquals("gensokyou:" + previous.getValue(), core.get("layout").getAsString());
             }
             Set<String> items = new HashSet<>();
             for (var m : recipe.getAsJsonArray("materials")) if (m.getAsJsonObject().has("item")) items.add(m.getAsJsonObject().get("item").getAsString());

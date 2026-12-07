@@ -17,6 +17,8 @@ public final class PackedRitualItem extends BlockItem {
         if (!(stack.getItem() instanceof PackedRitualItem)) return null;
         var token = stack.get(ModDataComponents.RITUAL_MIGRATION.get());
         if (token == null) return null;
+        var destination = stack.get(ModDataComponents.MODEL_RITUAL_LAYOUT.get());
+        if (destination != null) return com.bitsson.gensokyou.ritual.migration.RitualCoreUpgrade.targetLayout(token, destination);
         return ModelRitualLayout.all().stream()
                 .filter(layout -> layout.pattern().equals(token.pattern()) && layout.level() == token.level())
                 .findFirst().orElse(null);
@@ -33,7 +35,8 @@ public final class PackedRitualItem extends BlockItem {
         var token = stack.get(ModDataComponents.RITUAL_MIGRATION.get());
         if (token != null) {
             lines.add(Component.translatable("tooltip.gensokyou.packed_ritual.contents",
-                    Component.translatable("jei." + token.pattern().getNamespace() + ".ritual." + token.pattern().getPath()), token.level()));
+                    Component.translatable("jei." + token.pattern().getNamespace() + ".ritual." + token.pattern().getPath()),
+                    displayLayout(stack) == null ? token.level() : displayLayout(stack).level()));
         }
     }
 }

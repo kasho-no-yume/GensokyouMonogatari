@@ -53,6 +53,8 @@ def graph(entries):
             return value["item"]
         if "tag" in value:
             return "tag:" + value["tag"]
+        if value.get("type") == "gensokyou:ritual_core_upgrade":
+            return layout_node(value["layout"])
         if value.get("type") == "neoforge:components":
             core = value.get("components", {}).get("gensokyou:model_ritual_layout")
             if core:

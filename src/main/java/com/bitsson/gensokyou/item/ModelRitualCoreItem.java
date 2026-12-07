@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import java.util.Map;
 
-/** One craftable item with a persistent layout component, without inventory or a world ledger token. */
+/** Craftable ritual identity; upgrades retain item components and packages retain world-ledger state. */
 public final class ModelRitualCoreItem extends BlockItem {
     public ModelRitualCoreItem(Properties properties) { super(ModBlocks.PACKED_RITUAL.get(), properties); }
     /** Read-only compatibility registrations for the formerly separate core item IDs. */

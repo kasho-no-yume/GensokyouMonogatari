@@ -10,5 +10,6 @@ public class WorkbenchInventory extends ItemStackHandler implements RecipeInput 
     public WorkbenchInventory() { super(82); }
     @Override public ItemStack getItem(int index) { return getStackInSlot(index); }
     @Override public int size() { return 81; }
+    @Override public int getSlotLimit(int slot) { return slot == RESULT ? super.getSlotLimit(slot) : 1; }
     @Override public boolean isItemValid(int slot, ItemStack stack) { return slot != RESULT; }
 }

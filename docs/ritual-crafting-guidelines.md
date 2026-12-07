@@ -47,9 +47,9 @@
 
 核心链按同仪式已注册阶级排序。最低阶可以是 0、1、2 或 3 阶，只有这个阶级使用通用仪式核心。连续阶级使用低一阶物品；星移之仪等跳阶内容按上一可用阶，例如 1→3→5。
 
-所有新仪式物品共享 `gensokyou:model_ritual_core`，`gensokyou:model_ritual_layout` 同时确定仪式与阶级。前置 ingredient 必须使用 `neoforge:components` 并设置 `strict: true`，精确匹配规范空物品的完整组件；旧独立核心 ID 只作为已有兼容物品备选，同样执行严格匹配。通用仪式核心也按空组件严格匹配。
+所有新仪式物品共享 `gensokyou:model_ritual_core`，`gensokyou:model_ritual_layout` 同时确定仪式与阶级。升阶前置 ingredient 使用 `gensokyou:ritual_core_upgrade`，以 `layout` 指定上一可用阶身份；共享核心、旧独立核心和同身份的封装仪式均可参与升级。通用仪式核心按空组件严格匹配。
 
-带迁移凭证、库存、方块实体数据、自定义数据、改名等额外组件的核心需先恢复为规范空物品再参与合成。合成输出为目标阶的全新物品，只设置目标 layout。自动填料、背包可用量与最终合成复用同一 ingredient 谓词。拒绝输入或结果槽占用时，已存物品保持原状。
+升阶保留核心已有的物品组件、改名和迁移凭证。封装仪式的剩余灵力缓存及行为配置继续由世界迁移账本保存，物品记录目标 layout，展开时按目标阶级恢复；无尽藏晶块按逻辑供位顺序逐个接续，保留分区模式、组件物品与 long 数量，新增晶块为空。可连续升阶后再展开。合成预览、填料和合成产出只传递同一库存引用，服务端最终合成及展开核验有效凭证，库存由迁移账本一次性结算。自动填料、背包可用量与最终合成复用同一身份 ingredient 谓词。拒绝输入或结果槽占用时，已存物品保持原状。
 
 作为主题材料使用的箱子、潜影盒、饰纹陶罐、蜂箱等容器同样严格匹配空物品，避免将内部存储随合成消耗。
 
@@ -59,6 +59,6 @@
 2. 为新增原版材料登记最低阶段，为幻想乡材料核对真实生产入口和全部前提。
 3. 运行 `python tools/ritual_workbench_recipes.py` 生成配方和书页；模型导出也读取正式成本台账。
 4. 运行 `python tools/ritual_workbench_recipes.py --check` 和 `python tools/audit_ritual_crafting_sources.py --check`，验证成本、中心布局、核心链及逐阶段可达性。修改来源图时，再运行 `python -m unittest discover -s tools -p test_ritual_crafting_sources.py` 验证阶段越界和循环依赖的反例。
-5. 更新并运行资源测试与 `runRitualWorkbenchGameTest`，覆盖实际合成、自动填料、组件拒绝、进度门槛、余量及失败守恒。全部 Gradle 调用经仓库 wrapper。
+5. 更新并运行资源测试与 `runRitualWorkbenchGameTest`，覆盖实际合成、自动填料、核心状态继承、库存升阶与展开、材料容器拒绝、进度门槛、余量及失败守恒。全部 Gradle 调用经仓库 wrapper。
 
 当前交付范围为全部 61 个 0～2 阶、既有 7 个暂定高阶，共 68 条正式配方；其余 24 个高阶待制定，赛尔能源保持创造专用。

@@ -92,7 +92,7 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             var layout = link.layout();
             var slot = layout.slots().stream().filter(s -> s.cell().equals(link.offset())).findFirst().orElse(null);
             if (slot == null) return;
-            var animation = ModelRitualAnimations.runtime(layout, com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, pos), level.getGameTime() + partialTick);
+            var animation = ModelRitualAnimations.runtime(layout, com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, pos), level.getGameTime() + (double) partialTick);
             var bone = animation.locator(slot.id());
             double[] translation = animation.position(bone);
             float yaw = animation.offeringYaw(bone);
@@ -107,7 +107,7 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             poseStack.popPose();
             return;
         }
-        double time = (level == null ? 0L : level.getGameTime()) + partialTick;
+        double time = (level == null ? 0L : level.getGameTime()) + (double) partialTick;
 
         if (dollWorking) {
             ANIM.remove(pos);

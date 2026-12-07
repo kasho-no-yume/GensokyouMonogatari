@@ -4,6 +4,7 @@ import com.bitsson.gensokyou.block.entity.RitualCraftingWorkbenchBlockEntity;
 import com.bitsson.gensokyou.event.GuideTierProgress;
 import com.bitsson.gensokyou.registry.ModMenus;
 import com.bitsson.gensokyou.registry.ModWorkbenchRecipes;
+import com.bitsson.gensokyou.spirit.ModAttachments;
 import com.bitsson.gensokyou.ritual.crafting.RitualWorkbenchRecipe;
 import com.bitsson.gensokyou.ritual.crafting.WorkbenchInventory;
 import com.bitsson.gensokyou.ritual.crafting.WorkbenchTransactions;
@@ -63,6 +64,7 @@ public final class RitualCraftingWorkbenchMenu extends AbstractContainerMenu {
             for (int col = 0; col < 9; col++)
                 addSlot(new Slot(backpack, 9 + row * 9 + col, GRID_X + col * 18, 182 + row * 18));
         for (int col = 0; col < 9; col++) addSlot(new Slot(backpack, col, GRID_X + col * 18, 240));
+        returnExcessInputs();
     }
 
     public static List<RecipeHolder<RitualWorkbenchRecipe>> list(Player player) {
@@ -90,6 +92,12 @@ public final class RitualCraftingWorkbenchMenu extends AbstractContainerMenu {
         return stacks;
     }
     public List<ItemStack> backpack() { return backpack.items; }
+    public ItemStack previewOutput() {
+        var selected = selectedRecipe();
+        if (selected == null) return ItemStack.EMPTY;
+        ItemStack assembled = selected.value().assemble(inventory, backpack.player.registryAccess());
+        return assembled.isEmpty() ? selected.value().output() : assembled;
+    }
     public boolean canCraft() {
         var selected = selectedRecipe();
         return selected != null && inventory.getStackInSlot(81).isEmpty()
@@ -100,8 +108,13 @@ public final class RitualCraftingWorkbenchMenu extends AbstractContainerMenu {
         maxTier.set(GuideTierProgress.worldTier(player));
         if (selectedRecipe() == null) {
             selected.set(-1);
-            for (int n = 0; n < recipes.size(); n++)
-                if (recipes.get(n).value().gate() <= maxTier.get()) { selected.set(n); break; }
+            String remembered = player.getData(ModAttachments.WORKBENCH_RECIPE.get());
+            for (int n = 0; n < recipes.size(); n++) {
+                var recipe = recipes.get(n);
+                if (recipe.value().gate() > maxTier.get()) continue;
+                if (selected.get() == -1) selected.set(n);
+                if (recipe.id().toString().equals(remembered)) { selected.set(n); break; }
+            }
         }
     }
     @Override public void broadcastChanges() { updateProgress(); super.broadcastChanges(); }
@@ -113,17 +126,20 @@ public final class RitualCraftingWorkbenchMenu extends AbstractContainerMenu {
         if (requested == null || requested.value().gate() > GuideTierProgress.worldTier(player)
                 || player.level().getRecipeManager().byKey(recipeId).orElse(null) != requested) return false;
         if (action == SELECT) {
+            player.setData(ModAttachments.WORKBENCH_RECIPE.get(), requested.id().toString());
             selected.set(recipes.indexOf(requested)); broadcastChanges(); return true;
         }
         if (selectedRecipe() != requested) return false;
         var recipe = requested.value();
         if (action == CRAFT) {
             if (!canCraft()) return false;
+            ItemStack output = recipe.assemble(inventory, player.registryAccess());
+            if (output.isEmpty()) return false;
             for (var cell : recipe.cells()) {
                 ItemStack remainder = inventory.getStackInSlot(cell.slot()).copy(); remainder.shrink(cell.count());
                 inventory.setStackInSlot(cell.slot(), remainder);
             }
-            inventory.setStackInSlot(81, recipe.output());
+            inventory.setStackInSlot(81, output);
         } else {
             var plan = WorkbenchTransactions.plan(recipe, action, inputs(), backpack.items);
             if (plan == null) return false;
@@ -140,14 +156,44 @@ public final class RitualCraftingWorkbenchMenu extends AbstractContainerMenu {
                 && player.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
     }
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
+        if (player != backpack.player || index < 0 || index >= slots.size() || !stillValid(player)) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
-        if (index < 82 ? !moveItemStackTo(stack, 82, slots.size(), true) : !moveItemStackTo(stack, 0, 81, false))
+        updateProgress();
+        if (index < 82 ? !moveItemStackTo(stack, 82, slots.size(), true) : !moveToRecipe(stack))
             return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         slot.onTake(player, stack);
         return original;
+    }
+
+    private boolean moveToRecipe(ItemStack stack) {
+        var current = selectedRecipe();
+        if (current == null || backpack.player.level().getRecipeManager().byKey(current.id()).orElse(null) != current)
+            return false;
+        boolean moved = false;
+        for (var cell : current.value().cells()) {
+            Slot target = slots.get(cell.slot());
+            if (target.hasItem() || !target.mayPlace(stack) || !current.value().ingredient(cell).test(stack)) continue;
+            target.setByPlayer(stack.split(1));
+            moved = true;
+            if (stack.isEmpty()) break;
+        }
+        return moved;
+    }
+
+    /** Preserve old saves: retain one item in each input and return the excess before the menu is synced. */
+    private void returnExcessInputs() {
+        if (bench == null) return;
+        for (int n = 0; n < 81; n++) {
+            ItemStack stack = inventory.getStackInSlot(n);
+            if (stack.getCount() <= 1) continue;
+            ItemStack excess = stack.copyWithCount(stack.getCount() - 1);
+            inventory.setStackInSlot(n, stack.copyWithCount(1));
+            moveItemStackTo(excess, 82, slots.size(), false);
+            if (!excess.isEmpty()) Containers.dropItemStack(backpack.player.level(),
+                    pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, excess);
+        }
     }
 }

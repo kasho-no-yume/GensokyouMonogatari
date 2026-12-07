@@ -1,7 +1,10 @@
 package com.bitsson.gensokyou.ritual.migration;
 
 import com.bitsson.gensokyou.block.entity.*;
+import com.bitsson.gensokyou.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -43,6 +46,7 @@ public final class MigrationContents {
         if (original.contains("LootTable")) throw new IllegalArgumentException("unsupported_block_entity");
         if (be instanceof RitualCoreBlockEntity core) {
             config = core.migrationConfiguration();
+            if (!original.getCompound("components").isEmpty()) config.put("ItemComponents", original.getCompound("components").copy());
             add(drops, core.batteryStack());
             for (int i = 0; i < RitualCoreBlockEntity.MAX_EXTRA_SLOTS; i++) add(drops, core.extraSlot(i));
         } else if (be instanceof RitualPedestalBlockEntity pedestal) {
@@ -66,6 +70,13 @@ public final class MigrationContents {
             if (!keep.isEmpty()) config.put("components", keep);
         }
         return config;
+    }
+
+    public static DataComponentMap itemComponents(CompoundTag config, HolderLookup.Provider registries) {
+        var components = DataComponentMap.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE),
+                config.getCompound("ItemComponents")).getOrThrow();
+        return DataComponentMap.builder().addAll(components).set(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), null)
+                .set(ModDataComponents.RITUAL_MIGRATION.get(), null).build();
     }
 
     public static BlockState idleState(BlockState state, BlockEntity be) {

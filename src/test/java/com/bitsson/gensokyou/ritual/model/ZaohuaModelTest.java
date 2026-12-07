@@ -33,6 +33,20 @@ class ZaohuaModelTest {
         }
     }
 
+    /** Item allowance for one layout, read from the sole authored cost manifest. */
+    private static int authoredItemCount(String layout) throws Exception {
+        var manifest = JsonParser.parseString(java.nio.file.Files.readString(
+                java.nio.file.Path.of("tools/data/ritual_workbench_costs.json"))).getAsJsonArray();
+        for (var element : manifest) {
+            var entry = element.getAsJsonObject();
+            if (!entry.get("layout").getAsString().equals(layout)) continue;
+            int total = 0;
+            for (var cost : entry.getAsJsonArray("costs")) total += cost.getAsJsonObject().get("count").getAsInt();
+            return total;
+        }
+        throw new AssertionError("no authored cost entry for " + layout);
+    }
+
     private static BlockPos position(JsonElement value) {
         var v = value.getAsJsonArray();
         return new BlockPos(v.get(0).getAsInt(), v.get(1).getAsInt(), v.get(2).getAsInt());
@@ -163,12 +177,12 @@ class ZaohuaModelTest {
             assertEquals(layout.id().toString(), result.getAsJsonObject("components").get("gensokyou:model_ritual_layout").getAsString());
             assertEquals("gensokyou:ritual_workbench", json.get("type").getAsString());
             var ingredients = json.getAsJsonArray("materials");
-            assertEquals(9, json.getAsJsonArray("cells").size());
+            assertEquals(authoredItemCount(layout.id().getPath()), json.getAsJsonArray("cells").size(),
+                    "one cell per authored item, following the per-tier workbench footprint");
             if (tier > 0) {
                 var previous = ingredients.get(0).getAsJsonObject();
-                assertEquals("neoforge:components", previous.get("type").getAsString());
-                assertEquals("gensokyou:model_ritual_core", previous.getAsJsonArray("items").get(0).getAsString());
-                assertEquals(layout(tier - 1).id().toString(), previous.getAsJsonObject("components").get("gensokyou:model_ritual_layout").getAsString());
+                assertEquals("gensokyou:ritual_core_upgrade", previous.get("type").getAsString());
+                assertEquals(layout(tier - 1).id().toString(), previous.get("layout").getAsString());
             }
         }
     }

@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.ritual.crafting.WorkbenchTransactions;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -22,6 +23,7 @@ public final class RitualCraftingWorkbenchScreen extends AbstractContainerScreen
     private static final int LIST_X = 8, LIST_W = 118, LIST_Y = 8, ROW_H = 28, LIST_ROWS = 9;
     private static final int MATERIAL_X = 310, MATERIAL_W = 134, MATERIAL_ROWS = 6;
     private int ritualScroll, materialScroll;
+    private ResourceLocation lastSelection;
     private float scale = 1;
 
     public RitualCraftingWorkbenchScreen(RitualCraftingWorkbenchMenu menu, Inventory inventory, Component title) {
@@ -67,11 +69,18 @@ public final class RitualCraftingWorkbenchScreen extends AbstractContainerScreen
                 graphics.fill(x, y, x + 16, y + 16, 0xB0EEE6F0);
                 graphics.pose().popPose();
             }
-            graphics.renderItem(recipe.output(), 320, RitualCraftingWorkbenchMenu.RESULT_Y);
+            graphics.renderItem(menu.previewOutput(), 320, RitualCraftingWorkbenchMenu.RESULT_Y);
             graphics.drawString(font, "→", 351, 215, MUTED, false);
         }
         int localX = mouseX - leftPos, localY = mouseY - topPos;
         var rituals = menu.visibleRecipes();
+        if (current != null && !current.id().equals(lastSelection)) {
+            int index = rituals.indexOf(current);
+            if (index < ritualScroll) ritualScroll = index;
+            else if (index >= ritualScroll + LIST_ROWS) ritualScroll = index - LIST_ROWS + 1;
+            materialScroll = 0;
+        }
+        lastSelection = current == null ? null : current.id();
         ritualScroll = clamp(ritualScroll, rituals.size(), LIST_ROWS);
         for (int row = 0; row < LIST_ROWS && row + ritualScroll < rituals.size(); row++) {
             var holder = rituals.get(row + ritualScroll);
@@ -144,7 +153,7 @@ public final class RitualCraftingWorkbenchScreen extends AbstractContainerScreen
                 graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
             }
         } else if (current != null && inside(x, y, 320, RitualCraftingWorkbenchMenu.RESULT_Y, 16, 16)) {
-            graphics.renderTooltip(font, current.value().output(), mouseX, mouseY);
+            graphics.renderTooltip(font, menu.previewOutput(), mouseX, mouseY);
         } else if (current != null && hoveredSlot != null && hoveredSlot.index < 81 && !hoveredSlot.hasItem()) {
             for (var cell : current.value().cells()) if (cell.slot() == hoveredSlot.index)
                 graphics.renderTooltip(font, icon(current.value().ingredient(cell), cell.count()), mouseX, mouseY);

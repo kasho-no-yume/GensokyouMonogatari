@@ -151,7 +151,7 @@ public class WujinzangBehavior implements RitualBehavior {
                 new String[]{String.valueOf(counts[0]), String.valueOf(counts[1])}));
         lines.add(InfoLine.tipped("gui.gensokyou.ritual.wujinzang.types",
                 new String[]{String.valueOf(counts[2]), String.valueOf(counts[3])},
-                0xFFFFFFFF, "gui.gensokyou.ritual.wujinzang.types_tip",
+                0, "gui.gensokyou.ritual.wujinzang.types_tip",
                 new String[]{String.valueOf(counts[2]), String.valueOf(counts[3])}));
         int blocked = WujinzangStorage.blockedCount(level, match);
         if (blocked > 0) {

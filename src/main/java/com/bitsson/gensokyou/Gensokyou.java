@@ -49,6 +49,7 @@ public class Gensokyou {
         ModMenus.MENUS.register(modEventBus);
         com.bitsson.gensokyou.registry.ModWorkbenchRecipes.SERIALIZERS.register(modEventBus);
         com.bitsson.gensokyou.registry.ModWorkbenchRecipes.TYPES.register(modEventBus);
+        com.bitsson.gensokyou.registry.ModWorkbenchRecipes.INGREDIENTS.register(modEventBus);
         ModSounds.SOUNDS.register(modEventBus);
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModAttributes.ATTRIBUTES.register(modEventBus);

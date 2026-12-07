@@ -19,7 +19,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Invisible per-cell proxy for the monument mesh's picking/collision geometry. */
 public final class ModelRitualPartBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public ModelRitualPartBlock(Properties properties) {
-        super(properties);
+        // Dynamic collision geometry still needs the legacy solid flag to resist fluid replacement.
+        super(properties.forceSolidOn());
     }
     @Override
     protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,

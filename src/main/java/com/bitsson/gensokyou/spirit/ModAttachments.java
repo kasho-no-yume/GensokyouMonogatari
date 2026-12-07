@@ -84,6 +84,11 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** Last explicitly selected workbench recipe; includes the ritual tier and survives player reloads. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<String>> WORKBENCH_RECIPE =
+            ATTACHMENTS.register("workbench_recipe", () -> AttachmentType.<String>builder(() -> "")
+                    .serialize(com.mojang.serialization.Codec.STRING).copyOnDeath().build());
+
     /** 玩家符卡即时状态（花瓣护盾/疫符窗口）：持久化 + 死亡保留。 */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SpellBuffData>> SPELL_BUFFS =
             ATTACHMENTS.register("spell_buffs", () -> AttachmentType

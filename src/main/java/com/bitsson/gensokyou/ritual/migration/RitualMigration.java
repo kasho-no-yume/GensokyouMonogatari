@@ -11,8 +11,10 @@ import com.bitsson.gensokyou.ritual.behavior.*;
 import com.bitsson.gensokyou.ritual.doll.*;
 import com.bitsson.gensokyou.ritual.model.ModelRitualPlayerSafety;
 import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -78,6 +80,13 @@ public final class RitualMigration {
     public static ItemStack voucher(MigrationToken token) {
         ItemStack stack = new ItemStack(ModItems.PACKED_RITUAL_ITEM.get());
         stack.set(ModDataComponents.RITUAL_MIGRATION.get(), token);
+        return stack;
+    }
+
+    private static ItemStack voucher(ServerLevel level, MigrationLedger.Record record) {
+        ItemStack stack = voucher(record.token());
+        stack.applyComponents(MigrationContents.itemComponents(record.data().getCompound("Cells")
+                .getCompound(Long.toString(BlockPos.ZERO.asLong())).getCompound("Config"), level.registryAccess()));
         return stack;
     }
 
@@ -248,7 +257,7 @@ public final class RitualMigration {
             ledger.transition(level, record, MigrationLedger.Stage.PACK_PUBLISHING);
             checkpoint.accept("pack_publish_reserved");
             List<ItemStack> drops = readDrops(level, record.data().getList("PackDrops", Tag.TAG_COMPOUND));
-            drops.add(voucher(record.token()));
+            drops.add(voucher(level, record));
             publish(level, BlockPos.of(record.data().getLong("Source")), record.id(), "pack", drops);
             checkpoint.accept("pack_drops_spawned");
             persistWorld(level, after);
@@ -269,13 +278,15 @@ public final class RitualMigration {
             ServerLevel level = player.serverLevel();
             var record = MigrationLedger.get(level).record(token.id());
             if (record == null || !record.token().equals(token) || record.stage() != MigrationLedger.Stage.SEALED) throw new IllegalArgumentException("invalid_token");
-            var targets = expansionPlan(level, anchor, record);
+            if (!(level.getBlockEntity(anchor) instanceof PackedRitualBlockEntity packed) || !token.equals(packed.token()))
+                throw new IllegalArgumentException("invalid_token");
+            var destination = packed.upgradeLayout();
+            var targets = expansionPlan(level, anchor, record, destination);
             List<BlockPos> obstacles = new ArrayList<>();
             for (var entry : targets.entrySet()) {
                 BlockPos pos = entry.getKey();
                 validatePosition(player, pos, false);
                 if (pos.equals(anchor)) {
-                    if (!(level.getBlockEntity(pos) instanceof PackedRitualBlockEntity packed) || !token.equals(packed.token())) throw new IllegalArgumentException("invalid_token");
                     continue;
                 }
                 BlockState current = level.getBlockState(pos);
@@ -300,7 +311,7 @@ public final class RitualMigration {
                 }
             }
             confirmations(level).remove(player.getUUID());
-            expand(player, anchor, record, targets, obstacles, stage -> {});
+            expand(player, anchor, record, targets, obstacles, stage -> {}, destination);
         } catch (RuntimeException failure) { report(player, failure); }
     }
 
@@ -371,12 +382,19 @@ public final class RitualMigration {
     }
 
     public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record) {
-        CompoundTag data = record.data();
+        return expansionPlan(level, anchor, record, record.data().contains("UpgradeLayout")
+                ? ResourceLocation.parse(record.data().getString("UpgradeLayout")) : null);
+    }
+
+    public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record,
+                                                       ResourceLocation upgradeLayout) {
+        CompoundTag data = RitualCoreUpgrade.configuration(record, upgradeLayout);
         var token = record.token();
         var structure = data.getCompound("Structure");
-        if (!token.pattern().toString().equals(structure.getString("Pattern")) || token.level() != structure.getInt("Level"))
+        if (!token.pattern().toString().equals(structure.getString("Pattern"))
+                || upgradeLayout == null && token.level() != structure.getInt("Level"))
             throw new IllegalArgumentException("template_changed");
-        Map<BlockPos, BlockState> targets = data.getBoolean("Fresh")
+        Map<BlockPos, BlockState> targets = data.getBoolean("Fresh") || upgradeLayout != null
                 ? freshTargets(com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(structure), anchor)
                 : MigrationStructure.resolve(structure, anchor);
         CompoundTag configs = data.getCompound("Cells");
@@ -399,13 +417,23 @@ public final class RitualMigration {
     /** Test seam interrupts the real persistence boundaries, not a parallel mock transaction. */
     public static void expand(ServerPlayer player, BlockPos anchor, MigrationLedger.Record record,
                               Map<BlockPos, BlockState> targets, List<BlockPos> obstacles, Consumer<String> checkpoint) {
+        expand(player, anchor, record, targets, obstacles, checkpoint, record.data().contains("UpgradeLayout")
+                ? ResourceLocation.parse(record.data().getString("UpgradeLayout")) : null);
+    }
+
+    public static void expand(ServerPlayer player, BlockPos anchor, MigrationLedger.Record record,
+                              Map<BlockPos, BlockState> targets, List<BlockPos> obstacles, Consumer<String> checkpoint,
+                              ResourceLocation upgradeLayout) {
         long phase = traceStart();
         ServerLevel level = player.serverLevel();
         MigrationLedger ledger = MigrationLedger.get(level);
         if (record.stage() != MigrationLedger.Stage.SEALED) throw new IllegalArgumentException("invalid_token");
         CompoundTag data = record.data();
-        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(data.getCompound("Structure"));
-        if (!targets.equals(expansionPlan(level, anchor, record))) throw new IllegalArgumentException("template_changed");
+        CompoundTag configuration = RitualCoreUpgrade.configuration(record, upgradeLayout);
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(configuration.getCompound("Structure"));
+        if (!targets.equals(expansionPlan(level, anchor, record, upgradeLayout))) throw new IllegalArgumentException("template_changed");
+        if (upgradeLayout == null) data.remove("UpgradeLayout");
+        else data.putString("UpgradeLayout", upgradeLayout.toString());
         data.putString("TargetDim", level.dimension().location().toString());
         data.putLong("Target", anchor.asLong());
         data.put("TargetBefore", MigrationContents.snapshot(level, targets.keySet()));
@@ -423,21 +451,27 @@ public final class RitualMigration {
         WRITING.set(level);
         boolean publishing = false;
         List<ModelRitualPlayerSafety.Relocation> relocations = List.of();
+        DataComponentMap itemComponents = level.getBlockEntity(anchor) instanceof PackedRitualBlockEntity packed
+                ? packed.components() : DataComponentMap.EMPTY;
         try {
             for (var entry : targets.entrySet()) write(level, entry.getKey(), entry.getValue(), null);
             com.bitsson.gensokyou.block.ModelRitualAssembly.bind(level, anchor, layout);
             phase = tracePhase("expand.blocksAndBind", phase);
             var core = (RitualCoreBlockEntity) level.getBlockEntity(anchor);
             var match = MigrationStructure.matchLoaded(level, anchor).orElseThrow(() -> new IllegalArgumentException("support"));
-            if (!match.patternId().equals(record.token().pattern()) || match.level() != record.token().level()) throw new IllegalArgumentException("support");
-            CompoundTag configs = data.getCompound("Cells");
+            if (!match.patternId().equals(layout.pattern()) || match.level() != layout.level()) throw new IllegalArgumentException("support");
+            CompoundTag configs = configuration.getCompound("Cells");
             for (String key : configs.getAllKeys()) {
                 BlockPos pos = anchor.offset(BlockPos.of(Long.parseLong(key)));
                 CompoundTag config = configs.getCompound(key).getCompound("Config");
                 BlockEntity be = level.getBlockEntity(pos);
                 if (!MigrationContents.supported(be) || be == null) throw new IllegalArgumentException("unsupported_block_entity");
-                if (be instanceof RitualCoreBlockEntity targetCore) targetCore.restoreMigrationConfiguration(config, match);
-                else if (be instanceof CrystalBlockEntity crystal) {
+                if (be instanceof RitualCoreBlockEntity targetCore) {
+                    targetCore.restoreMigrationConfiguration(config, match);
+                    targetCore.setComponents(DataComponentMap.builder().addAll(MigrationContents.itemComponents(config, level.registryAccess()))
+                            .addAll(itemComponents).set(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), null)
+                            .set(ModDataComponents.RITUAL_MIGRATION.get(), null).build());
+                } else if (be instanceof CrystalBlockEntity crystal) {
                     if (!crystal.restoreContentsExact(config.getCompound("CrystalContents"))) throw new IllegalArgumentException("capacity");
                 } else if (!(be instanceof RitualPedestalBlockEntity) && !(be instanceof ModelRitualPartBlockEntity)) be.loadWithComponents(config.copy(), level.registryAccess());
                 be.getPersistentData().putUUID("RitualMigrationId", record.id());
@@ -511,6 +545,8 @@ public final class RitualMigration {
                 record.data().remove("Target");
                 record.data().remove("TargetBefore");
                 record.data().remove("TargetAfter");
+                record.data().remove("UpgradeLayout");
+                record.data().remove("UnpackDrops");
             }
             ledger.transition(level, record, next);
             notifyNeighbors(level, positions(before));
@@ -749,7 +785,7 @@ public final class RitualMigration {
             // The old durable stage proves publication never began; save a new outbox reservation first.
             ledger.transition(level, record, target ? MigrationLedger.Stage.UNPACK_PUBLISHING : MigrationLedger.Stage.PACK_PUBLISHING);
             List<ItemStack> drops = readDrops(level, data.getList(target ? "UnpackDrops" : "PackDrops", Tag.TAG_COMPOUND));
-            if (!target) drops.add(voucher(record.token()));
+            if (!target) drops.add(voucher(level, record));
             publish(level, BlockPos.of(data.getLong(target ? "Target" : "Source")), record.id(), target ? "unpack" : "pack", drops);
             persistWorld(level, after);
             ledger.transition(level, record, target ? MigrationLedger.Stage.COMPLETED : MigrationLedger.Stage.SEALED);

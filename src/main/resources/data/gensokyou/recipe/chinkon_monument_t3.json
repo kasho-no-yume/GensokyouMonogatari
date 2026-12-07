@@ -5,15 +5,8 @@
   "gate": 3,
   "materials": [
     {
-      "type": "neoforge:components",
-      "items": [
-        "gensokyou:model_ritual_core",
-        "gensokyou:chinkon_monument_t2"
-      ],
-      "components": {
-        "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t2"
-      },
-      "strict": true
+      "type": "gensokyou:ritual_core_upgrade",
+      "layout": "gensokyou:chinkon_monument_t2"
     },
     {
       "item": "gensokyou:ritual_stone_3"

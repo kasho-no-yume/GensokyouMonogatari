@@ -246,14 +246,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:bousen_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:bousen_circle"
         },
         "count": 1
       },
@@ -394,15 +388,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:chinkon_monument"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:chinkon_monument"
         },
         "count": 1
       },
@@ -468,15 +455,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:chinkon_monument_t2"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t2"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:chinkon_monument_t2"
         },
         "count": 1
       },
@@ -542,15 +522,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:chinkon_monument_t3"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t3"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:chinkon_monument_t3"
         },
         "count": 1
       },
@@ -616,15 +589,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:chinkon_monument_t4"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:chinkon_monument_t4"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:chinkon_monument_t4"
         },
         "count": 1
       },
@@ -785,14 +751,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:haniyasu_kiln"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:haniyasu_kiln"
         },
         "count": 1
       },
@@ -852,14 +812,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:haniyasu_kiln_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:haniyasu_kiln_t1"
         },
         "count": 1
       },
@@ -990,14 +944,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:houjouno_teihou"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:houjouno_teihou"
         },
         "count": 1
       },
@@ -1057,14 +1005,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:houjouno_teihou_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:houjouno_teihou_t1"
         },
         "count": 1
       },
@@ -1200,14 +1142,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:hyakki_yagyo"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:hyakki_yagyo"
         },
         "count": 1
       },
@@ -1348,15 +1284,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:kagutsuchi_hearth"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kagutsuchi_hearth"
         },
         "count": 1
       },
@@ -1416,15 +1345,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:kagutsuchi_hearth_t1"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kagutsuchi_hearth_t1"
         },
         "count": 1
       },
@@ -1490,15 +1412,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core",
-            "gensokyou:kagutsuchi_hearth_t2"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kagutsuchi_hearth_t2"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kagutsuchi_hearth_t2"
         },
         "count": 1
       },
@@ -1629,14 +1544,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kami_no_megumi"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kami_no_megumi"
         },
         "count": 1
       },
@@ -1807,14 +1716,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kanayamahiko_forge"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kanayamahiko_forge"
         },
         "count": 1
       },
@@ -1879,14 +1782,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kanayamahiko_forge_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kanayamahiko_forge_t1"
         },
         "count": 1
       },
@@ -2022,14 +1919,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kayanohime_arbor"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kayanohime_arbor"
         },
         "count": 1
       },
@@ -2089,14 +1980,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kayanohime_arbor_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kayanohime_arbor_t1"
         },
         "count": 1
       },
@@ -2227,14 +2112,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kukunochi_grove"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kukunochi_grove"
         },
         "count": 1
       },
@@ -2294,14 +2173,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:kukunochi_grove_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:kukunochi_grove_t1"
         },
         "count": 1
       },
@@ -2432,14 +2305,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:nichirin_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:nichirin_circle"
         },
         "count": 1
       },
@@ -2564,14 +2431,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:oyamatsumi_shrine"
         },
         "count": 1
       },
@@ -2631,14 +2492,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:oyamatsumi_shrine_t1"
         },
         "count": 1
       },
@@ -2769,14 +2624,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:reiyoku_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:reiyoku_circle"
         },
         "count": 1
       },
@@ -3123,14 +2972,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:shiken_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:shiken_circle"
         },
         "count": 1
       },
@@ -3271,14 +3114,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:shujou_yoroku"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:shujou_yoroku"
         },
         "count": 1
       },
@@ -3338,14 +3175,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:shujou_yoroku_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:shujou_yoroku_t1"
         },
         "count": 1
       },
@@ -3481,14 +3312,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:sunako_apothecary"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:sunako_apothecary"
         },
         "count": 1
       },
@@ -3634,14 +3459,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:tsukikage_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:tsukikage_circle"
         },
         "count": 1
       },
@@ -3771,14 +3590,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:tsukumogami_mound"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:tsukumogami_mound"
         },
         "count": 1
       },
@@ -3843,14 +3656,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:tsukumogami_mound_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:tsukumogami_mound_t1"
         },
         "count": 1
       },
@@ -3986,14 +3793,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:watatsumi_sanctuary"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:watatsumi_sanctuary"
         },
         "count": 1
       },
@@ -4053,14 +3854,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:watatsumi_sanctuary_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:watatsumi_sanctuary_t1"
         },
         "count": 1
       },
@@ -4206,14 +4001,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:wujinzang_vault"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:wujinzang_vault"
         },
         "count": 1
       },
@@ -4278,14 +4067,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:wujinzang_vault_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:wujinzang_vault_t1"
         },
         "count": 1
       },
@@ -4451,14 +4234,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:yumewatari_circle"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:yumewatari_circle"
         },
         "count": 1
       },
@@ -4518,14 +4295,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:yumewatari_circle_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:yumewatari_circle_t1"
         },
         "count": 1
       },
@@ -4656,14 +4427,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:zaohua_orrery"
         },
         "count": 1
       },
@@ -4723,14 +4488,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t1"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:zaohua_orrery_t1"
         },
         "count": 1
       },
@@ -4796,14 +4555,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t2"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:zaohua_orrery_t2"
         },
         "count": 1
       },
@@ -4869,14 +4622,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t3"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:zaohua_orrery_t3"
         },
         "count": 1
       },
@@ -4942,14 +4689,8 @@
     "costs": [
       {
         "ingredient": {
-          "type": "neoforge:components",
-          "items": [
-            "gensokyou:model_ritual_core"
-          ],
-          "components": {
-            "gensokyou:model_ritual_layout": "gensokyou:zaohua_orrery_t4"
-          },
-          "strict": true
+          "type": "gensokyou:ritual_core_upgrade",
+          "layout": "gensokyou:zaohua_orrery_t4"
         },
         "count": 1
       },

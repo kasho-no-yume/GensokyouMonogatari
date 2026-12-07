@@ -16,6 +16,7 @@
   "gui.gensokyou.ritual_workbench.gate.5": "Unlock: tempering tier 5",
   "gensokyou.book.ritual.workbench.name": "Ritual Workshop",
   "gensokyou.book.ritual.workbench.text": "Select a ritual on the left. Its ordered recipe appears in the 9×9 grid. Click a material row to fill every matching cell from your inventory, then craft and collect the core.$(br2)The workbench stores materials and results between visits. Each ritual entry shows its exact workbench recipe.",
+  "gensokyou.book.ritual.workbench.upgrades": "Begin with the ritual's lowest tier and a basic ritual core at the center. To upgrade, use the same ritual's preceding tier core or packed ritual, then add the new tier's stones, stands and themed materials.$(br2)Used rituals retain their spirit cache, settings, custom name and vault contents through upgrades. Packed rituals can be upgraded repeatedly before unfolding. Empty containers used as consumed materials first.",
   "block.gensokyou.wujinzang_vault": "Wujinzang Vault",
   "block.gensokyou.wujinzang_vault_part": "Wujinzang Treasury",
   "block.gensokyou.wujinzang_vault_tray": "Vault Crystal Stand",

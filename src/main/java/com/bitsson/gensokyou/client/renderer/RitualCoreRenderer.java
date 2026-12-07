@@ -226,7 +226,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                     effects, dispatcher.camera.rotation());
         }
         if (model != null) {
-            ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + partialTick), blockEntity.getBlockState(),
+            ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + (double) partialTick), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay);
             if (model.pattern().equals(RitualBehaviors.HYAKKI_YAGYO)) {
                 // The delivered altar deliberately leaves its anchor empty.
@@ -245,7 +245,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             }
         } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
-        double now = level.getGameTime() + partialTick;
+        double now = level.getGameTime() + (double) partialTick;
         // ⚠️ camRot MUST 在**分发之前**每帧设一次。camera-facing billboard（灵浴灵气、
         // 召唤降柱、召唤烟圈）要靠它把面片转向相机；早前它只在 renderOrb / renderSummon
         // **内部**设，于是本 kind 拿到的是上一帧残留值或单位四元数 —— billboard 恒朝 +Z，

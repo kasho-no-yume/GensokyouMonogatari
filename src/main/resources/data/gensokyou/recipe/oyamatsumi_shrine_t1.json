@@ -5,14 +5,8 @@
   "gate": 1,
   "materials": [
     {
-      "type": "neoforge:components",
-      "items": [
-        "gensokyou:model_ritual_core"
-      ],
-      "components": {
-        "gensokyou:model_ritual_layout": "gensokyou:oyamatsumi_shrine"
-      },
-      "strict": true
+      "type": "gensokyou:ritual_core_upgrade",
+      "layout": "gensokyou:oyamatsumi_shrine"
     },
     {
       "item": "gensokyou:ritual_stone_1"

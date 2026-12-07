@@ -1,6 +1,6 @@
 """Generate/check ritual recipes from the sole authored cost manifest.
 
-See docs/ritual-crafting-guidelines.md for progression, layout and empty-core rules.
+See docs/ritual-crafting-guidelines.md for progression, layout and state-preserving upgrades.
 """
 import argparse
 import json
@@ -58,9 +58,11 @@ def validate(entries):
             continue
         assert entry["recipe_status"] == ("designed" if entry["tier"] <= 2 else "provisional-high-tier"), entry["layout"]
         core = entry["costs"][0]["ingredient"]
-        components = {} if previous is None else {COMPONENT: "gensokyou:" + previous["layout"]}
-        assert core.get("type") == "neoforge:components" and core.get("strict") is True and core["components"] == components, entry["layout"]
-        assert core["items"][0] == ("gensokyou:ritual_core" if previous is None else "gensokyou:model_ritual_core"), entry["layout"]
+        if previous is None:
+            assert core.get("type") == "neoforge:components" and core.get("strict") is True and core["components"] == {}, entry["layout"]
+            assert core["items"][0] == "gensokyou:ritual_core", entry["layout"]
+        else:
+            assert core == {"type": "gensokyou:ritual_core_upgrade", "layout": "gensokyou:" + previous["layout"]}, entry["layout"]
         items = set()
         for cost in entry["costs"][1:]:
             assert cost["count"] > 0, entry["layout"]

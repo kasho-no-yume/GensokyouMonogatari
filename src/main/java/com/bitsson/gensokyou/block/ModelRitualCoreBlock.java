@@ -26,7 +26,10 @@ import javax.annotation.Nullable;
 
 /** Running model anchor: BE, menus, battery, behavior and redstone lifecycle. */
 public final class ModelRitualCoreBlock extends RitualCoreBlock implements EntityBlock {
-    public ModelRitualCoreBlock(Properties properties) { super(properties); }
+    public ModelRitualCoreBlock(Properties properties) {
+        // Dynamic shapes have no cached solidity; keep fluids from replacing the model's render owner.
+        super(properties.forceSolidOn());
+    }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RitualCoreBlockEntity(pos, state);
     }

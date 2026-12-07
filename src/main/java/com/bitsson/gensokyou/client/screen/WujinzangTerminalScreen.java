@@ -52,13 +52,9 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
     private static final int COLOR_TEXT = 0xFF404040;
     private static final int COLOR_OK = 0xFF2E8B57;
     private static final int COLOR_BAD = 0xFFB22222;
-    /**
-     * 格内计数色：深紫红。
-     *
-     * <p>此前是纯白 {@code 0xFFFFFFFF} —— 樱符面板的格底是浅粉（凹底 0xF3D8DF），
-     * 白字在浅粉上几乎看不见（无尽藏晶面板已改过，无尽藏这边漏了）。
-     */
-    private static final int COLOR_COUNT = SakuraPalette.INK;
+    /** 数量标记：米白字配实色墨底，叠在物品图标上仍保持清晰。 */
+    private static final int COLOR_COUNT = SakuraPalette.CREAM;
+    private static final int COLOR_COUNT_BG = SakuraPalette.INK;
     private static final int COLOR_BAR_TRACK = SakuraPalette.SCROLL_TRACK;
     private static final int COLOR_BAR_THUMB = SakuraPalette.SCROLL_THUMB;
 
@@ -287,16 +283,14 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
             graphics.renderItem(view.stack(), x, y);
             String text = InfoLine.compact(view.count());
             int width = this.font.width(text);
-            float scale = switch (text.length()) {
-                case 1, 2 -> 1.0F;
-                case 3 -> 0.85F;
-                case 4 -> 0.7F;
-                default -> 0.58F;
-            };
+            // 连同左右各 1px 的底衬留白一起限制在 16px 内。
+            float scale = Math.min(1.0F, 16.0F / (width + 2));
             graphics.pose().pushPose();
-            graphics.pose().translate(x + 17.0F, y + 16.0F, 200.0F);
+            graphics.pose().translate(x + 16.0F, y + 16.0F, 200.0F);
             graphics.pose().scale(scale, scale, 1.0F);
-            graphics.drawString(this.font, text, -width, -this.font.lineHeight, COLOR_COUNT, true);
+            graphics.fill(-width - 1, -this.font.lineHeight - 1, 1, 0, COLOR_COUNT_BG);
+            graphics.pose().translate(0.0F, 0.0F, 1.0F);
+            graphics.drawString(this.font, text, -width, -this.font.lineHeight, COLOR_COUNT, false);
             graphics.pose().popPose();
         }
     }

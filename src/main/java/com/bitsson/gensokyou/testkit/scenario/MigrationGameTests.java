@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.ritual.behavior.*;
 import com.bitsson.gensokyou.ritual.migration.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
@@ -51,6 +52,7 @@ public final class MigrationGameTests {
     private static void crashBoundary(GameTestHelper test, String checkpoint, boolean target) {
         var core = build(test, RitualBehaviors.WUJINZANG, 0);
         var level = test.getLevel();
+        core.setComponents(DataComponentMap.builder().set(DataComponents.CUSTOM_NAME, Component.literal("boundary vault")).build());
         var player = actor(test, core.getBlockPos());
         BlockPos anchor = core.getBlockPos();
         BlockPos crystalPos = RitualPedestals.positions(core.activeMatch()).getFirst().above();
@@ -91,6 +93,9 @@ public final class MigrationGameTests {
         test.assertValueEqual(restored.stage(), expected, "restart boundary result: " + checkpoint);
         int after = items(level, anchor, ModItems.PACKED_RITUAL_ITEM.get());
         test.assertValueEqual(after, before + (checkpoint.equals("pack_committed") ? 1 : 0), "only proven unpublished voucher may be delivered");
+        test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(6)).stream()
+                .map(ItemEntity::getItem).filter(s -> s.is(ModItems.PACKED_RITUAL_ITEM.get()))
+                .allMatch(s -> s.getHoverName().getString().equals("boundary vault")), "published and replayed vouchers preserve metadata");
         int dirtAfter = items(level, anchor, Items.DIRT);
         test.assertValueEqual(dirtAfter, dirtBefore + (checkpoint.equals("target_committed") ? 1 : 0), "only proven unpublished obstacle drop may be delivered");
         if (checkpoint.equals("unpack_drops_spawned") || target && checkpoint.equals("completed")) {
