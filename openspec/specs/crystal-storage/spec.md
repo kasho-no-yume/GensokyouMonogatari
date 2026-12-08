@@ -8,7 +8,7 @@ TBD - created by archiving change add-crystal-storage. Update Purpose after arch
 无尽藏晶 SHALL 以「类型 → 长计数」模型存储物品：每一类型恰好占据一格，计数 MAY 超过该物品的堆叠上限。晶块 SHALL 持久化一个存储模式，二选一：
 
 - **A 模式（类型制）**：容量约束为类型数上限（config `STORAGE_MAX_TYPES`，默认 30）与每类型计数上限（config `STORAGE_PER_TYPE_CAP`，默认 `Integer.MAX_VALUE`，可调至 `Long.MAX_VALUE`）；
-- **B 模式（总量制）**：容量约束为全局物品总数上限（config `STORAGE_TOTAL_CAPACITY`，默认 2000），种类不限。
+- **B 模式（总量制）**：容量约束为全局物品总数上限（config `STORAGE_TOTAL_CAPACITY`，默认 640），种类不限。
 
 新放置或由仪式生成的晶块 SHALL 默认为 A 模式；存档中无模式字段的旧晶块 SHALL 回退为 B 模式。同种物品 SHALL 恒合并进同一条目；A 模式下异种条目数 MUST NOT 超过类型数上限。
 
@@ -25,7 +25,7 @@ TBD - created by archiving change add-crystal-storage. Update Purpose after arch
 - **THEN** 合并进既有圆石条目，计数增加
 
 #### Scenario: B 模式维持总量语义
-- **WHEN** B 模式藏晶池内已有 1999 个圆石时插入 64 个圆石
+- **WHEN** B 模式藏晶池内已有 639 个圆石时插入 64 个圆石
 - **THEN** 仅收纳 1 个，其余 63 个返回调用方，总数不超过 `STORAGE_TOTAL_CAPACITY`
 
 #### Scenario: B 模式不限种类
@@ -34,7 +34,7 @@ TBD - created by archiving change add-crystal-storage. Update Purpose after arch
 
 #### Scenario: 旧档回退 B 模式
 - **WHEN** 加载一个未存有模式字段的旧存档晶块
-- **THEN** 其按 B 模式（总量 2000、不限种类）工作
+- **THEN** 其按 B 模式（总量默认 640、不限种类）工作
 
 #### Scenario: 空箱
 - **WHEN** 藏晶从未被放入任何物品

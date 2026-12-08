@@ -47,7 +47,7 @@ public final class WujinzangStorage {
     public static final int GROUP_NONE = 0;
     /** 类型制组（可堆叠：30 类 × long）。 */
     public static final int GROUP_TYPED = 1;
-    /** 总量制组（带组件/不可堆叠：2000 件不限种类）。 */
+    /** 总量制组（带组件/不可堆叠：默认 640 件不限种类）。 */
     public static final int GROUP_TOTAL = 2;
 
     private static final String TAG_GROUPS = "Grp";
