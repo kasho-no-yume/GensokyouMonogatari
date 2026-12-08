@@ -392,7 +392,7 @@ public final class GensokyouServerConfig {
         BUILDER.pop();
         BUILDER.push("crystal");
         STORAGE_TOTAL_CAPACITY = BUILDER.comment("B mode (total) capacity: total item count the crystal can hold, any mix of types (a count budget, not a fixed slot count)")
-                .defineInRange("storageTotalCapacity", 2000, 1, 1000000);
+                .defineInRange("storageTotalCapacity", 640, 1, 1000000);
         STORAGE_MAX_TYPES = BUILDER.comment("A mode (typed) capacity: max number of distinct item types the crystal can hold")
                 .defineInRange("storageMaxTypes", 30, 1, 1024);
         STORAGE_PER_TYPE_CAP = BUILDER.comment("A mode (typed) capacity: max count per single item type (default Integer.MAX_VALUE)")

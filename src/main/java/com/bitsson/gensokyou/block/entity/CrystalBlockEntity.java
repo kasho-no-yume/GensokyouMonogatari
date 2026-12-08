@@ -37,7 +37,7 @@ import com.bitsson.gensokyou.ritual.behavior.WujinzangRecovery;
  *
  * <p><b>A 模式（TYPED，新块默认）</b>：类型数上限 {@code STORAGE_MAX_TYPES}（默认 30），
  * 每类型计数上限 {@code STORAGE_PER_TYPE_CAP}（默认 {@link Integer#MAX_VALUE}）；一格一种，同种恒合并。
- * <b>B 模式（TOTAL，旧档回退）</b>：全局总件数上限 {@code STORAGE_TOTAL_CAPACITY}（默认 2000），种类不限。
+ * <b>B 模式（TOTAL，旧档回退）</b>：全局总件数上限 {@code STORAGE_TOTAL_CAPACITY}（默认 640），种类不限。
  * 模式持久化于 {@code Mode} 字段；旧存档缺失该字段时按 B 模式读取。
  *
  * <p>插入路径统一过闸：拒绝能装物品的容器与单件 NBT 序列化超限的物品。
