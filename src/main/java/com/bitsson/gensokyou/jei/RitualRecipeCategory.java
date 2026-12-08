@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.jei;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.ritual.RitualBehaviors;
 import com.bitsson.gensokyou.ritual.RitualRecipe;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /**
  * 仪式配方卡页签（grace-ux-and-jei-tabs D2/D3）：一页签一仪式，卡面 170×90 固定版面——
- * 标题行（配方本地化名 + 结构阶级）、原料网格（9 槽/行至多两行，不截断）、
+ * 标题行（配方本地化名 + 结构需求）、原料网格（9 槽/行至多两行，不截断）、
  * 箭头 + 产物槽/效果名行、底行（灵力消耗 + 玩家阶级前置）。
  * patternId=null 的实例为兜底页签，收未登记专属页签的仪式配方。
  */
@@ -127,9 +128,10 @@ public class RitualRecipeCategory implements IRecipeCategory<RitualRecipeCardWra
         if (showRecipeName) {
             graphics.drawString(font, definition.displayName(), 4, 2, TITLE_COLOR, false);
         }
-        Component tier = Component.translatable(
-                "jei." + Gensokyou.MODID + ".recipe.tier", definition.minTier());
-        graphics.drawString(font, tier, WIDTH - 4 - font.width(tier), 2, SUBTLE_COLOR, false);
+        if (!definition.patternId().equals(RitualBehaviors.ZAOHUA)) {
+            Component requirement = definition.structureRequirement();
+            graphics.drawString(font, requirement, WIDTH - 4 - font.width(requirement), 2, SUBTLE_COLOR, false);
+        }
         int arrowX = OUT_CENTER_X - 9 - 9 - arrow.getWidth();
         arrow.draw(graphics, arrowX, ARROW_Y);
         if (definition.resultStack() == null && definition.effect() != null) {

@@ -31,7 +31,7 @@ class NetherWeaponCoreRecipeResourceTest {
             "assets/gensokyou/patchouli_books/gensokyou_book/en_us/entries");
 
     @Test
-    void tierFilteringAndRecipeSelectionStayStable() throws Exception {
+    void creationAvailabilityUsesPedestalCapacityAndRecipeSelectionStaysStable() throws Exception {
         JsonObject root = readJson(RITUAL_RECIPES);
         JsonArray recipes = root.getAsJsonArray("recipes");
         // 计数哨兵：原有 59 条，加上灵力氧化器和灵力冻结器各一条。
@@ -42,17 +42,22 @@ class NetherWeaponCoreRecipeResourceTest {
         List<JsonObject> jsonRecipes = new ArrayList<>();
         for (JsonElement element : recipes) {
             jsonRecipes.add(element.getAsJsonObject());
+            assertFalse(element.getAsJsonObject().has("minTier"), "造化配方按实际供位匹配");
         }
         assertTrue(names(jsonRecipes).contains("zaohua_danmaku_weapon_frame"));
-        assertFalse(availableAt(jsonRecipes, 0).contains("zaohua_danmaku_weapon_frame"));
+        assertTrue(availableAt(jsonRecipes, 0).contains("zaohua_danmaku_weapon_frame"));
         assertTrue(availableAt(jsonRecipes, 1).contains("zaohua_danmaku_weapon_frame"));
-        assertFalse(availableAt(jsonRecipes, 1).contains("zaohua_spirit_core_2"));
+        assertTrue(availableAt(jsonRecipes, 0).contains("zaohua_spirit_core_2"));
         assertTrue(availableAt(jsonRecipes, 2).contains("zaohua_spirit_core_2"));
+        assertFalse(availableAt(jsonRecipes, 0).contains("zaohua_spirit_core_3"));
+        assertTrue(availableAt(jsonRecipes, 1).contains("zaohua_spirit_core_3"));
+        assertFalse(availableAt(jsonRecipes, 2).contains("zaohua_spirit_core_5"));
+        assertTrue(availableAt(jsonRecipes, 3).contains("zaohua_spirit_core_5"));
         assertTrue(availableAt(jsonRecipes, 0).containsAll(
                 List.of("zaohua_spirit_oxidizer", "zaohua_spirit_freezer")));
 
         JsonObject frame = byName(jsonRecipes, "zaohua_danmaku_weapon_frame");
-        assertEquals(1, frame.get("minTier").getAsInt());
+        assertFalse(frame.has("minTier"));
         assertEquals(20000, frame.get("spCost").getAsInt());
         assertEquals("gensokyou:danmaku_weapon", frame.getAsJsonObject("result").get("item").getAsString());
 
@@ -97,6 +102,8 @@ class NetherWeaponCoreRecipeResourceTest {
             } else {
                 assertEquals("gensokyou:ritual_page", type);
                 assertTrue(recipeNames.contains(recipeId.substring("gensokyou:".length())));
+                assertFalse(entry.has("advancement"), "造化配方词条常驻可见");
+                assertFalse(entry.has("secret"));
             }
         }
         JsonObject zaohuaEntry = readJson(ENTRIES.resolve("ritual_zaohua_circle.json"));
@@ -172,7 +179,7 @@ class NetherWeaponCoreRecipeResourceTest {
         List<JsonObject> recipes = objects(readJson(RITUAL_RECIPES).getAsJsonArray("recipes"));
         assertFalse(names(recipes).contains("zaohua_broken_spell_card_star"));
         JsonObject star = byName(recipes, "zaohua_spellcard_star");
-        assertEquals(0, star.get("minTier").getAsInt(), "符卡星重铸维持 0 阶");
+        assertFalse(star.has("minTier"), "符卡星重铸按 8 座祭品台匹配");
         assertEquals(8, star.getAsJsonArray("ingredients").get(0).getAsJsonObject().get("count").getAsInt());
     }
 
@@ -241,10 +248,17 @@ class NetherWeaponCoreRecipeResourceTest {
                 .findFirst().orElseThrow();
     }
 
-    private static Set<String> availableAt(List<JsonObject> recipes, int level) {
+    private static Set<String> availableAt(List<JsonObject> recipes, int level) throws Exception {
+        String layout = "zaohua_orrery" + (level == 0 ? "" : "_t" + level);
+        int capacity = readJson(ROOT.resolve("data/gensokyou/model_rituals/" + layout + ".json"))
+                .getAsJsonArray("slotOrder").size();
         Set<String> names = new HashSet<>();
         for (JsonObject recipe : recipes) {
-            if (recipe.get("minTier").getAsInt() <= level) {
+            int total = 0;
+            for (JsonElement ingredient : recipe.getAsJsonArray("ingredients")) {
+                total += ingredient.getAsJsonObject().get("count").getAsInt();
+            }
+            if (total <= capacity) {
                 names.add(recipe.get("name").getAsString());
             }
         }

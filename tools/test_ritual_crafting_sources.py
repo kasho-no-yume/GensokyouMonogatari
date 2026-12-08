@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from audit_ritual_crafting_sources import audit
+from audit_ritual_crafting_sources import audit, graph, layout_node
 from ritual_workbench_recipes import MANIFEST, read
 
 
@@ -28,13 +28,30 @@ class RitualCraftingSourcesTest(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "nichirin_circle_t1: minecraft:end_rod"):
             audit(entries)
 
-    def test_refinery_bootstrap_cycle_is_rejected(self):
+    def test_refinery_materials_fit_the_zero_tier_creation_ritual(self):
         entries = copy.deepcopy(read(MANIFEST))
         entry = next(e for e in entries if e["layout"] == "zaohua_orrery_t1")
-        # Spirit iron needs spirit charcoal, whose recipe needs this very ritual.
+        # The eight-item charcoal recipe runs before upgrading the creation core.
         entry["costs"][-1]["ingredient"] = {"item": "gensokyou:spirit_iron"}
-        with self.assertRaisesRegex(AssertionError, "zaohua_orrery_t1: gensokyou:spirit_iron"):
+        stages, _ = audit(entries)
+        self.assertIn("gensokyou:spirit_charcoal", stages[1])
+        self.assertIn(layout_node("zaohua_orrery_t1"), stages[1])
+
+    def test_refinery_bootstrap_cycle_is_rejected(self):
+        entries = copy.deepcopy(read(MANIFEST))
+        entry = next(e for e in entries if e["layout"] == "zaohua_orrery")
+        entry["costs"][-1]["ingredient"] = {"item": "gensokyou:spirit_iron"}
+        with self.assertRaisesRegex(AssertionError, "zaohua_orrery: gensokyou:spirit_iron"):
             audit(entries)
+
+    def test_creation_routes_use_the_first_layout_with_enough_pedestals(self):
+        routes, _ = graph(read(MANIFEST))
+        for recipe, layout in (("zaohua_spirit_core_2", "zaohua_orrery"),
+                               ("zaohua_spirit_core_3", "zaohua_orrery_t1"),
+                               ("zaohua_spirit_core_4", "zaohua_orrery_t2"),
+                               ("zaohua_spirit_core_5", "zaohua_orrery_t3")):
+            route = next(r for r in routes if r.source == "ritual_recipes/" + recipe)
+            self.assertEqual(layout_node(layout), route.requires[0])
 
 
 if __name__ == "__main__":

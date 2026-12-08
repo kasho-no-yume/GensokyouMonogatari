@@ -65,7 +65,7 @@
 - **THEN** 两条均加载成功，日志输出互含 WARN（B ⊇ A）
 
 ### Requirement: minTier 等级门槛
-配方 SHALL 支持 minTier 过滤：仅当当前匹配等级 ≥ minTier 时该配方可用；minTier 取值 0..5（0 对全部阶级可用，天然不设限）。高等级结构由此自然获得低等级配方的超集。
+使用阶级门槛的仪式配方 SHALL 支持 minTier 过滤：仅当当前匹配等级 ≥ minTier 时该配方可用；minTier 取值 0..5（0 对全部阶级可用，天然不设限）。高等级结构由此自然获得低等级配方的超集。源初造化之仪（`gensokyou:zaohua_circle`）的配方 SHALL 按实际供位与原料匹配开放，加载时将遗留 `minTier` 归一为 0，具体契约见 `zaohua-crafting`。
 
 #### Scenario: 0 阶可用
 - **WHEN** 0 阶成型结构查询 minTier=0 的配方
@@ -80,7 +80,7 @@
 - **THEN** 仅 minTier≤1 的配方保持可用
 
 ### Requirement: 启动型执行
-activation 配方 SHALL 在仪式启动触发时解析：等级过滤后找到匹配配方方可启动，成功后扣减原料、将配方 id 存入核心 BE 并交由行为回调处理（effect 字段解释权在行为侧）。声明 `match:"max"` 配方的仪式 SHALL 在**全部候选 max 配方中取最大匹配者**（而非按 loader 序首个严格等值命中者）进入执行。无配方仪式 SHALL 保持既有启动路径。停止或结构失效 SHALL 清除激活配方 id。
+activation 配方 SHALL 在仪式启动触发时解析：按仪式自身的配方可用规则找到匹配配方方可启动，成功后扣减原料、将配方 id 存入核心 BE 并交由行为回调处理（effect 字段解释权在行为侧）。源初造化 SHALL 在该仪式全部 activation 配方中直接执行原料匹配。声明 `match:"max"` 配方的仪式 SHALL 在**全部候选 max 配方中取最大匹配者**（而非按 loader 序首个严格等值命中者）进入执行。无配方仪式 SHALL 保持既有启动路径。停止或结构失效 SHALL 清除激活配方 id。
 
 #### Scenario: 召唤执行
 - **WHEN** 台面摆齐召唤配方原料并点击启动
@@ -111,7 +111,7 @@ passive 配方 SHALL 在结构成型期间按周期自动匹配：成功即扣�
 
 ### Requirement: 配方原料总量不超过祭品台容量
 
-仪式配方的归一化原料总量（`Σcount`，按物品身份跨条目累加后再求和）MUST NOT 超过其 `minTier` 对应结构阶级的祭品台数量：`Σcount ≤ pedestals(minTier)`。祭品台恒为「一台一件」，超出台位预算的原料无处安放，该配方将在启动/周期匹配时**永久静默失配**——这是配置期即可判定的缺陷，MUST 在离线校验阶段拦截。
+使用阶级门槛的仪式配方，其归一化原料总量（`Σcount`，按物品身份跨条目累加后再求和）MUST NOT 超过其 `minTier` 对应结构阶级的祭品台数量：`Σcount ≤ pedestals(minTier)`。源初造化的配方 SHALL 满足 `Σcount ≤ max(pedestals)`，校验其至少可在一个已登记阶级上完整摆放，实际执行由当前结构的供位与原料匹配决定。祭品台恒为「一台一件」，超出全部可用结构台位预算的配方 SHALL 在离线校验阶段拦截。
 
 容量校验 SHALL 作为数据规约由离线 / CI 校验执行：遍历 `data/gensokyou/ritual_recipes/*.json` 与展开后的 pattern 切片，比对台位数，违规报 ERROR（含配方 id、`Σcount` 与可用台位数）。校验 MUST NOT 依赖加载期的跨重载器调用。
 
@@ -131,4 +131,3 @@ passive 配方 SHALL 在结构成型期间按周期自动匹配：成功即扣�
 
 - **WHEN** 校验八百万神恩 10 条配方
 - **THEN** 每条 `Σcount` 恰等于其 `minTier` 对应台位数（4/8/12/16/20），任何留余量或超量均报 ERROR
-

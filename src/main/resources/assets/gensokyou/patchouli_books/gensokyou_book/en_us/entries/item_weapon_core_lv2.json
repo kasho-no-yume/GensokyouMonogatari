@@ -14,7 +14,5 @@
       "ritual": "gensokyou:zaohua_circle",
       "recipe": "gensokyou:zaohua_weapon_core_lv2"
     }
-  ],
-  "advancement": "gensokyou:guide/end_unlock",
-  "secret": true
+  ]
 }

@@ -58,11 +58,11 @@ JEI 注册与绘制逻辑 SHALL 仅在客户端路径执行；dedicated server �
 - **THEN** 全部页签有卡片内容（不因客户端未加载服务端数据加载器而空白）
 
 ### Requirement: 仪式配方卡
-`ritual_recipes` 中每条配方 SHALL 呈现为其所属仪式页签下的一张配方卡：输入区按原料逐项展示物品 ×数量，原料超过单行容量时 SHALL 换行展示，MUST NOT 截断；输出区展示 result 物品，无 result 的 effect 配方以本地化效果名文本呈现；卡片 SHALL 标注 spCost（灵力消耗）、minTier（结构阶级，本地化呈现），minPlayerTier > 0 时 SHALL 一并标注玩家阶级前置。卡面各元素 MUST NOT 相互重叠。卡片数据 SHALL 仅由数据文件自动派生。除造化页签外，配方名与效果名 SHALL 经语言键渲染（配方名 `jei.<ns>.recipe.<path>`，效果名 `jei.<ns>.effect.<path>`），中英文环境下 MUST NOT 出现裸 id 或回退英文路径；造化页签的配方卡 MUST NOT 绘制配方名（其原料/产物/阶级信息已足以辨识），结构阶级角标保留。
+`ritual_recipes` 中每条配方 SHALL 呈现为其所属仪式页签下的一张配方卡：输入区按原料逐项展示物品 ×数量，原料超过单行容量时 SHALL 换行展示，MUST NOT 截断；输出区展示 result 物品，无 result 的 effect 配方以本地化效果名文本呈现；卡片 SHALL 标注 spCost（灵力消耗）。造化配方卡 SHALL 仅呈现原料、产物与灵力费用，顶部留白；其他仪式 SHALL 显示 minTier（本地化结构阶级），minPlayerTier > 0 时 SHALL 一并标注玩家阶级前置。卡面各元素 MUST NOT 相互重叠。卡片数据 SHALL 仅由数据文件自动派生。除造化页签外，配方名与效果名 SHALL 经语言键渲染（配方名 `jei.<ns>.recipe.<path>`，效果名 `jei.<ns>.effect.<path>`），中英文环境下 MUST NOT 出现裸 id 或回退英文路径。
 
 #### Scenario: 实物产物卡
 - **WHEN** 查看一条带 result 的加工配方卡
-- **THEN** 输入区网格化显示全部原料与数量（超限换行），输出区显示产物，下方标注灵力消耗与阶级门槛
+- **THEN** 输入区网格化显示全部原料与数量（超限换行），输出区显示产物，并标注灵力消耗与所属仪式的结构需求
 
 #### Scenario: 效果型卡
 - **WHEN** 查看一条仅含 effect 的神恩配方卡
@@ -74,7 +74,7 @@ JEI 注册与绘制逻辑 SHALL 仅在客户端路径执行；dedicated server �
 
 #### Scenario: 造化页签无配方名
 - **WHEN** 查看源初造化之仪页签下的任意配方卡
-- **THEN** 卡面不出现配方名标题文本，仅保留右上角结构阶级角标与原料/产物/费用区
+- **THEN** 卡面顶部留白，呈现原料/产物/费用区
 
 ### Requirement: 每仪式独立配方页签
 拥有配方的每个仪式 pattern SHALL 呈现于其专属 JEI 页签：页签标题为该仪式的本地化名称（复用 `jei.gensokyou.ritual.<path>` 键族）；已登记专属页签的仪式之配方卡 MUST NOT 落入兜底页签，也不再存在把全部仪式混在一起的"仪式配方"总页签。未在代码登记专属页签的 pattern 之配方 SHALL 归入唯一兜底页签（无内容时该兜底页签 MUST 隐藏不占侧栏），以保证"新增配方文件零 Java 亦可查看"。为既有配方仪式增设专属页签 SHALL 仅需在代码页签清单增加一行登记；`ritual_recipes` 中全部仪式（源初造化、八百万神恩、百鬼夜行、星移之仪）SHALL 均已登记专属页签，当前数据下兜底页签 MUST NOT 出现在侧栏。
@@ -150,4 +150,3 @@ JEI 的配方库为可丢弃的会话态：每次进入世界、每次资源重�
 
 - **WHEN** 某页签在当前数据下无任何卡片
 - **THEN** 该页签不显示于侧栏（此为预期行为，区别于"本应有内容却消失"）
-

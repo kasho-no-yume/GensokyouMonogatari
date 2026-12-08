@@ -181,7 +181,7 @@ public class RitualRecipeLoader extends SimpleJsonResourceReloadListener {
         RitualRecipe.Mode mode = parseMode(GsonHelper.getAsString(json, "mode", "activation"));
         RitualRecipe.MatchMode matchMode =
                 parseMatch(GsonHelper.getAsString(json, "match", "exact"));
-        int minTier = clampMinTier(GsonHelper.getAsInt(json, "minTier", 1));
+        int minTier = parseMinTier(patternId, json);
         int minPlayerTier = Math.max(0, GsonHelper.getAsInt(json, "minPlayerTier", 0));
         List<RitualRecipe.Ingredient> ingredients = new ArrayList<>();
         for (JsonElement element : GsonHelper.getAsJsonArray(json, "ingredients")) {
@@ -233,6 +233,12 @@ public class RitualRecipeLoader extends SimpleJsonResourceReloadListener {
     /** minTier 下限 0（0 阶可用配方；负值夹到 0）。默认 1 由调用方 GsonHelper 提供。 */
     static int clampMinTier(int raw) {
         return Math.max(0, raw);
+    }
+
+    /** 造化配方以实际供位匹配为准；兼容旧数据中遗留的 minTier。 */
+    static int parseMinTier(ResourceLocation patternId, JsonObject json) {
+        return patternId.equals(RitualBehaviors.ZAOHUA) ? 0
+                : clampMinTier(GsonHelper.getAsInt(json, "minTier", 1));
     }
 
     /**

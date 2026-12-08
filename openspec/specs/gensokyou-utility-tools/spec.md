@@ -100,7 +100,7 @@ TBD - created by archiving change add-gensokyou-material-uses. Update Purpose af
   四角 `minecraft:iron_ingot`、四边中 `gensokyou:ritual_stone_0`、
   正中 `gensokyou:refined_cinnabar`（图案 `ISI / SCS / ISI`）。
 - 灵力引爆器 SHALL 经源初造化之仪配方 `zaohua_spirit_bomb` 产出，该配方 SHALL 声明
-  `mode:"activation"`、`match:"max"`、`minTier:1`、`spCost:20000`，原料 SHALL 为
+  `mode:"activation"`、`match:"max"`、`spCost:20000`，原料 SHALL 为
   `gensokyou:ritual_stone_1×1 + gensokyou:spirit_iron×2 + gensokyou:refined_cinnabar×2
   + minecraft:gunpowder×4 + minecraft:amethyst_shard×2`，产出 `gensokyou:spirit_bomb×1`。
 
@@ -112,9 +112,9 @@ TBD - created by archiving change add-gensokyou-material-uses. Update Purpose af
 - **WHEN** 玩家在 ≥1 阶源初造化之仪摆齐引爆器原料、灵力足额并触发合成
 - **THEN** 消耗 20,000 灵力与一份原料，产出一个灵力引爆器
 
-#### Scenario: 零阶造化不可造引爆器
-- **WHEN** 玩家在 0 阶源初造化的祭品台摆齐引爆器原料并触发
-- **THEN** 配方因 `minTier:1` 不匹配被拒绝执行，不消耗灵力与原料、不产出物品
+#### Scenario: 零阶供位不足以摆齐引爆器原料
+- **WHEN** 玩家尝试在 0 阶源初造化的 8 座祭品台摆放需要 11 件原料的引爆器配方并触发
+- **THEN** 因原料未能完整匹配而保持空闲，台面物品与供能核心灵力保持原样
 
 #### Scenario: 入口配方不含高阶料
 - **WHEN** 审查两工具配方的全部原料

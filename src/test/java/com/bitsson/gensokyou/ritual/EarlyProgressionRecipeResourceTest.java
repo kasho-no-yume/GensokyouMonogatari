@@ -75,7 +75,7 @@ class EarlyProgressionRecipeResourceTest {
     @Test
     void tierOneStoneFitsZeroTierAndUsesMagicWood() throws Exception {
         JsonObject stone = byName(recipes(ZAOHUA), "zaohua_stone_t1");
-        assertEquals(0, stone.get("minTier").getAsInt());
+        assertFalse(stone.has("minTier"));
         assertEquals(2000, stone.get("spCost").getAsInt());
         assertEquals(8, total(stone), "Σcount 必须恰好填满 0 阶的 8 台");
         Map<String, Integer> counts = ingredientCounts(stone);
@@ -91,7 +91,7 @@ class EarlyProgressionRecipeResourceTest {
     @Test
     void tierTwoStoneFitsOneTierAndYieldsFour() throws Exception {
         JsonObject stone = byName(recipes(ZAOHUA), "zaohua_stone_t2");
-        assertEquals(1, stone.get("minTier").getAsInt());
+        assertFalse(stone.has("minTier"));
         assertEquals(20000, stone.get("spCost").getAsInt());
         assertEquals(16, total(stone), "Σcount 必须恰好填满 1 阶的 16 台");
         Map<String, Integer> counts = ingredientCounts(stone);
@@ -176,15 +176,12 @@ class EarlyProgressionRecipeResourceTest {
                 "helmet", 5, "chestplate", 8, "leggings", 7, "boots", 4);
         for (String kind : List.of("helmet", "chestplate", "leggings", "boots")) {
             int expected = mainCounts.get(kind);
-            int minTier = 1;
-            for (String[] material : new String[][]{
-                    {"mermaid_scale", "1"}, {"dragon_scale", "2"}}) {
-                String name = "zaohua_" + material[0] + "_" + kind;
+            for (String material : List.of("mermaid_scale", "dragon_scale")) {
+                String name = "zaohua_" + material + "_" + kind;
                 JsonObject recipe = byName(recipes, name);
-                assertEquals(Integer.parseInt(material[1]), recipe.get("minTier").getAsInt(),
-                        name + " 的 minTier 不符");
+                assertFalse(recipe.has("minTier"), name + " 按供位容量匹配");
                 Map<String, Integer> counts = ingredientCounts(recipe);
-                assertEquals(expected, counts.get("gensokyou:" + material[0]),
+                assertEquals(expected, counts.get("gensokyou:" + material),
                         name + " 主材数量应为 " + expected);
                 boolean hasVanilla = counts.keySet().stream()
                         .anyMatch(id -> id.startsWith("minecraft:"));
