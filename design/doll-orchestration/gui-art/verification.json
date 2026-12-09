@@ -1,0 +1,120 @@
+{
+  "layout": [
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "horizontalOverflow": false,
+      "verticalOverflow": false,
+      "editor": true,
+      "createVisible": true,
+      "taskActionsVisible": false,
+      "brokenImages": [],
+      "cards": 5,
+      "stands": 64,
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "devicePixelRatio": 1,
+      "estimateVisible": true,
+      "settingsScroll": [
+        0,
+        0
+      ]
+    },
+    {
+      "viewport": [
+        1440,
+        900
+      ],
+      "horizontalOverflow": false,
+      "verticalOverflow": false,
+      "editor": false,
+      "createVisible": false,
+      "taskActionsVisible": true,
+      "brokenImages": [],
+      "cards": 5,
+      "stands": 64,
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "devicePixelRatio": 1,
+      "estimateVisible": null,
+      "settingsScroll": null
+    },
+    {
+      "viewport": [
+        960,
+        640
+      ],
+      "horizontalOverflow": false,
+      "verticalOverflow": false,
+      "editor": true,
+      "createVisible": true,
+      "taskActionsVisible": false,
+      "brokenImages": [],
+      "cards": 5,
+      "stands": 64,
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "devicePixelRatio": 1,
+      "estimateVisible": true,
+      "settingsScroll": [
+        0,
+        0
+      ]
+    },
+    {
+      "viewport": [
+        960,
+        640
+      ],
+      "horizontalOverflow": false,
+      "verticalOverflow": false,
+      "editor": false,
+      "createVisible": false,
+      "taskActionsVisible": true,
+      "brokenImages": [],
+      "cards": 5,
+      "stands": 64,
+      "viewportScroll": [
+        0,
+        0
+      ],
+      "devicePixelRatio": 1,
+      "estimateVisible": null,
+      "settingsScroll": null
+    }
+  ],
+  "interactions": [
+    "palette click, undo, redo",
+    "node title drag and undo",
+    "palette drag into graph",
+    "zoom and fit preserve painted canvas",
+    "parameter dialog, cost refresh and undo",
+    "compatible port connection and undo",
+    "create stopped task, start, pause, resume, stop",
+    "task filter, locate read-only graph, return to draft",
+    "standalone file URL with all resources"
+  ],
+  "runtimeExceptions": 0,
+  "failedNetworkRequests": [],
+  "followup": {
+    "date": "2026-12-09",
+    "reason": "Finish review after the final settings spacing and favicon changes",
+    "liveBrowser": "browse / Chrome; both viewport sizes inspected",
+    "artifactBrowser": "dedicated Chrome profile / CDP; browser cache disabled",
+    "checks": [
+      "Complexity, power estimate and estimate details fully visible without scrolling at both sizes",
+      "Estimate details dialog opens at both sizes",
+      "Task actions fully visible at both sizes",
+      "Standalone file URL loads the illustrated assets and 128x128 favicon",
+      "Four screenshots refreshed after final spacing adjustment"
+    ]
+  }
+}

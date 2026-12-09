@@ -3,24 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>七色人形操演阵 · 双页签交互评审</title>
+  <title>七色人形操演阵 · 操演谱</title>
+  <link rel="icon" href="gui-art/assets/icon-crest.webp" type="image/webp">
   <link rel="stylesheet" href="gui-redesign.css">
+  <link id="workshop-theme" rel="stylesheet" href="gui-redesign-workshop.css">
+   <link id="score-theme" rel="stylesheet" href="gui-redesign-score.css">
+   <link id="theatre-theme" rel="stylesheet" href="gui-redesign-theatre.css">
+   <script>
+     const theme = new URLSearchParams(location.search).get('theme');
+     document.documentElement.dataset.theme = theme || 'theatre';
+     if (theme === 'classic') document.getElementById('workshop-theme').media = 'not all';
+     if (theme === 'classic' || theme === 'workshop') document.getElementById('score-theme').media = 'not all';
+     if (theme && theme !== 'theatre') document.getElementById('theatre-theme').media = 'not all';
+  </script>
 </head>
 <body>
-  <main id="terminal" aria-label="七色人形操演阵">
-    <header class="terminal-head">
-      <div class="identity"><span class="crest" aria-hidden="true">✧</span><div><small>七色人形操演阵</small><strong>操演终端</strong></div></div>
-      <nav class="main-tabs" role="tablist" aria-label="终端页签">
-        <button id="tasks-tab" role="tab" aria-controls="tasks-page" aria-selected="false">任务 <span id="task-total">9</span></button>
-        <button id="editor-tab" role="tab" aria-controls="editor-page" aria-selected="true">操形 <span class="tab-dot"></span></button>
-      </nav>
-      <div class="head-state"><span class="live-dot"></span>五阶 · 七色大歌剧院<span class="head-divider"></span>16 只人形</div>
-      <button id="help" class="icon-button" aria-label="操作说明">?</button>
-    </header>
+   <main id="terminal" aria-label="七色人形操演阵">
+     <div id="theatre-identity" class="theatre-identity" hidden><span class="theatre-crest" aria-hidden="true"></span><div><strong>七色人形操演阵</strong><small>月夜工房 · 操演谱</small></div></div>
+     <script>if (document.documentElement.dataset.theme === 'theatre') document.getElementById('theatre-identity').hidden = false;</script>
+    <nav class="main-tabs" role="tablist" aria-label="操演谱页签">
+      <button id="tasks-tab" role="tab" aria-controls="tasks-page" aria-selected="false">任务</button>
+      <button id="editor-tab" role="tab" aria-controls="editor-page" aria-selected="true">操形</button>
+    </nav>
 
     <section id="editor-page" class="page editor-page" role="tabpanel" aria-labelledby="editor-tab">
       <aside class="palette-panel">
-        <div class="section-label">卡片库</div>
+        <div class="section-label panel-heading">卡片库</div>
         <div class="category-tabs" role="group" aria-label="卡片类别"><button data-category="action" aria-pressed="true">行为</button><button data-category="flow" aria-pressed="false">流程</button></div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="palette-search" aria-label="搜索卡片" placeholder="搜索卡片"></label>
         <div id="palette" class="palette"></div>
@@ -42,14 +50,14 @@
       </section>
 
       <aside class="task-settings">
+        <div class="section-label panel-heading">任务设置</div>
         <div class="settings-scroll">
-          <div class="section-label">仪式状态</div>
           <div class="ritual-tier"><span class="tier-stamp">伍</span><div><strong>五阶操演阵</strong><small>64 个工位 · 当前 16 只人形</small></div></div>
           <div class="meter-heading"><span>灵力缓存</span><strong>960 万 <small>/ 1,600 万</small></strong></div><div class="meter"><span style="width:60%"></span></div>
           <div class="settings-divider"></div>
           <label class="field-label" for="task-name">任务命名</label><input id="task-name" class="name-input" maxlength="32" value="给东炉备料">
           <label class="field-label" for="run-mode">运行方式</label><select id="run-mode"><option value="once">执行一次</option><option value="shift">轮班 · 每轮结束重新排队</option></select>
-          <div class="allocation-note"><span class="doll-icon">♙</span><div><strong>自动分配人形</strong><small>每个执行实例占用 1 只</small></div></div>
+          <div class="allocation-note"><span class="doll-icon" aria-hidden="true">♙</span><div><strong>自动分配人形</strong><small>每个执行实例占用 1 只</small></div></div>
           <div class="settings-divider"></div>
           <button id="parameter-summary" class="subhead parameter-summary"><span>任务入参</span><span>2 项 ↗</span></button>
           <button class="binding" data-binding="source"><span class="binding-icon">◇</span><span><small>原料容器</small><strong>东仓 · 南面</strong></span><span class="binding-state">已绑定</span></button>
@@ -65,7 +73,7 @@
     </section>
 
     <section id="tasks-page" class="page tasks-page" role="tabpanel" aria-labelledby="tasks-tab" hidden>
-      <aside class="task-filters"><div class="section-label">任务管理</div><button id="new-from-tasks" class="primary new-task">＋ 编排新任务</button><nav id="status-filters" aria-label="任务状态筛选"></nav><div class="filter-note"><strong>自动调度</strong><p>待命人形依次接单。轮班任务完成一轮后，重新进入队列。</p></div></aside>
+      <aside class="task-filters"><div class="section-label panel-heading">任务管理</div><button id="new-from-tasks" class="primary new-task">＋ 编排新任务</button><nav id="status-filters" aria-label="任务状态筛选"></nav><div class="filter-note"><strong>自动调度</strong><p>待命人形依次接单。轮班任务完成一轮后，重新进入队列。</p></div></aside>
       <section class="task-center" aria-label="已编排任务">
         <div id="summary" class="summary-cards"></div>
         <div class="list-toolbar"><div><strong id="list-title">全部任务</strong><span id="list-count">9 项</span></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="task-search" placeholder="搜索任务" aria-label="搜索任务"></label><button id="batch-pause">全部暂停</button></div>
@@ -75,7 +83,7 @@
       <aside id="task-detail" class="task-detail" aria-label="所选任务详情"></aside>
     </section>
 
-    <footer class="terminal-foot"><span id="notice" role="status" aria-live="polite">草稿已就绪，可以继续编排。</span><span class="footer-mark">七色 · 操演谱</span></footer>
+    <div id="notice" role="status" aria-live="polite"></div>
   </main>
   <dialog id="review-dialog"><div class="dialog-heading"><strong id="dialog-title"></strong><button id="close-dialog" class="icon-button" aria-label="关闭">×</button></div><div id="dialog-content"></div><div class="dialog-foot"><button id="dialog-ok" class="primary">知道了</button></div></dialog>
   <script src="gui-redesign.js"></script>

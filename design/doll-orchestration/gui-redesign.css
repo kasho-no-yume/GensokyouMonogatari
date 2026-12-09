@@ -13,3 +13,38 @@ dialog{border:1px solid #bfc8b4;background:#f7f5e9;color:var(--ink);border-radiu
 @media(max-width:1150px){.task-detail{padding:0}.detail-scroll{padding:18px 14px 12px}.detail-actions{padding:12px 14px 14px}}
 @media(max-width:900px){.task-detail{padding:0}.detail-scroll{padding:15px 11px 10px}.detail-actions{padding:10px 11px 12px}.detail-actions button{padding:8px}}
 @media(max-width:700px){.detail-close{display:grid}.detail-heading{gap:5px}.detail-heading .section-label{font-size:9px}}
+
+#terminal { position: relative; }
+.main-tabs {
+  height: auto;
+  flex-shrink: 0;
+  align-self: flex-start;
+  gap: 6px;
+  margin: var(--panel-gap, 8px) var(--panel-gap, 8px) 0;
+}
+.main-tabs button {
+  min-height: 34px;
+  margin: 0;
+  border: 1px solid #9c855f;
+  border-radius: 5px 5px 0 0;
+  background: #343951;
+  color: #eee2cc;
+}
+.main-tabs button[aria-selected=true] { background: #f5e8cf; color: #373144; }
+.main-tabs button:focus-visible { outline-offset: -4px; }
+
+#notice {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  max-width: min(360px, calc(100% - 32px));
+  color: #fff8eb;
+  background: #303349;
+  border: 1px solid #b69563;
+  border-radius: 3px;
+  padding: 7px 11px;
+  font-size: 12px;
+  pointer-events: none;
+}
+#notice:empty { clip-path: inset(50%); }

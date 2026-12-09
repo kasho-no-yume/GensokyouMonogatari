@@ -5,7 +5,9 @@
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone = value => JSON.parse(JSON.stringify(value));
   const STORE = 'gensokyou-doll-graph-review-v2';
-  const NS = 'http://www.w3.org/2000/svg';
+   const NS = 'http://www.w3.org/2000/svg';
+   const illustrated = document.documentElement.dataset.theme === 'theatre';
+   const icon = (kind, glyph) => illustrated ? `<img class="painted-icon" src="gui-art/assets/icon-${kind}.webp" alt="" draggable="false">` : glyph;
   const types = {flow:'流程',target:'容器口',position:'位置',number:'整数',item:'物品筛选',boolean:'布尔',text:'文本'};
   const defs = {
     start:{title:'开始',icon:'▸',group:'flow',endpoint:true},
@@ -52,7 +54,12 @@
       {id:9,name:'备用材料搬运',mode:'once',status:'running',dolls:1,detail:'飞往东仓 · 第 1 / 3 步',stand:9,spent:12}
     ];
   }
-  function notify(text) { $('notice').textContent=text; }
+  let noticeTimer;
+  function notify(text) {
+    $('notice').textContent=text;
+    clearTimeout(noticeTimer);
+    noticeTimer=setTimeout(()=>$('notice').textContent='',3500);
+  }
   function modal(title,content) { $('dialog-title').textContent=title; $('dialog-content').innerHTML=content; $('dialog-ok').textContent='知道了'; $('dialog-ok').onclick=()=>$('review-dialog').close(); $('review-dialog').showModal(); }
   function findNode(id) { return graph.nodes.find(n=>n.id===id); }
   function remember() { history.push(clone(graph)); if(history.length>48)history.shift(); future=[]; }
@@ -73,7 +80,7 @@
     document.querySelectorAll('[data-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===category)));
     const query=$('palette-search').value.trim();
     const cards=Object.entries(defs).filter(([,d])=>!d.endpoint&&d.group===category&&(!query||(d.title+d.subtitle).includes(query)));
-    const make=([kind,d])=>`<button class="palette-card ${d.group==='flow'?'flow-palette':''}" data-kind="${kind}" aria-label="添加${esc(d.title)}"><span class="card-icon">${d.icon}</span><span><strong>${d.title}</strong><small>${d.subtitle}</small></span><span class="grip">⠿</span></button>`;
+     const make=([kind,d])=>`<button class="palette-card ${d.group==='flow'?'flow-palette':''}" data-kind="${kind}" aria-label="添加${esc(d.title)}"><span class="card-icon">${icon(kind,d.icon)}</span><span><strong>${d.title}</strong><small>${d.subtitle}</small></span><span class="grip">⠿</span></button>`;
     $('palette').innerHTML=category==='action'?`<div class="palette-group-title">单步工作</div>${cards.map(make).join('')}`:`<div class="palette-group-title">分支与循环</div>${cards.filter(([,d])=>!d.value&&d.title!=='定义变量').map(make).join('')}<div class="palette-group-title" style="margin-top:20px">变量与取值</div>${cards.filter(([,d])=>d.value||d.title==='定义变量').map(make).join('')}`;
     if(!cards.length)$('palette').innerHTML='<div class="palette-group-title">没有匹配的卡片</div>';
   }
@@ -99,8 +106,8 @@
     const classes=`graph-node ${d.endpoint?'endpoint '+(node.kind==='end'?'end-node':''):''} ${d.value?'value-node':''} ${chosen?'selected':''}`;
     let content;
     if(d.endpoint)content=`<span aria-hidden="true">${d.icon}</span><strong>${d.title}</strong>`;
-    else if(d.value)content=`<div class="node-header"><span class="node-icon">${d.icon}</span><strong>${d.title}</strong></div><div class="node-body"><button class="node-value" data-field="${d.fields[0][0]}">${esc(node.values[d.fields[0][0]])} ▾</button><small>${d.subtitle}</small></div><div class="node-footer"><span>返回</span><span class="output-text">${d.output[1]}</span></div>`;
-    else content=`<div class="node-header"><span class="node-icon">${d.icon}</span><strong>${d.title}</strong><span class="node-number">${node.id=== 'take'?'01':node.id==='put'?'02':'✧'}</span></div><div class="node-body">${(d.fields||[]).map(([key,label,type])=>{
+     else if(d.value)content=`<div class="node-header"><span class="node-icon">${icon(node.kind,d.icon)}</span><strong>${d.title}</strong></div><div class="node-body"><button class="node-value" data-field="${d.fields[0][0]}">${esc(node.values[d.fields[0][0]])} ▾</button><small>${d.subtitle}</small></div><div class="node-footer"><span>返回</span><span class="output-text">${d.output[1]}</span></div>`;
+     else content=`<div class="node-header"><span class="node-icon">${icon(node.kind,d.icon)}</span><strong>${d.title}</strong><span class="node-number">${node.id=== 'take'?'01':node.id==='put'?'02':'✧'}</span></div><div class="node-body">${(d.fields||[]).map(([key,label,type])=>{
       const edge=connectionFor(node.id,key),source=edge&&findNode(edge.from[0]);
       const value=edge?`${dLabel(source)} · ${defs[source.kind].output[1]}`:node.values[key];
       return `<div class="node-field" data-field-row="${key}"><span>${label}</span><button class="node-value ${edge?'linked '+(type==='number'?'number-linked':''):''}" data-field="${key}" title="${edge?'连接来源：':'立即值：'}${esc(value)}">${esc(value)}${edge?'':' ▾'}</button></div>`;
@@ -166,7 +173,11 @@
   }
   function applyCamera(){
     $('graph-world').style.transform=`translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`;
-    $('zoom-label').textContent=`${Math.round(camera.scale*100)}%`;
+     $('zoom-label').textContent=`${Math.round(camera.scale*100)}%`;
+     $('viewport').style.setProperty('--grid-size',`${19*camera.scale}px`);
+     $('viewport').style.setProperty('--grid-x',`${camera.x}px`);
+     $('viewport').style.setProperty('--grid-y',`${camera.y}px`);
+     if(illustrated)return;
     $('viewport').style.backgroundSize=`${19*camera.scale}px ${19*camera.scale}px`;
     $('viewport').style.backgroundPosition=`${camera.x}px ${camera.y}px`;
   }
@@ -289,7 +300,6 @@
   function primaryTaskAction(task){return task.status==='attention'?'处理':task.status==='running'||task.status==='waiting'?'暂停':task.status==='paused'?'继续':task.status==='stopped'||task.status==='cancelled'||task.status==='completed'?'启动':'查看';}
   function matchesFilter(task){if(statusFilter==='all')return true;if(statusFilter==='active')return ['running','waiting','queued','paused','stopping'].includes(task.status);if(statusFilter==='stopped')return ['stopped','cancelled'].includes(task.status);return task.status===statusFilter;}
   function renderTasks(){
-    $('task-total').textContent=tasks.length;
     const count=status=>tasks.filter(t=>status==='all'||status==='active'?status==='all'||['running','waiting','queued','paused','stopping'].includes(t.status):status==='stopped'?['stopped','cancelled'].includes(t.status):t.status===status).length;
     const filters=[['all','全部任务'],['attention','! 需要处理'],['active','正在执行'],['queued','排队中'],['stopped','未启动 / 已停止'],['completed','已完成']];
     $('status-filters').innerHTML=filters.map(([key,title])=>`<button data-filter="${key}" class="${key===statusFilter?'active':''} ${key==='attention'?'attention-filter':''}"><span>${title}</span><span>${count(key)}</span></button>`).join('');
@@ -355,7 +365,6 @@
   $('show-estimate').onclick=()=>modal('运行预估组成',`<p>复杂度上界按一轮的最大工作量计算。</p><table><tr><td>取物</td><td>16 点</td></tr><tr><td>存物</td><td>16 点</td></tr><tr><td>流程检查</td><td>3 点</td></tr><tr><td>示例合计</td><td>35 点 · 最多 70 灵</td></tr></table><p>本页的数值用于评审信息布局，正式估价由服务端编译结果提供。</p>`);
   document.querySelectorAll('[data-binding]').forEach(button=>button.onclick=()=>modal('绑定现场参数',`<p><strong>${button.dataset.binding==='source'?'原料容器：东仓 · 南面':'目标容器：东炉 · 原料槽'}</strong></p><p>游戏中使用现场标记器绑定方块及访问面。返回终端后，草稿保留原来的视图与选中卡片。</p><p>任务引用稳定的标记 ID，显示名称可以随时修改。</p>`));
   $('parameter-summary').onclick=()=>modal('任务入参', '<table><tr><td>原料容器</td><td>东仓 · 南面</td></tr><tr><td>目标容器</td><td>东炉 · 原料槽</td></tr></table><p>这两项是可复用的现场绑定，任务启动时使用已确认的绑定版本。</p>');
-  $('help').onclick=()=>modal('操演终端 · 操作说明','<div class="help-grid"><span>点选 / 拖入左侧按钮</span><code>创建卡片</code><span>拖动卡片标题</span><code>移动卡片</code><span>拖动空白 / 中键 / 空格拖动</span><code>平移画布</code><span>滚轮</span><code>围绕指针缩放</code><span>拖动锚点 / 依次点两端</span><code>连接同类型端口</code><span>选中卡片或连线</span><code>Delete 删除</code><span>撤销 / 重做</span><code>Ctrl+Z / Ctrl+Shift+Z</code><span>取消连线 / 取消选择</span><code>Esc</code></div><p>任务页可以启动、暂停、继续和停止任务。此独立样机使用本机草稿和演练状态。</p>');
   $('close-dialog').onclick=()=>$('review-dialog').close();$('dialog-ok').onclick=()=>$('review-dialog').close();
   $('palette').addEventListener('pointerdown',event=>{
     const button=event.target.closest('[data-kind]');if(!button||event.button!==0)return;

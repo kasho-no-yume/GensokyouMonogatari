@@ -1,0 +1,268 @@
+/* 提线工房视觉方向稿：仅覆盖视觉，不改交互和演练逻辑。 */
+:root {
+  --ink: #382f29;
+  --muted: #827568;
+  --paper: #eee5d3;
+  --surface: #fbf6e9;
+  --line: #c9b99a;
+  --indigo: #304550;
+  --teal: #477b70;
+  --teal-wash: #e5eee3;
+  --gold: #b8874b;
+  --red: #a65343;
+  --red-wash: #f5e8dc;
+  --purple: #86709a;
+  --number: #ad7940;
+  --target: #5e8791;
+  --item: #678968;
+  --shadow: 0 3px 10px #34271b16;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 8%, #4b5c5c 0, #344248 48%, #252f36 100%);
+  color: var(--ink);
+}
+
+#terminal {
+  position: relative;
+  border: 2px solid #927448;
+  border-radius: 3px;
+  box-shadow: 0 22px 76px #111a20a6, inset 0 0 0 2px #dfc89b;
+}
+
+.live-dot { background: #91ae83; }
+
+.palette-panel,
+.task-filters {
+  background:
+    repeating-linear-gradient(0deg, #88704b05 0 1px, transparent 1px 5px),
+    linear-gradient(145deg, #eee5d4, #e8deca);
+  border-color: #cbbd9e;
+}
+
+.section-label {
+  color: #826f54;
+  letter-spacing: 1.5px;
+}
+
+.category-tabs {
+  background: #ddd7c6;
+  border: 1px solid #d2c6aa;
+  border-radius: 2px;
+}
+
+button, input, select { border-radius: 2px; }
+button {
+  border-color: #c9b99a;
+  box-shadow: 0 1px 0 #fff9e8a8;
+}
+button:hover {
+  border-color: #a88b5c;
+  background: #fff9eb;
+}
+button.primary {
+  background: linear-gradient(#56877b, #3f7168);
+  border-color: #3d6c63;
+  box-shadow: inset 0 1px #ffffff24, 0 2px 0 #315c55;
+}
+button.primary:hover { background: linear-gradient(#619487, #477b70); }
+
+.search-box {
+  background: #f9f3e5;
+  border-color: #cdbf9e;
+}
+.search-box:focus-within { outline-color: #648d78; }
+input, select {
+  background: #fff9ec;
+  border-color: #c9b99a;
+}
+
+.palette-card {
+  background: linear-gradient(115deg, #fff9ed, #f4eddd);
+  border-color: #d1c3a5;
+  box-shadow: 0 2px 0 #ded2b9, 0 3px 7px #392b1a0a;
+}
+.palette-card:hover {
+  background: #fff9ec;
+  border-color: #aa8953;
+  transform: translateY(-1px);
+}
+.palette-card .card-icon { color: #4f8173; }
+.palette-card.flow-palette .card-icon { color: #b27c43; }
+.palette-bottom { border-color: #d1c3a5; color: #82745f; }
+
+.workspace {
+  background: #f5efdf;
+}
+.workspace-bar {
+  background: linear-gradient(#faf4e6, #f1e8d7);
+  border-color: #d3c5a7;
+}
+.graph-viewport {
+  background-color: #f4eedf;
+  background-image:
+    radial-gradient(#a9916d57 .65px, transparent .8px),
+    linear-gradient(135deg, #ffffff18, transparent 45%);
+  background-size: 24px 24px, auto;
+}
+.canvas-caption { color: #786d5b; }
+.canvas-controls {
+  background: #fbf5e8ed;
+  border-color: #c9b99a;
+  box-shadow: 0 3px 10px #34271b17;
+}
+.canvas-controls button:hover { background: #e7e8d8; }
+.canvas-status {
+  color: #796f5f;
+  background: #faf5e9;
+  border-color: #d3c5a7;
+}
+
+.graph-node {
+  background: #fff9ec;
+  border-color: #bfae8d;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #d8c9aa, 0 5px 12px #34271b12;
+}
+.graph-node.selected {
+  border-color: #4b8173;
+  outline-color: #4b81732b;
+  box-shadow: 0 2px 0 #bad0bf, 0 5px 12px #34271b16;
+}
+.node-header {
+  background: linear-gradient(90deg, #e4ebdf, #f2eddf);
+  border-color: #ddd3bc;
+  border-radius: 3px 3px 0 0;
+}
+.node-header .node-icon { color: #4b8173; }
+.node-field > span { color: #817662; }
+.node-value {
+  background: #f5f0e3;
+  border-color: #ddd2bb;
+}
+.node-value.linked {
+  background: #e7eeee;
+  border-color: #c4d4d3;
+  color: #456f79;
+}
+.node-value.number-linked {
+  background: #f2e8d6;
+  border-color: #d9c4a0;
+  color: #8e6636;
+}
+.node-footer { border-color: #e3dac5; }
+.graph-node.endpoint {
+  background: linear-gradient(#e8ecdf, #dfe6d9);
+  border-color: #aeb99f;
+  box-shadow: 0 2px 0 #cbd4c2;
+}
+.graph-node.value-node {
+  background: #faf3e2;
+  border-color: #c7b58f;
+  box-shadow: 0 2px 0 #ded0b0;
+}
+.value-node .node-header { background: #eee5d0; }
+
+.wire.flow { stroke: #627c81; }
+.wire.value { stroke: #628b91; }
+.wire.number { stroke: #b27d42; }
+.wire.selected { stroke: #a65343; }
+.port { box-shadow: 0 0 0 1px #85795f; }
+
+.task-settings,
+.task-detail {
+  background:
+    repeating-linear-gradient(0deg, #88704b04 0 1px, transparent 1px 5px),
+    #f1ead9;
+  border-color: #cdbf9e;
+}
+.ritual-tier { border-bottom: 1px solid #d8c9aa; padding-bottom: 12px; }
+.tier-stamp {
+  border-color: #b89a67;
+  background: #eee4d0;
+  color: #997744;
+  box-shadow: inset 0 0 0 2px #f7f0e2;
+}
+.meter { background: #ded7c2; }
+.meter > span { background: linear-gradient(90deg, #6d967c, #9aaa70); }
+.settings-divider { background: #d7c9ad; }
+.name-input, #run-mode { background: #fff9ec; }
+.binding {
+  background: #faf4e7;
+  border-color: #d4c5a5;
+}
+.binding:hover { border-color: #a98d5b; }
+.binding-state { color: #65856b; }
+.create-area {
+  background: linear-gradient(#e9e0ce, #e2d7c2);
+  border-color: #cbbd9e;
+}
+.draft-state, .create-note { color: #796f5e; }
+.large { letter-spacing: .5px; }
+
+.tasks-page { background: #f5efdf; }
+.task-center { background: #f7f1e3; }
+.summary-card {
+  position: relative;
+  background: linear-gradient(135deg, #fbf6e9, #f3ecdc);
+  border-color: #d2c3a2;
+  border-radius: 3px;
+  box-shadow: inset 0 1px #fffdf4;
+}
+.summary-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #78957b;
+}
+.summary-card.alert-card {
+  background: linear-gradient(135deg, #f8efe0, #f1e5d2);
+  border-color: #ddc7a6;
+}
+.summary-card.alert-card::before { background: #b0784d; }
+.summary-card strong { color: #4f7161; }
+.summary-card.alert-card strong { color: #a65343; }
+.task-table { border-color: #d1c2a1; }
+.task-table-head { border-color: #ded2ba; color: #81745e; }
+.task-row {
+  background: #faf6e9;
+  border-color: #e2d7c2;
+}
+.task-row:nth-child(even) { background: #f5efdf; }
+.task-row:hover { background: #edf0e3; }
+.task-row.selected { background: #e7ecdf; }
+.task-row.attention.selected { background: #f3e8d8; }
+.task-main small { color: #817965; }
+.status-badge { border-radius: 2px; }
+.stands-panel { border-color: #cfc09f; }
+.stand { border-color: #c9bd9f; }
+.stand.busy { background: #648b75; border-color: #648b75; }
+.stand.idle { background: #c5d1b3; border-color: #b1c19b; }
+.stand.cooling { background: #d8bf91; border-color: #c8ae7d; }
+.detail-callout {
+  background: #f8efdf;
+  border-color: #d8c39e;
+  border-left-color: #b8874b;
+}
+.assigned-doll {
+  background: #f8f3e5;
+  border-color: #d1c4a6;
+}
+.detail-actions { border-color: #d2c4a6; }
+.danger-button { color: #975e49; }
+
+dialog {
+  background: #f8f1e2;
+  border-color: #bca77e;
+  border-radius: 3px;
+}
+.dialog-heading { border-color: #d7c8a8; }
+.help-grid code { background: #e8e5d5; color: #506f61; }
+
+@media (max-width: 900px) {
+  .summary-card::before { height: 1px; }
+}

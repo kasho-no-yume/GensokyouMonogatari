@@ -1,0 +1,15 @@
+Render a production-quality fantasy game UI material and frame sprite sheet. <image1> is the exact layout template. Preserve every rectangle's outer boundary and position precisely. <image2> gives the desired finished illustrated game UI quality: fine gilded corners, luminous ivory paper, violet silk, refined enamel. The sheet is 1536 by 1024. Keep the dark grey gutters exactly as in the template. Paint only within the six provided rectangles. Every component is flat, front-facing and unlettered. The six components are empty surfaces waiting for runtime text.
+
+Rectangle A, left, x32 y32 width672 height960: tall luminous pale lavender-ivory handmade paper panel. Thin double gold frame, beautifully drawn ornate gold corner flourishes, restrained iris and marionette-thread motifs near the outermost corners. Center 85 percent is extremely pale, quiet parchment. Fine layered edge, soft inset shadow, polished real game UI craft. All four frame edges are straight; all four corners share a consistent ornament style. The frame is contained inside 18 pixels from the rectangle's boundary.
+
+Rectangle B, upper right, x736 y32 width768 height576: a wide matching pale ivory-lilac paper panel. Fine gold corner frame. A very faint circular astrolabe and a delicate hanging marionette cross are painted as a low-contrast watermark on the left third; ethereal wisteria silhouettes only in the lower corners. The paper is bright enough for dark text and movable node cards. Its center remains spacious and very pale.
+
+Rectangle C, right middle, x736 y640 width768 height112: one long rectangular peacock-teal velvet action button, softly beveled and inset, elegant thin gold double rim, tiny gold corner leaves. Empty center. Rich antique game button, precise silhouette.
+
+Rectangle D, x736 y784 width368 height112: one dark iris-purple silk navigation tab with thin gold rim, ornate angled top corners and a tiny diamond flourish at center top. Empty center.
+
+Rectangle E, x1136 y784 width368 height112: one selected navigation tab, luminous ivory paper with pale blush lighting and the same fine gold rim and top-corner ornaments. Empty center.
+
+Rectangle F, x736 y928 width768 height64: one long iris-purple silk panel heading band, fine gold upper and lower lines, delicate gold corner details, quiet purple center.
+
+This is one coordinated illustrated game art kit: refined hand-painted materials, controlled highlights, lilac ivory and champagne gold with peacock green accents. Follow the supplied rectangle geometry rigorously. Use only materials and ornamental motifs in these six components.

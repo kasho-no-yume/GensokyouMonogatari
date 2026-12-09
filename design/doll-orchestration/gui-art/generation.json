@@ -1,0 +1,29 @@
+{
+  "model": "qwen21",
+  "endpoint": "sfhy5bkcvvsojm",
+  "reference": "../full_example.png",
+  "steps": 25,
+  "cfg": 1.0,
+  "requests": {
+    "scenery": {"size": [1536, 1024], "seed": 2026120901, "prompt": "prompts/scenery.txt"},
+    "components": {"size": [1536, 1024], "seed": 2026120902, "prompt": "prompts/components.txt"},
+    "icons": {"size": [1024, 1024], "seed": 2026120903, "prompt": "prompts/icons.txt"}
+  },
+  "components": {
+    "panel": [32, 32, 704, 992],
+    "canvas": [736, 32, 1504, 608],
+    "primary": [736, 640, 1504, 752],
+    "tab": [736, 784, 1104, 896],
+    "tab-active": [1136, 784, 1504, 896],
+    "heading": [736, 928, 1504, 992]
+  },
+  "crops": {
+    "panel": [20, 28, 709, 992],
+    "canvas": [743, 28, 1513, 607],
+    "primary": [743, 631, 1513, 742],
+    "tab": [743, 770, 1098, 888],
+    "tab-active": [1135, 770, 1512, 888],
+    "heading": [743, 915, 1513, 988]
+  },
+  "icons": ["take", "put", "move", "wait", "notify", "branch", "repeat", "variable", "binding", "number", "doll", "crest", "quill", "chest", "crystal", "star"]
+}

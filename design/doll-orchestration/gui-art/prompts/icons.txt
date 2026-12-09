@@ -1,0 +1,11 @@
+Paint a coordinated 4 by 4 sprite sheet of sixteen beautiful hand-painted fantasy game UI icon badges. <image1> gives the exact 4 by 4 cell grid. <image2> is the visual style reference. Fill each 256 by 256 cell with one centered, crisp, recognizable icon on an extremely pale ivory-lilac paper ground. Each icon has generous quiet margins and a restrained thin golden halo or rim. Consistent painterly enamel rendering with dark lilac outlines, subtle golden highlights, pleasing color and clear silhouettes. Each badge should read at 32 screen pixels. The sixteen cells have the following exact order, from left to right, top to bottom:
+
+Row 1: a mint-green upward transfer arrow lifting a small golden cube; a sky-blue downward transfer arrow lowering a cube; an amber four-point compass star; a violet pocket watch with a small golden winding knob.
+
+Row 2: a rose-pink notification bell tied with a tiny ribbon; a gilded branching path with two curved arms; a teal circular loop of ribbon with arrowheads; a little violet-bound notebook and golden quill.
+
+Row 3: a blue-violet crystalline location marker; a golden faceted die with little pearl dots; a charming blonde blue-dress marionette doll bust with a red hair ribbon, a simple expressive painted face and jointed shoulders; a golden marionette control cross with three fine hanging silk threads.
+
+Row 4: a large ivory quill with lilac tip and gold nib; an antique small wooden inventory chest with blue enamel inlay; a mint-green glowing spirit crystal; a luminous four-point lavender star with a golden center.
+
+Keep all sixteen icons completely inside their own cells, each centered in its cell and occupying about two thirds of the cell. Background is the same light ivory material in every cell. A single consistent polished fantasy game icon set, jewel-like rather than realistic photography. Images contain only pictorial objects and decoration, with every surface unlettered.
