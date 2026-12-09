@@ -3,24 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>七色人形操演阵 · 操演谱</title>
-  <link rel="icon" href="gui-art/assets/icon-crest.webp" type="image/webp">
+  <title>七色人形操演阵 · 人形工房</title>
+  <link rel="icon" href="gui-art/workshop/doll-red.png" type="image/png">
   <link rel="stylesheet" href="gui-redesign.css">
   <link id="workshop-theme" rel="stylesheet" href="gui-redesign-workshop.css">
    <link id="score-theme" rel="stylesheet" href="gui-redesign-score.css">
    <link id="theatre-theme" rel="stylesheet" href="gui-redesign-theatre.css">
+   <link id="puppet-theme" rel="stylesheet" href="gui-redesign-puppet.css">
    <script>
-     const theme = new URLSearchParams(location.search).get('theme');
-     document.documentElement.dataset.theme = theme || 'theatre';
-     if (theme === 'classic') document.getElementById('workshop-theme').media = 'not all';
-     if (theme === 'classic' || theme === 'workshop') document.getElementById('score-theme').media = 'not all';
-     if (theme && theme !== 'theatre') document.getElementById('theatre-theme').media = 'not all';
+     const requestedTheme = new URLSearchParams(location.search).get('theme');
+     const theme = ['classic', 'workshop', 'score', 'theatre', 'puppet'].includes(requestedTheme) ? requestedTheme : 'puppet';
+     document.documentElement.dataset.theme = theme;
+     document.getElementById('workshop-theme').media = ['workshop', 'score', 'theatre'].includes(theme) ? 'all' : 'not all';
+     document.getElementById('score-theme').media = ['score', 'theatre'].includes(theme) ? 'all' : 'not all';
+     document.getElementById('theatre-theme').media = theme === 'theatre' ? 'all' : 'not all';
+     document.getElementById('puppet-theme').media = theme === 'puppet' ? 'all' : 'not all';
   </script>
 </head>
 <body>
    <main id="terminal" aria-label="七色人形操演阵">
      <div id="theatre-identity" class="theatre-identity" hidden><span class="theatre-crest" aria-hidden="true"></span><div><strong>七色人形操演阵</strong><small>月夜工房 · 操演谱</small></div></div>
      <script>if (document.documentElement.dataset.theme === 'theatre') document.getElementById('theatre-identity').hidden = false;</script>
+     <div class="workshop-identity puppet-only"><img src="gui-art/workshop/doll-red.png" alt="" width="32" height="48"><div><strong>七色人形操演阵</strong><small>爱丽丝的提线工房</small></div></div>
+     <div class="workshop-state puppet-only"><span class="live-dot"></span><span>五阶工房<br><small>16 只人形 · 64 个工位</small></span></div>
     <nav class="main-tabs" role="tablist" aria-label="操演谱页签">
       <button id="tasks-tab" role="tab" aria-controls="tasks-page" aria-selected="false">任务</button>
       <button id="editor-tab" role="tab" aria-controls="editor-page" aria-selected="true">操形</button>
@@ -28,7 +33,7 @@
 
     <section id="editor-page" class="page editor-page" role="tabpanel" aria-labelledby="editor-tab">
       <aside class="palette-panel">
-        <div class="section-label panel-heading">卡片库</div>
+        <div class="section-label panel-heading">工作卡片</div>
         <div class="category-tabs" role="group" aria-label="卡片类别"><button data-category="action" aria-pressed="true">行为</button><button data-category="flow" aria-pressed="false">流程</button></div>
         <label class="search-box"><span aria-hidden="true">⌕</span><input id="palette-search" aria-label="搜索卡片" placeholder="搜索卡片"></label>
         <div id="palette" class="palette"></div>
@@ -52,6 +57,7 @@
       <aside class="task-settings">
         <div class="section-label panel-heading">任务设置</div>
         <div class="settings-scroll">
+          <div class="editor-doll-preview puppet-only"><span class="preview-caption">把工作交给人形</span><img src="gui-art/workshop/doll-blue.png" alt="蓝色上海人形"><span class="doll-plinth"></span><small>待命中 · 双手空闲</small></div>
           <div class="ritual-tier"><span class="tier-stamp">伍</span><div><strong>五阶操演阵</strong><small>64 个工位 · 当前 16 只人形</small></div></div>
           <div class="meter-heading"><span>灵力缓存</span><strong>960 万 <small>/ 1,600 万</small></strong></div><div class="meter"><span style="width:60%"></span></div>
           <div class="settings-divider"></div>
@@ -73,11 +79,12 @@
     </section>
 
     <section id="tasks-page" class="page tasks-page" role="tabpanel" aria-labelledby="tasks-tab" hidden>
-      <aside class="task-filters"><div class="section-label panel-heading">任务管理</div><button id="new-from-tasks" class="primary new-task">＋ 编排新任务</button><nav id="status-filters" aria-label="任务状态筛选"></nav><div class="filter-note"><strong>自动调度</strong><p>待命人形依次接单。轮班任务完成一轮后，重新进入队列。</p></div></aside>
+      <aside class="task-filters"><div class="section-label panel-heading">工房派工</div><button id="new-from-tasks" class="primary new-task">＋ 安排新工作</button><nav id="status-filters" aria-label="任务状态筛选"></nav><div class="filter-note"><img class="filter-doll puppet-only" src="gui-art/workshop/doll-green.png" alt="休息中的绿色人形"><strong>人形在这里等你</strong><p>安排好工作后，待命人形会依次接手。轮班结束会回到工位。</p></div></aside>
       <section class="task-center" aria-label="已编排任务">
-        <div id="summary" class="summary-cards"></div>
+        <section id="workshop-scene" class="workshop-scene puppet-only" aria-label="所选任务的作业现场"></section>
+        <div id="summary" class="summary-cards" aria-label="工房出勤摘要"></div>
         <div class="list-toolbar"><div><strong id="list-title">全部任务</strong><span id="list-count">9 项</span></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="task-search" placeholder="搜索任务" aria-label="搜索任务"></label><button id="batch-pause">全部暂停</button></div>
-        <div class="task-table"><div class="task-table-head"><span>任务 / 当前步骤</span><span>状态</span><span>人形</span><span>操作</span></div><div id="task-rows" class="task-rows"></div></div>
+        <div class="task-table"><div class="task-table-head"><span class="puppet-only">人形</span><span>任务 / 当前步骤</span><span>状态</span><span>人形</span><span>操作</span></div><div id="task-rows" class="task-rows"></div></div>
         <section class="stands-panel" aria-label="工位占用"><div class="stands-heading"><strong>人形与工位</strong><span id="stand-summary">出勤 9 · 待命 4 · 冷却 3 · 空台 48</span><button id="all-stands" class="text-button">查看全部工位 ↗</button></div><div id="stands" class="stands"></div><div class="stands-legend"><span><i class="stand-swatch busy"></i>出勤</span><span><i class="stand-swatch idle"></i>待命</span><span><i class="stand-swatch cooling"></i>冷却</span><span><i class="stand-swatch empty"></i>空台</span><span>点选工位查看人形</span></div></section>
       </section>
       <aside id="task-detail" class="task-detail" aria-label="所选任务详情"></aside>

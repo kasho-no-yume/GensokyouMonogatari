@@ -48,3 +48,4 @@ dialog{border:1px solid #bfc8b4;background:#f7f5e9;color:var(--ink);border-radiu
   pointer-events: none;
 }
 #notice:empty { clip-path: inset(50%); }
+.puppet-only { display: none; }

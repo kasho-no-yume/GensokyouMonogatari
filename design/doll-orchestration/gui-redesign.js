@@ -7,7 +7,33 @@
   const STORE = 'gensokyou-doll-graph-review-v2';
    const NS = 'http://www.w3.org/2000/svg';
    const illustrated = document.documentElement.dataset.theme === 'theatre';
-   const icon = (kind, glyph) => illustrated ? `<img class="painted-icon" src="gui-art/assets/icon-${kind}.webp" alt="" draggable="false">` : glyph;
+   const puppet = document.documentElement.dataset.theme === 'puppet';
+   const itemImage = (kind, label='') => `<img class="game-item" src="gui-art/workshop/${kind}.png" alt="${esc(label)}" draggable="false">`;
+   const iconItems = {take:'chest',put:'chest',move:'compass',wait:'clock',notify:'bell',branch:'redstone',repeat:'string',variable:'book',binding:'compass',number:'paper'};
+   const icon = (kind, glyph) => puppet ? `${itemImage(iconItems[kind] || 'book')}${kind==='take'||kind==='put'?`<i class="item-direction">${kind==='take'?'↑':'↓'}</i>`:''}` : illustrated ? `<img class="painted-icon" src="gui-art/assets/icon-${kind}.webp" alt="" draggable="false">` : glyph;
+   const dollColors = ['blue','green','red','gold','violet','pink'];
+   function taskArt(task) {
+     const art = {
+       1:['blue','sand','东仓','东炉','chest','furnace-lit'],
+       2:['green','compass','西侧回廊','工房入口','stone','grass'],
+       3:['red','diamond','东仓','南侧祭品台','chest','altar'],
+       4:['gold','log','林间仓库','工房木料箱','chest','chest'],
+       5:['violet','iron','原料箱','工作台','chest','bench'],
+       6:['pink','book','西仓','收纳箱','chest','chest'],
+       7:['gold','bell','工房入口','回廊灯架','grass','stone'],
+       8:['blue','glass','东炉','工房仓库','furnace','chest']
+     }[task.id] || [dollColors[task.id%dollColors.length],'sand','东仓','工房','chest','bench'];
+     return {color:art[0],item:art[1],from:art[2],to:art[3],source:art[4],target:art[5]};
+   }
+   function dollImage(color, extra='') { return `<img class="doll-render ${extra}" src="gui-art/workshop/doll-${color}.png" alt="${color==='red'?'红色':color==='blue'?'蓝色':'工房'}人形" draggable="false">`; }
+   function gameSlot(item, count=1) { return `<span class="inventory-slot"${item?' title="'+({diamond:'钻石',sand:'沙子',log:'橡木',iron:'铁锭',book:'书',glass:'玻璃'}[item]||'携带物品')+' × '+count+'"':''}>${item?itemImage(item)+`<b>${count}</b>`:''}</span>`; }
+   function sceneBlock(kind) { return kind==='altar'?'<span class="world-altar"><i></i><i></i><i></i></span>':`<span class="world-block" style="--block-image:url('gui-art/workshop/${kind}.png')"><i></i><i></i><i></i></span>`; }
+   function renderScene(task) {
+     if(!puppet||!task)return;
+     const art=taskArt(task),attention=task.status==='attention',idle=['stopped','cancelled','completed','queued'].includes(task.status);
+     const speech=attention?'台上有东西，放不下啦。':task.status==='paused'?'我把东西拿好了，等你。':idle?'下一份工作是什么？':task.status==='waiting'?'等一小会儿，再去看看。':'交给我吧！';
+     $('workshop-scene').innerHTML=`<div class="scene-heading"><span class="scene-lamp ${attention?'warning':''}"></span><strong>${esc(task.name)}</strong><small>${idle?'等候派工':attention?'需要你帮帮她':esc(task.detail)}</small></div><div class="scene-route"><div class="scene-place">${sceneBlock(art.source)}<strong>${art.from}</strong><small>${attention?'已取出钻石 × 1':'取物处'}</small></div><span class="route-thread done" aria-hidden="true">·············· →</span><div class="scene-doll ${idle||task.status==='paused'?'resting':''}"><span class="doll-speech">${speech}</span>${dollImage(art.color)}${!idle?`<span class="carried-item">${itemImage(art.item)}<b>${attention?1:8}</b></span>`:''}<span class="doll-shadow"></span></div><span class="route-thread ${attention?'blocked':''}" aria-hidden="true">${attention?'····· × ·····':'·········· →'}</span><div class="scene-place ${attention?'blocked-place':''}">${sceneBlock(art.target)}${attention?`<span class="altar-item">${itemImage('book')}</span>`:''}<strong>${art.to}</strong><small>${attention?'台上已有供物':'送往这里'}</small></div></div>`;
+   }
   const types = {flow:'流程',target:'容器口',position:'位置',number:'整数',item:'物品筛选',boolean:'布尔',text:'文本'};
   const defs = {
     start:{title:'开始',icon:'▸',group:'flow',endpoint:true},
@@ -28,12 +54,13 @@
   let history = [], future = [], camera = {x:0,y:0,scale:1}, gesture = null, wireStart = null, wirePointer = null, spaceDown = false;
   let tasks = sampleTasks(), selectedTask = 3, statusFilter = 'all', taskSerial = 10;
   let raf = 0;
+  let cameraReady = false;
 
   function makeNode(kind,x,y,id) {
     return {id:id || `n${++serial}`,kind,x,y,values:Object.fromEntries((defs[kind].fields || []).map(([key,,,value]) => [key,value]))};
   }
   function exampleGraph() {
-    const start=makeNode('start',345,24,'start'), take=makeNode('take',318,127,'take'), put=makeNode('put',318,402,'put'), end=makeNode('end',345,675,'end'), binding=makeNode('binding',40,155,'binding');
+    const start=makeNode('start',puppet?297:345,puppet?20:24,'start'), take=makeNode('take',puppet?270:318,puppet?82:127,'take'), put=makeNode('put',puppet?270:318,puppet?300:402,'put'), end=makeNode('end',puppet?297:345,puppet?518:675,'end'), binding=makeNode('binding',puppet?20:40,puppet?105:155,'binding');
     return {version:2,name:'给东炉备料',mode:'once',nodes:[start,take,put,end,binding],edges:[
       {id:'e1',from:['start','next'],to:['take','in'],type:'flow'},
       {id:'e2',from:['take','next'],to:['put','in'],type:'flow'},
@@ -74,7 +101,7 @@
     $('editor-page').hidden=!editor; $('tasks-page').hidden=editor;
     $('editor-tab').setAttribute('aria-selected',String(editor)); $('tasks-tab').setAttribute('aria-selected',String(!editor));
     $('editor-tab').tabIndex=editor?0:-1; $('tasks-tab').tabIndex=editor?-1:0;
-    if(editor) requestAnimationFrame(()=>{applyCamera();renderWires();}); else renderTasks();
+    if(editor){positionPorts();if(!cameraReady)fit();else applyCamera();renderWires();}else renderTasks();
   }
   function renderPalette() {
     document.querySelectorAll('[data-category]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===category)));
@@ -110,7 +137,8 @@
      else content=`<div class="node-header"><span class="node-icon">${icon(node.kind,d.icon)}</span><strong>${d.title}</strong><span class="node-number">${node.id=== 'take'?'01':node.id==='put'?'02':'✧'}</span></div><div class="node-body">${(d.fields||[]).map(([key,label,type])=>{
       const edge=connectionFor(node.id,key),source=edge&&findNode(edge.from[0]);
       const value=edge?`${dLabel(source)} · ${defs[source.kind].output[1]}`:node.values[key];
-      return `<div class="node-field" data-field-row="${key}"><span>${label}</span><button class="node-value ${edge?'linked '+(type==='number'?'number-linked':''):''}" data-field="${key}" title="${edge?'连接来源：':'立即值：'}${esc(value)}">${esc(value)}${edge?'':' ▾'}</button></div>`;
+      const sprite=puppet&&!edge&&(type==='item'?'sand':type==='target'?(node.kind==='put'?'furnace':'chest'):null);
+      return `<div class="node-field" data-field-row="${key}"><span>${label}</span><button class="node-value ${edge?'linked '+(type==='number'?'number-linked':''):''}" data-field="${key}" title="${edge?'连接来源：':'立即值：'}${esc(value)}">${sprite?itemImage(sprite):''}${esc(value)}${edge?'':' ▾'}</button></div>`;
     }).join('')}</div><div class="node-footer">${d.branches?d.branches.map(([,label])=>`<span>${label} ↓</span>`).join(''):`<span>${node.kind==='take'?'存入人形背包':node.kind==='put'?'从人形背包取用':'执行后继续'}</span>${d.output?`<span class="output-text">${d.output[1]} ●</span>`:'<span>↓</span>'}`}</div>`;
     return `<article class="${classes}" data-node="${node.id}" style="left:${node.x}px;top:${node.y}px" aria-label="${esc(d.title)}卡片">${content}${portMarkup(node)}</article>`;
   }
@@ -177,7 +205,7 @@
      $('viewport').style.setProperty('--grid-size',`${19*camera.scale}px`);
      $('viewport').style.setProperty('--grid-x',`${camera.x}px`);
      $('viewport').style.setProperty('--grid-y',`${camera.y}px`);
-     if(illustrated)return;
+    if(illustrated||puppet)return;
     $('viewport').style.backgroundSize=`${19*camera.scale}px ${19*camera.scale}px`;
     $('viewport').style.backgroundPosition=`${camera.x}px ${camera.y}px`;
   }
@@ -196,7 +224,7 @@
     const bounds=graph.nodes.map(n=>{const el=nodeElement(n.id);return {x:n.x,y:n.y,r:n.x+el.offsetWidth,b:n.y+el.offsetHeight};});
     const left=Math.min(...bounds.map(b=>b.x))-30,right=Math.max(...bounds.map(b=>b.r))+72,top=Math.min(...bounds.map(b=>b.y))-35,bottom=Math.max(...bounds.map(b=>b.b))+55;
     camera.scale=Math.min(1.05,Math.max(.4,Math.min((r.width-32)/(right-left),(r.height-28)/(bottom-top))));
-    camera.x=(r.width-(right-left)*camera.scale)/2-left*camera.scale;camera.y=(r.height-(bottom-top)*camera.scale)/2-top*camera.scale;applyCamera();
+    camera.x=(r.width-(right-left)*camera.scale)/2-left*camera.scale;camera.y=(r.height-(bottom-top)*camera.scale)/2-top*camera.scale;cameraReady=true;applyCamera();
   }
   function addNode(kind,position){
     if(viewingTask){notify('当前为只读执行版本，点「编辑副本」开始编排。');return;}
@@ -306,21 +334,34 @@
     const seats=standState(),busy=seats.filter(s=>s.status==='busy').length,idle=seats.filter(s=>s.status==='idle').length;
     $('summary').innerHTML=`<div class="summary-card"><span class="stat-title">出勤人形</span><div class="stat-value"><strong>${busy}</strong><small>/ 16 只</small></div></div><div class="summary-card"><span class="stat-title">待命人形</span><div class="stat-value"><strong>${idle}</strong><small>可接单</small></div></div><div class="summary-card alert-card"><span class="stat-title">需要处理</span><div class="stat-value"><strong>${count('attention')}</strong><small>项任务</small></div></div><div class="summary-card"><span class="stat-title">灵力缓存</span><div class="stat-value"><strong>60</strong><small>% · 960 万</small></div></div>`;
     const query=$('task-search').value.trim(),visible=tasks.filter(t=>matchesFilter(t)&&(!query||t.name.includes(query)));
-    $('list-title').textContent=filters.find(f=>f[0]===statusFilter)?.[1].replace('! ','')||'全部任务';$('list-count').textContent=`${visible.length} 项`;
+    $('list-title').textContent=puppet&&statusFilter==='all'?'人形正在做的事':filters.find(f=>f[0]===statusFilter)?.[1].replace('! ','')||'全部任务';$('list-count').textContent=`${visible.length} 项`;
     $('task-rows').innerHTML=visible.length?visible.map(task=>{
       const [label,css,icon]=statusInfo(task);
-      return `<article class="task-row ${selectedTask===task.id?'selected':''} ${task.status==='attention'?'attention':''}" data-task="${task.id}" tabindex="0" aria-label="${esc(task.name)} ${label}"><div class="task-main"><div class="task-name-line"><strong>${esc(task.name)}</strong><span class="task-mode">${task.mode==='shift'?'轮班':'一次'}</span></div><small>${esc(task.detail)}</small></div><span class="status-badge ${css}"><span>${icon}</span>${label}</span><span class="task-dolls">${task.dolls}<small> 只</small></span><button class="row-action" data-task-action="${task.id}">${primaryTaskAction(task)}</button></article>`;
+      return `<article class="task-row ${selectedTask===task.id?'selected':''} ${task.status==='attention'?'attention':''}" data-task="${task.id}" tabindex="0" aria-label="${esc(task.name)} ${label}">${puppet?`<span class="task-doll-mini">${dollImage(taskArt(task).color)}${itemImage(taskArt(task).item)}</span>`:''}<div class="task-main"><div class="task-name-line"><strong>${esc(task.name)}</strong><span class="task-mode">${task.mode==='shift'?'轮班':'一次'}</span></div><small>${esc(task.detail)}</small></div><span class="status-badge ${css}"><span>${icon}</span>${label}</span><span class="task-dolls">${task.dolls}<small> 只</small></span><button class="row-action" data-task-action="${task.id}">${primaryTaskAction(task)}</button></article>`;
     }).join(''):'<div class="empty-list">这里还没有任务</div>';
     $('stand-summary').textContent=`出勤 ${busy} · 待命 ${idle} · 冷却 3 · 空台 48`;
-    $('stands').innerHTML=standState().map(seat=>`<button class="stand ${seat.status}" data-stand="${seat.number}" title="第 ${String(seat.number).padStart(2,'0')} 台 · ${{busy:'出勤',idle:'待命',cooling:'冷却 00:42',empty:'空台'}[seat.status]}" aria-label="第${seat.number}台 ${seat.status==='empty'?'空台':seat.status==='idle'?'待命':seat.status==='cooling'?'冷却':'出勤'}">${seat.status==='empty'?'':String(seat.number).padStart(2,'0')}</button>`).join('');
+    $('stands').innerHTML=standState().map(seat=>`<button class="stand ${seat.status}" data-stand="${seat.number}" title="第 ${String(seat.number).padStart(2,'0')} 台 · ${{busy:'出勤',idle:'待命',cooling:'冷却 00:42',empty:'空台'}[seat.status]}" aria-label="第${seat.number}台 ${seat.status==='empty'?'空台':seat.status==='idle'?'待命':seat.status==='cooling'?'冷却':'出勤'}">${puppet&&seat.status!=='empty'?dollImage(seat.task?taskArt(tasks.find(t=>t.id===seat.task)).color:dollColors[(seat.number-1)%dollColors.length]):''}${seat.status==='empty'?'':`<span>${String(seat.number).padStart(2,'0')}</span>`}</button>`).join('');
     renderDetail();
   }
   function renderDetail(){
     const task=tasks.find(t=>t.id===selectedTask);if(!task){$('task-detail').innerHTML='<div class="section-label">选择任务查看详情</div>';return;}
+    renderScene(task);
     const [label,css,icon]=statusInfo(task),attention=task.status==='attention',canContinue=task.status==='paused',canStart=['stopped','completed','cancelled'].includes(task.status),active=['running','waiting','queued','paused','attention'].includes(task.status);
     const instancePicker=task.dolls>1?`<div class="detail-label">查看执行实例</div><select class="instance-select" id="instance-select">${Array.from({length:task.dolls},(_,i)=>`<option value="${task.stand+i}" ${task.focusStand===task.stand+i?'selected':''}>人形 ${String(task.stand+i).padStart(2,'0')} · ${i?'等待下一个路点':'正在工作'}</option>`).join('')}</select>`:'';
     const steps=attention?[['done','从东仓取物 · 已取钻石 × 1'],['current','供到南台 · 等待处理'],['','启动仪式 · 待执行']]:task.status==='completed'?[['done','前往目标容器'],['done','收取玻璃 × 8'],['done','回到工位']]:[['done','接收任务与绑定'],[canStart?'':'current',canStart?'等待启动':task.detail],['','完成本轮后回台']];
-    $('task-detail').innerHTML=`<div class="detail-scroll"><div class="detail-heading"><span class="section-label">任务详情</span><span class="status-badge ${css}">${icon} ${label}</span><button class="detail-close icon-button" data-detail-action="close" aria-label="关闭任务详情">×</button></div><h2 class="detail-title">${esc(task.name)}</h2><div class="detail-meta">任务 #${String(task.id).padStart(3,'0')} · 版本 2 · ${task.mode==='shift'?'轮班任务':'执行一次'}</div>${attention?'<div class="detail-callout"><strong>南侧祭品台已有物品</strong><p>第 2 步需要一个空台。<br>钻石仍在人形背包第 1 格。</p></div>':canStart?'<div class="detail-callout"><strong>任务已就绪</strong><p>启动后自动分配一只待命人形。</p></div>':''}${instancePicker}<div class="detail-label">本轮进度${task.focusStand?' · 人形 '+String(task.focusStand).padStart(2,'0'):''}</div><div class="mini-steps">${steps.map(([state,text])=>`<div class="mini-step ${state}">${esc(text)}</div>`).join('')}</div><div class="detail-fact"><span>本轮已耗灵</span><strong>${task.spent} 灵</strong></div><div class="detail-fact"><span>人形占用</span><strong>${task.dolls} 只${task.stand?' · 第 '+String(task.stand).padStart(2,'0')+' 台':''}</strong></div>${task.dolls?`<div class="assigned-doll"><span class="doll-avatar">♙</span><div><strong>${task.stand===5?'露缇':task.name.includes('巡逻')?'巡逻人形组':'上海人形'} · ${String(task.focusStand||task.stand).padStart(2,'0')} 台</strong><small>${attention?'背包：钻石 × 1':task.status==='paused'?'暂停并保留任务库存':'查看双手与九格背包 ↗'}</small></div></div>`:''}</div><div class="detail-actions">${attention?`<button class="primary" data-detail-action="retry">重试第 2 步</button>`:canStart?'<button class="primary" data-detail-action="start">启动任务</button>':canContinue?'<button class="primary" data-detail-action="continue">继续执行</button>':active?'<button class="primary" data-detail-action="pause">暂停执行</button>':''}<div class="detail-secondary"><button data-detail-action="edit">编辑副本</button>${active?'<button class="danger-button" data-detail-action="stop">停止并召回</button>':'<button data-detail-action="duplicate">复制任务</button>'}</div><button class="detail-link" data-detail-action="locate">在操形页定位${attention?'第 2 步':'当前卡片'} ↗</button><button class="detail-link" data-detail-action="log">查看本轮记录 ↗</button></div>`;
+    const art=taskArt(task),dollName=task.stand===5?'露缇':task.name.includes('巡逻')?'巡逻人形组':'上海人形';
+    const cargo=attention?'diamond':task.id===1?'sand':task.id===6?'book':null;
+    const inspection=puppet?`<div class="doll-inspection">${dollImage(art.color)}<div class="inspection-name"><strong>${dollName}</strong><small>${task.dolls?'第 '+String(task.focusStand||task.stand).padStart(2,'0')+' 台 · '+label:'等候派工'}${task.dolls>1?' · '+task.dolls+' 只同行':''}</small><div class="held-items"><span>左手${gameSlot(null)}</span><span>右手${gameSlot(null)}</span></div></div></div><div class="inventory-caption"><span>随身背包</span><span>${cargo?(attention?'钻石 × 1':task.id===1?'沙子 × 8':'书 × 1'):'空'}</span></div><div class="inventory-row" aria-label="人形九格背包">${Array.from({length:9},(_,i)=>gameSlot(i===0?cargo:null,task.id===1?8:1)).join('')}</div>`:'';
+    $('task-detail').innerHTML=`<div class="detail-scroll">
+      <div class="detail-heading"><span class="section-label">${puppet?'看看她的工作':'任务详情'}</span><span class="status-badge ${css}">${icon} ${label}</span><button class="detail-close icon-button" data-detail-action="close" aria-label="关闭任务详情">×</button></div>
+      <h2 class="detail-title">${esc(task.name)}</h2><div class="detail-meta">${puppet?(task.mode==='shift'?'每轮结束后继续接手':'完成这轮就回台'):'任务 #'+String(task.id).padStart(3,'0')+' · 版本 2 · '+(task.mode==='shift'?'轮班任务':'执行一次')}</div>
+      ${inspection}
+      ${attention?'<div class="detail-callout"><strong>南侧祭品台已有物品</strong><p>先把台上的供物收走，再让她试一次。<br>钻石还在背包第 1 格。</p></div>':canStart?'<div class="detail-callout"><strong>工作已安排好</strong><p>开始后，一只待命人形会接手这份工作。</p></div>':''}
+      ${instancePicker}<div class="detail-label">${puppet?'这轮要做的事':'本轮进度'}${task.focusStand?' · 人形 '+String(task.focusStand).padStart(2,'0'):''}</div><div class="mini-steps">${steps.map(([state,text])=>`<div class="mini-step ${state}">${esc(text)}</div>`).join('')}</div>
+      <div class="detail-fact"><span>本轮已耗灵</span><strong>${task.spent} 灵</strong></div><div class="detail-fact"><span>人形占用</span><strong>${task.dolls} 只${task.stand?' · 第 '+String(task.stand).padStart(2,'0')+' 台':''}</strong></div>
+      ${!puppet&&task.dolls?`<div class="assigned-doll"><span class="doll-avatar">♙</span><div><strong>${dollName} · ${String(task.focusStand||task.stand).padStart(2,'0')} 台</strong><small>${attention?'背包：钻石 × 1':task.status==='paused'?'暂停并保留任务库存':'查看双手与九格背包 ↗'}</small></div></div>`:''}
+      </div><div class="detail-actions">${attention?`<button class="primary" data-detail-action="retry">${puppet?'让她再试一次':'重试第 2 步'}</button>`:canStart?`<button class="primary" data-detail-action="start">${puppet?'派一只人形去做':'启动任务'}</button>`:canContinue?`<button class="primary" data-detail-action="continue">${puppet?'继续工作':'继续执行'}</button>`:active?`<button class="primary" data-detail-action="pause">${puppet?'让她先等等':'暂停执行'}</button>`:''}
+      <div class="detail-secondary"><button data-detail-action="edit">${puppet?'调整工作副本':'编辑副本'}</button>${active?`<button class="danger-button" data-detail-action="stop">${puppet?'结束并叫她回来':'停止并召回'}</button>`:'<button data-detail-action="duplicate">复制任务</button>'}</div><button class="detail-link" data-detail-action="locate">在操形页定位${attention?'第 2 步':'当前卡片'} ↗</button><button class="detail-link" data-detail-action="log">查看本轮记录 ↗</button></div>`;
   }
   function actionOnTask(task,action){
     if(action==='close'){$('task-detail').classList.add('mobile-closed');return;}
@@ -436,5 +477,5 @@
   if(!new URLSearchParams(location.search).has('fresh'))try{const saved=JSON.parse(localStorage.getItem(STORE));if(saved?.graph?.version===2&&saved.graph.nodes.every(n=>defs[n.kind])){graph=saved.graph;serial=Math.max(serial,saved.serial||0);}}catch{}
   renderPalette();renderGraph();renderTasks();
   if(new URLSearchParams(location.search).get('tab')==='tasks')setPage('tasks');else setPage('editor');
-  requestAnimationFrame(fit);
+  if(!$('editor-page').hidden)fit();
 })();
