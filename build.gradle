@@ -225,8 +225,16 @@ neoForge {
                 programArguments.addAll '--width', '1600', '--height', '900'
             }
             if (providers.gradleProperty('dollEditorPreview').isPresent()) {
-                gameDirectory = project.file('build/doll-editor-preview')
+                def previewPage = providers.gradleProperty('dollEditorPreviewPage').getOrElse('editor')
+                def previewWidth = providers.gradleProperty('dollEditorPreviewWidth').getOrElse('1280')
+                def previewHeight = providers.gradleProperty('dollEditorPreviewHeight').getOrElse('720')
+                def previewDolls = providers.gradleProperty('dollEditorPreviewDolls').getOrElse('16')
+                gameDirectory = project.file("build/doll-editor-preview-${previewPage}-${previewWidth}x${previewHeight}")
                 systemProperty 'gensokyou.dollEditorPreview', 'true'
+                systemProperty 'gensokyou.dollEditorPreviewPage', previewPage
+                systemProperty 'gensokyou.dollEditorPreviewDolls', previewDolls
+                systemProperty 'gensokyou.dollEditorPreviewScreenshot', "doll-terminal-${previewPage}-${previewWidth}x${previewHeight}.png"
+                programArguments.addAll '--width', previewWidth, '--height', previewHeight
             }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id

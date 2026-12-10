@@ -1,0 +1,1193 @@
+{
+  "assets": {
+    "identity.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/identity.png",
+      "sourceSize": [
+        272,
+        85
+      ],
+      "targetSize": [
+        136,
+        42
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        5,
+        5,
+        277,
+        90
+      ]
+    },
+    "global-state.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/global-state.png",
+      "sourceSize": [
+        277,
+        91
+      ],
+      "targetSize": [
+        138,
+        46
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1164,
+        5,
+        1441,
+        96
+      ]
+    },
+    "tab-task.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/tab-task.png",
+      "sourceSize": [
+        125,
+        65
+      ],
+      "targetSize": [
+        62,
+        32
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        279,
+        29,
+        404,
+        94
+      ]
+    },
+    "tab-editor.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/tab-editor.png",
+      "sourceSize": [
+        131,
+        65
+      ],
+      "targetSize": [
+        66,
+        32
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        403,
+        29,
+        534,
+        94
+      ]
+    },
+    "stained-glass.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stained-glass.png",
+      "sourceSize": [
+        325,
+        90
+      ],
+      "targetSize": [
+        162,
+        45
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        537,
+        0,
+        862,
+        90
+      ]
+    },
+    "header-drapery.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/header-drapery.png",
+      "sourceSize": [
+        296,
+        79
+      ],
+      "targetSize": [
+        148,
+        40
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        862,
+        12,
+        1158,
+        91
+      ]
+    },
+    "header-cloth.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/header-cloth.webp",
+      "sourceSize": [
+        127,
+        24
+      ],
+      "targetSize": [
+        64,
+        12
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        946,
+        49,
+        1073,
+        73
+      ]
+    },
+    "frame-library.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-library.png",
+      "sourceSize": [
+        258,
+        175
+      ],
+      "targetSize": [
+        129,
+        88
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        8,
+        121,
+        266,
+        296
+      ]
+    },
+    "frame-directory.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-directory.png",
+      "sourceSize": [
+        259,
+        176
+      ],
+      "targetSize": [
+        130,
+        88
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        7,
+        296,
+        266,
+        472
+      ]
+    },
+    "frame-settings.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-settings.png",
+      "sourceSize": [
+        312,
+        172
+      ],
+      "targetSize": [
+        156,
+        86
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1128,
+        124,
+        1440,
+        296
+      ]
+    },
+    "frame-detail.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-detail.png",
+      "sourceSize": [
+        310,
+        176
+      ],
+      "targetSize": [
+        155,
+        88
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1129,
+        297,
+        1439,
+        473
+      ]
+    },
+    "stage.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSize": [
+        528,
+        344
+      ],
+      "targetSize": [
+        264,
+        172
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "rainbow-valance.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/rainbow-valance.png",
+      "sourceSize": [
+        331,
+        106
+      ],
+      "targetSize": [
+        166,
+        53
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        797,
+        129,
+        1128,
+        235
+      ]
+    },
+    "paper.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/paper.webp",
+      "sourceSize": [
+        170,
+        58
+      ],
+      "targetSize": [
+        85,
+        29
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        57,
+        203,
+        227,
+        261
+      ]
+    },
+    "button-new.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button-new.png",
+      "sourceSize": [
+        203,
+        64
+      ],
+      "targetSize": [
+        102,
+        32
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        872,
+        354,
+        1075,
+        418
+      ]
+    },
+    "search.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/search.png",
+      "sourceSize": [
+        302,
+        53
+      ],
+      "targetSize": [
+        151,
+        26
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        818,
+        416,
+        1120,
+        469
+      ]
+    },
+    "card-action.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-action.png",
+      "sourceSize": [
+        261,
+        239
+      ],
+      "targetSize": [
+        130,
+        120
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        257,
+        485,
+        518,
+        724
+      ]
+    },
+    "card-storage.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-storage.png",
+      "sourceSize": [
+        265,
+        241
+      ],
+      "targetSize": [
+        132,
+        120
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        745,
+        484,
+        1010,
+        725
+      ]
+    },
+    "card-value.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-value.png",
+      "sourceSize": [
+        229,
+        160
+      ],
+      "targetSize": [
+        114,
+        80
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        517,
+        485,
+        746,
+        645
+      ]
+    },
+    "start.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/start.png",
+      "sourceSize": [
+        224,
+        167
+      ],
+      "targetSize": [
+        112,
+        84
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        22,
+        514,
+        246,
+        681
+      ]
+    },
+    "end.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/end.png",
+      "sourceSize": [
+        177,
+        65
+      ],
+      "targetSize": [
+        88,
+        32
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1017,
+        581,
+        1194,
+        646
+      ]
+    },
+    "summary-running.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-running.png",
+      "sourceSize": [
+        264,
+        108
+      ],
+      "targetSize": [
+        132,
+        54
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        5,
+        743,
+        269,
+        851
+      ]
+    },
+    "summary-idle.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-idle.png",
+      "sourceSize": [
+        256,
+        108
+      ],
+      "targetSize": [
+        128,
+        54
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        266,
+        743,
+        522,
+        851
+      ]
+    },
+    "summary-attention.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-attention.png",
+      "sourceSize": [
+        265,
+        104
+      ],
+      "targetSize": [
+        132,
+        52
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        524,
+        746,
+        789,
+        850
+      ]
+    },
+    "button-primary.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button-primary.png",
+      "sourceSize": [
+        249,
+        78
+      ],
+      "targetSize": [
+        124,
+        39
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        8,
+        904,
+        257,
+        982
+      ]
+    },
+    "button.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button.png",
+      "sourceSize": [
+        117,
+        56
+      ],
+      "targetSize": [
+        58,
+        28
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        267,
+        889,
+        384,
+        945
+      ]
+    },
+    "button-stop.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button-stop.png",
+      "sourceSize": [
+        152,
+        52
+      ],
+      "targetSize": [
+        76,
+        26
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        422,
+        946,
+        574,
+        998
+      ]
+    },
+    "portrait-frame.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/portrait-frame.png",
+      "sourceSize": [
+        57,
+        58
+      ],
+      "targetSize": [
+        28,
+        29
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1057,
+        786,
+        1114,
+        844
+      ]
+    },
+    "core-tray.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/core-tray.png",
+      "sourceSize": [
+        403,
+        114
+      ],
+      "targetSize": [
+        202,
+        57
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1037,
+        746,
+        1440,
+        860
+      ]
+    },
+    "spool.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/spool.png",
+      "sourceSize": [
+        74,
+        62
+      ],
+      "targetSize": [
+        37,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1013,
+        508,
+        1087,
+        570
+      ]
+    },
+    "badge-attention.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-attention.png",
+      "sourceSize": [
+        121,
+        56
+      ],
+      "targetSize": [
+        60,
+        28
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        742,
+        889,
+        863,
+        945
+      ]
+    },
+    "badge-running.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-running.png",
+      "sourceSize": [
+        105,
+        56
+      ],
+      "targetSize": [
+        52,
+        28
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        857,
+        889,
+        962,
+        945
+      ]
+    },
+    "badge-waiting.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-waiting.png",
+      "sourceSize": [
+        114,
+        56
+      ],
+      "targetSize": [
+        57,
+        28
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        955,
+        889,
+        1069,
+        945
+      ]
+    },
+    "badge-stopped.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-stopped.png",
+      "sourceSize": [
+        114,
+        52
+      ],
+      "targetSize": [
+        57,
+        26
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        739,
+        945,
+        853,
+        997
+      ]
+    },
+    "badge-completed.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-completed.png",
+      "sourceSize": [
+        113,
+        53
+      ],
+      "targetSize": [
+        56,
+        26
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        848,
+        945,
+        961,
+        998
+      ]
+    },
+    "badge-paused.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-paused.png",
+      "sourceSize": [
+        112,
+        53
+      ],
+      "targetSize": [
+        56,
+        26
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        956,
+        945,
+        1068,
+        998
+      ]
+    },
+    "card-action-rim.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-action-rim.png",
+      "sourceSize": [
+        261,
+        239
+      ],
+      "targetSize": [
+        130,
+        120
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        257,
+        485,
+        518,
+        724
+      ]
+    },
+    "card-storage-rim.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-storage-rim.png",
+      "sourceSize": [
+        265,
+        241
+      ],
+      "targetSize": [
+        132,
+        120
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        745,
+        484,
+        1010,
+        725
+      ]
+    },
+    "star-chart.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/star-chart.png",
+      "sourceSize": [
+        220,
+        274
+      ],
+      "targetSize": [
+        110,
+        137
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        270,
+        411,
+        490,
+        685
+      ]
+    },
+    "canvas-paper.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/canvas-paper.webp",
+      "sourceSize": [
+        228,
+        127
+      ],
+      "targetSize": [
+        114,
+        64
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        302,
+        628,
+        530,
+        755
+      ]
+    },
+    "glyph-take.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-take.webp",
+      "sourceSize": [
+        29,
+        31
+      ],
+      "targetSize": [
+        14,
+        16
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        39,
+        239,
+        68,
+        270
+      ]
+    },
+    "glyph-put.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-put.webp",
+      "sourceSize": [
+        30,
+        30
+      ],
+      "targetSize": [
+        15,
+        15
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        38,
+        297,
+        68,
+        327
+      ]
+    },
+    "glyph-move.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-move.webp",
+      "sourceSize": [
+        30,
+        32
+      ],
+      "targetSize": [
+        15,
+        16
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        38,
+        354,
+        68,
+        386
+      ]
+    },
+    "glyph-wait.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-wait.webp",
+      "sourceSize": [
+        30,
+        32
+      ],
+      "targetSize": [
+        15,
+        16
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        38,
+        412,
+        68,
+        444
+      ]
+    },
+    "glyph-notify.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-notify.webp",
+      "sourceSize": [
+        30,
+        33
+      ],
+      "targetSize": [
+        15,
+        16
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        38,
+        470,
+        68,
+        503
+      ]
+    },
+    "medal-red.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-red.png",
+      "sourceSize": [
+        46,
+        62
+      ],
+      "targetSize": [
+        23,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1074,
+        885,
+        1120,
+        947
+      ]
+    },
+    "medal-blue.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-blue.png",
+      "sourceSize": [
+        46,
+        62
+      ],
+      "targetSize": [
+        23,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1121,
+        885,
+        1167,
+        947
+      ]
+    },
+    "medal-green.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-green.png",
+      "sourceSize": [
+        46,
+        62
+      ],
+      "targetSize": [
+        23,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1168,
+        885,
+        1214,
+        947
+      ]
+    },
+    "medal-violet.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-violet.png",
+      "sourceSize": [
+        46,
+        62
+      ],
+      "targetSize": [
+        23,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1215,
+        885,
+        1261,
+        947
+      ]
+    },
+    "medal-gold.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-gold.png",
+      "sourceSize": [
+        46,
+        62
+      ],
+      "targetSize": [
+        23,
+        31
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1262,
+        885,
+        1308,
+        947
+      ]
+    },
+    "gem-red.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-red.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1218,
+        950,
+        1248,
+        998
+      ]
+    },
+    "gem-orange.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-orange.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1248,
+        950,
+        1278,
+        998
+      ]
+    },
+    "gem-gold.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-gold.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1278,
+        950,
+        1308,
+        998
+      ]
+    },
+    "gem-green.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-green.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1308,
+        950,
+        1338,
+        998
+      ]
+    },
+    "gem-cyan.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-cyan.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1338,
+        950,
+        1368,
+        998
+      ]
+    },
+    "gem-violet.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-violet.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1368,
+        950,
+        1398,
+        998
+      ]
+    },
+    "gem-white.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/gem-white.png",
+      "sourceSize": [
+        30,
+        48
+      ],
+      "targetSize": [
+        15,
+        24
+      ],
+      "scale": "0.5x Lanczos offline adaptation; draw at targetSize for 1:1 logical pixels",
+      "crop": [
+        1398,
+        950,
+        1428,
+        998
+      ]
+    },
+    "avatar-doll-red.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-red.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "avatar-doll-blue.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-blue.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "avatar-doll-green.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-green.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "avatar-doll-gold.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-gold.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "avatar-doll-pink.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-pink.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "avatar-doll-violet.png": {
+      "source": "design/doll-orchestration/gui-art/workshop/doll-violet.png",
+      "sourceSize": [
+        144,
+        256
+      ],
+      "targetSize": [
+        18,
+        32
+      ],
+      "scale": "1:8 nearest pixel-art reduction"
+    },
+    "task-button.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button.png",
+      "sourceSize": [
+        384,
+        96
+      ],
+      "targetSize": [
+        96,
+        24
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-button-pause.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-pause.png",
+      "sourceSize": [
+        384,
+        96
+      ],
+      "targetSize": [
+        96,
+        24
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-button-selected.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-selected.png",
+      "sourceSize": [
+        384,
+        96
+      ],
+      "targetSize": [
+        96,
+        24
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-button-start.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-start.png",
+      "sourceSize": [
+        384,
+        96
+      ],
+      "targetSize": [
+        96,
+        24
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-button-stop.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-stop.png",
+      "sourceSize": [
+        384,
+        96
+      ],
+      "targetSize": [
+        96,
+        24
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-stand-idle.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-stand-idle.png",
+      "sourceSize": [
+        128,
+        128
+      ],
+      "targetSize": [
+        36,
+        36
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    },
+    "task-stand-busy.png": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-stand-busy.png",
+      "sourceSize": [
+        128,
+        128
+      ],
+      "targetSize": [
+        36,
+        36
+      ],
+      "scale": "offline Lanczos adaptation",
+      "crop": null
+    }
+  }
+}
