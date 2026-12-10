@@ -1,0 +1,878 @@
+{
+  "source_size": [
+    1448,
+    1086
+  ],
+  "atlas": "图集无文字.png",
+  "sources": {
+    "图集无文字.png": "3dc34e8e9ade09a0d10d3247583607174c8f54a6c4dd52283ac43d42e6ca3f70",
+    "操形.jpeg": "788bf6b57157f993eafc11bcbb16ddd092e652084a6846b8f3259498e142b7eb",
+    "任务.jpeg": "2294fb918cc1a874add1c0a7e02a4d2ce9bb06952e119d379a6142ebb64c13c2"
+  },
+  "processing": "Crop the user-cleaned atlas; remove disconnected alpha speckles; mask dynamic portrait/frame interiors; splice straight card rims from the same artwork for live ports.",
+  "assets": {
+    "identity.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        5,
+        5,
+        277,
+        90
+      ],
+      "size": [
+        272,
+        85
+      ],
+      "sha256": "7c1ba9b76ba02974af8a0dba6aa372cb819f0e508a1d70af6272384c9c15ffce"
+    },
+    "global-state.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1164,
+        5,
+        1441,
+        96
+      ],
+      "size": [
+        277,
+        91
+      ],
+      "sha256": "9f13120813ccc09d99ae515e90594d7adb2493ab84409c4cf83b22eb21fe2b6c"
+    },
+    "tab-task.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        279,
+        29,
+        404,
+        94
+      ],
+      "size": [
+        125,
+        65
+      ],
+      "sha256": "9748d2d90d2afc19854542fb40ab5d63dc3b07e3da9a39287bbeacbece0d2dc3"
+    },
+    "tab-editor.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        403,
+        29,
+        534,
+        94
+      ],
+      "size": [
+        131,
+        65
+      ],
+      "sha256": "3df769335873b9ee77afb8c1b020752b0f58426b27438c69f2a67879cf4808f1"
+    },
+    "stained-glass.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        537,
+        0,
+        862,
+        90
+      ],
+      "size": [
+        325,
+        90
+      ],
+      "sha256": "7fee35ad1faf79d18ddbf883e5ffaa1d3c8bff5937f84c4071303b5f6eb6e2ce"
+    },
+    "header-drapery.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        862,
+        12,
+        1158,
+        91
+      ],
+      "size": [
+        296,
+        79
+      ],
+      "sha256": "117c1b12dee4539b9006ef75f251c42bfb0c10b54eab2607c556d6fdf626fd59"
+    },
+    "header-cloth.webp": {
+      "source": "图集无文字.png",
+      "crop": [
+        946,
+        49,
+        1073,
+        73
+      ],
+      "size": [
+        127,
+        24
+      ],
+      "sha256": "ac58d2098cb0c6ab986bd50395267d886f8c93cea4e8399b08c81c5073ac45ae"
+    },
+    "frame-library.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        8,
+        121,
+        266,
+        296
+      ],
+      "size": [
+        258,
+        175
+      ],
+      "sha256": "2f983ac4feddcea4cade1e0a3e6ed65f5b6a6ba62022ed52d25215c2ae4373f3"
+    },
+    "frame-directory.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        7,
+        296,
+        266,
+        472
+      ],
+      "size": [
+        259,
+        176
+      ],
+      "sha256": "869559db42c2b061ee9fdf827f8f1f3b61a345054a976aaa4cbe49369ced91bc"
+    },
+    "frame-settings.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1128,
+        124,
+        1440,
+        296
+      ],
+      "size": [
+        312,
+        172
+      ],
+      "sha256": "eaadf353f28b53a300dc567e7b5e060390812a6845bcde37a60612510b7fe8aa"
+    },
+    "frame-detail.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1129,
+        297,
+        1439,
+        473
+      ],
+      "size": [
+        310,
+        176
+      ],
+      "sha256": "8c05d3a512f2a4d5884ba12d37b76425c607a389bfca998378492d0ad348a88b"
+    },
+    "stage.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        268,
+        129,
+        796,
+        473
+      ],
+      "size": [
+        528,
+        344
+      ],
+      "sha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8"
+    },
+    "rainbow-valance.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        797,
+        129,
+        1128,
+        235
+      ],
+      "size": [
+        331,
+        106
+      ],
+      "sha256": "bdedfab34191bd224b08721641ee58e1f89701014359419129a17ee780db5fd2"
+    },
+    "paper.webp": {
+      "source": "图集无文字.png",
+      "crop": [
+        57,
+        203,
+        227,
+        261
+      ],
+      "size": [
+        170,
+        58
+      ],
+      "sha256": "5db78bc1b4442fb163b3113e4053bd8ba3f2373b01a2436c5cc5df8b1ebbd8d5"
+    },
+    "button-new.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        872,
+        354,
+        1075,
+        418
+      ],
+      "size": [
+        203,
+        64
+      ],
+      "sha256": "aca9575db78f287d862caa4bb1ebb51a1ffdba97e3adcd35f563f2614c39afef"
+    },
+    "search.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        818,
+        416,
+        1120,
+        469
+      ],
+      "size": [
+        302,
+        53
+      ],
+      "sha256": "a04390e8bad2925241c3e0cd35d51cc0c8a162088483f92b6e3799441f254b8a"
+    },
+    "card-action.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        257,
+        485,
+        518,
+        724
+      ],
+      "size": [
+        261,
+        239
+      ],
+      "sha256": "ae4c7031d73f302fcdc4428d813c23d84e940f7a7af95bb2a9ec917c8f666180"
+    },
+    "card-storage.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        745,
+        484,
+        1010,
+        725
+      ],
+      "size": [
+        265,
+        241
+      ],
+      "sha256": "78e99346410ef824ff342f043f20eeacea3e28c39e79ebbf07e80c9dd247bddc"
+    },
+    "card-value.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        517,
+        485,
+        746,
+        645
+      ],
+      "size": [
+        229,
+        160
+      ],
+      "sha256": "c154dfe81a1cde4de12069af0db650258cd0390556a8c9870dea83a71ec41e16"
+    },
+    "start.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        22,
+        514,
+        246,
+        681
+      ],
+      "size": [
+        224,
+        167
+      ],
+      "sha256": "009921c30afb72191ccb3f77da950560e8088e11a843fffda8dc508f08899b76"
+    },
+    "end.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1017,
+        581,
+        1194,
+        646
+      ],
+      "size": [
+        177,
+        65
+      ],
+      "sha256": "704c890158ea0bfa125d689d08bc67c356fb354f52afa205ea2f009694341a1a"
+    },
+    "summary-running.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        5,
+        743,
+        269,
+        851
+      ],
+      "size": [
+        264,
+        108
+      ],
+      "sha256": "d4ba5a57b82142490ad72c1307de4521d07ce5e7805798f32f4232d3820f6d41"
+    },
+    "summary-idle.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        266,
+        743,
+        522,
+        851
+      ],
+      "size": [
+        256,
+        108
+      ],
+      "sha256": "a0c9337865fc254bc36ebcccf2207a4e0ea5207b4c62cc6f44a09ff3841c0b02"
+    },
+    "summary-attention.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        524,
+        746,
+        789,
+        850
+      ],
+      "size": [
+        265,
+        104
+      ],
+      "sha256": "d46dc4822789ebd0bc573894b0c57686d5eaad340cb37af728845701c08e78bd"
+    },
+    "button-primary.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        8,
+        904,
+        257,
+        982
+      ],
+      "size": [
+        249,
+        78
+      ],
+      "sha256": "18036f86208be0a5bb480151a87e0cea5f4fee965c8b9b9336d422f1b576030c"
+    },
+    "button.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        267,
+        889,
+        384,
+        945
+      ],
+      "size": [
+        117,
+        56
+      ],
+      "sha256": "170785d434fd496a23bc261a9bc5845f8f95661d9a0a5352dd7aae0bf07006da"
+    },
+    "button-stop.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        422,
+        946,
+        574,
+        998
+      ],
+      "size": [
+        152,
+        52
+      ],
+      "sha256": "d83d1899e05325ab6246d8dc605243391bcd642fd65825ecce7bc91b75f737fe"
+    },
+    "portrait-frame.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1057,
+        786,
+        1114,
+        844
+      ],
+      "frame_insets": [
+        9,
+        7,
+        9,
+        9
+      ],
+      "size": [
+        57,
+        58
+      ],
+      "sha256": "19d3a95e34cf6dfc90864d8baf497d02567545afbc7ccf3fc60643dfa210dab3"
+    },
+    "core-tray.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1037,
+        746,
+        1440,
+        860
+      ],
+      "frame_insets": [
+        18,
+        19,
+        18,
+        18
+      ],
+      "size": [
+        403,
+        114
+      ],
+      "sha256": "1f27c5f8e96d39d42ef4a297a37fbdc919108eefe99d0fff1d514f3b2d75061c"
+    },
+    "spool.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1013,
+        508,
+        1087,
+        570
+      ],
+      "size": [
+        74,
+        62
+      ],
+      "sha256": "b8fdcb91c5075898d3d5f34de690017aa3720afea9b552744cf72ea87fa025cd"
+    },
+    "badge-attention.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        742,
+        889,
+        863,
+        945
+      ],
+      "size": [
+        121,
+        56
+      ],
+      "sha256": "812a5121c441cffdab97383cd294791aee2b79f061caf53642057b2e74a09a39"
+    },
+    "badge-running.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        857,
+        889,
+        962,
+        945
+      ],
+      "size": [
+        105,
+        56
+      ],
+      "sha256": "c0e7428f69d9b64e054278a1cbb3bc6cfb1414facb6787a7f23bc90550f3d405"
+    },
+    "badge-waiting.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        955,
+        889,
+        1069,
+        945
+      ],
+      "size": [
+        114,
+        56
+      ],
+      "sha256": "e0dc7eaaeb448b5f4027068fa8bd6e6ef806557b9ebac7edf9490f246828e8f9"
+    },
+    "badge-stopped.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        739,
+        945,
+        853,
+        997
+      ],
+      "size": [
+        114,
+        52
+      ],
+      "sha256": "ea3aeeabe84ea9b453f6b456f6c1df688ed175e137f7a4347ab246815ac47bc3"
+    },
+    "badge-completed.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        848,
+        945,
+        961,
+        998
+      ],
+      "size": [
+        113,
+        53
+      ],
+      "sha256": "94aeec9910c846694f081b68dde2150df1573da6c86187065b85f0ec6890dc3f"
+    },
+    "badge-paused.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        956,
+        945,
+        1068,
+        998
+      ],
+      "size": [
+        112,
+        53
+      ],
+      "sha256": "890de4bfc18e6f37b81956e20c851720dcf6528114227594c24b26ab1002004a"
+    },
+    "card-action-rim.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        257,
+        485,
+        518,
+        724
+      ],
+      "rim_patches": [
+        {
+          "crop": [
+            151,
+            0,
+            191,
+            35
+          ],
+          "paste_at": [
+            109,
+            0
+          ]
+        },
+        {
+          "crop": [
+            151,
+            204,
+            191,
+            239
+          ],
+          "paste_at": [
+            109,
+            204
+          ]
+        }
+      ],
+      "size": [
+        261,
+        239
+      ],
+      "sha256": "16897a1a4053bdb0aaa5798ac928b36f02a046f59a4b51e32558392735818c5d"
+    },
+    "card-storage-rim.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        745,
+        484,
+        1010,
+        725
+      ],
+      "rim_patches": [
+        {
+          "crop": [
+            151,
+            0,
+            191,
+            35
+          ],
+          "paste_at": [
+            109,
+            0
+          ]
+        },
+        {
+          "crop": [
+            151,
+            204,
+            191,
+            241
+          ],
+          "paste_at": [
+            109,
+            204
+          ]
+        }
+      ],
+      "size": [
+        265,
+        241
+      ],
+      "sha256": "b1793386161ce231a6e08fdf16e3127644f24b1e2fcbebb01331fb04c378c102"
+    },
+    "star-chart.png": {
+      "source": "操形.jpeg",
+      "crop": [
+        270,
+        411,
+        490,
+        685
+      ],
+      "edge_feather": 15,
+      "size": [
+        220,
+        274
+      ],
+      "sha256": "2df9489f259130a4bc590d21829e345758edc0e97235a190cbfc9b849c08550c"
+    },
+    "canvas-paper.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        302,
+        628,
+        530,
+        755
+      ],
+      "size": [
+        228,
+        127
+      ],
+      "sha256": "4d7c2c2d381dbaeb6dc41de726106d7100042c8d304b7c6ad1e614fe3d225a45"
+    },
+    "glyph-take.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        39,
+        239,
+        68,
+        270
+      ],
+      "size": [
+        29,
+        31
+      ],
+      "sha256": "62f68a859906c7529f2d8c738f0e797c24d2eadf574b600fc17b725b812be5de"
+    },
+    "glyph-put.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        38,
+        297,
+        68,
+        327
+      ],
+      "size": [
+        30,
+        30
+      ],
+      "sha256": "1f15d4aecd2c2f11c5464f4a670726b2eee897c6a158b4c01ed004cafa626989"
+    },
+    "glyph-move.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        38,
+        354,
+        68,
+        386
+      ],
+      "size": [
+        30,
+        32
+      ],
+      "sha256": "3e93f789cd2770de1afcb7ce906c165a21ac91dace724f237c0a545de71bfe84"
+    },
+    "glyph-wait.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        38,
+        412,
+        68,
+        444
+      ],
+      "size": [
+        30,
+        32
+      ],
+      "sha256": "c11291ddfac97fe9cee249b6b8975ddee7596baa173954a3af0c98740c386f2c"
+    },
+    "glyph-notify.webp": {
+      "source": "操形.jpeg",
+      "crop": [
+        38,
+        470,
+        68,
+        503
+      ],
+      "size": [
+        30,
+        33
+      ],
+      "sha256": "18a2354b25a7ecf4ab56d01d3fdd55bafb0a8ed89410d5dc965d0db6d047236b"
+    },
+    "medal-red.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1074,
+        885,
+        1120,
+        947
+      ],
+      "size": [
+        46,
+        62
+      ],
+      "sha256": "e27e70c4cf7bae51628f05bf8f1e5d5aa3e2df683242fc28caed60fb5d62a359"
+    },
+    "medal-blue.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1121,
+        885,
+        1167,
+        947
+      ],
+      "size": [
+        46,
+        62
+      ],
+      "sha256": "3aec49aa2128d79f4cf8618e4a7452c4d09a96f259db29e946990fb41a2dd628"
+    },
+    "medal-green.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1168,
+        885,
+        1214,
+        947
+      ],
+      "size": [
+        46,
+        62
+      ],
+      "sha256": "20d6b85266603d712d86ee9ed8fe17f58c97bc0d049ab7ed6c80c141dcc05a15"
+    },
+    "medal-violet.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1215,
+        885,
+        1261,
+        947
+      ],
+      "size": [
+        46,
+        62
+      ],
+      "sha256": "698eb1aca2f1abbc2664a29752fb2491fc98f294b391d1926658bc9a7582dadb"
+    },
+    "medal-gold.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1262,
+        885,
+        1308,
+        947
+      ],
+      "size": [
+        46,
+        62
+      ],
+      "sha256": "35e8a2da80375b674890bae400667c0da8f37cedcbfb6e8976b122afe4122c3b"
+    },
+    "gem-red.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1218,
+        950,
+        1248,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "c27831079ee7203dfac539a4540ae65c6dad91926f270221117c1ca737ef8eb0"
+    },
+    "gem-orange.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1248,
+        950,
+        1278,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "441525bf29039726e892540f976f9bc56a9991dc458bf1657ba03b15822ee2d1"
+    },
+    "gem-gold.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1278,
+        950,
+        1308,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "ef4382841d9d1d18e838a85e862fb4f68ad03eb9173fe6c8bb08cfcb7a66ff83"
+    },
+    "gem-green.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1308,
+        950,
+        1338,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "3106886fdcb92da15e4e18faf49a6aaf7b2eba4b933e4f160e6a1fd34a6c5ecb"
+    },
+    "gem-cyan.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1338,
+        950,
+        1368,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "260696a39ffff665dd0b6f3c8014f0570bdf09ee0fe1740319630cfaeb8f3cb7"
+    },
+    "gem-violet.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1368,
+        950,
+        1398,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "9b1d9b48ca4c58467c412048292e6a1d355b39d7a4d34561ee80511205cdbf6e"
+    },
+    "gem-white.png": {
+      "source": "图集无文字.png",
+      "crop": [
+        1398,
+        950,
+        1428,
+        998
+      ],
+      "size": [
+        30,
+        48
+      ],
+      "sha256": "4ef5e67322d5bda5759a0803f6b1d425c8c6c7508d41c096b104b20ccb0445f6"
+    }
+  }
+}

@@ -1,0 +1,331 @@
+{
+  "pages": [
+    {
+      "tab": "editor",
+      "screenshot": "gui-nano-editor.png",
+      "size": [
+        1440,
+        900
+      ],
+      "theme": "nano",
+      "overflow": [
+        0,
+        0
+      ],
+      "settingsScroll": [
+        0,
+        0
+      ],
+      "detailScroll": null,
+      "create": {
+        "visible": true,
+        "rect": {
+          "x": 1192,
+          "y": 793.953125,
+          "width": 210,
+          "height": 50,
+          "top": 793.953125,
+          "right": 1402,
+          "bottom": 843.953125,
+          "left": 1192
+        }
+      },
+      "actions": null,
+      "loadedImages": [],
+      "wires": [
+        {
+          "id": "e1",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e2",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e3",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e4",
+          "stroke": "url(\"#thread-target\")"
+        },
+        {
+          "id": "e5",
+          "stroke": "url(\"#thread-number\")"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "start",
+          "rect": {
+            "x": 718.797607421875,
+            "y": 227.91567993164062,
+            "width": 168.566650390625,
+            "height": 63.460357666015625,
+            "top": 227.91567993164062,
+            "right": 887.3642578125,
+            "bottom": 291.37603759765625,
+            "left": 718.797607421875
+          }
+        },
+        {
+          "kind": "end",
+          "rect": {
+            "x": 718.797607421875,
+            "y": 737.5817260742188,
+            "width": 168.566650390625,
+            "height": 48.58685302734375,
+            "top": 737.5817260742188,
+            "right": 887.3642578125,
+            "bottom": 786.1685791015625,
+            "left": 718.797607421875
+          }
+        }
+      ]
+    },
+    {
+      "tab": "tasks",
+      "screenshot": "gui-nano-tasks.png",
+      "size": [
+        1440,
+        900
+      ],
+      "theme": "nano",
+      "overflow": [
+        0,
+        0
+      ],
+      "settingsScroll": null,
+      "detailScroll": [
+        0,
+        0
+      ],
+      "create": null,
+      "actions": [
+        {
+          "action": "pause",
+          "visible": true
+        },
+        {
+          "action": "stop",
+          "visible": true
+        },
+        {
+          "action": "log",
+          "visible": true
+        }
+      ],
+      "loadedImages": [],
+      "wires": [
+        {
+          "id": "e1",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e2",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e3",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e4",
+          "stroke": "url(\"#thread-target\")"
+        },
+        {
+          "id": "e5",
+          "stroke": "url(\"#thread-number\")"
+        }
+      ],
+      "endpoints": []
+    },
+    {
+      "tab": "editor",
+      "screenshot": "gui-nano-editor-compact.png",
+      "size": [
+        960,
+        640
+      ],
+      "theme": "nano",
+      "overflow": [
+        0,
+        0
+      ],
+      "settingsScroll": [
+        0,
+        0
+      ],
+      "detailScroll": null,
+      "create": {
+        "visible": true,
+        "rect": {
+          "x": 749,
+          "y": 547.953125,
+          "width": 182,
+          "height": 44,
+          "top": 547.953125,
+          "right": 931,
+          "bottom": 591.953125,
+          "left": 749
+        }
+      },
+      "actions": null,
+      "loadedImages": [],
+      "wires": [
+        {
+          "id": "e1",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e2",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e3",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e4",
+          "stroke": "url(\"#thread-target\")"
+        },
+        {
+          "id": "e5",
+          "stroke": "url(\"#thread-number\")"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "start",
+          "rect": {
+            "x": 466.54132080078125,
+            "y": 180.47555541992188,
+            "width": 110.08428955078125,
+            "height": 41.44349670410156,
+            "top": 180.47555541992188,
+            "right": 576.6256103515625,
+            "bottom": 221.91905212402344,
+            "left": 466.54132080078125
+          }
+        },
+        {
+          "kind": "end",
+          "rect": {
+            "x": 466.54132080078125,
+            "y": 513.3187255859375,
+            "width": 110.08428955078125,
+            "height": 31.73016357421875,
+            "top": 513.3187255859375,
+            "right": 576.6256103515625,
+            "bottom": 545.0488891601562,
+            "left": 466.54132080078125
+          }
+        }
+      ]
+    },
+    {
+      "tab": "tasks",
+      "screenshot": "gui-nano-tasks-compact.png",
+      "size": [
+        960,
+        640
+      ],
+      "theme": "nano",
+      "overflow": [
+        0,
+        0
+      ],
+      "settingsScroll": null,
+      "detailScroll": [
+        5,
+        0
+      ],
+      "create": null,
+      "actions": [
+        {
+          "action": "pause",
+          "visible": true
+        },
+        {
+          "action": "stop",
+          "visible": true
+        },
+        {
+          "action": "log",
+          "visible": true
+        }
+      ],
+      "loadedImages": [],
+      "wires": [
+        {
+          "id": "e1",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e2",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e3",
+          "stroke": "url(\"#thread-flow\")"
+        },
+        {
+          "id": "e4",
+          "stroke": "url(\"#thread-target\")"
+        },
+        {
+          "id": "e5",
+          "stroke": "url(\"#thread-number\")"
+        }
+      ],
+      "endpoints": []
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": [],
+  "fileEntry": true,
+  "portConnections": {
+    "connectAndUndo": true,
+    "zoom": true,
+    "endpointErrorsPx": [
+      {
+        "edge": "e1",
+        "error": 0.0002053162344536604
+      },
+      {
+        "edge": "e2",
+        "error": 0.046291878903797046
+      },
+      {
+        "edge": "e3",
+        "error": 0.04628258058940758
+      },
+      {
+        "edge": "e4",
+        "error": 0.00022143059767358136
+      },
+      {
+        "edge": "e5",
+        "error": 0.00020601949508653489
+      }
+    ]
+  },
+  "interactiveReview": {
+    "browser": "User Chrome via browse; real click, drag and fill events",
+    "cardAddAndUndo": true,
+    "cardDragAndUndo": true,
+    "parameterEditAndUndo": {
+      "before": 8,
+      "edited": 12,
+      "complexityBefore": 35,
+      "complexityEdited": 43
+    },
+    "estimateDialog": true,
+    "createInitiallyStopped": true,
+    "startPauseContinueStop": true,
+    "coreReleasedOnPauseAndStop": true,
+    "statusFilter": true,
+    "taskSearch": true,
+    "consoleErrors": []
+  }
+}

@@ -5,35 +5,22 @@
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone = value => JSON.parse(JSON.stringify(value));
   const STORE = 'gensokyou-doll-graph-review-v2';
-   const NS = 'http://www.w3.org/2000/svg';
-   const illustrated = document.documentElement.dataset.theme === 'theatre';
-   const puppet = document.documentElement.dataset.theme === 'puppet';
-   const itemImage = (kind, label='') => `<img class="game-item" src="gui-art/workshop/${kind}.png" alt="${esc(label)}" draggable="false">`;
-   const iconItems = {take:'chest',put:'chest',move:'compass',wait:'clock',notify:'bell',branch:'redstone',repeat:'string',variable:'book',binding:'compass',number:'paper'};
-   const icon = (kind, glyph) => puppet ? `${itemImage(iconItems[kind] || 'book')}${kind==='take'||kind==='put'?`<i class="item-direction">${kind==='take'?'↑':'↓'}</i>`:''}` : illustrated ? `<img class="painted-icon" src="gui-art/assets/icon-${kind}.webp" alt="" draggable="false">` : glyph;
-   const dollColors = ['blue','green','red','gold','violet','pink'];
-   function taskArt(task) {
-     const art = {
-       1:['blue','sand','东仓','东炉','chest','furnace-lit'],
-       2:['green','compass','西侧回廊','工房入口','stone','grass'],
-       3:['red','diamond','东仓','南侧祭品台','chest','altar'],
-       4:['gold','log','林间仓库','工房木料箱','chest','chest'],
-       5:['violet','iron','原料箱','工作台','chest','bench'],
-       6:['pink','book','西仓','收纳箱','chest','chest'],
-       7:['gold','bell','工房入口','回廊灯架','grass','stone'],
-       8:['blue','glass','东炉','工房仓库','furnace','chest']
-     }[task.id] || [dollColors[task.id%dollColors.length],'sand','东仓','工房','chest','bench'];
-     return {color:art[0],item:art[1],from:art[2],to:art[3],source:art[4],target:art[5]};
-   }
-   function dollImage(color, extra='') { return `<img class="doll-render ${extra}" src="gui-art/workshop/doll-${color}.png" alt="${color==='red'?'红色':color==='blue'?'蓝色':'工房'}人形" draggable="false">`; }
-   function gameSlot(item, count=1) { return `<span class="inventory-slot"${item?' title="'+({diamond:'钻石',sand:'沙子',log:'橡木',iron:'铁锭',book:'书',glass:'玻璃'}[item]||'携带物品')+' × '+count+'"':''}>${item?itemImage(item)+`<b>${count}</b>`:''}</span>`; }
-   function sceneBlock(kind) { return kind==='altar'?'<span class="world-altar"><i></i><i></i><i></i></span>':`<span class="world-block" style="--block-image:url('gui-art/workshop/${kind}.png')"><i></i><i></i><i></i></span>`; }
-   function renderScene(task) {
-     if(!puppet||!task)return;
-     const art=taskArt(task),attention=task.status==='attention',idle=['stopped','cancelled','completed','queued'].includes(task.status);
-     const speech=attention?'台上有东西，放不下啦。':task.status==='paused'?'我把东西拿好了，等你。':idle?'下一份工作是什么？':task.status==='waiting'?'等一小会儿，再去看看。':'交给我吧！';
-     $('workshop-scene').innerHTML=`<div class="scene-heading"><span class="scene-lamp ${attention?'warning':''}"></span><strong>${esc(task.name)}</strong><small>${idle?'等候派工':attention?'需要你帮帮她':esc(task.detail)}</small></div><div class="scene-route"><div class="scene-place">${sceneBlock(art.source)}<strong>${art.from}</strong><small>${attention?'已取出钻石 × 1':'取物处'}</small></div><span class="route-thread done" aria-hidden="true">·············· →</span><div class="scene-doll ${idle||task.status==='paused'?'resting':''}"><span class="doll-speech">${speech}</span>${dollImage(art.color)}${!idle?`<span class="carried-item">${itemImage(art.item)}<b>${attention?1:8}</b></span>`:''}<span class="doll-shadow"></span></div><span class="route-thread ${attention?'blocked':''}" aria-hidden="true">${attention?'····· × ·····':'·········· →'}</span><div class="scene-place ${attention?'blocked-place':''}">${sceneBlock(art.target)}${attention?`<span class="altar-item">${itemImage('book')}</span>`:''}<strong>${art.to}</strong><small>${attention?'台上已有供物':'送往这里'}</small></div></div>`;
-   }
+  const NS = 'http://www.w3.org/2000/svg';
+  const illustrated = document.documentElement.dataset.theme === 'theatre';
+  const puppet = document.documentElement.dataset.theme === 'puppet';
+  const nano = puppet && document.documentElement.dataset.art === 'nano';
+  const itemImage = (kind, label='') => `<img class="game-item" src="gui-art/workshop/${kind}.png" alt="${esc(label)}" draggable="false">`;
+  const iconItems = {take:'chest',put:'chest',move:'compass',wait:'clock',notify:'bell',branch:'redstone',repeat:'string',variable:'book',binding:'compass',number:'paper'};
+  const icon = (kind, glyph) => nano && ['take','put','move','wait','notify'].includes(kind) ? `<img class="painted-icon nano-glyph" src="gui-art/assets/nano/glyph-${kind}.webp" alt="" draggable="false">` : puppet ? `${itemImage(iconItems[kind] || 'book')}${kind==='take'||kind==='put'?`<i class="item-direction">${kind==='take'?'↑':'↓'}</i>`:''}` : illustrated ? `<img class="painted-icon" src="gui-art/assets/icon-${kind}.webp" alt="" draggable="false">` : glyph;
+  const dollColors = ['blue','green','red','gold','violet','pink'];
+   const itemNames = {diamond:'钻石',sand:'沙子',log:'橡木',iron:'铁锭',book:'书',glass:'玻璃',compass:'指南针',bell:'钟'};
+   function itemSprite(value) { return Object.keys(itemNames).find(key=>itemNames[key]===String(value)) || null; }
+  function targetSprite(value) { return /炉/.test(value)?'furnace':/工作台|合成/.test(value)?'bench':/仓|箱|容器/.test(value)?'chest':null; }
+    function dollImage(color, extra='') { return `<img class="doll-render ${extra}" src="gui-art/workshop/doll-${color}.png" alt="${({red:'红色',blue:'蓝色',green:'绿色',gold:'金色',violet:'紫色',pink:'粉色'})[color]||'工房'}人形" draggable="false">`; }
+  function gameSlot(item, count=1) {
+    const label=item?`${itemNames[item]||'携带物品'} × ${count}`:'空槽';
+    return `<span class="inventory-slot" title="${label}" aria-label="${label}">${item?itemImage(item)+`<b>${count}</b>`:''}</span>`;
+  }
   const types = {flow:'流程',target:'容器口',position:'位置',number:'整数',item:'物品筛选',boolean:'布尔',text:'文本'};
   const defs = {
     start:{title:'开始',icon:'▸',group:'flow',endpoint:true},
@@ -61,6 +48,7 @@
   }
   function exampleGraph() {
     const start=makeNode('start',puppet?297:345,puppet?20:24,'start'), take=makeNode('take',puppet?270:318,puppet?82:127,'take'), put=makeNode('put',puppet?270:318,puppet?300:402,'put'), end=makeNode('end',puppet?297:345,puppet?518:675,'end'), binding=makeNode('binding',puppet?20:40,puppet?105:155,'binding');
+    if(nano){start.y=5;take.y=95;put.y=307;end.y=519;binding.y=125;}
     return {version:2,name:'给东炉备料',mode:'once',nodes:[start,take,put,end,binding],edges:[
       {id:'e1',from:['start','next'],to:['take','in'],type:'flow'},
       {id:'e2',from:['take','next'],to:['put','in'],type:'flow'},
@@ -68,17 +56,22 @@
       {id:'e4',from:['binding','target'],to:['take','target'],type:'target'},
       {id:'e5',from:['take','count'],to:['put','count'],type:'number'}]};
   }
+  const HUMAN_COUNT = 16;
+  const humanInventories = {
+    1:[{item:'sand',count:8}],
+    5:[{item:'diamond',count:1}]
+  };
   function sampleTasks() {
     return [
-      {id:1,name:'给东炉备料',mode:'once',status:'running',dolls:1,detail:'正在放入原料 · 第 2 / 3 步',stand:1,spent:38},
-      {id:2,name:'工房四周巡逻',mode:'shift',status:'running',dolls:3,detail:'西侧回廊 · 本轮第 3 个路点',stand:2,spent:124},
-      {id:3,name:'给南台供物',mode:'once',status:'attention',dolls:1,detail:'南侧祭品台已有物品 · 停在第 2 步',stand:5,spent:16},
-      {id:4,name:'补充木材库存',mode:'shift',status:'waiting',dolls:2,detail:'等待下一次检查 · 还剩 12 秒',stand:6,spent:64},
-      {id:5,name:'制作工房补给',mode:'once',status:'queued',dolls:0,detail:'等待调度 · 队列第 1 项',stand:null,spent:0},
-      {id:6,name:'整理西仓',mode:'once',status:'paused',dolls:1,detail:'已暂停 · 物品在人形背包中',stand:8,spent:26},
-      {id:7,name:'夜间照明维护',mode:'shift',status:'stopped',dolls:0,detail:'尚未启动 · 需要 1 只人形',stand:null,spent:0},
-      {id:8,name:'给东炉取玻璃',mode:'once',status:'completed',dolls:0,detail:'已完成 · 收取玻璃 × 8',stand:null,spent:32},
-      {id:9,name:'备用材料搬运',mode:'once',status:'running',dolls:1,detail:'飞往东仓 · 第 1 / 3 步',stand:9,spent:12}
+      {id:1,name:'给东炉备料',mode:'once',status:'running',core:1,detail:'正在放入原料 · 第 2 / 3 步',spent:38},
+      {id:2,name:'工房四周巡逻',mode:'shift',status:'running',core:2,detail:'西侧回廊 · 本轮第 3 个路点',spent:124},
+      {id:3,name:'给南台供物',mode:'once',status:'attention',core:5,detail:'南侧祭品台已有物品 · 停在第 2 步',spent:16},
+      {id:4,name:'补充木材库存',mode:'shift',status:'waiting',core:6,detail:'等待下一次检查 · 还剩 12 秒',spent:64},
+      {id:5,name:'制作工房补给',mode:'once',status:'stopped',core:null,detail:'尚未启动 · 启动时自动分派',spent:0},
+      {id:6,name:'整理西仓',mode:'once',status:'paused',core:null,detail:'已暂停 · 进度保留，核心已释放',spent:26},
+      {id:7,name:'夜间照明维护',mode:'shift',status:'stopped',core:null,detail:'尚未启动 · 启动时自动分派',spent:0},
+      {id:8,name:'给东炉取玻璃',mode:'once',status:'completed',core:null,detail:'已完成 · 核心已释放',spent:32},
+      {id:9,name:'备用材料搬运',mode:'once',status:'running',core:9,detail:'飞往东仓 · 第 1 / 3 步',spent:12}
     ];
   }
   let noticeTimer;
@@ -120,12 +113,19 @@
       if(d.branches)d.branches.forEach(([key,label],i)=>ps.push({key,label,direction:'out',type:'flow',x:(i+1)/(d.branches.length+1),y:1}));
       else ps.push({key:'next',direction:'out',type:'flow',x:.5,y:1});
     }
-    if(!d.value)(d.fields||[]).forEach(([key,label,type],index)=>ps.push({key,label,direction:'in',type,x:0,field:index}));
+    if(!d.value)(d.fields||[]).forEach(([key,label,type],index)=>ps.push({key,label,direction:'in',type,x:puppet?1:0,field:index}));
     if(d.output)ps.push({key:d.output[0],label:d.output[1],direction:'out',type:d.output[2],x:1,y:1,output:true});
     return ps;
   }
   function portMarkup(node) {
-    return ports(node).map(p=>`<button class="port ${p.type==='flow'?'flow-port':'type-'+p.type} ${wireStart?.node===node.id&&wireStart?.key===p.key&&wireStart?.direction===p.direction?'active':''}" data-node="${node.id}" data-port="${p.key}" data-direction="${p.direction}" data-type="${p.type}" style="left:${p.x*100}%;top:${p.type==='flow'?p.y*100+'%':'0px'}" title="${types[p.type]}${p.direction==='in'?'输入':'输出'} · ${p.label||p.key}" aria-label="${esc(dLabel(node))} ${p.label||'流程'}${p.direction==='in'?'输入':'输出'}"></button>`).join('');
+    return ports(node).map(p=>{
+      const arrow=puppet&&p.type!=='flow';
+      const nanoFlow=nano&&p.type==='flow';
+      const endpoint=nanoFlow&&defs[node.kind].endpoint;
+      const branch=nanoFlow&&p.direction==='out'&&!!defs[node.kind].branches;
+      const position=nanoFlow?(branch?`left:${p.x*100}%`:''):`left:${p.x*100}%;top:${p.type==='flow'?p.y*100+'%':'0px'}`;
+      return `<button class="port ${p.type==='flow'?'flow-port':'type-'+p.type} ${endpoint?'art-port':''} ${branch?'branch-port':''} ${arrow?'arrow-port':''} ${wireStart?.node===node.id&&wireStart?.key===p.key&&wireStart?.direction===p.direction?'active':''}" data-node="${node.id}" data-port="${p.key}" data-direction="${p.direction}" data-type="${p.type}" style="${position}" title="${types[p.type]}${p.direction==='in'?'输入':'输出'} · ${p.label||p.key}${arrow?(p.direction==='in'?' · 箭头指向参数':' · 箭头指向外侧'):''}" aria-label="${esc(dLabel(node))} ${p.label||'流程'}${p.direction==='in'?'输入':'输出'}">${arrow?`<svg class="port-arrow" viewBox="0 0 28 18"${nano?' preserveAspectRatio="none"':''} aria-hidden="true"><path d="M1 6H16V2L27 9L16 16V12H1Z"/></svg>`:''}</button>`;
+    }).join('');
   }
   function dLabel(node) { return defs[node.kind].title; }
   function nodeMarkup(node) {
@@ -137,10 +137,10 @@
      else content=`<div class="node-header"><span class="node-icon">${icon(node.kind,d.icon)}</span><strong>${d.title}</strong><span class="node-number">${node.id=== 'take'?'01':node.id==='put'?'02':'✧'}</span></div><div class="node-body">${(d.fields||[]).map(([key,label,type])=>{
       const edge=connectionFor(node.id,key),source=edge&&findNode(edge.from[0]);
       const value=edge?`${dLabel(source)} · ${defs[source.kind].output[1]}`:node.values[key];
-      const sprite=puppet&&!edge&&(type==='item'?'sand':type==='target'?(node.kind==='put'?'furnace':'chest'):null);
+      const sprite=puppet&&!edge&&(type==='item'?itemSprite(value):type==='target'?targetSprite(value):null);
       return `<div class="node-field" data-field-row="${key}"><span>${label}</span><button class="node-value ${edge?'linked '+(type==='number'?'number-linked':''):''}" data-field="${key}" title="${edge?'连接来源：':'立即值：'}${esc(value)}">${sprite?itemImage(sprite):''}${esc(value)}${edge?'':' ▾'}</button></div>`;
-    }).join('')}</div><div class="node-footer">${d.branches?d.branches.map(([,label])=>`<span>${label} ↓</span>`).join(''):`<span>${node.kind==='take'?'存入人形背包':node.kind==='put'?'从人形背包取用':'执行后继续'}</span>${d.output?`<span class="output-text">${d.output[1]} ●</span>`:'<span>↓</span>'}`}</div>`;
-    return `<article class="${classes}" data-node="${node.id}" style="left:${node.x}px;top:${node.y}px" aria-label="${esc(d.title)}卡片">${content}${portMarkup(node)}</article>`;
+    }).join('')}</div><div class="node-footer${d.branches?' branch-footer':''}">${d.branches?d.branches.map(([key,label])=>`<span data-branch-label="${key}">${label}${nano?'':' ↓'}</span>`).join(''):`<span>${node.kind==='take'?'存入人形背包':node.kind==='put'?'从人形背包取用':'执行后继续'}</span>${d.output?`<span class="output-text">${d.output[1]}${puppet?'':' ●'}</span>`:'<span>↓</span>'}`}</div>`;
+    return `<article class="${classes}" data-node="${node.id}" data-kind="${node.kind}" style="left:${node.x}px;top:${node.y}px" aria-label="${esc(d.title)}卡片">${content}${portMarkup(node)}</article>`;
   }
   function renderGraph() {
     $('nodes').innerHTML=graph.nodes.map(nodeMarkup).join('');
@@ -161,22 +161,65 @@
     for(const node of graph.nodes){
       const el=nodeElement(node.id);
       for(const p of ports(node)){
-        if(p.type==='flow')continue;
         const button=portElement(node.id,p.key,p.direction);
+        if(p.type==='flow'){
+          if(button.classList.contains('branch-port')){
+            const label=el.querySelector(`[data-branch-label="${p.key}"]`);
+            button.style.left=`${label.offsetLeft+label.offsetWidth/2}px`;
+          }
+          continue;
+        }
+        if(nano){
+          const anchor=p.output?el.querySelector('.output-text'):el.querySelector(`[data-field="${p.key}"]`);
+          if(!anchor)continue;
+          const cardRect=el.getBoundingClientRect(), anchorRect=anchor.getBoundingClientRect();
+          // The input tip overlaps its control; the output tail starts just beyond its label.
+          const left=(anchorRect.right-cardRect.left)/camera.scale+(p.output?3:-4);
+          const right=el.clientWidth+12;
+          button.style.left=`${left}px`;
+          button.style.top=`${(anchorRect.top+anchorRect.height/2-cardRect.top)/camera.scale}px`;
+          button.style.setProperty('--arrow-width',`${Math.max(12,right-left)}px`);
+          continue;
+        }
         const row=p.output?el.querySelector('.node-footer'):el.querySelector(`[data-field-row="${p.key}"]`);
         if(row)button.style.top=`${row.offsetTop+row.offsetHeight/2}px`;
       }
     }
   }
   function point(id,key,direction) {
-    const node=findNode(id),el=portElement(id,key,direction);
+    const node=findNode(id),el=portElement(id,key,direction),card=nodeElement(id);
     if(!node||!el)return null;
-    return {x:node.x+parseFloat(el.style.left)/100*nodeElement(id).offsetWidth,y:node.y+(el.style.top.endsWith('%')?parseFloat(el.style.top)/100*nodeElement(id).offsetHeight:parseFloat(el.style.top)),node};
+    if(nano){
+      const offset=el.classList.contains('arrow-port')?el.offsetWidth*27/28:0;
+      return {x:card.offsetLeft+el.offsetLeft+offset,y:card.offsetTop+el.offsetTop,node};
+    }
+    return {x:node.x+card.clientLeft+parseFloat(el.style.left)/100*card.clientWidth+(el.classList.contains('arrow-port')?12:0),y:node.y+card.clientTop+(el.style.top.endsWith('%')?parseFloat(el.style.top)/100*card.clientHeight:parseFloat(el.style.top)),node};
+  }
+  function roundedRoute(points) {
+    let path=`M ${points[0].x} ${points[0].y}`;
+    for(let i=1;i<points.length-1;i++){
+      const previous=points[i-1],corner=points[i],next=points[i+1];
+      const incoming=Math.hypot(corner.x-previous.x,corner.y-previous.y),outgoing=Math.hypot(next.x-corner.x,next.y-corner.y);
+      if(!incoming||!outgoing)continue;
+      const radius=Math.min(12,incoming/2,outgoing/2);
+      path+=` L ${corner.x-(corner.x-previous.x)*radius/incoming} ${corner.y-(corner.y-previous.y)*radius/incoming} Q ${corner.x} ${corner.y} ${corner.x+(next.x-corner.x)*radius/outgoing} ${corner.y+(next.y-corner.y)*radius/outgoing}`;
+    }
+    const end=points[points.length-1];return path+` L ${end.x} ${end.y}`;
   }
   function pathFor(from,to,type) {
     if(type==='flow'){
       const distance=Math.max(35,Math.abs(to.y-from.y)*.5);
       return `M ${from.x} ${from.y} C ${from.x} ${from.y+distance}, ${to.x} ${to.y-distance}, ${to.x} ${to.y}`;
+    }
+    if(puppet){
+      const lane=Math.max(from.x,to.x)+32;
+      if(from.node&&to.node&&from.x<to.node.x-24){
+        const lead=from.x+26,bridge=Math.min(from.node.y,to.node.y)-(nano?10:21);
+        return roundedRoute([from,{x:lead,y:from.y},{x:lead,y:bridge},{x:lane,y:bridge},{x:lane,y:to.y},to]);
+      }
+      if(from.node&&to.node)return roundedRoute([from,{x:lane,y:from.y},{x:lane,y:to.y},to]);
+      const distance=Math.max(40,Math.abs(to.x-from.x)*.5);
+      return `M ${from.x} ${from.y} C ${from.x+distance} ${from.y}, ${to.x+distance} ${to.y}, ${to.x} ${to.y}`;
     }
     if(from.x>=to.x&&to.node&&to.y>from.y+50){
       const right=from.x+51,left=to.x-27,gap=to.node.y-29,r=13;
@@ -186,7 +229,8 @@
     return `M ${from.x} ${from.y} C ${from.x+distance} ${from.y}, ${to.x-distance} ${to.y}, ${to.x} ${to.y}`;
   }
   function renderWires() {
-    const svg=$('wires');svg.setAttribute('viewBox','-5000 -5000 10000 10000');svg.innerHTML='';
+    const svg=$('wires');svg.setAttribute('viewBox','-5000 -5000 10000 10000');
+    svg.innerHTML=nano?`<defs><linearGradient id="thread-flow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="650"><stop stop-color="#b895da"/><stop offset=".45" stop-color="#d7add5"/><stop offset="1" stop-color="#aa8acd"/></linearGradient><linearGradient id="thread-target" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0"><stop stop-color="#d19bc4"/><stop offset=".5" stop-color="#b295d2"/><stop offset="1" stop-color="#70bba9"/></linearGradient><linearGradient id="thread-number" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="650"><stop stop-color="#e4ad65"/><stop offset=".5" stop-color="#d0a4d7"/><stop offset="1" stop-color="#77b7cb"/></linearGradient></defs>`:'';
     for(const edge of graph.edges){
       const from=point(...edge.from,'out'),to=point(...edge.to,'in');if(!from||!to)continue;
       const path=document.createElementNS(NS,'path');path.setAttribute('d',pathFor(from,to,edge.type));
@@ -221,10 +265,12 @@
   function zoomAt(scale,x,y){const before=toWorld(x,y),rect=$('viewport').getBoundingClientRect();camera.scale=Math.min(1.65,Math.max(.4,scale));camera.x=x-rect.left-before.x*camera.scale;camera.y=y-rect.top-before.y*camera.scale;applyCamera();}
   function fit(){
     const r=$('viewport').getBoundingClientRect();if(!r.width||!r.height)return;
-    const bounds=graph.nodes.map(n=>{const el=nodeElement(n.id);return {x:n.x,y:n.y,r:n.x+el.offsetWidth,b:n.y+el.offsetHeight};});
-    const left=Math.min(...bounds.map(b=>b.x))-30,right=Math.max(...bounds.map(b=>b.r))+72,top=Math.min(...bounds.map(b=>b.y))-35,bottom=Math.max(...bounds.map(b=>b.b))+55;
-    camera.scale=Math.min(1.05,Math.max(.4,Math.min((r.width-32)/(right-left),(r.height-28)/(bottom-top))));
-    camera.x=(r.width-(right-left)*camera.scale)/2-left*camera.scale;camera.y=(r.height-(bottom-top)*camera.scale)/2-top*camera.scale;cameraReady=true;applyCamera();
+    const bounds=graph.nodes.map(n=>{const el=nodeElement(n.id),x=el.offsetLeft,y=el.offsetTop;return {x,y,r:x+el.offsetWidth,b:y+el.offsetHeight};});
+    const left=Math.min(...bounds.map(b=>b.x))-(nano?18:30),right=Math.max(...bounds.map(b=>b.r))+(nano?50:72),top=Math.min(...bounds.map(b=>b.y))-(nano?10:35),bottom=Math.max(...bounds.map(b=>b.b))+(nano?20:55);
+    const artStyle=nano?getComputedStyle($('viewport')):null;
+    const side=artStyle?parseFloat(artStyle.getPropertyValue('--stage-side'))||0:16,upper=artStyle?parseFloat(artStyle.getPropertyValue('--stage-top'))||0:14,lower=artStyle?parseFloat(artStyle.getPropertyValue('--stage-bottom'))||0:14;
+    camera.scale=Math.min(1.05,Math.max(.4,Math.min((r.width-side*2)/(right-left),(r.height-upper-lower)/(bottom-top))));
+    camera.x=side+(r.width-side*2-(right-left)*camera.scale)/2-left*camera.scale;camera.y=upper+(r.height-upper-lower-(bottom-top)*camera.scale)/2-top*camera.scale;cameraReady=true;applyCamera();
   }
   function addNode(kind,position){
     if(viewingTask){notify('当前为只读执行版本，点「编辑副本」开始编排。');return;}
@@ -300,7 +346,7 @@
     selected=null;changed();notify('已删除所选内容，可撤销。');
   }
   function focusNode(id){
-    const node=findNode(id);if(!node)return;const rect=$('viewport').getBoundingClientRect(),el=nodeElement(id);camera.x=rect.width/2-(node.x+el.offsetWidth/2)*camera.scale;camera.y=rect.height/2-(node.y+el.offsetHeight/2)*camera.scale;selected={kind:'node',id};applyCamera();renderGraph();
+    const node=findNode(id);if(!node)return;const rect=$('viewport').getBoundingClientRect(),el=nodeElement(id);camera.x=rect.width/2-(el.offsetLeft+el.offsetWidth/2)*camera.scale;camera.y=rect.height/2-(el.offsetTop+el.offsetHeight/2)*camera.scale;selected={kind:'node',id};applyCamera();renderGraph();
   }
   function editField(node,key){
     if(viewingTask){notify('当前为只读执行版本，点「编辑副本」开始编排。');return;}
@@ -316,72 +362,100 @@
   function createTask(){
     if(viewingTask){const copy=clone(graph);copy.name+=' · 副本';viewingTask=null;if(draftBeforeView)graph=draftBeforeView.graph;remember();graph=copy;draftBeforeView=null;selected=null;changed();notify('已创建可编辑草稿，原执行实例继续使用启动时的版本。');return;}
     const check=validate();if(check.errors.length){diagnosticOpen=true;updateValidation();return;}
-    const task={id:taskSerial++,name:graph.name.trim(),mode:graph.mode,status:'stopped',dolls:0,detail:'尚未启动 · 需要 1 只人形',stand:null,spent:0,source:clone(graph)};
+     const task={id:taskSerial++,name:graph.name.trim(),mode:graph.mode,status:'stopped',core:null,detail:'尚未启动 · 启动时自动分派',spent:0,cargo:null,source:clone(graph)};
     tasks.unshift(task);selectedTask=task.id;statusFilter='all';$('task-search').value='';setPage('tasks');notify(`已创建「${task.name}」，可以在右侧启动。`);
   }
-  function statusInfo(task){return {running:['进行中','running','●'],attention:['需要处理','attention','!'],waiting:['等待中','waiting','◷'],queued:['排队中','queued','◴'],paused:['已暂停','paused','Ⅱ'],stopped:['未启动','stopped','□'],completed:['已完成','stopped','✓'],stopping:['召回中','waiting','↩'],cancelled:['已停止','stopped','■']}[task.status]||['未知','stopped','?'];}
-  function standState(){
-    const seats=Array.from({length:64},(_,i)=>({number:i+1,status:i<13?'idle':i<16?'cooling':'empty',task:null}));
-    for(const task of tasks)if(task.dolls&&task.stand)for(let n=0;n<task.dolls;n++){const seat=seats[task.stand-1+n];if(seat){seat.status='busy';seat.task=task.id;}}
-    return seats;
+  function statusInfo(task){return {running:['进行中','running','●'],attention:['需要处理','attention','!'],waiting:['等待中','waiting','◷'],queued:['排队中','queued','◴'],paused:['已暂停','paused','Ⅱ'],stopped:['未启动','stopped','□'],completed:['已完成','stopped','✓'],cancelled:['已停止','stopped','■']}[task.status]||['未知','stopped','?'];}
+  function coreState(){
+    const cores=Array.from({length:HUMAN_COUNT},(_,i)=>({number:i+1,status:'idle',task:null}));
+    for(const task of tasks){
+      if(!['running','waiting','attention'].includes(task.status)||!task.core)continue;
+      const core=cores[task.core-1];
+      if(core){core.status='busy';core.task=task.id;}
+    }
+    return cores;
   }
-  function primaryTaskAction(task){return task.status==='attention'?'处理':task.status==='running'||task.status==='waiting'?'暂停':task.status==='paused'?'继续':task.status==='stopped'||task.status==='cancelled'||task.status==='completed'?'启动':'查看';}
-  function matchesFilter(task){if(statusFilter==='all')return true;if(statusFilter==='active')return ['running','waiting','queued','paused','stopping'].includes(task.status);if(statusFilter==='stopped')return ['stopped','cancelled'].includes(task.status);return task.status===statusFilter;}
+  function dispatchQueued(){
+    for(const task of tasks.filter(entry=>entry.status==='queued')){
+      const core=coreState().find(entry=>entry.status==='idle');
+      if(!core)break;
+      task.status='running';task.core=core.number;task.detail='已取得核心 '+String(core.number).padStart(2,'0')+' · 从队列继续';
+    }
+  }
+   function primaryTaskAction(task){
+     if(task.status==='attention')return ['select','处理'];
+     if(task.status==='running'||task.status==='waiting')return ['pause','暂停'];
+     if(task.status==='paused')return ['continue','继续'];
+     if(['stopped','cancelled','completed'].includes(task.status))return ['start','启动'];
+     return ['select','查看'];
+   }
+  function matchesFilter(task){if(statusFilter==='all')return true;if(statusFilter==='running')return ['running','waiting'].includes(task.status);if(statusFilter==='stopped')return ['stopped','cancelled'].includes(task.status);return task.status===statusFilter;}
   function renderTasks(){
-    const count=status=>tasks.filter(t=>status==='all'||status==='active'?status==='all'||['running','waiting','queued','paused','stopping'].includes(t.status):status==='stopped'?['stopped','cancelled'].includes(t.status):t.status===status).length;
-    const filters=[['all','全部任务'],['attention','! 需要处理'],['active','正在执行'],['queued','排队中'],['stopped','未启动 / 已停止'],['completed','已完成']];
-    $('status-filters').innerHTML=filters.map(([key,title])=>`<button data-filter="${key}" class="${key===statusFilter?'active':''} ${key==='attention'?'attention-filter':''}"><span>${title}</span><span>${count(key)}</span></button>`).join('');
-    const seats=standState(),busy=seats.filter(s=>s.status==='busy').length,idle=seats.filter(s=>s.status==='idle').length;
-    $('summary').innerHTML=`<div class="summary-card"><span class="stat-title">出勤人形</span><div class="stat-value"><strong>${busy}</strong><small>/ 16 只</small></div></div><div class="summary-card"><span class="stat-title">待命人形</span><div class="stat-value"><strong>${idle}</strong><small>可接单</small></div></div><div class="summary-card alert-card"><span class="stat-title">需要处理</span><div class="stat-value"><strong>${count('attention')}</strong><small>项任务</small></div></div><div class="summary-card"><span class="stat-title">灵力缓存</span><div class="stat-value"><strong>60</strong><small>% · 960 万</small></div></div>`;
+     const count=status=>tasks.filter(t=>status==='all'||(status==='running'?['running','waiting'].includes(t.status):status==='stopped'?['stopped','cancelled'].includes(t.status):t.status===status)).length;
+     const filters=[['all','全部任务'],['attention','! 需要处理'],['running','运行中'],['queued','排队中'],['paused','已暂停'],['stopped','未启动 / 已停止'],['completed','已完成']];
+    $('status-filters').innerHTML=filters.map(([key,title])=>`<button data-filter="${key}" aria-pressed="${key===statusFilter}" class="${key===statusFilter?'active':''} ${key==='attention'?'attention-filter':''}"><span>${title}</span><span>${count(key)}</span></button>`).join('');
+     const cores=coreState(),busy=cores.filter(s=>s.status==='busy').length,idle=cores.filter(s=>s.status==='idle').length;
+     $('summary').innerHTML=`<div class="summary-card"><span class="stat-title">运行中</span><div class="stat-value"><strong>${busy}</strong><small>个任务</small></div></div><div class="summary-card"><span class="stat-title">空闲核心</span><div class="stat-value"><strong>${idle}</strong><small>/ ${HUMAN_COUNT}</small></div></div><div class="summary-card alert-card"><span class="stat-title">需要处理</span><div class="stat-value"><strong>${count('attention')}</strong><small>项任务</small></div></div>`;
     const query=$('task-search').value.trim(),visible=tasks.filter(t=>matchesFilter(t)&&(!query||t.name.includes(query)));
-    $('list-title').textContent=puppet&&statusFilter==='all'?'人形正在做的事':filters.find(f=>f[0]===statusFilter)?.[1].replace('! ','')||'全部任务';$('list-count').textContent=`${visible.length} 项`;
+     $('list-title').textContent=filters.find(f=>f[0]===statusFilter)?.[1].replace('! ','')||'全部任务';$('list-count').textContent=`${visible.length} 项`;
     $('task-rows').innerHTML=visible.length?visible.map(task=>{
       const [label,css,icon]=statusInfo(task);
-      return `<article class="task-row ${selectedTask===task.id?'selected':''} ${task.status==='attention'?'attention':''}" data-task="${task.id}" tabindex="0" aria-label="${esc(task.name)} ${label}">${puppet?`<span class="task-doll-mini">${dollImage(taskArt(task).color)}${itemImage(taskArt(task).item)}</span>`:''}<div class="task-main"><div class="task-name-line"><strong>${esc(task.name)}</strong><span class="task-mode">${task.mode==='shift'?'轮班':'一次'}</span></div><small>${esc(task.detail)}</small></div><span class="status-badge ${css}"><span>${icon}</span>${label}</span><span class="task-dolls">${task.dolls}<small> 只</small></span><button class="row-action" data-task-action="${task.id}">${primaryTaskAction(task)}</button></article>`;
+        const [action,actionLabel]=primaryTaskAction(task);
+        return `<article class="task-row ${selectedTask===task.id?'selected':''} ${task.status==='attention'?'attention':''}" data-task="${task.id}" tabindex="0" aria-label="${esc(task.name)} ${label}"><div class="task-main"><div class="task-name-line"><strong>${esc(task.name)}</strong><span class="task-mode">${task.mode==='shift'?'轮班':'一次'}</span></div><small>${esc(task.detail)}</small></div><span class="status-badge ${css}" data-state="${task.status}"><span>${icon}</span>${label}</span><span class="task-core">${task.core?`核心 ${String(task.core).padStart(2,'0')}`:'待分派'}</span><button class="row-action" data-task-action="${action}">${actionLabel}</button></article>`;
     }).join(''):'<div class="empty-list">这里还没有任务</div>';
-    $('stand-summary').textContent=`出勤 ${busy} · 待命 ${idle} · 冷却 3 · 空台 48`;
-    $('stands').innerHTML=standState().map(seat=>`<button class="stand ${seat.status}" data-stand="${seat.number}" title="第 ${String(seat.number).padStart(2,'0')} 台 · ${{busy:'出勤',idle:'待命',cooling:'冷却 00:42',empty:'空台'}[seat.status]}" aria-label="第${seat.number}台 ${seat.status==='empty'?'空台':seat.status==='idle'?'待命':seat.status==='cooling'?'冷却':'出勤'}">${puppet&&seat.status!=='empty'?dollImage(seat.task?taskArt(tasks.find(t=>t.id===seat.task)).color:dollColors[(seat.number-1)%dollColors.length]):''}${seat.status==='empty'?'':`<span>${String(seat.number).padStart(2,'0')}</span>`}</button>`).join('');
+     $('stand-summary').textContent=`运行 ${busy} · 空闲 ${idle}`;
+     $('stands').innerHTML=cores.map(core=>`<button class="stand ${core.status}" data-stand="${core.number}" title="核心 ${String(core.number).padStart(2,'0')} · ${core.status==='busy'?'运行中':'空闲'}" aria-label="核心${core.number} ${core.status==='busy'?'运行中':'空闲'}">${puppet?dollImage(dollColors[(core.number-1)%dollColors.length]):''}<span>${String(core.number).padStart(2,'0')}</span></button>`).join('');
     renderDetail();
   }
   function renderDetail(){
     const task=tasks.find(t=>t.id===selectedTask);if(!task){$('task-detail').innerHTML='<div class="section-label">选择任务查看详情</div>';return;}
-    renderScene(task);
-    const [label,css,icon]=statusInfo(task),attention=task.status==='attention',canContinue=task.status==='paused',canStart=['stopped','completed','cancelled'].includes(task.status),active=['running','waiting','queued','paused','attention'].includes(task.status);
-    const instancePicker=task.dolls>1?`<div class="detail-label">查看执行实例</div><select class="instance-select" id="instance-select">${Array.from({length:task.dolls},(_,i)=>`<option value="${task.stand+i}" ${task.focusStand===task.stand+i?'selected':''}>人形 ${String(task.stand+i).padStart(2,'0')} · ${i?'等待下一个路点':'正在工作'}</option>`).join('')}</select>`:'';
-    const steps=attention?[['done','从东仓取物 · 已取钻石 × 1'],['current','供到南台 · 等待处理'],['','启动仪式 · 待执行']]:task.status==='completed'?[['done','前往目标容器'],['done','收取玻璃 × 8'],['done','回到工位']]:[['done','接收任务与绑定'],[canStart?'':'current',canStart?'等待启动':task.detail],['','完成本轮后回台']];
-    const art=taskArt(task),dollName=task.stand===5?'露缇':task.name.includes('巡逻')?'巡逻人形组':'上海人形';
-    const cargo=attention?'diamond':task.id===1?'sand':task.id===6?'book':null;
-    const inspection=puppet?`<div class="doll-inspection">${dollImage(art.color)}<div class="inspection-name"><strong>${dollName}</strong><small>${task.dolls?'第 '+String(task.focusStand||task.stand).padStart(2,'0')+' 台 · '+label:'等候派工'}${task.dolls>1?' · '+task.dolls+' 只同行':''}</small><div class="held-items"><span>左手${gameSlot(null)}</span><span>右手${gameSlot(null)}</span></div></div></div><div class="inventory-caption"><span>随身背包</span><span>${cargo?(attention?'钻石 × 1':task.id===1?'沙子 × 8':'书 × 1'):'空'}</span></div><div class="inventory-row" aria-label="人形九格背包">${Array.from({length:9},(_,i)=>gameSlot(i===0?cargo:null,task.id===1?8:1)).join('')}</div>`:'';
+    const [label,css,icon]=statusInfo(task),attention=task.status==='attention',canContinue=task.status==='paused',canStart=['stopped','completed','cancelled'].includes(task.status),active=['running','waiting','attention'].includes(task.status);
+    const steps=attention?[['done','从东仓取物 · 已取钻石 × 1'],['current','供到南台 · 等待处理'],['','启动仪式 · 待执行']]:task.status==='completed'?[['done','前往目标容器'],['done','收取玻璃 × 8'],['done','本轮完成']]:[['done','任务已启动'],[canStart?'':'current',canStart?'等待启动':task.detail],['','完成本轮']];
+    const assignedCore=task.core?coreState()[task.core-1]:null;
+    const humanInventory=assignedCore?humanInventories[assignedCore.number]||[]:[];
+    const inventorySummary=humanInventory.length?humanInventory.map(stack=>`${itemNames[stack.item]||'物品'} × ${stack.count}`).join('、'):'空';
+    const assignedHuman=assignedCore?`<section class="assigned-core-card" aria-label="运行中的人形">
+      <div class="assigned-core-heading"><span>${dollImage(dollColors[(assignedCore.number-1)%dollColors.length])}</span><div><strong>人形 ${String(assignedCore.number).padStart(2,'0')}</strong><small>运行中 · ${esc(task.name)}</small></div><span class="status-badge running">● 运行中</span></div>
+      <div class="held-items"><span>左手 ${gameSlot(null)}</span><span>右手 ${gameSlot(null)}</span></div>
+      <div class="inventory-caption"><span>随身背包</span><span>${esc(inventorySummary)}</span></div>
+      <div class="inventory-row" aria-label="人形九格背包">${Array.from({length:9},(_,i)=>{const stack=humanInventory[i];return gameSlot(stack?.item,stack?.count||1);}).join('')}</div>
+    </section>`:'';
+    const detailActions=active?`<button class="detail-action-button" data-detail-action="pause">让他先等等</button><button class="detail-action-button" data-detail-action="stop">停止</button><button class="detail-action-button" data-detail-action="log">查看本轮记录</button>`:
+      task.status==='queued'?`<button class="detail-action-button" data-detail-action="stop">停止</button><button class="detail-action-button" data-detail-action="log">查看本轮记录</button>`:
+      canContinue?`<button class="detail-action-button" data-detail-action="continue">继续任务</button><button class="detail-action-button" data-detail-action="stop">停止</button><button class="detail-action-button" data-detail-action="log">查看本轮记录</button>`:
+      task.status==='stopped'||task.status==='cancelled'?`<button class="detail-action-button" data-detail-action="start">启动任务</button><button class="detail-action-button" data-detail-action="edit">编辑副本</button><button class="detail-action-button" data-detail-action="log">查看本轮记录</button>`:
+      task.status==='completed'?`<button class="detail-action-button" data-detail-action="start">再次启动</button><button class="detail-action-button" data-detail-action="log">查看本轮记录</button>`:'';
     $('task-detail').innerHTML=`<div class="detail-scroll">
-      <div class="detail-heading"><span class="section-label">${puppet?'看看她的工作':'任务详情'}</span><span class="status-badge ${css}">${icon} ${label}</span><button class="detail-close icon-button" data-detail-action="close" aria-label="关闭任务详情">×</button></div>
-      <h2 class="detail-title">${esc(task.name)}</h2><div class="detail-meta">${puppet?(task.mode==='shift'?'每轮结束后继续接手':'完成这轮就回台'):'任务 #'+String(task.id).padStart(3,'0')+' · 版本 2 · '+(task.mode==='shift'?'轮班任务':'执行一次')}</div>
-      ${inspection}
-      ${attention?'<div class="detail-callout"><strong>南侧祭品台已有物品</strong><p>先把台上的供物收走，再让她试一次。<br>钻石还在背包第 1 格。</p></div>':canStart?'<div class="detail-callout"><strong>工作已安排好</strong><p>开始后，一只待命人形会接手这份工作。</p></div>':''}
-      ${instancePicker}<div class="detail-label">${puppet?'这轮要做的事':'本轮进度'}${task.focusStand?' · 人形 '+String(task.focusStand).padStart(2,'0'):''}</div><div class="mini-steps">${steps.map(([state,text])=>`<div class="mini-step ${state}">${esc(text)}</div>`).join('')}</div>
-      <div class="detail-fact"><span>本轮已耗灵</span><strong>${task.spent} 灵</strong></div><div class="detail-fact"><span>人形占用</span><strong>${task.dolls} 只${task.stand?' · 第 '+String(task.stand).padStart(2,'0')+' 台':''}</strong></div>
-      ${!puppet&&task.dolls?`<div class="assigned-doll"><span class="doll-avatar">♙</span><div><strong>${dollName} · ${String(task.focusStand||task.stand).padStart(2,'0')} 台</strong><small>${attention?'背包：钻石 × 1':task.status==='paused'?'暂停并保留任务库存':'查看双手与九格背包 ↗'}</small></div></div>`:''}
-      </div><div class="detail-actions">${attention?`<button class="primary" data-detail-action="retry">${puppet?'让她再试一次':'重试第 2 步'}</button>`:canStart?`<button class="primary" data-detail-action="start">${puppet?'派一只人形去做':'启动任务'}</button>`:canContinue?`<button class="primary" data-detail-action="continue">${puppet?'继续工作':'继续执行'}</button>`:active?`<button class="primary" data-detail-action="pause">${puppet?'让她先等等':'暂停执行'}</button>`:''}
-      <div class="detail-secondary"><button data-detail-action="edit">${puppet?'调整工作副本':'编辑副本'}</button>${active?`<button class="danger-button" data-detail-action="stop">${puppet?'结束并叫她回来':'停止并召回'}</button>`:'<button data-detail-action="duplicate">复制任务</button>'}</div><button class="detail-link" data-detail-action="locate">在操形页定位${attention?'第 2 步':'当前卡片'} ↗</button><button class="detail-link" data-detail-action="log">查看本轮记录 ↗</button></div>`;
+       <div class="detail-heading"><span class="section-label">任务详情</span><span class="status-badge ${css}" data-state="${task.status}">${icon} ${label}</span><button class="detail-close icon-button" data-detail-action="close" aria-label="关闭任务详情">×</button></div>
+      <h2 class="detail-title">${esc(task.name)}</h2><div class="detail-meta">任务 #${String(task.id).padStart(3,'0')} · ${task.mode==='shift'?'轮班任务':'执行一次'}</div>
+      ${assignedHuman}
+      ${attention?'<div class="detail-callout"><strong>当前步骤需要处理</strong><p>检查目标状态后，可从当前步骤重新执行。</p></div>':canStart?'<div class="detail-callout"><strong>任务已就绪</strong><p>启动时自动取得一个空闲运行核心。</p></div>':''}
+      <div class="detail-label">本轮进度</div><div class="mini-steps">${steps.map(([state,text])=>`<div class="mini-step ${state}">${esc(text)}</div>`).join('')}</div>
+      <div class="detail-fact"><span>运行核心</span><strong>${task.core?`核心 ${String(task.core).padStart(2,'0')} · 占用中`:'未占用 · 启动时分派'}</strong></div><div class="detail-fact"><span>本轮已耗灵</span><strong>${task.spent} 灵</strong></div>
+      </div><div class="detail-actions">${detailActions}</div>`;
   }
   function actionOnTask(task,action){
     if(action==='close'){$('task-detail').classList.add('mobile-closed');return;}
-    if(action==='primary')action=primaryTaskAction(task)==='处理'?'select':primaryTaskAction(task)==='暂停'?'pause':primaryTaskAction(task)==='继续'?'continue':primaryTaskAction(task)==='启动'?'start':'select';
     selectedTask=task.id;$('task-detail').classList.remove('mobile-closed');
-    if(action==='pause'){task.status='paused';task.detail='已暂停 · 保留当前进度与人形库存';notify(`「${task.name}」已暂停。`);}
-    if(action==='continue'||action==='retry'){task.status='running';task.detail=action==='retry'?'第 2 步 · 已发起重试':'从暂停位置继续执行';notify(action==='retry'?'演练：已补空南台，从第 2 步继续。':'已从暂停位置继续。');}
-    if(action==='start'){
-      const idle=standState().find(seat=>seat.status==='idle');
-      task.status=idle?'running':'queued';task.dolls=idle?1:0;task.stand=idle?.number||null;task.detail=idle?'已分配第 '+idle.number+' 台 · 从开始卡片执行':'等待空闲人形 · 已进入队列';notify(`「${task.name}」${idle?'已启动，演练分配第 '+idle.number+' 台人形。':'已进入队列。'}`);
+     if(action==='pause'){task.status='paused';task.core=null;task.detail='已暂停 · 进度保留，运行核心已释放';dispatchQueued();notify(`「${task.name}」已暂停，运行核心已释放。`);}
+     if(action==='continue'||action==='retry'){
+       const idle=task.core?coreState()[task.core-1]:coreState().find(core=>core.status==='idle');
+       task.status=idle?'running':'queued';task.core=idle?.number||null;task.detail=action==='retry'?'第 2 步 · 已发起重试':idle?'从暂停位置继续执行':'等待空闲核心 · 已进入队列';
+       notify(action==='retry'?'已从当前步骤重新执行。':idle?'已取得空闲运行核心。':'已回到等待队列。');
+     }
+     if(action==='start'){
+       const idle=coreState().find(core=>core.status==='idle');
+       task.status=idle?'running':'queued';task.core=idle?.number||null;task.detail=idle?'已取得核心 '+String(idle.number).padStart(2,'0')+' · 从开始执行':'等待空闲核心 · 已进入队列';notify(`「${task.name}」${idle?'已启动，分派核心 '+String(idle.number).padStart(2,'0')+'。':'已进入队列。'}`);
+     }
+     if(action==='stop'){
+       task.status='cancelled';task.core=null;task.detail='已停止 · 运行核心已释放';dispatchQueued();notify(`「${task.name}」已停止，运行核心已释放。`);
     }
-    if(action==='stop'){
-      task.status='cancelled';task.dolls=0;task.stand=null;task.detail='已停止 · 人形回台，库存随偶保留';notify(`「${task.name}」已停止并召回。`);
-    }
-    if(action==='edit'||action==='locate'){
+    if(action==='edit'){
       if(!viewingTask)draftBeforeView={graph:clone(graph),camera:clone(camera)};
-      if(action==='edit'){viewingTask=null;remember();}else viewingTask=task;
-      graph=task.source?clone(task.source):exampleGraph();graph.name=task.name+(action==='edit'?' · 副本':'');selected=null;changed();setPage('editor');requestAnimationFrame(()=>{fit();if(action==='locate')focusNode(task.status==='attention'?'put':'take');});notify(action==='edit'?'已打开独立草稿，可以创建一个新的任务。':'已定位到只读执行版本，点「编辑副本」可以开始新草稿。');return;
+      viewingTask=null;remember();
+      graph=task.source?clone(task.source):exampleGraph();graph.name=task.name+' · 副本';selected=null;changed();setPage('editor');requestAnimationFrame(fit);notify('已打开独立草稿，可以创建一个新的任务。');return;
     }
-    if(action==='duplicate'){const copy={...clone(task),id:taskSerial++,name:task.name+' · 副本',status:'stopped',dolls:0,stand:null,spent:0,detail:'尚未启动 · 需要 1 只人形'};tasks.unshift(copy);selectedTask=copy.id;notify('已复制为一个未启动的任务。');}
+     if(action==='duplicate'){const copy={...clone(task),id:taskSerial++,name:task.name+' · 副本',status:'stopped',core:null,spent:0,detail:'尚未启动 · 启动时自动分派'};tasks.unshift(copy);selectedTask=copy.id;notify('已复制为一个未启动的任务。');}
     if(action==='log'){modal('本轮记录',`<p><strong>${esc(task.name)} · 任务 #${task.id}</strong></p><table><tr><td>00:00</td><td>接收任务，使用版本 2</td></tr><tr><td>00:02</td><td>取物完成，已记账 16 灵</td></tr><tr><td>00:04</td><td>${esc(task.detail)}</td></tr></table>`);}
     renderTasks();
   }
@@ -452,7 +526,7 @@
   $('viewport').addEventListener('wheel',event=>{event.preventDefault();zoomAt(camera.scale*Math.exp(-event.deltaY*.0015),event.clientX,event.clientY);},{passive:false});
   document.addEventListener('keydown',event=>{
     if(event.target.matches('input,textarea,select')||$('review-dialog').open)return;
-    if(event.code==='Space'){spaceDown=true;event.preventDefault();}
+    if(event.code==='Space'&&!$('editor-page').hidden&&!event.target.closest('button')){spaceDown=true;event.preventDefault();}
     if(event.key==='Escape'){cancelGesture();cancelWire();selected=null;renderGraph();$('task-detail').classList.add('mobile-closed');}
     if($('editor-page').hidden)return;
     if(event.key==='Delete'||event.key==='Backspace'){event.preventDefault();deleteSelected();}
@@ -464,13 +538,12 @@
   window.addEventListener('blur',()=>{spaceDown=false;cancelGesture();cancelWire();});
   $('status-filters').onclick=event=>{const button=event.target.closest('[data-filter]');if(button){statusFilter=button.dataset.filter;renderTasks();}};
   $('task-search').oninput=renderTasks;
-  $('task-rows').onclick=event=>{const row=event.target.closest('[data-task]');if(!row)return;selectedTask=Number(row.dataset.task);$('task-detail').classList.remove('mobile-closed');const action=event.target.closest('[data-task-action]');if(action)actionOnTask(tasks.find(t=>t.id===selectedTask),'primary');else renderTasks();};
-  $('task-rows').onkeydown=event=>{const row=event.target.closest('[data-task]');if(row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectedTask=Number(row.dataset.task);$('task-detail').classList.remove('mobile-closed');renderTasks();}};
+  $('task-rows').onclick=event=>{const row=event.target.closest('[data-task]');if(!row)return;selectedTask=Number(row.dataset.task);$('task-detail').classList.remove('mobile-closed');const button=event.target.closest('[data-task-action]');if(button)actionOnTask(tasks.find(t=>t.id===selectedTask),button.dataset.taskAction);else renderTasks();};
+  $('task-rows').onkeydown=event=>{const row=event.target.closest('[data-task]');if(row===event.target&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectedTask=Number(row.dataset.task);$('task-detail').classList.remove('mobile-closed');renderTasks();}};
   $('task-detail').onclick=event=>{const button=event.target.closest('[data-detail-action]');if(button)actionOnTask(tasks.find(t=>t.id===selectedTask),button.dataset.detailAction);};
-  $('task-detail').addEventListener('change',event=>{if(event.target.id==='instance-select'){const task=tasks.find(t=>t.id===selectedTask);task.focusStand=Number(event.target.value);renderDetail();}});
-  $('batch-pause').onclick=()=>{for(const task of tasks)if(['running','waiting'].includes(task.status)){task.status='paused';task.detail='已暂停 · 保留当前进度与库存';}renderTasks();notify('当前运行与等待中的任务已暂停。');};
-  $('stands').onclick=event=>{const button=event.target.closest('[data-stand]');if(!button)return;const seat=standState()[Number(button.dataset.stand)-1];if(seat.task){selectedTask=seat.task;$('task-detail').classList.remove('mobile-closed');renderTasks();}else modal(`第 ${String(seat.number).padStart(2,'0')} 台`,seat.status==='empty'?'<p>这个工位是空的。放入一只人形后，可以参与自动派工。</p>':seat.status==='cooling'?'<p>人形正在休整，剩余 42 秒。冷却结束后进入待命。</p>':'<p>人形处于待命状态，可以接收队列中的下一项任务。</p>');};
-  $('all-stands').onclick=()=>modal('64 个工位',`<p>当前 16 只人形，分布于 64 个工位。<br>工位按模型供位编号排序，台面、实体与任务使用同一个人形标识。</p><div class="stands" style="grid-template-columns:repeat(16,1fr);margin:16px 0">${standState().map(seat=>`<span class="stand ${seat.status}" style="text-align:center">${seat.status==='empty'?'':seat.number}</span>`).join('')}</div>`);
+   $('batch-pause').onclick=()=>{for(const task of tasks)if(['running','waiting','queued'].includes(task.status)){task.status='paused';task.core=null;task.detail='已暂停 · 进度保留，运行核心已释放';}renderTasks();notify('运行与排队中的任务已暂停，运行核心已释放。');};
+   $('stands').onclick=event=>{const button=event.target.closest('[data-stand]');if(!button)return;const core=coreState()[Number(button.dataset.stand)-1];if(core.task){selectedTask=core.task;$('task-detail').classList.remove('mobile-closed');renderTasks();}else modal(`核心 ${String(core.number).padStart(2,'0')}`,`<p>人形当前空闲，可以接收队列中的下一项任务。</p><p>所有人形均有相同运行能力，外观用于识别。</p>`);};
+   $('all-stands').onclick=()=>modal('人形运行核心',`<p>当前 16 只人形对应 16 个运行核心。任务启动时取得一个空闲核心，任务结束后立即释放。</p><div class="stands" style="grid-template-columns:repeat(8,1fr);margin:16px 0">${coreState().map(core=>`<span class="stand ${core.status}" style="text-align:center">${core.number}</span>`).join('')}</div>`);
   window.addEventListener('resize',()=>{if(!$('editor-page').hidden){positionPorts();renderWires();applyCamera();}});
 
   graph=exampleGraph();
