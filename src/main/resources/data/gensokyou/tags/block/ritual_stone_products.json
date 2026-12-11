@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#gensokyou:ritual_stones",
+    "gensokyou:ritual_stone_slab_0",
+    "gensokyou:ritual_stone_slab_1",
+    "gensokyou:ritual_stone_slab_2",
+    "gensokyou:ritual_stone_slab_3",
+    "gensokyou:ritual_stone_slab_4",
+    "gensokyou:ritual_stone_slab_5",
+    "gensokyou:ritual_stone_stairs_0",
+    "gensokyou:ritual_stone_stairs_1",
+    "gensokyou:ritual_stone_stairs_2",
+    "gensokyou:ritual_stone_stairs_3",
+    "gensokyou:ritual_stone_stairs_4",
+    "gensokyou:ritual_stone_stairs_5",
+    "gensokyou:ritual_stone_wall_0",
+    "gensokyou:ritual_stone_wall_1",
+    "gensokyou:ritual_stone_wall_2",
+    "gensokyou:ritual_stone_wall_3",
+    "gensokyou:ritual_stone_wall_4",
+    "gensokyou:ritual_stone_wall_5"
+  ]
+}

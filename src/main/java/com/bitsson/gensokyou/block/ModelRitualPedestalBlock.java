@@ -22,6 +22,11 @@ public final class ModelRitualPedestalBlock extends RitualPedestalBlock {
     public ModelRitualPedestalBlock(Properties properties) {
         // Protect the real offering inventory when fluids reach this dynamic-shape proxy.
         super(properties.forceSolidOn());
+        registerDefaultState(defaultBlockState().setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING, Direction.NORTH));
+    }
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING);
     }
     @Override public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.entity.Entity entity) { return false; }
     @Override public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {

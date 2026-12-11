@@ -41,10 +41,11 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     public net.neoforged.neoforge.items.IItemHandler modelItemHandler() { return modelItemHandler; }
     public BlockPos modelOffset() { return modelOffset; }
     public com.bitsson.gensokyou.ritual.model.ModelRitualLayout modelLayout() {
-        return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.persisted(modelLayoutId, modelTier, modelVersion);
+        return modelLayout(com.bitsson.gensokyou.ritual.model.ModelRituals.registry());
     }
     public com.bitsson.gensokyou.ritual.model.ModelRitualLayout modelLayout(com.bitsson.gensokyou.ritual.model.ModelRitualRegistry registry) {
-        return registry.persisted(modelLayoutId, modelTier, modelVersion);
+        var layout = registry.persisted(modelLayoutId, modelTier, modelVersion);
+        return layout == null ? null : layout.facing(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(getBlockState()));
     }
     public void bindModel(com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout, BlockPos anchor) {
         modelOffset = worldPosition.subtract(anchor); modelTier = layout.level(); modelVersion = layout.version(); modelLayoutId = layout.id().toString(); setChanged(); syncToClients();

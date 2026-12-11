@@ -21,7 +21,7 @@ public final class ModelRitualAnimationSelector {
         byLayout = Map.copyOf(layouts);
     }
     public ModelRitualAnimation sample(ModelRitualLayout layout, RitualRenderState state, double ticks) {
-        if (registry.byId(layout.id()) != layout) throw new IllegalArgumentException("Unregistered animation layout " + layout.id());
+        if (registry.byId(layout.id()) != layout.authored()) throw new IllegalArgumentException("Unregistered animation layout " + layout.id());
         var select = byLayout.get(layout.id());
         String clip = select == null || state == null ? "idle" : select.apply(state);
         if (clip == null) throw new IllegalArgumentException("Null animation clip for " + layout.id());

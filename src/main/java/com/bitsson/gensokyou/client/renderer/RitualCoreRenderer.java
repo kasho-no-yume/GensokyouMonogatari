@@ -828,7 +828,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
         if (model != null) {
-            KagutsuchiFlameRenderer.render(model, now, env, poseStack, buffers);
+            poseStack.pushPose();
+            ModelRitualRenderer.orient(poseStack, model);
+            KagutsuchiFlameRenderer.render(model.authored(), now, env, poseStack, buffers);
+            poseStack.popPose();
             return;
         }
         List<RitualFxLayout.FirePoint> points = RitualFxLayout.fireBed(
@@ -983,8 +986,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             if (animation != null) {
                 var slot = model.logicalSlotAt(i);
                 var movement = animation.position(animation.locator(slot.id()));
-                poseStack.translate(.5 + (slot.x() + movement[0]) / 16,
-                        (slot.y() + movement[1]) / 16, .5 + (slot.z() + movement[2]) / 16);
+                var translation = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.vector(
+                        new net.minecraft.world.phys.Vec3(movement[0], movement[1], movement[2]),
+                        com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(model.facing()));
+                poseStack.translate(.5 + (slot.x() + translation.x) / 16,
+                        (slot.y() + translation.y) / 16, .5 + (slot.z() + translation.z) / 16);
             } else {
                 poseStack.translate(ped.getX() - core.getX() + 0.5D, 1.0D,
                         ped.getZ() - core.getZ() + 0.5D);
@@ -1083,7 +1089,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         Level level = be.getLevel();
-        List<BlockPos> pedestals = bafangPedestalOffsets(state.tier());
+        var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        List<BlockPos> pedestals = model == null ? bafangPedestalOffsets(state.tier()) : RitualPedestals.offsets(model);
         // 逐台包络：放上合格核心即淡入亮起，取走即淡出熄灭（非整数硬切）
         float[] beamEnv = bafangBeamEnvelopes(core, pedestals.size());
         float step = lastEnvelopeStep(core);
@@ -2255,7 +2262,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         List<net.minecraft.world.phys.Vec3> columns;
         if (layout != null) {
             var origin = layout.bones().stream().filter(b -> b.name().equals("burn_origin")).findFirst().orElseThrow();
-            columns = List.of(new net.minecraft.world.phys.Vec3(origin.x() / 16 + .5, origin.y() / 16, origin.z() / 16 + .5));
+            columns = List.of(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.vector(
+                    new net.minecraft.world.phys.Vec3(origin.x() / 16, origin.y() / 16, origin.z() / 16),
+                    com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(layout.facing())).add(.5, 0, .5));
         } else {
             columns = List.of();
         }

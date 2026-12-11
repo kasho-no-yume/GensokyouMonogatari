@@ -13,5 +13,9 @@ public interface CrystalGridHost {
 
     void applyNav(String query, int scrollDelta, int sortMode);
 
+    void applyNav(String query, int scrollDelta, int sortMode, java.util.List<String> translationKeys);
+
+    StorageSearch.Batches searchBatches();
+
     void handleClick(ServerPlayer player, int action, ItemStack key);
 }

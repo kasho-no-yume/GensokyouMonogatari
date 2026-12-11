@@ -6,7 +6,6 @@ import com.bitsson.gensokyou.client.ClientRitualState;
 import com.bitsson.gensokyou.client.widget.SakuraButton;
 import com.bitsson.gensokyou.menu.WujinzangTerminalMenu;
 import com.bitsson.gensokyou.network.CrystalStorageClickPayload;
-import com.bitsson.gensokyou.network.CrystalStorageNavPayload;
 import com.bitsson.gensokyou.network.CrystalStoragePagePayload;
 import com.bitsson.gensokyou.network.InfoLine;
 import com.bitsson.gensokyou.network.RitualInfoPayload;
@@ -148,10 +147,8 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
     }
 
     private void sendNav(int scrollDelta, int sortMode) {
-        PacketDistributor.sendToServer(new CrystalStorageNavPayload(
-                this.menu.containerId,
-                this.search == null ? "" : this.search.getValue(),
-                scrollDelta, sortMode));
+        com.bitsson.gensokyou.client.ClientStorageSearch.send(this.menu.containerId,
+                this.search == null ? "" : this.search.getValue(), scrollDelta, sortMode);
     }
 
     private CrystalStoragePagePayload page() {
@@ -415,6 +412,15 @@ public class WujinzangTerminalScreen extends AbstractContainerScreen<WujinzangTe
     }
 
     // ---- 交互 ----
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused() && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            search.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {

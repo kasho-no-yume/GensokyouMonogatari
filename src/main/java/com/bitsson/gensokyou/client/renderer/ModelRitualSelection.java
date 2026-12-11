@@ -32,12 +32,19 @@ public final class ModelRitualSelection extends SimpleJsonResourceReloadListener
 
     public static AABB outline(ModelRitualLayout layout, BlockPos offset, Vec3 localHit) {
         var pedestals = layouts.get(layout.id());
-        return pedestals == null ? null : pedestals.outline(layout, offset, localHit);
+        if (pedestals == null) return null;
+        int turns = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(layout.facing());
+        var originalOffset = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.rotate(offset, -turns);
+        var originalHit = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.vector(localHit.add(-.5, 0, -.5), -turns).add(.5, 0, .5);
+        var box = pedestals.outline(layout.authored(), originalOffset, originalHit);
+        return box == null ? null : com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.box(box, turns);
     }
 
     public static AABB bounds(ModelRitualLayout layout, int slot) {
         var pedestals = layouts.get(layout.id());
-        return pedestals == null ? null : pedestals.bounds(slot);
+        var box = pedestals == null ? null : pedestals.bounds(slot);
+        return box == null ? null : com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.box(box,
+                com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(layout.facing()));
     }
 
     static Pedestals parse(ModelRitualLayout layout, JsonObject data) {

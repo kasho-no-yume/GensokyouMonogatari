@@ -42,6 +42,8 @@ public final class ModelRitualSelectionPreview {
     private static List<ModelRitualLayout> layouts;
     private static int index, phase, age, observed, slot;
     private static AABB expected;
+    private static Vec3 viewFeet;
+    private static float viewYaw, viewPitch;
     private static CompletableFuture<Void> action;
     private static final List<Map<String, Object>> report = new ArrayList<>();
 
@@ -71,6 +73,11 @@ public final class ModelRitualSelectionPreview {
                 String pattern = System.getProperty("gensokyou.modelRitualSelectionPattern", "");
                 layouts = ModelRitualLayout.all().stream().filter(l -> !l.slots().isEmpty())
                         .filter(l -> pattern.isEmpty() || l.pattern().toString().equals(pattern)).toList();
+                if (Boolean.getBoolean("gensokyou.modelRitualSelectionAllFacings")) {
+                    layouts = layouts.stream().flatMap(l -> java.util.stream.Stream.of(net.minecraft.core.Direction.NORTH,
+                            net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST)
+                            .map(l::facing)).toList();
+                }
                 if (layouts.isEmpty()) throw new IllegalArgumentException("No pedestal layouts for pattern " + pattern);
                 mc.options.pauseOnLostFocus = false; mc.options.hideGui = false;
                 mc.options.renderDistance().set(4); mc.options.simulationDistance().set(6);
@@ -97,6 +104,12 @@ public final class ModelRitualSelectionPreview {
                 action.join(); action = null; age = 0;
             }
             var layout = layouts.get(index); var at = anchor(); var uuid = mc.player.getUUID();
+            if (viewFeet != null && phase > 0) {
+                mc.player.setPos(viewFeet);
+                mc.player.setDeltaMovement(Vec3.ZERO);
+                mc.player.setYRot(viewYaw); mc.player.yRotO = viewYaw;
+                mc.player.setXRot(viewPitch); mc.player.xRotO = viewPitch;
+            }
             if (phase == 0) {
                 var selected = layout.slots().stream().max(Comparator.comparingDouble(s -> {
                     var box = Objects.requireNonNull(ModelRitualSelection.bounds(layout, s.id()));
@@ -121,11 +134,12 @@ public final class ModelRitualSelectionPreview {
             if (observed == 0) {
                 if (age < 120) return;
                 throw new IllegalStateException("No complete pedestal highlight for " + layout.id() + "/" + slot
-                        + ", actual hit=" + mc.hitResult);
+                        + ", actual hit=" + mc.hitResult + ", position=" + mc.player.position()
+                        + ", view=" + mc.player.getYRot() + "/" + mc.player.getXRot());
             }
             String state = phase == 1 ? "empty" : "full";
-            Screenshot.grab(mc.gameDirectory, layout.id().getPath() + "-" + state + ".png", mc.getMainRenderTarget(), message -> {});
-            report.add(Map.of("layout", layout.id().toString(), "slot", slot, "state", state,
+            Screenshot.grab(mc.gameDirectory, layout.id().getPath() + "-" + layout.facing().getName() + "-" + state + ".png", mc.getMainRenderTarget(), message -> {});
+            report.add(Map.of("layout", layout.id().toString(), "facing", layout.facing().getName(), "slot", slot, "state", state,
                     "selectionEvents", observed, "bounds", expected.toString()));
             Gensokyou.LOGGER.info("[PEDESTAL-SELECTION] {} {} PASS slot={} frames={}", layout.id(), state, slot, observed);
             if (phase == 1) {
@@ -136,7 +150,7 @@ public final class ModelRitualSelectionPreview {
                 }, server);
                 phase = 2; observed = 0;
             } else if (++index < layouts.size()) {
-                phase = 0; age = 0; expected = null;
+                phase = 0; age = 0; expected = null; viewFeet = null;
             } else finish(mc, true);
         } catch (Exception error) {
             Gensokyou.LOGGER.error("[PEDESTAL-SELECTION] FAIL layoutIndex={} phase={}", index, phase, error);
@@ -165,6 +179,7 @@ public final class ModelRitualSelectionPreview {
                 float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
                 float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)));
                 player.teleportTo(player.serverLevel(), eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);
+                viewFeet = new Vec3(eye.x, eye.y - player.getEyeHeight(), eye.z); viewYaw = yaw; viewPitch = pitch;
                 return;
             }
         throw new IllegalStateException("No unobstructed selection view for " + layouts.get(index).id() + "/" + slot);

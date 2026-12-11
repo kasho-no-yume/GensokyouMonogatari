@@ -110,7 +110,7 @@ TBD - created by archiving change add-crystal-storage. Update Purpose after arch
 
 ### Requirement: 玩家界面
 
-藏晶界面 SHALL 以自绘网格呈现存储区，每页 9×6 格；SHALL 支持滚动（滚轮逐行 + 滚动条）、按名搜索、以及排序方式循环切换（数量降序 / 名称升序 / 物品 id，默认数量降序）。界面同步 MUST NOT 整发全部物品，SHALL 仅同步当前可见页。玩家物品栏槽位 SHALL 保留原版交互。
+藏晶界面 SHALL 以自绘网格呈现存储区，每页 9×6 格；SHALL 支持滚动（滚轮逐行 + 滚动条）、按名搜索、以及排序方式循环切换（数量降序 / 名称升序 / 物品 id，默认数量降序）。按名搜索 SHALL 与无尽藏终端共用客户端语言及资源包译名匹配，支持中文子串和自定义名称，服务端执行真实库存过滤及分页。界面同步 MUST NOT 整发全部物品，SHALL 仅同步当前可见页。玩家物品栏槽位 SHALL 保留原版交互。
 
 #### Scenario: 搜索过滤
 - **WHEN** 在搜索框输入圆石

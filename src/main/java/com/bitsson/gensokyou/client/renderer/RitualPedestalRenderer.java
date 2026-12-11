@@ -96,11 +96,14 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             var bone = animation.locator(slot.id());
             double[] translation = animation.position(bone);
             float yaw = animation.offeringYaw(bone);
+            int turns = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(layout.facing());
+            var movement = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.vector(
+                    new net.minecraft.world.phys.Vec3(translation[0], translation[1], translation[2]), turns);
             poseStack.pushPose();
-            poseStack.translate(.5 + slot.x() / 16 - link.offset().getX() + translation[0] / 16,
-                    slot.y() / 16 - link.offset().getY() + translation[1] / 16,
-                    .5 + slot.z() / 16 - link.offset().getZ() + translation[2] / 16);
-            poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+            poseStack.translate(.5 + slot.x() / 16 - link.offset().getX() + movement.x / 16,
+                    slot.y() / 16 - link.offset().getY() + movement.y / 16,
+                    .5 + slot.z() / 16 - link.offset().getZ() + movement.z / 16);
+            poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90F * turns));
             poseStack.scale(.48f,.48f,.48f);
             Minecraft.getInstance().getItemRenderer().renderStatic(held, ItemDisplayContext.FIXED,
                     LevelRenderer.getLightColor(level,pos.above()), packedOverlay, poseStack,bufferSource,level,(int)pos.asLong());

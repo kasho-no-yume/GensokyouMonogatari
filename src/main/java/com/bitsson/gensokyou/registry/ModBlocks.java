@@ -49,14 +49,16 @@ public final class ModBlocks {
     public static final List<DeferredBlock<TieredBlock>> RITUAL_STONES = new ArrayList<>();
     /** 祭品台：单一方块，tier BlockState 属性驱动变色（品阶视觉由核心重扫写入）。 */
     public static final DeferredBlock<RitualPedestalBlock> RITUAL_PEDESTAL =
-            BLOCKS.registerBlock("ritual_pedestal", RitualPedestalBlock::new, stoneProperties().noOcclusion());
+            BLOCKS.registerBlock("ritual_pedestal", RitualPedestalBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(2F / 3F, 6F).noOcclusion());
     public static final DeferredBlock<SpiritTreatmentBlock> SPIRIT_OXIDIZER =
             BLOCKS.registerBlock("spirit_oxidizer", SpiritTreatmentBlock::new, treatmentProperties());
     public static final DeferredBlock<SpiritTreatmentBlock> SPIRIT_FREEZER =
             BLOCKS.registerBlock("spirit_freezer", SpiritTreatmentBlock::new, treatmentProperties());
 
     private static BlockBehaviour.Properties treatmentProperties() {
-        return stoneProperties().noOcclusion().pushReaction(PushReaction.BLOCK);
+        return BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(1.5F, 6F)
+                .noOcclusion().pushReaction(PushReaction.BLOCK);
     }
     /** 仪式石台阶：装饰变种，按品阶独立注册 ritual_stone_slab_0..5。 */
     public static final List<DeferredBlock<SlabBlock>> RITUAL_STONE_SLABS = new ArrayList<>();
@@ -87,13 +89,14 @@ public final class ModBlocks {
 
     /** 仪式石族的共用属性：与仪式石本体保持一致。 */
     private static BlockBehaviour.Properties stoneProperties() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(1.5F, 6F);
+        return BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(1.25F, 6F)
+                .requiresCorrectToolForDrops();
     }
 
     /** 全 mod 唯一的主仪式方块：不同仪式由多方块结构区分，品阶视觉由 tier 属性驱动。 */
     public static final DeferredBlock<RitualCoreBlock> RITUAL_CORE =
             BLOCKS.registerBlock("ritual_core", RitualCoreBlock::new,
-                    BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(3F, 1200F).noOcclusion());
+                    BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).strength(2F / 3F, 1200F).noOcclusion());
 
     /** Single-item T1 monument: the visible anchor is also the real ritual core block. */
     public static final DeferredBlock<ModelRitualCoreBlock> CHINKON_MONUMENT =
@@ -313,7 +316,7 @@ public final class ModBlocks {
 
     public static final DeferredBlock<com.bitsson.gensokyou.block.PackedRitualBlock> PACKED_RITUAL =
             BLOCKS.registerBlock("packed_ritual", com.bitsson.gensokyou.block.PackedRitualBlock::new,
-                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2F, 1200F));
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2F / 3F, 1200F));
 
     /** 隙间传送门：由结界仪式行为管理，不可摧毁、可穿行（接触即传送）、无物品形态。 */
     public static final DeferredBlock<SukimaBlock> SUKIMA =

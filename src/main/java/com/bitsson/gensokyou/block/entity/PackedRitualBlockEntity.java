@@ -44,7 +44,8 @@ public final class PackedRitualBlockEntity extends BlockEntity {
     public CompoundTag freshStructure() { return freshStructure.copy(); }
     public java.util.UUID freshId() { return freshId; }
     public void setFreshLayout(com.bitsson.gensokyou.ritual.model.ModelRitualLayout layout) {
-        token = null; upgradeLayout = null; freshId = java.util.UUID.randomUUID(); freshStructure = layout.structure(); setChanged();
+        token = null; upgradeLayout = null; freshId = java.util.UUID.randomUUID();
+        freshStructure = layout.facing(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(getBlockState())).structure(); setChanged();
         refreshAppearance();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }

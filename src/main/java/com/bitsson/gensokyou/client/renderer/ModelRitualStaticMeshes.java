@@ -64,11 +64,13 @@ public final class ModelRitualStaticMeshes {
     static boolean draw(ModelRitualLayout layout, ModelRitualLayout.Bone bone, ModelResourceLocation model,
                         BlockState state, PoseStack pose, MultiBufferSource buffers, int light, int overlay, RenderType type) {
         var mc = Minecraft.getInstance();
-        var transform = pose.last().pose();
+        var orientation = new PoseStack();
+        ModelRitualRenderer.orient(orientation, layout);
+        var transform = new Matrix4f(pose.last().pose()).mul(new Matrix4f(orientation.last().pose()).invert());
         if (!ENABLED || !eligible(bone) || type != Sheets.cutoutBlockSheet()
                 || buffers != mc.renderBuffers().bufferSource()
                 || buffers.getClass() != MultiBufferSource.BufferSource.class
-                || (transform.properties() & Matrix4f.PROPERTY_TRANSLATION) == 0
+                || !translationOnly(transform)
                 || !unfogged(layout.bounds(), transform.m30(), transform.m31(), transform.m32(), RenderSystem.getShaderFogStart())) {
             fallbacks++;
             return false;
@@ -78,7 +80,8 @@ public final class ModelRitualStaticMeshes {
         if (buffer == null) {
             try (var memory = new ByteBufferBuilder(65536)) {
                 var builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
-                mc.getBlockRenderer().getModelRenderer().renderModel(new PoseStack().last(), builder, state,
+                // Bake each facing's vertices AND normals, preserving vanilla directional lighting.
+                mc.getBlockRenderer().getModelRenderer().renderModel(orientation.last(), builder, state,
                         mc.getModelManager().getModel(model), 1, 1, 1, light, overlay, ModelData.EMPTY, null);
                 var mesh = builder.build();
                 if (mesh == null) { fallbacks++; return false; }
@@ -110,6 +113,15 @@ public final class ModelRitualStaticMeshes {
             type.clearRenderState();
         }
         return true;
+    }
+
+    static boolean translationOnly(Matrix4f matrix) {
+        return Math.abs(matrix.m00() - 1) < 1e-5 && Math.abs(matrix.m11() - 1) < 1e-5 && Math.abs(matrix.m22() - 1) < 1e-5
+                && Math.abs(matrix.m01()) < 1e-5 && Math.abs(matrix.m02()) < 1e-5
+                && Math.abs(matrix.m10()) < 1e-5 && Math.abs(matrix.m12()) < 1e-5
+                && Math.abs(matrix.m20()) < 1e-5 && Math.abs(matrix.m21()) < 1e-5
+                && Math.abs(matrix.m03()) < 1e-5 && Math.abs(matrix.m13()) < 1e-5
+                && Math.abs(matrix.m23()) < 1e-5 && Math.abs(matrix.m33() - 1) < 1e-5;
     }
 
     private ModelRitualStaticMeshes() {}

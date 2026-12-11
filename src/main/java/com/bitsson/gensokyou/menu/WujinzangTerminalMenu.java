@@ -86,6 +86,9 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
     private final boolean clientSide;
 
     private String query = "";
+    private java.util.Set<String> translationKeys = java.util.Set.of();
+    private final StorageSearch.Batches searchBatches = new StorageSearch.Batches();
+    @Override public StorageSearch.Batches searchBatches() { return searchBatches; }
     private int offset;
     private int sortMode = SORT_COUNT;
     private final List<Integer> filtered = new ArrayList<>();
@@ -194,9 +197,15 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
 
     @Override
     public void applyNav(String newQuery, int scrollDelta, int newSortMode) {
+        applyNav(newQuery, scrollDelta, newSortMode, List.of());
+    }
+
+    @Override
+    public void applyNav(String newQuery, int scrollDelta, int newSortMode, List<String> keys) {
         if (owner == null) {
             return;
         }
+        this.translationKeys = java.util.Set.copyOf(keys);
         if (newSortMode >= 0 && newSortMode < SORT_MODE_COUNT && newSortMode != this.sortMode) {
             this.sortMode = newSortMode;
             this.offset = 0;
@@ -422,8 +431,7 @@ public class WujinzangTerminalMenu extends AbstractContainerMenu implements Crys
             List<WujinzangStorage.Agg> agg = WujinzangStorage.aggregate(level, match);
             String q = query.toLowerCase(Locale.ROOT);
             for (int i = 0; i < agg.size(); i++) {
-                if (q.isEmpty() || agg.get(i).key().getHoverName().getString()
-                        .toLowerCase(Locale.ROOT).contains(q)) {
+                if (StorageSearch.matches(agg.get(i).key(), q, translationKeys)) {
                     filtered.add(i);
                 }
             }

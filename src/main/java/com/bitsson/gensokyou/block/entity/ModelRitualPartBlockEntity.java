@@ -28,8 +28,11 @@ public final class ModelRitualPartBlockEntity extends BlockEntity {
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
     public BlockPos offset() { return offset; }
-    public ModelRitualLayout layout() { return ModelRitualLayout.persisted(layoutId, tier, version); }
-    public ModelRitualLayout layout(com.bitsson.gensokyou.ritual.model.ModelRitualRegistry registry) { return registry.persisted(layoutId, tier, version); }
+    public ModelRitualLayout layout() { return layout(com.bitsson.gensokyou.ritual.model.ModelRituals.registry()); }
+    public ModelRitualLayout layout(com.bitsson.gensokyou.ritual.model.ModelRitualRegistry registry) {
+        var layout = registry.persisted(layoutId, tier, version);
+        return layout == null ? null : layout.facing(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(getBlockState()));
+    }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { CompoundTag tag = new CompoundTag(); saveAdditional(tag, registries); return tag; }
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

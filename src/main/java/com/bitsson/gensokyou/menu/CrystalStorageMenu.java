@@ -53,6 +53,9 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
     private final ServerPlayer owner;
 
     private String query = "";
+    private java.util.Set<String> translationKeys = java.util.Set.of();
+    private final StorageSearch.Batches searchBatches = new StorageSearch.Batches();
+    @Override public StorageSearch.Batches searchBatches() { return searchBatches; }
     private int offset;
     private int sortMode = SORT_COUNT;
     private final List<Integer> filtered = new ArrayList<>();
@@ -101,9 +104,15 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
     /** 应用一次导航（搜索 / 滚动 / 排序）并立即重推可见页。 */
     @Override
     public void applyNav(String newQuery, int scrollDelta, int newSortMode) {
+        applyNav(newQuery, scrollDelta, newSortMode, List.of());
+    }
+
+    @Override
+    public void applyNav(String newQuery, int scrollDelta, int newSortMode, List<String> keys) {
         if (this.be == null || !this.be.directAccessAllowed()) {
             return;
         }
+        this.translationKeys = java.util.Set.copyOf(keys);
         if (newSortMode >= 0 && newSortMode < SORT_MODE_COUNT && newSortMode != this.sortMode) {
             this.sortMode = newSortMode;
             this.offset = 0;
@@ -226,8 +235,7 @@ public class CrystalStorageMenu extends AbstractContainerMenu implements Crystal
             String q = this.query.toLowerCase(Locale.ROOT);
             for (int i = 0; i < entries.size(); i++) {
                 ItemStack key = entries.get(i).key();
-                if (q.isEmpty()
-                        || key.getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)) {
+                if (StorageSearch.matches(key, q, translationKeys)) {
                     this.filtered.add(i);
                 }
             }

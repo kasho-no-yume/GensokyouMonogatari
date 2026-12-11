@@ -13,6 +13,13 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 /** All meshes are baked once; the authored linear idle tracks advance locally without network ticks. */
 public final class ModelRitualRenderer {
+    public static void orient(PoseStack pose, ModelRitualLayout layout) {
+        int turns = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(layout.facing());
+        if (turns == 0) return;
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(-90F * turns));
+        pose.translate(-.5, 0, -.5);
+    }
     private static final boolean PERF = Boolean.getBoolean("gensokyou.modelRitualPerf");
     private static ModelResourceLocation model(ModelRitualLayout layout, ModelRitualLayout.Bone bone) {
         return ModelResourceLocation.standalone(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
@@ -65,6 +72,8 @@ public final class ModelRitualRenderer {
         if (PERF) com.bitsson.gensokyou.testkit.client.ModelRitualPerformance.submitted();
         var minecraft = Minecraft.getInstance();
         var layout = animation.layout();
+        pose.pushPose();
+        orient(pose, layout);
         for (var bone : animation.clip().bones()) {
             if (!bone.mesh() || !ModelRitualAnimations.visible(layout, bone)) continue;
             var renderType = bone.name().equals("visual_water")
@@ -87,6 +96,7 @@ public final class ModelRitualRenderer {
                     net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
             pose.popPose();
         }
+        pose.popPose();
     }
     private ModelRitualRenderer() {}
 }

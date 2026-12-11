@@ -49,6 +49,12 @@ TBD - created by archiving change add-gensokyou-material-uses. Update Purpose af
 ### Requirement: 灵力引爆器
 系统 SHALL 注册一个可放置的灵力引爆器方块（`gensokyou:spirit_bomb`）。该方块 SHALL 具备标准方块的碰撞箱与贴图，破坏沉睡态方块 SHALL 掉回引爆器物品。右键该方块 SHALL 打开配置界面，可设定起爆时间、强度与半径。启动 SHALL 消耗玩家灵力池，灵力不足时 SHALL 无法启动。爆炸 SHALL 掉落所有因爆炸而毁坏的方块，且引爆器本体 SHALL 在起爆后以物品形态掉落（可重复使用）。
 
+引爆器物品 SHALL 具备与远古残骸相同的原版耐火属性，手动丢弃、挖掘返还及起爆后返还的物品实体 SHALL 在火焰和岩浆中保留。
+
+#### Scenario: 起爆后掉入岩浆
+- **WHEN** 引爆器起爆后返还的本体物品落入岩浆
+- **THEN** 物品实体按原版耐火物品规则保留，可继续回收使用
+
 #### Scenario: 放置与配置
 - **WHEN** 玩家右键地面放下引爆器后再右键它
 - **THEN** 打开配置界面，显示起爆时间、强度、半径三个可调参数与启动按钮

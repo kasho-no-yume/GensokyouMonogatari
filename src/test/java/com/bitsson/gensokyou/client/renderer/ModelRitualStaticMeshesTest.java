@@ -65,4 +65,20 @@ class ModelRitualStaticMeshesTest {
         assertFalse(ModelRitualStaticMeshes.unfogged(bounds, 0, 0, 50, 64), "a visible edge can enter fog before its anchor");
         assertFalse(ModelRitualStaticMeshes.unfogged(bounds, 0, 0, 0, Double.NaN));
     }
+
+    @Test void bakedFacingSeparatesWorldTranslationFromVertexAndNormalRotation() {
+        var layout = ModelRitualLayout.chinkon(1);
+        for (var facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var orientation = new com.mojang.blaze3d.vertex.PoseStack();
+            ModelRitualRenderer.orient(orientation, layout.facing(facing));
+            var local = orientation.last().pose();
+            var world = new org.joml.Matrix4f().translation(30, 10, -25).mul(local);
+            var draw = new org.joml.Matrix4f(world).mul(new org.joml.Matrix4f(local).invert());
+            assertTrue(ModelRitualStaticMeshes.translationOnly(draw));
+            assertEquals(30, draw.m30(), 1e-5);
+            assertEquals(-25, draw.m32(), 1e-5);
+        }
+        assertFalse(ModelRitualStaticMeshes.translationOnly(new org.joml.Matrix4f().rotateY(.3F)));
+        assertFalse(ModelRitualStaticMeshes.translationOnly(new org.joml.Matrix4f().scale(2)));
+    }
 }

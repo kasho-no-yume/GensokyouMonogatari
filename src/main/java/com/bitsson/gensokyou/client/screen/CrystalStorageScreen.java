@@ -5,7 +5,6 @@ import com.bitsson.gensokyou.client.ClientCrystalStorageState;
 import com.bitsson.gensokyou.client.SakuraPalette;
 import com.bitsson.gensokyou.menu.CrystalStorageMenu;
 import com.bitsson.gensokyou.network.CrystalStorageClickPayload;
-import com.bitsson.gensokyou.network.CrystalStorageNavPayload;
 import com.bitsson.gensokyou.network.CrystalStoragePagePayload;
 import com.bitsson.gensokyou.network.InfoLine;
 import net.minecraft.client.gui.GuiGraphics;
@@ -134,10 +133,17 @@ public class CrystalStorageScreen extends AbstractContainerScreen<CrystalStorage
     }
 
     private void sendNav(int scrollDelta, int sortMode) {
-        PacketDistributor.sendToServer(new CrystalStorageNavPayload(
-                this.menu.containerId,
-                this.search == null ? "" : this.search.getValue(),
-                scrollDelta, sortMode));
+        com.bitsson.gensokyou.client.ClientStorageSearch.send(this.menu.containerId,
+                this.search == null ? "" : this.search.getValue(), scrollDelta, sortMode);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (search != null && search.isFocused() && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            search.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     // ---- 背景与内容 ----

@@ -388,7 +388,11 @@ public final class RitualMigration {
 
     public static Map<BlockPos, BlockState> expansionPlan(ServerLevel level, BlockPos anchor, MigrationLedger.Record record,
                                                        ResourceLocation upgradeLayout) {
-        CompoundTag data = RitualCoreUpgrade.configuration(record, upgradeLayout);
+        var facing = level.getBlockState(anchor).hasProperty(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING)
+                ? com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(level.getBlockState(anchor))
+                : com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(
+                        RitualCoreUpgrade.configuration(record, upgradeLayout).getCompound("Structure")).facing();
+        CompoundTag data = RitualCoreUpgrade.orientedConfiguration(record, upgradeLayout, facing);
         var token = record.token();
         var structure = data.getCompound("Structure");
         if (!token.pattern().toString().equals(structure.getString("Pattern"))
@@ -429,7 +433,8 @@ public final class RitualMigration {
         MigrationLedger ledger = MigrationLedger.get(level);
         if (record.stage() != MigrationLedger.Stage.SEALED) throw new IllegalArgumentException("invalid_token");
         CompoundTag data = record.data();
-        CompoundTag configuration = RitualCoreUpgrade.configuration(record, upgradeLayout);
+        CompoundTag configuration = RitualCoreUpgrade.orientedConfiguration(record, upgradeLayout,
+                com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(targets.get(anchor)));
         var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.fromStructure(configuration.getCompound("Structure"));
         if (!targets.equals(expansionPlan(level, anchor, record, upgradeLayout))) throw new IllegalArgumentException("template_changed");
         if (upgradeLayout == null) data.remove("UpgradeLayout");

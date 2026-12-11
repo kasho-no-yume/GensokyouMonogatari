@@ -57,6 +57,7 @@ public final class RitualCoreUpgrade {
         var destination = targetLayout(record.token(), target);
         if (destination == null) throw new IllegalArgumentException("template_changed");
         var source = ModelRitualLayout.fromStructure(original.getCompound("Structure"));
+        destination = destination.facing(source.facing());
         if (!source.pattern().equals(destination.pattern()) || source.level() != record.token().level())
             throw new IllegalArgumentException("template_changed");
         boolean vault = source.pattern().equals(RitualBehaviors.WUJINZANG);
@@ -85,6 +86,37 @@ public final class RitualCoreUpgrade {
         CompoundTag result = new CompoundTag();
         result.put("Structure", destination.structure());
         result.put("Cells", cells);
+        return result;
+    }
+
+    /** Rotate saved relative cells and block facing together; inventories remain attached to their logical seats. */
+    public static CompoundTag orientedConfiguration(MigrationLedger.Record record, @Nullable ResourceLocation target,
+                                                   net.minecraft.core.Direction facing) {
+        var original = configuration(record, target);
+        var source = ModelRitualLayout.fromStructure(original.getCompound("Structure"));
+        if (source.facing() == facing) return original;
+        int turns = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(facing)
+                - com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(source.facing());
+        var rotation = switch (Math.floorMod(turns, 4)) {
+            case 1 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_90;
+            case 2 -> net.minecraft.world.level.block.Rotation.CLOCKWISE_180;
+            case 3 -> net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+            default -> net.minecraft.world.level.block.Rotation.NONE;
+        };
+        var cells = new CompoundTag();
+        var oldCells = original.getCompound("Cells");
+        for (String key : oldCells.getAllKeys()) {
+            var offset = com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.rotate(BlockPos.of(Long.parseLong(key)), turns);
+            var cell = oldCells.getCompound(key).copy();
+            var state = MigrationStructure.readState(cell.getCompound("State")).rotate(rotation);
+            if (state.hasProperty(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING))
+                state = state.setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING, facing);
+            cell.put("State", NbtUtils.writeBlockState(state));
+            cells.put(Long.toString(offset.asLong()), cell);
+        }
+        var result = original.copy();
+        result.put("Cells", cells);
+        result.put("Structure", source.facing(facing).structure());
         return result;
     }
 }

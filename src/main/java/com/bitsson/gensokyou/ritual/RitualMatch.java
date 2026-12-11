@@ -8,9 +8,16 @@ import java.util.Map;
 
 public record RitualMatch(ResourceLocation patternId, int level, BlockPos anchorPos,
                           Map<Character, List<BlockPos>> keyedPositions, int ritualTier,
-                          String representation, int layoutVersion) {
+                          String representation, int layoutVersion, net.minecraft.core.Direction facing) {
+
+    public RitualMatch(ResourceLocation patternId, int level, BlockPos anchorPos,
+                       Map<Character, List<BlockPos>> keyedPositions, int ritualTier,
+                       String representation, int layoutVersion) {
+        this(patternId, level, anchorPos, keyedPositions, ritualTier, representation, layoutVersion, net.minecraft.core.Direction.NORTH);
+    }
 
     public RitualMatch {
+        com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.turns(facing);
         if (!"model".equals(representation) || layoutVersion < 1) {
             throw new IllegalArgumentException("template_changed");
         }

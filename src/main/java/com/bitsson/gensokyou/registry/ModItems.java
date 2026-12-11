@@ -464,7 +464,7 @@ public final class ModItems {
     /** 灵力引爆器：可放置方块物品、可配置、可重复使用的引爆物。 */
     public static final DeferredItem<com.bitsson.gensokyou.item.SpiritBombItem> SPIRIT_BOMB =
             ITEMS.register("spirit_bomb", () -> new SpiritBombItem(
-                    ModBlocks.SPIRIT_BOMB.get(), new Item.Properties()));
+                    ModBlocks.SPIRIT_BOMB.get(), new Item.Properties().fireResistant()));
     /** 聚宝盆：可放置方块物品，吸附 7×7×7 范围内的掉落物（9 格容量）。 */
     public static final DeferredItem<BlockItem> TREASURE_BASIN_ITEM =
             ITEMS.registerSimpleBlockItem("treasure_basin", ModBlocks.TREASURE_BASIN);

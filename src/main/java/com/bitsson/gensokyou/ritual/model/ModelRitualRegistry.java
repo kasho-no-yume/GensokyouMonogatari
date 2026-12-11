@@ -104,7 +104,8 @@ public final class ModelRitualRegistry {
         var block = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         var binding = role(block);
         if (binding == null || binding.role() != ModelRitualDefinition.Role.ANCHOR || !state.hasProperty(RitualCoreBlock.TIER)) return null;
-        return at(block, ChinkonLayoutCompatibility.anchorTier(block, state.getValue(RitualCoreBlock.TIER)));
+        var layout = at(block, ChinkonLayoutCompatibility.anchorTier(block, state.getValue(RitualCoreBlock.TIER)));
+        return layout == null ? null : layout.facing(ModelRitualOrientation.facing(state));
     }
     public ModelRitualLayout persisted(String id, int tier, int version) {
         var layout = id.isEmpty() ? ChinkonLayoutCompatibility.missingOwnership(this, tier, version) : byId(id);
@@ -121,6 +122,6 @@ public final class ModelRitualRegistry {
         ready();
         var layout = match.isModel() ? byMatch.get(new MatchKey(match.patternId(), match.level(), match.layoutVersion())) : null;
         if (layout == null) throw new IllegalArgumentException("template_changed");
-        return layout;
+        return layout.facing(match.facing());
     }
 }

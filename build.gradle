@@ -49,6 +49,7 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou_bousen/**'
     exclude 'data/gensokyou_mirror/**'
     exclude 'data/gensokyou_workbench/**'
+    exclude 'data/gensokyou_ritual_issues/**'
 }
 
 repositories {
@@ -151,6 +152,7 @@ neoForge {
                 gameDirectory = project.file('build/model-ritual-selection-preview')
                 systemProperty 'gensokyou.modelRitualSelectionPreview', 'true'
                 systemProperty 'gensokyou.modelRitualSelectionPattern', providers.gradleProperty('modelRitualSelectionPattern').getOrElse('')
+                systemProperty 'gensokyou.modelRitualSelectionAllFacings', providers.gradleProperty('modelRitualSelectionAllFacings').isPresent().toString()
                 jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
                 programArguments.addAll '--width', '1280', '--height', '900'
             }
@@ -414,6 +416,12 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_models,gensokyou_zaohua'
             jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
         }
+        ritualIssueFixGameTest {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/ritual-issue-fix-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_ritual_issues'
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+        }
         ritualWorkbenchPreview {
             client()
             gameDirectory = project.file('build/ritual-workbench-preview')
@@ -563,7 +571,7 @@ tasks.register('verifyNoTestContent') {
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
                                    'data/gensokyou_wujinzang/', 'data/gensokyou_migration/',
-                                     'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/']
+                                    'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/', 'data/gensokyou_ritual_issues/']
         def forbiddenExact = [
                 'data/gensokyou/structure/haiden.nbt',
                 'data/gensokyou/structure/min_test.nbt',

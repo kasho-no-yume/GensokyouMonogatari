@@ -95,12 +95,12 @@ public final class ModelRitualBaselineSnapshot {
     /** Requires real NeoForge registration; run in GameTest, never substitute vanilla AIR. */
     public static JsonObject runtime(ModelRitualLayout layout) {
         JsonObject result = new JsonObject();
-        result.addProperty("anchor", layout.anchorState().toString());
+        result.addProperty("anchor", originalFacingSignature(layout.anchorState()));
         result.addProperty("item", BuiltInRegistries.ITEM.getKey(layout.coreItem()).toString());
         JsonArray targets = new JsonArray();
         Map<String, String> roles = new TreeMap<>();
         layout.targets(ANCHOR).entrySet().stream().sorted(Comparator.comparing(e -> e.getKey().toShortString())).forEach(entry -> {
-            targets.add(entry.getKey().toShortString() + "=" + entry.getValue());
+            targets.add(entry.getKey().toShortString() + "=" + originalFacingSignature(entry.getValue()));
             var block = entry.getValue().getBlock();
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             if (block instanceof EntityBlock provider) {
@@ -112,6 +112,14 @@ public final class ModelRitualBaselineSnapshot {
         result.addProperty("targetsSha256", sha256(targets.toString()));
         result.add("blockEntityTypesAndBlockItems", JSON.toJsonTree(roles));
         return result;
+    }
+
+    /** Frozen snapshots precede the additive default facing; keep their original evidence immutable. */
+    private static String originalFacingSignature(net.minecraft.world.level.block.state.BlockState state) {
+        if (!state.hasProperty(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING)) return state.toString();
+        if (com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.facing(state) != net.minecraft.core.Direction.NORTH)
+            throw new IllegalArgumentException("Historical snapshot requires the authored orientation");
+        return state.toString().replace("facing=north,", "").replace(",facing=north", "").replace("[facing=north]", "");
     }
 
     private static JsonArray position(BlockPos pos) { return JSON.toJsonTree(new int[]{pos.getX(), pos.getY(), pos.getZ()}).getAsJsonArray(); }

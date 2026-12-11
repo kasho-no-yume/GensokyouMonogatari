@@ -36,9 +36,16 @@ public final class PackedRitualBlock extends Block implements EntityBlock {
 
     public PackedRitualBlock(Properties properties) {
         super(properties.noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(MODEL_TIER, 0).setValue(MODEL_CORE, false));
+        registerDefaultState(stateDefinition.any().setValue(MODEL_TIER, 0).setValue(MODEL_CORE, false)
+                .setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING, net.minecraft.core.Direction.NORTH));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(MODEL_TIER, MODEL_CORE); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(MODEL_TIER, MODEL_CORE, com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING);
+    }
+    @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        return defaultBlockState().setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING,
+                context.getHorizontalDirection().getOpposite());
+    }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PackedRitualBlockEntity(pos, state); }
 
     @Override

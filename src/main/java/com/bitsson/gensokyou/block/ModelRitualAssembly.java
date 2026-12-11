@@ -133,7 +133,7 @@ public final class ModelRitualAssembly {
         keyed.put('C', List.of(anchor.immutable()));
         keyed.put('P', layout.pedestalPositions(anchor));
         ordinary.remove(anchor); keyed.put('M', List.copyOf(ordinary));
-        return new RitualMatch(layout.pattern(), layout.level(), anchor.immutable(), Map.copyOf(keyed), layout.level(), "model", layout.version());
+        return new RitualMatch(layout.pattern(), layout.level(), anchor.immutable(), Map.copyOf(keyed), layout.level(), "model", layout.version(), layout.facing());
     }
 
 }

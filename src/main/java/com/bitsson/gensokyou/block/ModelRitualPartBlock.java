@@ -21,6 +21,10 @@ public final class ModelRitualPartBlock extends Block implements net.minecraft.w
     public ModelRitualPartBlock(Properties properties) {
         // Dynamic collision geometry still needs the legacy solid flag to resist fluid replacement.
         super(properties.forceSolidOn());
+        registerDefaultState(defaultBlockState().setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING, net.minecraft.core.Direction.NORTH));
+    }
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING);
     }
     @Override
     protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,

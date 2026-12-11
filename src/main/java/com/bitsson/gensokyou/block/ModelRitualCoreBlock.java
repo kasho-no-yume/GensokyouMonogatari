@@ -29,6 +29,11 @@ public final class ModelRitualCoreBlock extends RitualCoreBlock implements Entit
     public ModelRitualCoreBlock(Properties properties) {
         // Dynamic shapes have no cached solidity; keep fluids from replacing the model's render owner.
         super(properties.forceSolidOn());
+        registerDefaultState(defaultBlockState().setValue(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING, net.minecraft.core.Direction.NORTH));
+    }
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING);
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RitualCoreBlockEntity(pos, state);

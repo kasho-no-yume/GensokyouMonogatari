@@ -37,7 +37,7 @@ public final class ModNetworking {
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("4");
+        PayloadRegistrar registrar = event.registrar("5");
         registrar.playToServer(RitualWorkbenchActionPayload.TYPE, RitualWorkbenchActionPayload.STREAM_CODEC,
                 RitualWorkbenchActionPayload::handle);
         registrar.playToClient(QuestSyncPayload.TYPE, QuestSyncPayload.STREAM_CODEC,
@@ -194,8 +194,9 @@ public final class ModNetworking {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player
                     && player.containerMenu instanceof com.bitsson.gensokyou.menu.CrystalGridHost menu
-                    && menu.containerId() == payload.containerId()) {
-                menu.applyNav(payload.query(), payload.scrollDelta(), payload.sortMode());
+                    && menu.containerId() == payload.containerId() && player.containerMenu.stillValid(player)) {
+                var keys = menu.searchBatches().accept(payload);
+                if (keys != null) menu.applyNav(payload.query(), payload.scrollDelta(), payload.sortMode(), keys);
             }
         });
     }

@@ -35,6 +35,14 @@ public final class MigrationStructure {
     public static BlockState readState(CompoundTag tag) {
         // Reject removed blocks/properties instead of silently accepting NbtUtils' air/default fallback.
         BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
+        // Published packages predate horizontal facing. Only this additive default may be absent.
+        if (!tag.getCompound("Properties").contains("facing")
+                && (com.bitsson.gensokyou.block.ModelRitualAssembly.isPart(state)
+                    || BuiltInRegistries.BLOCK.getKey(state.getBlock()).equals(com.bitsson.gensokyou.Gensokyou.id("packed_ritual")))
+                && state.hasProperty(com.bitsson.gensokyou.ritual.model.ModelRitualOrientation.FACING)) {
+            tag = tag.copy();
+            tag.getCompound("Properties").putString("facing", "north");
+        }
         if (!NbtUtils.writeBlockState(state).equals(tag)) throw new IllegalArgumentException("template_changed");
         return state;
     }

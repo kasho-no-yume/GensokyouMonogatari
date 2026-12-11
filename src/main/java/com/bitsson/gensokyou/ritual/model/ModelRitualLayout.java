@@ -4,6 +4,7 @@ import com.bitsson.gensokyou.block.RitualCoreBlock;
 import com.bitsson.gensokyou.ritual.RitualMatch;
 import com.google.gson.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,13 +43,25 @@ public final class ModelRitualLayout {
         private final int slot;
         private final JsonArray boxes, collision;
         private final Map<Integer, List<AABB>> offeringHits;
+        private final Cell authored;
+        private final int turns;
         private VoxelShape shape, collisionShape;
         Cell(BlockPos offset, int slot, JsonArray boxes, JsonArray collision) {
             this(offset, slot, boxes, collision, Map.of());
         }
         Cell(BlockPos offset, int slot, JsonArray boxes, JsonArray collision, Map<Integer, List<AABB>> offeringHits) {
+            authored = this; turns = 0;
             this.offset = offset; this.slot = slot; this.boxes = boxes; this.collision = collision;
             this.offeringHits = Map.copyOf(offeringHits);
+        }
+        private Cell(Cell source, int turns) {
+            authored = source; this.turns = turns;
+            offset = ModelRitualOrientation.rotate(source.offset, turns); slot = source.slot;
+            boxes = source.boxes; collision = source.collision;
+            Map<Integer, List<AABB>> hits = new LinkedHashMap<>();
+            source.offeringHits.forEach((slot, boxes) -> hits.put(slot, boxes.stream()
+                    .map(box -> ModelRitualOrientation.box(box, turns)).toList()));
+            offeringHits = Map.copyOf(hits);
         }
         public BlockPos offset() { return offset; }
         public int slot() { return slot; }
@@ -69,11 +82,16 @@ public final class ModelRitualLayout {
         }
         public VoxelShape shape() {
             if (shape != null) return shape;
-            return shape = buildShape(boxes);
+            return shape = turns == 0 ? buildShape(boxes) : rotateShape(authored.shape());
         }
         public VoxelShape collisionShape() {
-            if (collisionShape == null) collisionShape = collision == boxes ? shape() : buildShape(collision);
+            if (collisionShape == null) collisionShape = collision == boxes ? shape()
+                    : turns == 0 ? buildShape(collision) : rotateShape(authored.collisionShape());
             return collisionShape;
+        }
+        private VoxelShape rotateShape(VoxelShape source) {
+            return Shapes.or(Shapes.empty(), source.toAabbs().stream()
+                    .map(box -> Shapes.create(ModelRitualOrientation.box(box, turns))).toArray(VoxelShape[]::new));
         }
         private static VoxelShape buildShape(JsonArray boxes) {
             var grid = new BitSetDiscreteVoxelShape(8, 8, 8);
@@ -101,8 +119,12 @@ public final class ModelRitualLayout {
     private final String fingerprint;
     private final AABB bounds;
     private final int minCellX, maxCellX, minCellZ, maxCellZ;
+    private final ModelRitualLayout authored;
+    private final Direction facing;
+    private final ModelRitualLayout[] orientations;
 
     ModelRitualLayout(ModelRitualLayoutLoader.Decoded data) {
+        authored = this; facing = Direction.NORTH; orientations = new ModelRitualLayout[4]; orientations[0] = this;
         id = data.id(); pattern = data.pattern(); version = data.version(); level = data.level();
         atlas = data.atlas(); anchorBlock = data.anchor(); partBlock = data.part(); trayBlock = data.tray(); pedestalBlock = data.pedestal();
         cells = data.cells(); clearance = data.clearance(); slots = data.slots(); slotOrder = data.slotOrder();
@@ -113,6 +135,42 @@ public final class ModelRitualLayout {
         maxCellX = extent.stream().mapToInt(BlockPos::getX).max().orElse(0);
         minCellZ = extent.stream().mapToInt(BlockPos::getZ).min().orElse(0);
         maxCellZ = extent.stream().mapToInt(BlockPos::getZ).max().orElse(0);
+    }
+    private ModelRitualLayout(ModelRitualLayout source, Direction facing) {
+        authored = source; this.facing = facing; orientations = source.orientations;
+        id = source.id; pattern = source.pattern; version = source.version; level = source.level;
+        atlas = source.atlas; anchorBlock = source.anchorBlock; partBlock = source.partBlock;
+        trayBlock = source.trayBlock; pedestalBlock = source.pedestalBlock;
+        fingerprint = source.fingerprint; clips = source.clips; slotOrder = source.slotOrder;
+        int turns = ModelRitualOrientation.turns(facing);
+        Map<BlockPos, Cell> rotated = new LinkedHashMap<>();
+        for (var cell : source.cells.values()) {
+            var offset = ModelRitualOrientation.rotate(cell.offset(), turns);
+            rotated.put(offset, new Cell(cell, turns));
+        }
+        cells = Collections.unmodifiableMap(rotated);
+        clearance = source.clearance.stream().map(p -> ModelRitualOrientation.rotate(p, turns))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        slots = source.slots.stream().map(slot -> {
+            var position = ModelRitualOrientation.vector(new net.minecraft.world.phys.Vec3(slot.x(), slot.y(), slot.z()), turns);
+            return new Slot(slot.id(), ModelRitualOrientation.rotate(slot.cell(), turns), position.x, position.y, position.z);
+        }).toList();
+        Map<Integer, Slot> index = new HashMap<>(); slots.forEach(slot -> index.put(slot.id(), slot)); slotsById = Map.copyOf(index);
+        bounds = ModelRitualOrientation.box(source.bounds, turns);
+        Set<BlockPos> extent = new HashSet<>(cells.keySet()); extent.addAll(clearance);
+        minCellX = extent.stream().mapToInt(BlockPos::getX).min().orElse(0);
+        maxCellX = extent.stream().mapToInt(BlockPos::getX).max().orElse(0);
+        minCellZ = extent.stream().mapToInt(BlockPos::getZ).min().orElse(0);
+        maxCellZ = extent.stream().mapToInt(BlockPos::getZ).max().orElse(0);
+    }
+    public ModelRitualLayout authored() { return authored; }
+    public Direction facing() { return facing; }
+    public ModelRitualLayout facing(Direction direction) {
+        int index = ModelRitualOrientation.turns(direction);
+        synchronized (orientations) {
+            if (orientations[index] == null) orientations[index] = new ModelRitualLayout(authored, direction);
+            return orientations[index];
+        }
     }
     public static Collection<ModelRitualLayout> all() { return ModelRituals.registry().all(); }
     /** Temporary source-compatible content helpers; no second map or lookup implementation. */
@@ -174,7 +232,8 @@ public final class ModelRitualLayout {
         stack.set(com.bitsson.gensokyou.registry.ModDataComponents.MODEL_RITUAL_LAYOUT.get(), id);
         return stack;
     }
-    public BlockState anchorState() { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(anchorBlock).defaultBlockState().setValue(RitualCoreBlock.TIER, level); }
+    public BlockState anchorState() { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(anchorBlock).defaultBlockState()
+            .setValue(RitualCoreBlock.TIER, level).setValue(ModelRitualOrientation.FACING, facing); }
     public AABB bounds() { return bounds; }
     public boolean chunksLoaded(net.minecraft.world.level.Level world, BlockPos anchor) {
         int minX = (anchor.getX() + minCellX) >> 4;
@@ -191,16 +250,25 @@ public final class ModelRitualLayout {
         cells.values().forEach(cell -> result.put(anchor.offset(cell.offset()),
                 net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(cell.slot() < 0 && cell.offeringHits().isEmpty() ? partBlock : trayBlock).defaultBlockState()));
         for (Slot s : slots) result.put(anchor.offset(s.cell()), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(pedestalBlock).defaultBlockState().setValue(com.bitsson.gensokyou.block.RitualPedestalBlock.TIER, level));
+        result.replaceAll((pos, state) -> state.hasProperty(ModelRitualOrientation.FACING)
+                ? state.setValue(ModelRitualOrientation.FACING, facing) : state);
         result.put(anchor, anchorState());
         return result;
     }
     public CompoundTag structure() {
         CompoundTag tag = new CompoundTag(); tag.putString("Pattern", pattern.toString()); tag.putInt("Level", level);
         tag.putString("Representation", "model"); tag.putString("Layout", id.toString()); tag.putInt("LayoutVersion", version);
-        tag.putString("Fingerprint", fingerprint); return tag;
+        tag.putString("Fingerprint", fingerprint);
+        if (facing != Direction.NORTH) tag.putString("Facing", facing.getName());
+        return tag;
     }
     public static ModelRitualLayout fromStructure(CompoundTag tag) {
         var layout = byId(tag.getString("Layout"));
+        if (tag.contains("Facing")) {
+            var direction = Direction.byName(tag.getString("Facing"));
+            if (direction == null || direction.getAxis().isVertical()) throw new IllegalArgumentException("template_changed");
+            if (layout != null) layout = layout.facing(direction);
+        }
         if (layout == null || !layout.structure().equals(tag)) throw new IllegalArgumentException("template_changed");
         return layout;
     }

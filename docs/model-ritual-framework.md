@@ -10,6 +10,8 @@
 
 `RitualMatch` 只接受 model 表示和有效版本。迁移要求精确 layout ID/version/fingerprint；旧多方块及缺少模型身份的凭证停止识别。升级前备份存档，详见 [退役说明](legacy-ritual-retirement.md)。
 
+核心、代理、真实祭品台与封装方块使用水平 `facing`；`north` 为原发布方向。放置时模型正面朝向玩家，`ModelRitualLayout.facing(...)` 缓存四向几何视图，共享原资源 ID、版本、指纹、动画与槽序。世界寻址从方块状态或 `RitualMatch.facing` 取得同一视图；主体网格和供物动画以核心中心整体转向。迁移同时旋转相对格位、方块朝向和封存藏晶，缺少朝向的历史记录按北向读取。
+
 ## 新增正式模型的最小改码面
 
 1. 准备并校验设计源、导出器和运行布局：`data/<namespace>/model_rituals/<layout>.json`、网格、图集及核心物品外观。运行布局自持身份、anchor/blockFamily、bounds、slots/slotOrder 和命名动画，不能套用镇魂缺省。
