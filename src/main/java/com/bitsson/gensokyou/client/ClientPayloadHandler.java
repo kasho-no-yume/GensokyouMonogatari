@@ -136,24 +136,13 @@ public final class ClientPayloadHandler {
             var minecraft = net.minecraft.client.Minecraft.getInstance();
             if (minecraft.player == null || minecraft.level == null || !minecraft.player.isAlive()
                     || !minecraft.level.dimension().location().equals(payload.dimension())
-                    || minecraft.player.distanceToSqr(payload.pos().getX() + 0.5,
-                            payload.pos().getY() + 0.5, payload.pos().getZ() + 0.5) > 64.0
-                    || !minecraft.level.hasChunkAt(payload.pos())
-                    || com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(minecraft.level.getBlockState(payload.pos())) == null) {
+                    || !com.bitsson.gensokyou.block.ModelRitualAssembly.withinReach(minecraft.player, payload.pos())
+                    || !(minecraft.level.getBlockEntity(payload.pos()) instanceof
+                            com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity)) {
                 return;
             }
             minecraft.setScreen(new com.bitsson.gensokyou.client.screen.DollEditorScreen(
-                    payload.pos(), payload.revision(), payload.draft(), (program, dispatch) -> {
-                        try {
-                            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                                    new com.bitsson.gensokyou.network.DollWorkshopSubmitPayload(
-                                            payload.pos(), payload.revision(), program, dispatch));
-                        } catch (IllegalArgumentException tooLarge) {
-                            minecraft.player.displayClientMessage(
-                                    net.minecraft.network.chat.Component.literal(
-                                            "程序超过 8192 字节，未发送。"), true);
-                        }
-                    }));
+                    payload.pos(), payload.revision(), payload.draft()));
         }
     }
 

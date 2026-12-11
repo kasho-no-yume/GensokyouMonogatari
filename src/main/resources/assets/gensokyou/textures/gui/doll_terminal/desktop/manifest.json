@@ -1,0 +1,1633 @@
+{
+  "version": 1,
+  "referenceViewport": [
+    1920,
+    1080
+  ],
+  "processing": "Approved components; per-piece premultiplied Lanczos; 1:1 logical corners; standard alpha blend at runtime.",
+  "assets": {
+    "frame-library": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-library.png",
+      "sourceSha256": "2f983ac4feddcea4cade1e0a3e6ed65f5b6a6ba62022ed52d25215c2ae4373f3",
+      "size": [
+        218,
+        133
+      ],
+      "slices": [
+        28,
+        84,
+        28,
+        25
+      ],
+      "contentInsets": [
+        22,
+        59,
+        22,
+        28
+      ],
+      "sha256": "30818dbc8096ca05d02b71ed1eb1b097ebeb1e2a48d2951539593ce2d46823bd",
+      "sourceSlices": [
+        42,
+        119,
+        42,
+        35
+      ],
+      "atlasCrop": [
+        8,
+        121,
+        266,
+        296
+      ]
+    },
+    "frame-directory": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-directory.png",
+      "sourceSha256": "869559db42c2b061ee9fdf827f8f1f3b61a345054a976aaa4cbe49369ced91bc",
+      "size": [
+        218,
+        129
+      ],
+      "slices": [
+        27,
+        79,
+        27,
+        26
+      ],
+      "contentInsets": [
+        22,
+        59,
+        22,
+        28
+      ],
+      "sha256": "968b68a39703d46cb3a801f0d1b10a105bb3084a681c7898d1e7174eb5cd861c",
+      "sourceSlices": [
+        41,
+        118,
+        41,
+        36
+      ],
+      "atlasCrop": [
+        7,
+        296,
+        266,
+        472
+      ]
+    },
+    "frame-settings": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-settings.png",
+      "sourceSha256": "eaadf353f28b53a300dc567e7b5e060390812a6845bcde37a60612510b7fe8aa",
+      "size": [
+        270,
+        129
+      ],
+      "slices": [
+        30,
+        81,
+        30,
+        24
+      ],
+      "contentInsets": [
+        23,
+        59,
+        23,
+        28
+      ],
+      "sha256": "5a3bc0d1c6e2f10ab6f09d862031256b9c4f85f4e3ac3e7134698b11aa71ca57",
+      "sourceSlices": [
+        46,
+        123,
+        46,
+        30
+      ],
+      "atlasCrop": [
+        1128,
+        124,
+        1440,
+        296
+      ]
+    },
+    "frame-detail": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/frame-detail.png",
+      "sourceSha256": "8c05d3a512f2a4d5884ba12d37b76425c607a389bfca998378492d0ad348a88b",
+      "size": [
+        286,
+        129
+      ],
+      "slices": [
+        30,
+        81,
+        30,
+        24
+      ],
+      "contentInsets": [
+        22,
+        59,
+        22,
+        28
+      ],
+      "sha256": "7964b6509377b1b0f08a7e96601f0bb0cf46555d40ada363cbb70513f59836a2",
+      "sourceSlices": [
+        46,
+        123,
+        46,
+        30
+      ],
+      "atlasCrop": [
+        1129,
+        297,
+        1439,
+        473
+      ]
+    },
+    "core-tray": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/core-tray.png",
+      "sourceSha256": "1f27c5f8e96d39d42ef4a297a37fbdc919108eefe99d0fff1d514f3b2d75061c",
+      "size": [
+        403,
+        114
+      ],
+      "slices": [
+        38,
+        38,
+        38,
+        38
+      ],
+      "contentInsets": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "sha256": "2bb0a284a580aac5a00a01376a162c9c6638662311e094294f2fdcf2f07fc0b8",
+      "sourceSlices": [
+        38,
+        38,
+        38,
+        38
+      ],
+      "atlasCrop": [
+        1037,
+        746,
+        1440,
+        860
+      ]
+    },
+    "card-action-rim": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-action-rim.png",
+      "sourceSha256": "16897a1a4053bdb0aaa5798ac928b36f02a046f59a4b51e32558392735818c5d",
+      "size": [
+        224,
+        184
+      ],
+      "slices": [
+        32,
+        33,
+        32,
+        30
+      ],
+      "contentInsets": [
+        25,
+        48,
+        25,
+        30
+      ],
+      "sha256": "3ef7371448557855ef14769f25529199f54cb1cf360a8545463b7407e4673a8c",
+      "sourceSlices": [
+        37,
+        38,
+        37,
+        35
+      ],
+      "atlasCrop": [
+        257,
+        485,
+        518,
+        724
+      ]
+    },
+    "card-storage-rim": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-storage-rim.png",
+      "sourceSha256": "b1793386161ce231a6e08fdf16e3127644f24b1e2fcbebb01331fb04c378c102",
+      "size": [
+        224,
+        184
+      ],
+      "slices": [
+        32,
+        33,
+        32,
+        30
+      ],
+      "contentInsets": [
+        25,
+        48,
+        25,
+        30
+      ],
+      "sha256": "7ad49706d4136436e35611be2d0795cd779a64024aa1a7b2680ba2757bb37e65",
+      "sourceSlices": [
+        37,
+        38,
+        37,
+        35
+      ],
+      "atlasCrop": [
+        745,
+        484,
+        1010,
+        725
+      ]
+    },
+    "card-value": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/card-value.png",
+      "sourceSha256": "c154dfe81a1cde4de12069af0db650258cd0390556a8c9870dea83a71ec41e16",
+      "size": [
+        166,
+        120
+      ],
+      "slices": [
+        23,
+        25,
+        23,
+        24
+      ],
+      "contentInsets": [
+        20,
+        40,
+        20,
+        24
+      ],
+      "sha256": "bfce1e0e168340210befe54a4e47b09e395765f4755ba327c4417c2ea33e7122",
+      "sourceSlices": [
+        37,
+        38,
+        37,
+        35
+      ],
+      "atlasCrop": [
+        517,
+        485,
+        746,
+        645
+      ]
+    },
+    "button-primary": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button-primary.png",
+      "sourceSha256": "18036f86208be0a5bb480151a87e0cea5f4fee965c8b9b9336d422f1b576030c",
+      "size": [
+        210,
+        45
+      ],
+      "slices": [
+        21,
+        15,
+        21,
+        15
+      ],
+      "contentInsets": [
+        23,
+        12,
+        23,
+        12
+      ],
+      "sha256": "53b8515ee0499333edb46277a17bcde55b3a67735a40307d06327c23f3720a66",
+      "sourceSlices": [
+        36,
+        26,
+        36,
+        26
+      ],
+      "atlasCrop": [
+        8,
+        904,
+        257,
+        982
+      ]
+    },
+    "button-new": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/button-new.png",
+      "sourceSha256": "aca9575db78f287d862caa4bb1ebb51a1ffdba97e3adcd35f563f2614c39afef",
+      "size": [
+        203,
+        64
+      ],
+      "slices": [
+        34,
+        18,
+        34,
+        18
+      ],
+      "contentInsets": [
+        40,
+        18,
+        40,
+        18
+      ],
+      "sha256": "b5e618fb9b5222fe6b75621efa2016627574b52d9b3ed4f4b080045517f8e63b",
+      "sourceSlices": [
+        34,
+        18,
+        34,
+        18
+      ],
+      "atlasCrop": [
+        872,
+        354,
+        1075,
+        418
+      ]
+    },
+    "task-button": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button.png",
+      "sourceSha256": "840de94c0eb13d144781a3fe934367ac9fb74e57dc7dfcf720c73095fd97ef9e",
+      "size": [
+        152,
+        36
+      ],
+      "slices": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "contentInsets": [
+        14,
+        8,
+        14,
+        8
+      ],
+      "sha256": "a29e6f0dc593669ae7f966edf5189b46c4137f015ba4c8cfa64a350e2933adf1",
+      "sourceSlices": [
+        34,
+        24,
+        34,
+        24
+      ]
+    },
+    "task-button-start": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-start.png",
+      "sourceSha256": "40dd2ff45e3536dc36fd83c0bae9a9839c805b78f0d66596a35baa3588d8c9a9",
+      "size": [
+        152,
+        36
+      ],
+      "slices": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "contentInsets": [
+        14,
+        8,
+        14,
+        8
+      ],
+      "sha256": "843bf7db54198f56fa826f91f00acbd5275434f2f916c83fdb81695adca6a23a",
+      "sourceSlices": [
+        34,
+        24,
+        34,
+        24
+      ]
+    },
+    "task-button-pause": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-pause.png",
+      "sourceSha256": "f116caad243aa3e10ecdd3caae5683a51d6028bc9878860dbf5e943a50cc2b31",
+      "size": [
+        152,
+        36
+      ],
+      "slices": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "contentInsets": [
+        14,
+        8,
+        14,
+        8
+      ],
+      "sha256": "8a6a460e197716f94512c8a45af8d23ad403036e7dab4b9b53830c98b37b5ac9",
+      "sourceSlices": [
+        34,
+        24,
+        34,
+        24
+      ]
+    },
+    "task-button-stop": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-stop.png",
+      "sourceSha256": "5fc6320b942e8ec229a2ef33a911baa90636d620cb372eaf62505b1fb5156bd0",
+      "size": [
+        152,
+        36
+      ],
+      "slices": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "contentInsets": [
+        14,
+        8,
+        14,
+        8
+      ],
+      "sha256": "9568f73352e8caa599b73f5b02f4d3026647962fd88e9052e971604797fb06e3",
+      "sourceSlices": [
+        34,
+        24,
+        34,
+        24
+      ]
+    },
+    "task-button-selected": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-button-selected.png",
+      "sourceSha256": "feb2ef9b540f25aab0872f2e51646561067b5e7cb1f5b8e14ec36a4de5d87129",
+      "size": [
+        152,
+        36
+      ],
+      "slices": [
+        12,
+        9,
+        12,
+        9
+      ],
+      "contentInsets": [
+        14,
+        8,
+        14,
+        8
+      ],
+      "sha256": "1799725e68495f68bdd9e87e09a85d493d46ce127ed2de88ccb4e59324f07a74",
+      "sourceSlices": [
+        34,
+        24,
+        34,
+        24
+      ]
+    },
+    "identity": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/identity.png",
+      "sourceSha256": "7c1ba9b76ba02974af8a0dba6aa372cb819f0e508a1d70af6272384c9c15ffce",
+      "size": [
+        233,
+        66
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "d46bf956f720ef5fc78239e215ea5201acbb7fe6f97947c2acfd6d9e36886f06",
+      "atlasCrop": [
+        5,
+        5,
+        277,
+        90
+      ]
+    },
+    "global-state": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/global-state.png",
+      "sourceSha256": "9f13120813ccc09d99ae515e90594d7adb2493ab84409c4cf83b22eb21fe2b6c",
+      "size": [
+        237,
+        65
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "0c60093351cf42bf13a65673ece6f73a738ca998ef7feecae576051c0ca5eca2",
+      "atlasCrop": [
+        1164,
+        5,
+        1441,
+        96
+      ]
+    },
+    "tab-task": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/tab-task.png",
+      "sourceSha256": "9748d2d90d2afc19854542fb40ab5d63dc3b07e3da9a39287bbeacbece0d2dc3",
+      "size": [
+        130,
+        58
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "4fb1012852a28383f5a3b38a5fb54856c9177ea8d0366eddca3ac525fe64d7e9",
+      "atlasCrop": [
+        279,
+        29,
+        404,
+        94
+      ]
+    },
+    "tab-editor": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/tab-editor.png",
+      "sourceSha256": "3df769335873b9ee77afb8c1b020752b0f58426b27438c69f2a67879cf4808f1",
+      "size": [
+        130,
+        58
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3050289b7bae7818a513eb8f571ec67c234c9fb92db34912cb9301f40569ba9",
+      "atlasCrop": [
+        403,
+        29,
+        534,
+        94
+      ]
+    },
+    "stained-glass": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stained-glass.png",
+      "sourceSha256": "7fee35ad1faf79d18ddbf883e5ffaa1d3c8bff5937f84c4071303b5f6eb6e2ce",
+      "size": [
+        249,
+        69
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "fb794f4e74957eddc41136b7a2dc19f3f5937a14e76c9d5b351443741aac39bf",
+      "atlasCrop": [
+        537,
+        0,
+        862,
+        90
+      ]
+    },
+    "header-drapery": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/header-drapery.png",
+      "sourceSha256": "117c1b12dee4539b9006ef75f251c42bfb0c10b54eab2607c556d6fdf626fd59",
+      "size": [
+        548,
+        73
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e41c4dd01bfb480f951d44ec4e21026e0da4574ba302b779a5ffa5d68e26f0e3",
+      "atlasCrop": [
+        862,
+        12,
+        1158,
+        91
+      ]
+    },
+    "header-cloth": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/header-cloth.webp",
+      "sourceSha256": "ac58d2098cb0c6ab986bd50395267d886f8c93cea4e8399b08c81c5073ac45ae",
+      "size": [
+        127,
+        24
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "f8ca04fbd14b67a896e987ff24a7aea487b5ef5f0f7654447915c3ad33f15684",
+      "atlasCrop": [
+        946,
+        49,
+        1073,
+        73
+      ]
+    },
+    "start": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/start.png",
+      "sourceSha256": "009921c30afb72191ccb3f77da950560e8088e11a843fffda8dc508f08899b76",
+      "size": [
+        140,
+        104
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "466534d6766380f3bd71bdb5854377dab67a4e9c8e75c8f9fd24642577751649",
+      "atlasCrop": [
+        22,
+        514,
+        246,
+        681
+      ]
+    },
+    "end": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/end.png",
+      "sourceSha256": "704c890158ea0bfa125d689d08bc67c356fb354f52afa205ea2f009694341a1a",
+      "size": [
+        170,
+        62
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "41d351a931e4e8eb4a2cee87a13d8616422394d0daa830936d21443737e78ff8",
+      "atlasCrop": [
+        1017,
+        581,
+        1194,
+        646
+      ]
+    },
+    "summary-running": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-running.png",
+      "sourceSha256": "d4ba5a57b82142490ad72c1307de4521d07ce5e7805798f32f4232d3820f6d41",
+      "size": [
+        340,
+        77
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "516e9a565819ae313966d1d58652bc9700e2d148a7a3a0e073e1959c221a921f",
+      "atlasCrop": [
+        5,
+        743,
+        269,
+        851
+      ]
+    },
+    "summary-idle": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-idle.png",
+      "sourceSha256": "a0c9337865fc254bc36ebcccf2207a4e0ea5207b4c62cc6f44a09ff3841c0b02",
+      "size": [
+        340,
+        77
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "cc02a481f7863fdaf74eebaa56ac83bd802c6564e11978bcddfcd5cb6586f98a",
+      "atlasCrop": [
+        266,
+        743,
+        522,
+        851
+      ]
+    },
+    "summary-attention": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/summary-attention.png",
+      "sourceSha256": "d46dc4822789ebd0bc573894b0c57686d5eaad340cb37af728845701c08e78bd",
+      "size": [
+        340,
+        77
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "37f7b5a9f746d0365123b924ca1840b66cb92d6f009ee4b615305d2dc594ea9c",
+      "atlasCrop": [
+        524,
+        746,
+        789,
+        850
+      ]
+    },
+    "star-chart": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/star-chart.png",
+      "sourceSha256": "2df9489f259130a4bc590d21829e345758edc0e97235a190cbfc9b849c08550c",
+      "size": [
+        320,
+        399
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "dbcb911fb927ba7c627a911e28305f7dae9c29ae0bd7e4b17c98847f6a08af24",
+      "atlasCrop": [
+        270,
+        411,
+        490,
+        685
+      ]
+    },
+    "canvas-paper": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/canvas-paper.webp",
+      "sourceSha256": "4d7c2c2d381dbaeb6dc41de726106d7100042c8d304b7c6ad1e614fe3d225a45",
+      "size": [
+        1100,
+        840
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "d8f031562a9fa6693106d644cb8e2eb5ebe11e353d4ffad92d8ecfcada7b083a",
+      "atlasCrop": [
+        302,
+        628,
+        530,
+        755
+      ]
+    },
+    "paper": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/paper.webp",
+      "sourceSha256": "5db78bc1b4442fb163b3113e4053bd8ba3f2373b01a2436c5cc5df8b1ebbd8d5",
+      "size": [
+        170,
+        58
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "66546ebdc2a12866a7231d627dd25dedf46a6fda23a88f2c42128224984542b9",
+      "atlasCrop": [
+        57,
+        203,
+        227,
+        261
+      ]
+    },
+    "task-stand-busy": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-stand-busy.png",
+      "sourceSha256": "7ec38c5c20d58fb7b8f89e7fc86b3538525b6a9b3785684216b224e6efe23a31",
+      "size": [
+        36,
+        36
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "17f51f2ba5d62cf7a84807b8abd36b67d17cea8fa2344cb93a0e5b001cf95452"
+    },
+    "task-stand-idle": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/task-stand-idle.png",
+      "sourceSha256": "6bfe5c2571dd27c2cdc2eb2110e5548b461c5f86c93c4e02f2f4295282dc271f",
+      "size": [
+        36,
+        36
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "d8ec2a86fce9be1d490b46652a5b98bf689aab53a4b9f45a34deda0edd9a6cd2"
+    },
+    "portrait-frame": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/portrait-frame.png",
+      "sourceSha256": "19d3a95e34cf6dfc90864d8baf497d02567545afbc7ccf3fc60643dfa210dab3",
+      "size": [
+        44,
+        44
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "00bd6fce24043ebe85b846c87641c89ecb796515732ac65c1eff6ddffefd8247",
+      "atlasCrop": [
+        1057,
+        786,
+        1114,
+        844
+      ]
+    },
+    "badge-running": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-running.png",
+      "sourceSha256": "c0e7428f69d9b64e054278a1cbb3bc6cfb1414facb6787a7f23bc90550f3d405",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "a38f1ccdaea2dcf27d15f41c811d23caaa9a6287d11f1b57486d6c8fa1e4ec00",
+      "atlasCrop": [
+        857,
+        889,
+        962,
+        945
+      ]
+    },
+    "badge-waiting": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-waiting.png",
+      "sourceSha256": "e0dc7eaaeb448b5f4027068fa8bd6e6ef806557b9ebac7edf9490f246828e8f9",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "849279f9982ff534a05ca8c0c307f54018ed82774882bdf0cfc88847b86f33ac",
+      "atlasCrop": [
+        955,
+        889,
+        1069,
+        945
+      ]
+    },
+    "badge-attention": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-attention.png",
+      "sourceSha256": "812a5121c441cffdab97383cd294791aee2b79f061caf53642057b2e74a09a39",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2027af67a269c5337fdf1be915186a2aab6e6507e322ba8c2b23b885e5e895de",
+      "atlasCrop": [
+        742,
+        889,
+        863,
+        945
+      ]
+    },
+    "badge-paused": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-paused.png",
+      "sourceSha256": "890de4bfc18e6f37b81956e20c851720dcf6528114227594c24b26ab1002004a",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "82ca8ad71045e6a503b6f114ba384e44b5f787e2902f6c723884f3d5293f9764",
+      "atlasCrop": [
+        956,
+        945,
+        1068,
+        998
+      ]
+    },
+    "badge-completed": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-completed.png",
+      "sourceSha256": "94aeec9910c846694f081b68dde2150df1573da6c86187065b85f0ec6890dc3f",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1a81359464c90c02f39d2dd5422ecb7cf0fcff3115ff515ba1b8738c83fbd58d",
+      "atlasCrop": [
+        848,
+        945,
+        961,
+        998
+      ]
+    },
+    "badge-stopped": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/badge-stopped.png",
+      "sourceSha256": "ea3aeeabe84ea9b453f6b456f6c1df688ed175e137f7a4347ab246815ac47bc3",
+      "size": [
+        68,
+        26
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "5b3ba1427b7fdf9d0886291bdf81833e44b961ea12d352fa31b81ef52a5a0f1e",
+      "atlasCrop": [
+        739,
+        945,
+        853,
+        997
+      ]
+    },
+    "medal-gold": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-gold.png",
+      "sourceSha256": "35e8a2da80375b674890bae400667c0da8f37cedcbfb6e8976b122afe4122c3b",
+      "size": [
+        15,
+        21
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "235e12f912d4e70422762259721c34d02204bb690b85cefd94e2425e73aefe0d",
+      "atlasCrop": [
+        1262,
+        885,
+        1308,
+        947
+      ]
+    },
+    "medal-green": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-green.png",
+      "sourceSha256": "20d6b85266603d712d86ee9ed8fe17f58c97bc0d049ab7ed6c80c141dcc05a15",
+      "size": [
+        15,
+        21
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e6bec38549136d085722bb25d94c83a9022bc31fdc6a48a94642ae2cc430f9ba",
+      "atlasCrop": [
+        1168,
+        885,
+        1214,
+        947
+      ]
+    },
+    "medal-red": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-red.png",
+      "sourceSha256": "e27e70c4cf7bae51628f05bf8f1e5d5aa3e2df683242fc28caed60fb5d62a359",
+      "size": [
+        15,
+        21
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "5909ad18670c91869136b7aea9911f1ef7c23033af365b0a3cc9b78456e3a4ec",
+      "atlasCrop": [
+        1074,
+        885,
+        1120,
+        947
+      ]
+    },
+    "medal-blue": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-blue.png",
+      "sourceSha256": "3aec49aa2128d79f4cf8618e4a7452c4d09a96f259db29e946990fb41a2dd628",
+      "size": [
+        15,
+        21
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e527d6f9d392fe5864ed99d599f77efda03c12b28d714ba3b50e40f048ff66d7",
+      "atlasCrop": [
+        1121,
+        885,
+        1167,
+        947
+      ]
+    },
+    "medal-violet": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/medal-violet.png",
+      "sourceSha256": "698eb1aca2f1abbc2664a29752fb2491fc98f294b391d1926658bc9a7582dadb",
+      "size": [
+        15,
+        21
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "6524b766dae2af4cf12bb708a95728dfa3db751583f0cdfd5a2f812a0adc980d",
+      "atlasCrop": [
+        1215,
+        885,
+        1261,
+        947
+      ]
+    },
+    "glyph-take": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-take.webp",
+      "sourceSha256": "62f68a859906c7529f2d8c738f0e797c24d2eadf574b600fc17b725b812be5de",
+      "size": [
+        27,
+        29
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "4d2dc7e3999dfab6b4172dc6790d276265610179158c54d2a0ce5224d09c8080",
+      "atlasCrop": [
+        39,
+        239,
+        68,
+        270
+      ]
+    },
+    "glyph-put": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-put.webp",
+      "sourceSha256": "1f15d4aecd2c2f11c5464f4a670726b2eee897c6a158b4c01ed004cafa626989",
+      "size": [
+        27,
+        29
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "ec5bdc711ff88da76e4d1c479d9e24204668ba3866825bc151dbfd6fa00b2dce",
+      "atlasCrop": [
+        38,
+        297,
+        68,
+        327
+      ]
+    },
+    "glyph-move": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-move.webp",
+      "sourceSha256": "3e93f789cd2770de1afcb7ce906c165a21ac91dace724f237c0a545de71bfe84",
+      "size": [
+        27,
+        29
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "765ac84f110a753b3e093a16d4ba65acbb4d25acd041a30345e4ddc53be87629",
+      "atlasCrop": [
+        38,
+        354,
+        68,
+        386
+      ]
+    },
+    "glyph-wait": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-wait.webp",
+      "sourceSha256": "c11291ddfac97fe9cee249b6b8975ddee7596baa173954a3af0c98740c386f2c",
+      "size": [
+        27,
+        29
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "07c7aa7cc4102aebd18cd388abcd75c1049311b56ad320cae645af4314a9c0a9",
+      "atlasCrop": [
+        38,
+        412,
+        68,
+        444
+      ]
+    },
+    "glyph-notify": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/glyph-notify.webp",
+      "sourceSha256": "18a2354b25a7ecf4ab56d01d3fdd55bafb0a8ed89410d5dc965d0db6d047236b",
+      "size": [
+        27,
+        29
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "808cf509066a769868b97d52d8033e928d223e763dcc2882dd0fb2ab3d0f32ee",
+      "atlasCrop": [
+        38,
+        470,
+        68,
+        503
+      ]
+    },
+    "tab-quill": {
+      "source": "design/doll-orchestration/gui-art/assets/icon-quill.webp",
+      "sourceSha256": "2e69f382e92ad03f2e4812c42afb7c20d7ac2c274e551a0b68a91a67573c2ff8",
+      "size": [
+        23,
+        23
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "345476b0f23eefad2afec6b79b7917cb28cc3611af107d020127757170e6edc3"
+    },
+    "stage-left-top": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        194
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2083c396bfa35133192b36334224f862ff8ce1b1ed1a4875d2d01a062d5a7c3b",
+      "crop": [
+        0,
+        0,
+        176,
+        324
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-right-top": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        194
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "24a16e4212397b310f9efcc71431fc2fd6877c86e72060bb191767aaba972491",
+      "crop": [
+        352,
+        0,
+        528,
+        324
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-left-column": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        1
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "435f49190a465cd9c84afe9ee608e2735be2d5cae6c1acbfd8b52064f5968978",
+      "crop": [
+        0,
+        324,
+        176,
+        325
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-right-column": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        1
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "efdce7535b0249c8ee82b30483c610c1f0316eb53067c3649725214086f89d5f",
+      "crop": [
+        352,
+        324,
+        528,
+        325
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-left-bottom": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        11
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "a5c2e6fc029ad9cbe953c85e1de6dc649dccdb7bcc8d86a1e455e4db7dc9848a",
+      "crop": [
+        0,
+        325,
+        176,
+        344
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-right-bottom": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        11
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "658961cd8ab78570d1fef8a7d95c4d9190adf830b39ed42fe42844513f101364",
+      "crop": [
+        352,
+        325,
+        528,
+        344
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    },
+    "stage-swag": {
+      "source": "design/doll-orchestration/gui-art/assets/nano/stage.png",
+      "sourceSha256": "7106f9285323bb10f3f5f488fd4b90cea0fd47f98cb00aa9395194da1ff803c8",
+      "size": [
+        106,
+        38
+      ],
+      "slices": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "contentInsets": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "d8b302b67cd3e6104dd92a1ac1369ba3a6281b2b345300da58d7373a8c637cbb",
+      "crop": [
+        176,
+        0,
+        352,
+        64
+      ],
+      "atlasCrop": [
+        268,
+        129,
+        796,
+        473
+      ]
+    }
+  }
+}

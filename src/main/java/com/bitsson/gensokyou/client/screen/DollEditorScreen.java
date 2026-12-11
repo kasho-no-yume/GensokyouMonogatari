@@ -1,14 +1,13 @@
 package com.bitsson.gensokyou.client.screen;
 
 import com.bitsson.gensokyou.Gensokyou;
-import com.bitsson.gensokyou.ritual.doll.DollProgram;
-import com.bitsson.gensokyou.ritual.doll.JobMarkerHelper;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,35 +32,15 @@ public final class DollEditorScreen extends Screen {
     private static final int GOLD = 0xffbb9453;
     private static final int VIOLET = 0xff9273a3;
     private static final int GREEN = 0xff6a9562;
-    private static final String[][] GROUPS = {
-            {"take", "put", "swap", "craft", "menu_put", "menu_take"},
-            {"repeat", "wait", "notify"}
-    };
-    private static final String[] OPS = {"take", "put", "swap", "craft", "menu_put", "menu_take", "repeat", "wait", "notify"};
     private static final String[] FILTERS = {"all", "attention", "running", "queued", "paused", "stopped", "completed"};
     private static final String[] AVATARS = {"red", "blue", "green", "gold", "pink", "violet"};
-    private static final int ROW_H = 42;
 
     private enum Page { TASKS, EDITOR }
     private enum Overlay { NONE, LIBRARY, SETTINGS, DIRECTORY, DETAIL }
-    private enum ButtonStyle { NORMAL, PRIMARY, TAB, PALETTE, TASK, DISABLED }
+    private enum ButtonStyle { NORMAL, PRIMARY, TAB, TASK }
     private record Box(int x, int y, int w, int h) {
         boolean contains(double px, double py) { return px >= x && px < x + w && py >= y && py < y + h; }
     }
-    private record NodeHit(DollScore.Row row, Box box) { }
-    private record DemoTask(String nameKey, String state, String stepKey, int core, int step, int total, int inventorySeed) { }
-
-    private static final DemoTask[] DEMO_TASKS = {
-            new DemoTask("gui.gensokyou.doll_terminal.demo.restock", "running", "gui.gensokyou.doll_terminal.demo.step.take", 1, 2, 3, 0),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.patrol", "running", "gui.gensokyou.doll_terminal.demo.step.move", 2, 1, 4, 1),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.deliver", "attention", "gui.gensokyou.doll_terminal.demo.step.check", 5, 2, 3, 2),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.waiting", "queued", "gui.gensokyou.doll_terminal.demo.step.wait", 0, 1, 2, 3),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.paused", "paused", "gui.gensokyou.doll_terminal.demo.step.craft", 0, 2, 4, 4),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.clean", "running", "gui.gensokyou.doll_terminal.demo.step.put", 6, 3, 4, 5),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.unstarted", "stopped", "gui.gensokyou.doll_terminal.demo.step.ready", 0, 0, 3, 0),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.completed", "completed", "gui.gensokyou.doll_terminal.demo.step.done", 0, 4, 4, 2),
-            new DemoTask("gui.gensokyou.doll_terminal.demo.night", "queued", "gui.gensokyou.doll_terminal.demo.step.ready", 0, 0, 5, 1)
-    };
 
     private static final Map<String, int[]> ART_SIZE = Map.ofEntries(
             Map.entry("identity", new int[]{136, 42}), Map.entry("global-state", new int[]{138, 46}),
@@ -88,6 +67,9 @@ public final class DollEditorScreen extends Screen {
             Map.entry("badge-stopped", new int[]{57, 26}), Map.entry("medal-gold", new int[]{23, 31}),
             Map.entry("medal-green", new int[]{23, 31}), Map.entry("medal-red", new int[]{23, 31}),
             Map.entry("medal-blue", new int[]{23, 31}), Map.entry("medal-violet", new int[]{23, 31}),
+            Map.entry("avatar-doll-red", new int[]{18, 32}), Map.entry("avatar-doll-blue", new int[]{18, 32}),
+            Map.entry("avatar-doll-green", new int[]{18, 32}), Map.entry("avatar-doll-gold", new int[]{18, 32}),
+            Map.entry("avatar-doll-pink", new int[]{18, 32}), Map.entry("avatar-doll-violet", new int[]{18, 32}),
             Map.entry("search", new int[]{151, 26}), Map.entry("spool", new int[]{37, 31}),
             Map.entry("glyph-take", new int[]{14, 16}), Map.entry("glyph-put", new int[]{15, 15}),
             Map.entry("glyph-move", new int[]{15, 16}), Map.entry("glyph-wait", new int[]{15, 16}),
@@ -97,84 +79,242 @@ public final class DollEditorScreen extends Screen {
             Map.entry("avatar-violet", new int[]{18, 32})
     );
 
-    private final BlockPos core;
-    private final int revision;
-    private final BiConsumer<String, Boolean> submit;
-    private final DollScore score;
     private final boolean preview;
-    private final Map<String, String> filterNames = new HashMap<>();
-    private final Map<String, TerminalButton> paletteButtons = new HashMap<>();
-    private final List<Box> inputBoxes = new ArrayList<>();
-    private final List<NodeHit> nodeHits = new ArrayList<>();
+    private final DollLocalTasks localTasks;
+    private record TaskHit(Box box, Box region, int taskId, String action) { }
+    private record CoreHit(Box box, int number) { }
+    private final List<TaskHit> taskHits = new ArrayList<>();
+    private final List<CoreHit> coreHits = new ArrayList<>();
+    private Box taskDetailScrollBox;
+    private Box allCoresHit;
+    private int taskDetailContentHeight;
+    private int taskDirectoryScroll;
+    private Box taskDirectoryScrollBox;
+    private long taskNoticeUntil;
+    private record InputSurface(Box box, Box clip) { }
+    private final Map<AbstractWidget, Box> widgetClips = new HashMap<>();
+    private final List<InputSurface> inputBoxes = new ArrayList<>();
+    private Box buildingClip;
 
     private Page page = Page.EDITOR;
     private Overlay overlay = Overlay.NONE;
-    private JsonObject selected;
-    private DollScore.Row cursor;
-    private int group;
     private int outerX, outerY, outerW, outerH, headerH, bodyTop, bodyBottom, footerY;
     private Box libraryBox, canvasBox, settingsBox, taskDirectoryBox, taskCenterBox, taskDetailBox, taskStandBox, taskListBox;
-    private EditBox paletteSearch, taskSearch;
-    private int paletteScroll, canvasScroll, taskScroll, dollScroll, detailScroll;
-    private int selectedTask;
+    private EditBox taskSearch;
+    private int taskScroll, dollScroll, detailScroll;
+    private int selectedTask = 2;
     private int taskFilter;
     private int previewDollCount = 16;
     private String hint = "";
-    private String currentPaletteQuery = "";
     private String currentTaskQuery = "";
-    private double pressX, pressY;
-    private boolean movingNode, draggingNode;
     private boolean fullLayout;
+    private boolean desktopLayout;
+    private DollTerminalArt desktopArt;
+    private final Map<Page, Overlay> pagePanels = new java.util.EnumMap<>(Page.class);
+    private final DollGraphEditor graphEditor;
+    private final Map<Integer, String> taskGraphs = new HashMap<>();
+
+    public DollEditorScreen(BlockPos core, int revision, String program) {
+        this(core, revision, program, (ignoredProgram, ignoredDispatch) -> {}, false);
+    }
 
     public DollEditorScreen(BlockPos core, int revision, String program, BiConsumer<String, Boolean> submit) {
         this(core, revision, program, submit, false);
     }
 
     public DollEditorScreen(BlockPos core, int revision, String program, BiConsumer<String, Boolean> submit, boolean preview) {
-        super(Component.translatable("gui.gensokyou.doll_editor.title"));
-        this.core = core;
-        this.revision = revision;
-        this.submit = submit;
-        this.score = new DollScore(program);
+        super(Component.translatable("gui.gensokyou.doll_terminal.title"));
         this.preview = preview;
+        this.localTasks = new DollLocalTasks(new DollScore(program).doc.toString());
+        this.graphEditor = new DollGraphEditor(core, program, preview, this::createGraphTask, () -> {
+            overlay = Overlay.NONE;
+            pagePanels.put(Page.EDITOR, Overlay.NONE);
+        });
+    }
+
+    private void createGraphTask(String name, boolean shift) {
+        String snapshot = graphEditor.snapshot();
+        int id = createLocalTask(name, shift);
+        taskGraphs.put(id, snapshot);
+    }
+
+    /** Immutable serialized snapshot, suitable for a local task's execution version. */
+    public String graphSnapshot() { return graphEditor.snapshot(); }
+
+    /** Task-page bridge: review the captured execution graph, or compose an independent copy. */
+    public void openTaskGraph(int id, String name, boolean copy) {
+        String snapshot = taskGraphs.computeIfAbsent(id, ignored -> {
+            String source = localTaskSource(id);
+            try {
+                if (JsonParser.parseString(source).getAsJsonObject().has("nodes")) return source;
+            } catch (RuntimeException ignoredSource) { }
+            return DollGraph.example().json();
+        });
+        graphEditor.open(snapshot, name, !copy);
+        if (!copy) graphEditor.executionStep(localTaskStep(id));
+        page = Page.EDITOR;
+        overlay = Overlay.NONE;
+        pagePanels.put(Page.EDITOR, Overlay.NONE);
+        refreshWidgets();
+    }
+
+    public void newGraphDraft() {
+        graphEditor.newDraft();
+        page = Page.EDITOR;
+        overlay = Overlay.NONE;
+        pagePanels.put(Page.EDITOR, Overlay.NONE);
+        refreshWidgets();
     }
 
     /** Used only by the opt-in client preview to inspect each task-pool size. */
     public void previewSetDollCount(int count) {
         if (!preview) return;
         previewDollCount = count == 32 || count == 64 ? count : 16;
+        localTasks.setCoreCount(previewDollCount);
     }
 
     /** Selects a preview step without altering its v1 structure. */
     public void previewSelectFirstStep() {
         if (!preview) return;
-        score.rows().stream().filter(row -> !row.gap()).findFirst().ifPresent(row -> {
-            selected = row.block();
-            cursor = new DollScore.Row(row.lane(), row.at() + 1, row.depth(), null);
-        });
-        overlay = Overlay.SETTINGS;
+        graphEditor.selectFirst();
     }
 
     /** Used only by the opt-in client preview to select the task-manager page. */
     public void previewSelectTasks() {
         if (!preview) return;
         page = Page.TASKS;
+        selectedTask = 2;
         overlay = Overlay.NONE;
+        if (minecraft != null && minecraft.screen == this) refreshWidgets();
     }
 
-    private static String op(JsonObject n) { return value(n, "op"); }
-    private static String value(JsonObject n, String key) {
-        return n != null && n.get(key) instanceof JsonPrimitive p ? p.getAsString() : "";
+    public void previewOpenLibrary() {
+        if (!preview) return;
+        page = Page.EDITOR;
+        overlay = Overlay.LIBRARY;
+        if (minecraft != null && minecraft.screen == this) refreshWidgets();
     }
 
-    private static String label(String op) {
-        String key = switch (op) {
-            case "take" -> "add_take"; case "put" -> "add_put"; case "swap" -> "add_swap";
-            case "craft" -> "add_craft"; case "menu_put" -> "add_menu_put"; case "menu_take" -> "add_menu_take";
-            case "repeat" -> "add_repeat"; case "wait" -> "add_wait"; case "notify" -> "add_notify";
-            default -> "add_unknown";
-        };
-        return tr("gui.gensokyou.doll_editor." + key, op);
+    public void previewOpenTaskDetail() {
+        if (!preview) return;
+        page = Page.TASKS;
+        if (localTasks.find(selectedTask) == null) selectedTask = 2;
+        overlay = Overlay.DETAIL;
+        if (minecraft != null && minecraft.screen == this) refreshWidgets();
+    }
+
+    public void previewOpenTaskDirectory() {
+        if (!preview) return;
+        page = Page.TASKS;
+        overlay = Overlay.DIRECTORY;
+        if (minecraft != null && minecraft.screen == this) refreshWidgets();
+    }
+
+    /** Exercises the real widget handlers in the opt-in client acceptance run. */
+    public boolean previewClickHeader(String key) {
+        if (!preview) return false;
+        if (width < 384 && key.startsWith("open_")) key += "_compact";
+        String expected = tr("gui.gensokyou.doll_terminal." + key, key);
+        return previewClickButtonText(expected);
+    }
+
+    public boolean previewClickEditorGroup(int index) {
+        if (!preview || index < 0 || index > 1) return false;
+        graphEditor.setCategory(index);
+        return true;
+    }
+
+    public boolean previewSearchPalette(String query) {
+        if (!preview) return false;
+        graphEditor.setSearch(query);
+        return true;
+    }
+
+    public boolean previewClickPaletteCard(String operation) {
+        return preview && graphEditor.clickPalette(operation);
+    }
+
+    public boolean previewClickUndo() {
+        if (!preview) return false;
+        graphEditor.undo();
+        return true;
+    }
+
+    public boolean previewSearchTasks(String query) {
+        if (!preview) return false;
+        currentTaskQuery = query;
+        if (taskSearch != null) taskSearch.setValue(query);
+        else refreshWidgets();
+        return true;
+    }
+
+    public boolean previewClickTaskRow(int visibleIndex) {
+        if (!preview || taskListBox == null || visibleIndex < 0) return false;
+        int x = taskListBox.x() + Math.min(20, taskListBox.w() / 2);
+        int y = taskListBox.y() + 4 + visibleIndex * taskRowHeight() + 12;
+        return clickAt(x, y);
+    }
+
+    public boolean previewClickTaskFilter(String filter) {
+        if (!preview) return false;
+        int index = java.util.Arrays.asList(FILTERS).indexOf(filter);
+        if (index < 0) return false;
+        return previewClickButtonText(taskFilterLabel(index));
+    }
+
+    public boolean previewClickComposeNewTask() {
+        if (!preview) return false;
+        return previewClickButtonText(tr("gui.gensokyou.doll_terminal.new_task", "＋ 编排新任务"));
+    }
+
+    public int previewVisibleTaskCount() { return preview ? filteredTasks().size() : 0; }
+    public int previewVisibleCardCount() {
+        return preview ? graphEditor.paletteCount() : 0;
+    }
+    public int previewStepCount() {
+        return preview ? graphEditor.cardCount() : 0;
+    }
+    public int previewSelectedTask() { return preview ? selectedTask : -1; }
+    public String previewDraftJson() { return preview ? graphEditor.snapshot() : ""; }
+
+    public record PreviewPoint(double x, double y) { }
+    public record PreviewGraphView(double zoom, String search, Map<String, PreviewPoint> controls,
+                                   Map<String, PreviewPoint> cards, Map<String, PreviewPoint> ports,
+                                   Map<String, List<PreviewPoint>> wires) { }
+
+    /** Read-only hit coordinates and last rendered wire paths for the opt-in input probe. */
+    public PreviewGraphView previewGraphView() {
+        if (!preview || page != Page.EDITOR) throw new IllegalStateException("Graph preview is not active");
+        return graphEditor.previewView();
+    }
+
+    private boolean previewClickButtonText(String expected) {
+        if (page == Page.EDITOR && graphEditor.clickText(expected)) return true;
+        for (var renderable : renderables) {
+            if (renderable instanceof TerminalButton button && button.visible
+                    && button.getMessage().getString().equals(expected)) return click(button);
+        }
+        return false;
+    }
+
+    private boolean click(TerminalButton button) {
+        if (!button.active) {
+            clickAt(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0);
+            return false;
+        }
+        return clickAt(button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0);
+    }
+
+    public PreviewPoint previewMousePoint(PreviewPoint designPoint) {
+        return new PreviewPoint(viewport.mouseX(designPoint.x()), viewport.mouseY(designPoint.y()));
+    }
+
+    private boolean clickAt(double x, double y) {
+        x = viewport.mouseX(x);
+        y = viewport.mouseY(y);
+        boolean handled = mouseClicked(x, y, 0);
+        mouseReleased(x, y, 0);
+        return handled;
     }
 
     private static String tr(String key, String fallback) {
@@ -195,64 +335,117 @@ public final class DollEditorScreen extends Screen {
         refreshWidgets();
     }
 
+    private DollTerminalViewport viewport;
+
     private void computeLayout() {
-        outerW = Math.max(280, Math.min(width - 8, 1080));
-        outerH = Math.max(210, Math.min(height - 8, 680));
-        outerX = (width - outerW) / 2;
-        outerY = (height - outerH) / 2;
-        fullLayout = width >= 640 && height >= 360;
-        headerH = fullLayout ? 56 : 47;
-        bodyTop = outerY + headerH + 4;
-        footerY = outerY + outerH - 35;
-        bodyBottom = footerY - 5;
-        int bodyH = Math.max(90, bodyBottom - bodyTop);
-        int pad = fullLayout ? 6 : 5;
-        if (fullLayout) {
-            int leftW = Math.clamp(outerW / 5, 104, 150);
-            int rightW = Math.clamp(outerW / 4, 150, 194);
-            int gap = 4;
-            int innerX = outerX + pad;
-            libraryBox = new Box(innerX, bodyTop, leftW, bodyH);
-            canvasBox = new Box(innerX + leftW + gap, bodyTop,
-                    Math.max(220, outerW - 2 * pad - leftW - rightW - 2 * gap), bodyH);
-            settingsBox = new Box(canvasBox.x() + canvasBox.w() + gap, bodyTop, rightW, bodyH);
-            taskDirectoryBox = libraryBox;
-            taskCenterBox = canvasBox;
-            taskDetailBox = settingsBox;
-        } else {
-            libraryBox = new Box(outerX + pad, bodyTop, Math.min(200, outerW - 2 * pad), bodyH);
-            canvasBox = new Box(outerX + pad, bodyTop, outerW - 2 * pad, bodyH);
-            settingsBox = new Box(outerX + outerW - Math.min(226, outerW - 2 * pad) - pad, bodyTop,
-                    Math.min(226, outerW - 2 * pad), bodyH);
-            taskDirectoryBox = libraryBox;
-            taskCenterBox = canvasBox;
-            taskDetailBox = settingsBox;
-        }
-        taskStandBox = new Box(taskCenterBox.x() + 8, taskCenterBox.y() + taskCenterBox.h() - 69,
-                taskCenterBox.w() - 16, 64);
-        taskListBox = new Box(taskCenterBox.x() + 8, taskCenterBox.y() + 78,
-                taskCenterBox.w() - 16, Math.max(26, taskStandBox.y() - taskCenterBox.y() - 83));
+        viewport = new DollTerminalViewport(minecraft.getWindow());
+        desktopLayout = fullLayout = true;
+        outerX = outerY = 0;
+        outerW = DollTerminalViewport.WIDTH;
+        outerH = DollTerminalViewport.HEIGHT;
+        headerH = 78;
+        bodyTop = outerY + headerH;
+        bodyBottom = outerY + outerH - 5;
+        footerY = bodyBottom;
+        int leftW = 158;
+        int editorRight = 216;
+        int taskRight = editorRight + 16;
+        int left = outerX + 5;
+        int centerX = left + leftW + 5;
+        int bodyH = bodyBottom - bodyTop;
+        libraryBox = new Box(left, bodyTop, leftW, bodyH);
+        canvasBox = new Box(centerX, bodyTop, outerW - leftW - editorRight - 20, bodyH);
+        settingsBox = new Box(canvasBox.x() + canvasBox.w() + 5, bodyTop, editorRight, bodyH);
+        taskDirectoryBox = libraryBox;
+        taskCenterBox = new Box(centerX, bodyTop, outerW - leftW - taskRight - 20, bodyH);
+        taskDetailBox = new Box(taskCenterBox.x() + taskCenterBox.w() + 5, bodyTop, taskRight, bodyH);
+        int poolH = 108;
+        taskStandBox = new Box(taskCenterBox.x() + 14, bodyBottom - poolH - 10, taskCenterBox.w() - 28, poolH);
+        taskListBox = new Box(taskCenterBox.x() + 14, bodyTop + 185, taskCenterBox.w() - 28,
+                Math.max(20, taskStandBox.y() - (bodyTop + 185) - 12));
+    }
+
+    private int identityWidth() {
+        return fullLayout ? 136 : width < 384 ? 78 : Math.min(112, outerW / 3);
+    }
+
+    private int tabWidth() {
+        return fullLayout ? 66 : width < 384 ? 50 : Math.max(48, Math.min(60, (outerW - identityWidth() - 28) / 2));
+    }
+
+    private int panelButtonWidth() {
+        return width < 384 ? 34 : 43;
+    }
+
+    private int panelButtonGap() {
+        return width < 384 ? 3 : 2;
     }
 
     private void refreshWidgets() {
+        setFocused(null);
         clearWidgets();
-        paletteButtons.clear();
+        widgetClips.clear();
         inputBoxes.clear();
-        fieldLabels.clear();
-        if (paletteSearch != null) currentPaletteQuery = paletteSearch.getValue();
         if (taskSearch != null) currentTaskQuery = taskSearch.getValue();
-        paletteSearch = null;
         taskSearch = null;
+        if (page == Page.EDITOR) {
+            if (desktopArt == null) desktopArt = new DollTerminalArt(minecraft);
+            if (desktopLayout) {
+                int tabY = outerY + 10;
+                addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), outerX + 248, tabY, 130, 58,
+                        ButtonStyle.TAB, "tab-task", () -> changePage(Page.TASKS), true, null);
+                addButton(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"), outerX + 386, tabY, 130, 58,
+                        ButtonStyle.TAB, "tab-editor", () -> changePage(Page.EDITOR), true, null);
+            } else addHeaderWidgets();
+            graphEditor.configure(graphRect(libraryBox), graphRect(canvasBox), graphRect(settingsBox), desktopLayout, fullLayout,
+                    overlay == Overlay.LIBRARY, overlay == Overlay.SETTINGS);
+            graphEditor.init(minecraft, outerW, outerH);
+            return;
+        }
+        if (desktopLayout) {
+            if (desktopArt == null) desktopArt = new DollTerminalArt(minecraft);
+            buildDesktopWidgets();
+            return;
+        }
         addHeaderWidgets();
-        if (page == Page.EDITOR) buildEditorWidgets();
-        else buildTaskWidgets();
+        buildTaskWidgets();
+        for (var entry : widgetClips.entrySet()) {
+            var widget = entry.getKey();
+            var bounds = entry.getValue();
+            widget.visible = widget.getY() + widget.getHeight() > bounds.y()
+                    && widget.getY() < bounds.y() + bounds.h();
+        }
     }
 
+    private void buildDesktopWidgets() {
+        clearWidgets();
+        widgetClips.clear();
+        inputBoxes.clear();
+        taskSearch = null;
+
+        int tabY = outerY + 10;
+        addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), outerX + 248, tabY, 130, 58,
+                ButtonStyle.TAB, "tab-task", () -> changePage(Page.TASKS), true, null);
+        addButton(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"), outerX + 386, tabY, 130, 58,
+                ButtonStyle.TAB, "tab-editor", () -> changePage(Page.EDITOR), true, null);
+
+        buildDesktopTaskWidgets();
+    }
+
+    private void buildDesktopTaskWidgets() {
+        configureTaskRegions();
+        buildTaskDirectoryWidgets(true);
+        buildTaskToolbarWidgets(true);
+        buildTaskDetailWidgets(true);
+    }
+
+    private int taskRowHeight() { return desktopLayout ? 67 : 38; }
+
     private void addHeaderWidgets() {
-        int identityW = fullLayout ? 136 : Math.min(112, outerW / 3);
-        int identityH = fullLayout ? 42 : 35;
+        int identityW = identityWidth();
+        int identityH = fullLayout ? 42 : width < 384 ? 24 : 35;
         int navX = outerX + identityW + 10;
-        int navW = fullLayout ? 66 : Math.max(48, Math.min(60, (outerW - identityW - 28) / 2));
+        int navW = tabWidth();
         int navH = fullLayout ? 30 : 26;
         addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), navX, outerY + 10, navW, navH,
                 ButtonStyle.TAB, "tab-task", () -> changePage(Page.TASKS), true, null);
@@ -260,187 +453,126 @@ public final class DollEditorScreen extends Screen {
                 ButtonStyle.TAB, "tab-editor", () -> changePage(Page.EDITOR), true, null);
         if (!fullLayout) {
             int toolX = navX + 2 * navW + 8;
+            int toolW = panelButtonWidth();
+            int toolGap = panelButtonGap();
             if (page == Page.EDITOR) {
-                addButton(tr("gui.gensokyou.doll_terminal.open_library", "卡片"), toolX, outerY + 10, 43, navH,
+                addButton(tr(width < 384 ? "gui.gensokyou.doll_terminal.open_library_compact" : "gui.gensokyou.doll_terminal.open_library",
+                                width < 384 ? "卡" : "卡片"), toolX, outerY + 10, toolW, navH,
                         ButtonStyle.NORMAL, "button", () -> toggleOverlay(Overlay.LIBRARY), true, null);
-                addButton(tr("gui.gensokyou.doll_terminal.open_settings", "设置"), toolX + 45, outerY + 10, 43, navH,
+                addButton(tr(width < 384 ? "gui.gensokyou.doll_terminal.open_settings_compact" : "gui.gensokyou.doll_terminal.open_settings",
+                                width < 384 ? "设" : "设置"), toolX + toolW + toolGap, outerY + 10, toolW, navH,
                         ButtonStyle.NORMAL, "button", () -> toggleOverlay(Overlay.SETTINGS), true, null);
             } else {
-                addButton(tr("gui.gensokyou.doll_terminal.open_directory", "目录"), toolX, outerY + 10, 43, navH,
+                addButton(tr(width < 384 ? "gui.gensokyou.doll_terminal.open_directory_compact" : "gui.gensokyou.doll_terminal.open_directory",
+                                width < 384 ? "目" : "目录"), toolX, outerY + 10, toolW, navH,
                         ButtonStyle.NORMAL, "button", () -> toggleOverlay(Overlay.DIRECTORY), true, null);
-                addButton(tr("gui.gensokyou.doll_terminal.open_detail", "详情"), toolX + 45, outerY + 10, 43, navH,
+                addButton(tr(width < 384 ? "gui.gensokyou.doll_terminal.open_detail_compact" : "gui.gensokyou.doll_terminal.open_detail",
+                                width < 384 ? "详" : "详情"), toolX + toolW + toolGap, outerY + 10, toolW, navH,
                         ButtonStyle.NORMAL, "button", () -> toggleOverlay(Overlay.DETAIL), true, null);
             }
         }
     }
 
-    private void buildEditorWidgets() {
-        if (fullLayout || overlay == Overlay.LIBRARY) buildPaletteWidgets();
-        if (fullLayout) {
-            addButton(tr("gui.gensokyou.doll_terminal.fit", "全览"), canvasBox.x() + 8, canvasBox.y() + 5, 42, 19,
-                    ButtonStyle.NORMAL, "button", () -> canvasScroll = 0, true, null);
-            addButton(tr("gui.gensokyou.doll_terminal.home", "定位开始"), canvasBox.x() + 53, canvasBox.y() + 5, 58, 19,
-                    ButtonStyle.NORMAL, "button", () -> canvasScroll = 0, true, null);
-        }
-        if (fullLayout || overlay == Overlay.SETTINGS) buildSettingsWidgets();
-        int buttonY = footerY + 4;
-        int buttonH = 25;
-        int gap = 4;
-        int saveW = fullLayout ? 78 : Math.min(88, outerW / 4);
-        int dispatchW = fullLayout ? 94 : Math.min(100, outerW / 3);
-        int createW = fullLayout ? 104 : Math.min(102, outerW / 3);
-        int total = saveW + dispatchW + createW + 2 * gap;
-        int startX = outerX + outerW - total - 8;
-        if (!fullLayout) startX = outerX + Math.max(4, (outerW - total) / 2);
-        addButton(tr("gui.gensokyou.doll_terminal.save_draft", "保存草稿"), startX, buttonY, saveW, buttonH,
-                ButtonStyle.NORMAL, "button", () -> submit(false), true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.save_dispatch", "保存派遣"), startX + saveW + gap, buttonY, dispatchW, buttonH,
-                ButtonStyle.PRIMARY, "button-primary", () -> submit(true), true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.create_placeholder", "创建任务"), startX + saveW + gap + dispatchW + gap,
-                buttonY, createW, buttonH, ButtonStyle.DISABLED, "button-primary", () -> { }, false,
-                "gui.gensokyou.doll_terminal.not_connected");
+    private void buildTaskWidgets() {
+        configureTaskRegions();
+        if (fullLayout || overlay == Overlay.DIRECTORY) buildTaskDirectoryWidgets(false);
+        if (fullLayout || overlay == Overlay.NONE) buildTaskToolbarWidgets(false);
+        if (fullLayout || overlay == Overlay.DETAIL) buildTaskDetailWidgets(false);
     }
 
-    private void buildPaletteWidgets() {
-        Box box = paletteBounds();
-        int pad = 10;
-        int top = box.y() + 31;
-        int half = Math.max(36, (box.w() - 2 * pad - 3) / 2);
-        addButton(tr("gui.gensokyou.doll_terminal.category.behavior", "行为"), box.x() + pad, top, half, 20,
-                ButtonStyle.NORMAL, "button", () -> { group = 0; paletteScroll = 0; refreshWidgets(); }, true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.category.flow", "流程"), box.x() + pad + half + 3, top, half, 20,
-                ButtonStyle.NORMAL, "button", () -> { group = 1; paletteScroll = 0; refreshWidgets(); }, true, null);
-        paletteSearch = addSearch(box.x() + pad, top + 24, box.w() - 2 * pad - 2, 18,
-                tr("gui.gensokyou.doll_terminal.search_cards", "搜索卡片"), currentPaletteQuery, value -> currentPaletteQuery = value);
-        int cardY = top + 49;
-        for (String op : OPS) {
-            String cardLabel = label(op);
-            String icon = glyph(op);
-            TerminalButton b = addButton(cardLabel, box.x() + pad, cardY, box.w() - 2 * pad - 2, 34,
-                    ButtonStyle.PALETTE, op.equals("put") || op.startsWith("menu") ? "card-storage" : "card-action",
-                    () -> add(op, insertion()), true, null);
-            b.icon = icon;
-            b.operation = op;
-            paletteButtons.put(op, b);
-        }
-        if (!fullLayout) buildOverlayClose(box);
-    }
-
-    private void buildSettingsWidgets() {
-        Box box = settingsBounds();
-        int left = box.x() + 12;
-        int right = box.x() + box.w() - 12;
-        int rowW = Math.max(30, right - left);
-        int y = box.y() + 53;
-        addField(tr("gui.gensokyou.doll_terminal.task_name", "任务命名"), "name", score.doc, left, y, rowW, false, false);
-        addButton(tr("gui.gensokyou.doll_terminal.run_mode_unknown", "运行方式  ·  —"), left, y + 34, rowW, 20,
-                ButtonStyle.DISABLED, "button", () -> { }, false, "gui.gensokyou.doll_terminal.not_connected");
-        y += 66;
-        if (selected == null) return;
-        addButton(tr("gui.gensokyou.doll_terminal.delete", "删除步骤"), left, box.y() + box.h() - 31,
-                Math.max(58, rowW / 3), 19, ButtonStyle.NORMAL, "button-stop", this::delete, true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.move_up", "上移"), left + rowW / 3 + 3, box.y() + box.h() - 31,
-                Math.max(38, rowW / 4 - 4), 19, ButtonStyle.NORMAL, "button", () -> reorder(-1), true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.move_down", "下移"), left + rowW * 2 / 3, box.y() + box.h() - 31,
-                Math.max(38, rowW / 4 - 4), 19, ButtonStyle.NORMAL, "button", () -> reorder(1), true, null);
-        buildInspectorFields(left, y + 4, rowW, box.y() + box.h() - 37);
-        if (!fullLayout) buildOverlayClose(box);
-    }
-
-    private void buildInspectorFields(int x, int y, int w, int bottom) {
-        int row = y;
-        String action = op(selected);
-        if (action.equals("take") || action.equals("put") || action.equals("menu_take") || action.equals("menu_put")) {
-            int cell = Math.max(28, (w - 8) / 3);
-            addField(tr("gui.gensokyou.doll_terminal.offset_x", "X"), "dx", selected, x, row, cell, true, false);
-            addField(tr("gui.gensokyou.doll_terminal.offset_y", "Y"), "dy", selected, x + cell + 4, row, cell, true, false);
-            addField(tr("gui.gensokyou.doll_terminal.offset_z", "Z"), "dz", selected, x + (cell + 4) * 2, row, cell, true, false);
-            row += 38;
-            addButton(tr("gui.gensokyou.doll_editor.use_held_marker", "使用手持标记"), x, row, w, 19,
-                    ButtonStyle.NORMAL, "button", this::useMarker, true, null);
-            row += 24;
-            if (action.startsWith("menu")) {
-                int idW = Math.max(50, w * 2 / 3);
-                addField(tr("gui.gensokyou.doll_editor.item_id", "物品 ID"), "id", selected, x, row, idW, false, false);
-                addField(tr("gui.gensokyou.doll_editor.count", "数量"), "count", selected, x + idW + 4, row,
-                        Math.max(32, w - idW - 4), true, false);
-                row += 38;
-                addButton(tr("gui.gensokyou.doll_terminal.furnace_slot", "熔炉槽位") + " · " + value(selected, "slot"), x, row, w, 19,
-                        ButtonStyle.NORMAL, "button", () -> { int slot = parseInt(value(selected, "slot"), 0); selected.addProperty("slot", (slot + 1) % 3); refreshWidgets(); }, true, null);
-                row += 23;
-            } else {
-                addButton(tr("gui.gensokyou.doll_editor.filter", "物品筛选") + " · " + item(selected), x, row, w, 20,
-                        ButtonStyle.NORMAL, "button", () -> minecraft.setScreen(new DollFilterScreen(this, s -> {
-                            selected.addProperty("filter", s);
-                            filterNames.clear();
-                            refreshWidgets();
-                        })), true, null);
-                row += 24;
-                addField(tr("gui.gensokyou.doll_editor.count", "数量"), "count", selected, x, row, w, true, false);
-                row += 38;
-            }
-        } else if (action.equals("repeat")) {
-            addField(tr("gui.gensokyou.doll_editor.times", "重复次数"), "times", selected, x, row, w, true, false);
-        } else if (action.equals("wait")) {
-            addField(tr("gui.gensokyou.doll_editor.ticks", "等待刻数"), "ticks", selected, x, row, w, true, false);
-        } else if (action.equals("notify")) {
-            addField(tr("gui.gensokyou.doll_editor.text", "通知内容"), "text", selected, x, row, w, false, false);
-        } else if (action.equals("swap")) {
-            addField(tr("gui.gensokyou.doll_editor.slot", "背包格位（1–9）"), "slot", selected, x, row, w, true, false);
-            addButton(tr("gui.gensokyou.doll_terminal.hand", "执行手") + " · " + ("left".equals(value(selected, "hand"))
-                    ? tr("gui.gensokyou.doll_editor.hand_left", "左手") : tr("gui.gensokyou.doll_editor.hand_right", "右手")),
-                    x, row + 38, w, 20, ButtonStyle.NORMAL, "button", () -> {
-                        selected.addProperty("hand", "left".equals(value(selected, "hand")) ? "right" : "left");
+    private void buildTaskDirectoryWidgets(boolean desktop) {
+        Box box = directoryBounds();
+        int pad = desktop ? 24 : 12, x = box.x() + pad, w = box.w() - pad * 2;
+        addButton(tr("gui.gensokyou.doll_terminal.new_task", "＋ 编排新任务"), x, box.y() + (desktop ? 68 : 31),
+                w, desktop ? 42 : 23, ButtonStyle.PRIMARY, "task-button-start", this::composeLocalTask, true, null);
+        int top = box.y() + (desktop ? 124 : 62);
+        int stride = desktop ? Math.min(48, Math.max(28, (box.h() - 142) / FILTERS.length)) : 23;
+        taskDirectoryScrollBox = new Box(x, top, w, Math.max(1, box.y() + box.h() - top - 8));
+        int rows = fullLayout ? FILTERS.length : (FILTERS.length + 1) / 2;
+        taskDirectoryScroll = Math.clamp(taskDirectoryScroll, 0, Math.max(0, rows * stride - taskDirectoryScrollBox.h()));
+        buildingClip = taskDirectoryScrollBox;
+        for (int i = 0; i < FILTERS.length; i++) {
+            final int index = i;
+            int colW = fullLayout ? w : (w - 4) / 2;
+            int bx = fullLayout ? x : x + (i % 2) * (colW + 4);
+            int by = top - taskDirectoryScroll + (fullLayout ? i : i / 2) * stride;
+            addButton(taskFilterLabel(i), bx, by, colW, desktop ? stride - 5 : 21, ButtonStyle.TASK,
+                    taskFilter == i ? "task-button-selected" : "task-button", () -> {
+                        taskFilter = index;
+                        taskScroll = 0;
+                        if (!fullLayout) overlay = Overlay.NONE;
                         refreshWidgets();
                     }, true, null);
-        } else if (action.equals("craft")) {
-            addField(tr("gui.gensokyou.doll_editor.recipe_id", "配方 ID"), "id", selected, x, row, w, false, false);
-            addField(tr("gui.gensokyou.doll_editor.count", "数量"), "count", selected, x, row + 38, w, true, false);
         }
-        if (row > bottom) hint = tr("gui.gensokyou.doll_terminal.scroll_settings", "向下滚动查看全部设置");
+        buildingClip = null;
+        if (!fullLayout) buildOverlayClose(box);
     }
 
-    private void buildTaskWidgets() {
-        if (fullLayout || overlay == Overlay.DIRECTORY) {
-            Box box = directoryBounds();
-            int left = box.x() + 12;
-            addButton(tr("gui.gensokyou.doll_terminal.new_task", "＋ 编排新任务"), left, box.y() + 31,
-                    box.w() - 24, 26, ButtonStyle.PRIMARY, "button-new", () -> changePage(Page.EDITOR), true, null);
-            int y = box.y() + 64;
-            for (int i = 0; i < FILTERS.length; i++) {
-                final int index = i;
-                String text = tr("gui.gensokyou.doll_terminal.filter." + FILTERS[i], FILTERS[i]);
-                addButton(text, left, y + i * 29, box.w() - 24, 25, ButtonStyle.TASK, "task-button",
-                        () -> {
-                            taskFilter = index;
-                            taskScroll = 0;
-                            if (selectedTask >= 0 && filteredTasks().stream().noneMatch(id -> Integer.parseInt(id) == selectedTask))
-                                selectedTask = -1;
-                        }, true, null);
-            }
-            if (!fullLayout) buildOverlayClose(box);
-        }
+    private String taskFilterLabel(int index) {
+        return tr("gui.gensokyou.doll_terminal.filter." + FILTERS[index], FILTERS[index])
+                + "  " + localTasks.count(FILTERS[index]);
+    }
+
+    private void buildTaskToolbarWidgets(boolean desktop) {
         Box center = taskCenterBounds();
-        int searchY = center.y() + 45;
-        taskSearch = addSearch(center.x() + Math.max(6, center.w() / 2), searchY,
-                Math.max(50, center.w() / 2 - 84), 18, tr("gui.gensokyou.doll_terminal.search_tasks", "搜索任务"),
-                currentTaskQuery, value -> currentTaskQuery = value);
-        addButton(tr("gui.gensokyou.doll_terminal.pause_all", "全部暂停"), center.x() + center.w() - 70,
-                searchY - 1, 63, 20, ButtonStyle.DISABLED, "task-button-pause", () -> { }, false,
-                "gui.gensokyou.doll_terminal.not_connected");
-        if (fullLayout || overlay == Overlay.DETAIL) {
-            Box box = detailBounds();
-            addButton(tr("gui.gensokyou.doll_terminal.let_wait", "让他先等等"), box.x() + 16, box.y() + box.h() - 74,
-                    box.w() - 32, 20, ButtonStyle.DISABLED, "task-button-pause", () -> { }, false,
-                    "gui.gensokyou.doll_terminal.not_connected");
-            addButton(tr("gui.gensokyou.doll_terminal.stop", "停止"), box.x() + 16, box.y() + box.h() - 49,
-                    box.w() - 32, 20, ButtonStyle.DISABLED, "task-button-stop", () -> { }, false,
-                    "gui.gensokyou.doll_terminal.not_connected");
-            addButton(tr("gui.gensokyou.doll_terminal.run_log", "查看本轮记录"), box.x() + 16, box.y() + box.h() - 24,
-                    box.w() - 32, 20, ButtonStyle.DISABLED, "task-button", () -> { }, false,
-                    "gui.gensokyou.doll_terminal.not_connected");
-            if (!fullLayout) buildOverlayClose(box);
+        int pad = desktop ? 14 : 7, pauseW = desktop ? Math.min(74, center.w() / 3) : 63;
+        int y = center.y() + (desktop ? 122 : fullLayout ? 50 : 25);
+        int searchW = desktop ? Math.min(190, Math.max(96, center.w() / 4))
+                : Math.max(42, center.w() - pad * 3 - pauseW);
+        int searchX = desktop ? center.x() + center.w() - pad * 2 - pauseW - searchW : center.x() + pad;
+        taskSearch = addSearch(searchX, y, searchW, desktop ? 28 : 18,
+                tr("gui.gensokyou.doll_terminal.search_tasks", "搜索任务"), currentTaskQuery,
+                value -> { currentTaskQuery = value; taskScroll = 0; });
+        addButton(tr("gui.gensokyou.doll_terminal.pause_all", "全部暂停"), center.x() + center.w() - pad - pauseW,
+                y, pauseW, desktop ? 28 : 20, ButtonStyle.TASK, "task-button-pause", () -> {
+                    localTasks.pauseAll();
+                    setTaskNotice(localText("paused_all"));
+                    refreshWidgets();
+                }, localTasks.canPauseAll(), null);
+    }
+
+    private void buildTaskDetailWidgets(boolean desktop) {
+        Box box = detailBounds();
+        DollLocalTasks.Task task = localTasks.find(selectedTask);
+        if (task != null) {
+            List<String> actions = task.actions();
+            int pad = desktop ? 26 : 12, gap = desktop ? 7 : 3;
+            int h = desktop ? 31 : 19;
+            boolean horizontal = !fullLayout && actions.size() == 3;
+            int top = taskActionsTop(box, task);
+            for (int i = 0; i < actions.size(); i++) {
+                String action = actions.get(i);
+                int w = horizontal && i < 2 ? (box.w() - 2 * pad - gap) / 2 : box.w() - 2 * pad;
+                if (desktop) w = Math.min(152, w);
+                int x = box.x() + pad + (horizontal && i == 1 ? w + gap : 0);
+                if (desktop) x = box.x() + (box.w() - w) / 2;
+                int y = top + (horizontal ? i / 2 : i) * (h + gap);
+                if (desktop) addRenderableWidget(new TaskDetailButton(new Box(x, y, w, h),
+                        taskActionLabel(task, action, true), taskActionArt(action),
+                        () -> actionOnLocalTask(task.id(), action)));
+                else addButton(taskActionLabel(task, action, true), x, y, w, h, ButtonStyle.TASK,
+                            taskActionArt(action), () -> actionOnLocalTask(task.id(), action), true, null);
+            }
         }
+        if (!fullLayout) buildOverlayClose(box);
+    }
+
+    private int taskActionsTop(Box box, DollLocalTasks.Task task) {
+        int count = task == null ? 0 : task.actions().size();
+        int rows = !fullLayout && count == 3 ? 2 : count;
+        return box.y() + box.h() - (desktopLayout ? 18 + rows * 38 : 7 + rows * 22);
+    }
+
+    private void configureTaskRegions() {
+        Box center = taskCenterBounds();
+        int pad = desktopLayout ? 14 : 8;
+        int listTop = center.y() + (desktopLayout ? 190 : fullLayout ? 92 : 50);
+        taskListBox = new Box(center.x() + pad, listTop, center.w() - pad * 2,
+                Math.max(20, taskStandBox.y() - listTop - (desktopLayout ? 12 : 4)));
+        localTasks.setCoreCount(previewDollCount);
+        taskHits.clear();
+        coreHits.clear();
+        allCoresHit = null;
     }
 
     private void buildOverlayClose(Box box) {
@@ -453,6 +585,7 @@ public final class DollEditorScreen extends Screen {
     private TerminalButton addButton(String text, int x, int y, int w, int h, ButtonStyle style,
                                      String art, Runnable action, boolean enabled, String tooltipKey) {
         TerminalButton button = new TerminalButton(x, y, Math.max(1, w), Math.max(1, h), text, style, art, action);
+        if (buildingClip != null) widgetClips.put(button, buildingClip);
         button.active = enabled;
         button.tooltipKey = tooltipKey;
         addRenderableWidget(button);
@@ -461,499 +594,476 @@ public final class DollEditorScreen extends Screen {
 
     private EditBox addSearch(int x, int y, int w, int h, String hint, String value, java.util.function.Consumer<String> changed) {
         Box box = new Box(x, y, Math.max(42, w), h);
-        inputBoxes.add(box);
-        EditBox edit = new EditBox(font, x + 5, y + 4, Math.max(32, w - 10), Math.max(9, h - 7), Component.literal(hint));
+        inputBoxes.add(new InputSurface(box, buildingClip));
+        EditBox edit = desktopLayout
+                ? new DollTerminalEditBox(font, x + 8, y + 8, Math.max(32, w - 16), Math.max(12, h - 14), Component.literal(hint), 1.35f)
+                : new EditBox(font, x + 5, y + 4, Math.max(32, w - 10), Math.max(9, h - 7), Component.literal(hint));
         edit.setMaxLength(96);
         edit.setBordered(false);
+        edit.setTextShadow(false);
         edit.setTextColor(INK);
         edit.setTextColorUneditable(MUTED);
         edit.setHint(Component.literal(hint));
         edit.setValue(value == null ? "" : value);
         edit.setResponder(changed);
         addRenderableWidget(edit);
+        if (buildingClip != null) widgetClips.put(edit, buildingClip);
         return edit;
     }
 
-    private void addField(String title, String key, JsonObject target, int x, int y, int w, boolean numeric, boolean allowBlank) {
-        int labelW = Math.max(24, Math.min(w, font.width(title)));
-        fieldLabels.add(new TextAt(title, x, y, labelW, MUTED));
-        Box box = new Box(x, y + 11, Math.max(26, w), 18);
-        inputBoxes.add(box);
-        EditBox edit = new EditBox(font, box.x() + 4, box.y() + 4, Math.max(18, box.w() - 8), 10, Component.literal(title));
-        edit.setBordered(false);
-        edit.setMaxLength(numeric ? 8 : 160);
-        edit.setTextColor(INK);
-        edit.setTextColorUneditable(MUTED);
-        edit.setValue(value(target, key));
-        if (numeric) edit.setFilter(s -> s.matches("-?[0-9]{0,6}"));
-        edit.setResponder(s -> {
-            if (s.isEmpty() && allowBlank) target.remove(key);
-            else if (!numeric) target.addProperty(key, s);
-            else try { target.addProperty(key, Integer.parseInt(s)); }
-            catch (NumberFormatException ex) { target.remove(key); }
-        });
-        addRenderableWidget(edit);
-    }
-
-    private final List<TextAt> fieldLabels = new ArrayList<>();
-    private record TextAt(String text, int x, int y, int maxWidth, int color) { }
 
     private void changePage(Page next) {
         if (page == next) return;
+        if (page == Page.EDITOR) graphEditor.leave();
+        pagePanels.put(page, overlay);
         page = next;
-        overlay = Overlay.NONE;
+        overlay = pagePanels.getOrDefault(next, Overlay.NONE);
         refreshWidgets();
     }
 
     private void toggleOverlay(Overlay next) {
         overlay = overlay == next ? Overlay.NONE : next;
+        pagePanels.put(page, overlay);
         refreshWidgets();
     }
 
-    private Box paletteBounds() { return fullLayout ? libraryBox : libraryBox; }
-    private Box settingsBounds() { return fullLayout ? settingsBox : settingsBox; }
     private Box directoryBounds() { return taskDirectoryBox; }
     private Box taskCenterBounds() { return taskCenterBox; }
     private Box detailBounds() { return taskDetailBox; }
-
-    private void updatePaletteWidgets() {
-        Box box = paletteBounds();
-        String query = paletteSearch == null ? currentPaletteQuery : paletteSearch.getValue();
-        int baseY = box.y() + 31 + 49;
-        int visible = Math.max(1, (box.y() + box.h() - baseY - 24) / 39);
-        List<String> shown = new ArrayList<>();
-        for (String op : GROUPS[group]) if (label(op).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) shown.add(op);
-        paletteScroll = Math.clamp(paletteScroll, 0, Math.max(0, shown.size() - visible));
-        for (String op : OPS) {
-            TerminalButton b = paletteButtons.get(op);
-            if (b == null) continue;
-            int index = shown.indexOf(op) - paletteScroll;
-            b.visible = index >= 0 && index < visible;
-            if (b.visible) b.setY(baseY + index * 39);
-        }
-    }
+    private static DollGraphEditor.Rect graphRect(Box box) { return new DollGraphEditor.Rect(box.x(), box.y(), box.w(), box.h()); }
 
     private List<String> filteredTasks() {
         List<String> result = new ArrayList<>();
-        if (!preview) return result;
         String query = taskSearch == null ? currentTaskQuery : taskSearch.getValue();
-        query = query.toLowerCase(Locale.ROOT);
-        for (int i = 0; i < DEMO_TASKS.length; i++) {
-            DemoTask task = DEMO_TASKS[i];
-            if (taskFilter > 0 && !matchesFilter(task.state(), FILTERS[taskFilter])) continue;
-            String name = demoName(task).toLowerCase(Locale.ROOT);
+        query = query.trim().toLowerCase(Locale.ROOT);
+        for (DollLocalTasks.Task task : localTasks.all()) {
+            if (!DollLocalTasks.matches(task.state(), FILTERS[taskFilter])) continue;
+            String name = taskName(task).toLowerCase(Locale.ROOT);
             if (!query.isBlank() && !name.contains(query)) continue;
-            result.add(Integer.toString(i));
+            result.add(Integer.toString(task.id()));
         }
         return result;
     }
 
-    private static boolean matchesFilter(String state, String filter) {
-        return switch (filter) {
-            case "attention" -> state.equals("attention");
-            case "running" -> state.equals("running");
-            case "queued" -> state.equals("queued");
-            case "paused" -> state.equals("paused");
-            case "stopped" -> state.equals("stopped");
-            case "completed" -> state.equals("completed");
-            default -> true;
-        };
+    private String taskName(DollLocalTasks.Task task) {
+        return task.translatedName() ? tr(task.name(), task.name()) : task.name();
     }
 
-    private String demoName(DemoTask task) {
-        return tr(task.nameKey(), task.nameKey());
+    private static String localText(String key, Object... arguments) {
+        String text = tr("gui.gensokyou.doll_terminal.local." + key, key);
+        return arguments.length == 0 ? text : text.formatted(arguments);
     }
 
     private String stateLabel(String state) {
         return tr("gui.gensokyou.doll_terminal.state." + state, state);
     }
 
-    private void submit(boolean dispatch) {
-        if (dispatch) {
-            try {
-                DollProgram.compile(score.doc, Integer.MAX_VALUE);
-                if (score.doc.getAsJsonArray("steps").isEmpty()) {
-                    hint = tr("gui.gensokyou.doll_terminal.empty_dispatch", "请先添加一个步骤。");
-                    return;
-                }
-            } catch (IllegalArgumentException ex) {
-                hint = tr("gui.gensokyou.doll_terminal.dispatch_failed", "无法派遣：") + ex.getMessage();
-                return;
-            }
-        }
-        submit.accept(score.doc.toString(), dispatch);
+    /** Creates a window-local, unstarted rehearsal and selects it on Tasks. */
+    public int createLocalTask(String name, boolean shift) {
+        String title = name == null || name.isBlank() ? localText("unnamed") : name.trim();
+        String source = graphSnapshot();
+        JsonObject graph = JsonParser.parseString(source).getAsJsonObject();
+        int steps = graph.has("nodes") ? Math.max(1, graph.getAsJsonArray("nodes").size() - 2) : 1;
+        DollLocalTasks.Task task = localTasks.create(title, shift, source, steps);
+        selectedTask = task.id();
+        taskFilter = 0;
+        taskScroll = detailScroll = 0;
+        currentTaskQuery = "";
+        if (taskSearch != null) taskSearch.setValue("");
+        page = Page.TASKS;
+        overlay = fullLayout ? Overlay.NONE : Overlay.DETAIL;
+        pagePanels.put(Page.TASKS, overlay);
+        setTaskNotice(localText("created", title));
+        if (minecraft != null && minecraft.screen == this) refreshWidgets();
+        return task.id();
     }
 
-    private void add(String operation, DollScore.Row destination) {
-        if (destination == null) destination = insertion();
-        JsonObject block = score.add(operation, destination);
-        select(block);
-        hint = tr("gui.gensokyou.doll_terminal.added", "已添加步骤：") + label(operation);
+    public String localTaskSource(int id) {
+        DollLocalTasks.Task task = localTasks.find(id);
+        return task == null ? "{}" : task.source();
     }
 
-    private DollScore.Row insertion() {
-        if (cursor != null) return cursor;
-        List<DollScore.Row> rows = score.rows();
-        return rows.isEmpty() ? null : rows.get(rows.size() - 1);
+    public int localTaskStep(int id) {
+        DollLocalTasks.Task task = localTasks.find(id);
+        return task == null ? 0 : task.step();
     }
 
-    private void select(JsonObject block) {
-        selected = block;
-        DollScore.Row row = score.locate(block);
-        cursor = row == null ? null : new DollScore.Row(row.lane(), row.at() + 1, row.depth(), null);
-        if (row != null && op(block).equals("repeat")) {
-            var body = block.getAsJsonArray("body");
-            if (body != null) cursor = new DollScore.Row(body, body.size(), row.depth() + 1, null);
-        }
-        fieldLabels.clear();
-        if (!fullLayout) overlay = Overlay.SETTINGS;
-        refreshWidgets();
+    private void composeLocalTask() {
+        newGraphDraft();
+        hint = localText("new_draft");
     }
 
-    private void delete() {
-        DollScore.Row row = score.locate(selected);
-        if (row == null) return;
-        score.remove(row);
-        selected = null;
-        cursor = null;
-        hint = tr("gui.gensokyou.doll_editor.deleted", "已删除步骤，可撤销。");
-        refreshWidgets();
+    private String taskActionLabel(DollLocalTasks.Task task, String action, boolean detail) {
+        if (action.equals("select")) return localText(task.state().equals("attention") ? "action.handle" : "action.view");
+        if (action.equals("log")) return tr("gui.gensokyou.doll_terminal.run_log", "查看本轮记录");
+        if (action.equals("stop")) return tr("gui.gensokyou.doll_terminal.stop", "停止");
+        if (action.equals("pause") && detail) return tr("gui.gensokyou.doll_terminal.let_wait", "让他先等等");
+        return localText("action." + action);
     }
 
-    private void undo() {
-        if (!score.canUndo()) return;
-        score.undo();
-        selected = null;
-        cursor = null;
-        hint = tr("gui.gensokyou.doll_terminal.undone", "已撤销上一次更改。");
-        refreshWidgets();
+    private static String taskActionArt(String action) {
+        return switch (action) {
+            case "start" -> "task-button-start";
+            case "pause", "retry" -> "task-button-pause";
+            case "stop" -> "task-button-stop";
+            case "continue" -> "task-button-selected";
+            default -> "task-button";
+        };
     }
 
-    private void reorder(int direction) {
-        DollScore.Row current = score.locate(selected);
-        if (current == null || current.gap()) return;
-        List<DollScore.Row> siblings = new ArrayList<>();
-        for (DollScore.Row row : score.rows()) if (row.lane() == current.lane() && !row.gap()) siblings.add(row);
-        int index = -1;
-        for (int i = 0; i < siblings.size(); i++) if (siblings.get(i).block() == selected) index = i;
-        int destination = index + direction;
-        if (index < 0 || destination < 0 || destination >= siblings.size()) return;
-        DollScore.Row target = siblings.get(destination);
-        int insertAt = direction < 0 ? target.at() : target.at() + 1;
-        if (score.move(current, new DollScore.Row(current.lane(), insertAt, current.depth(), null))) {
-            cursor = null;
-            refreshWidgets();
-        }
-    }
-
-    private void useMarker() {
-        var offset = JobMarkerHelper.heldOffset(minecraft.player, core);
-        if (offset.isEmpty()) {
-            hint = tr("gui.gensokyou.doll_editor.marker_missing", "请先用标记器点选目标，再拿在手中。");
+    private void actionOnLocalTask(int id, String action) {
+        DollLocalTasks.Task task = localTasks.find(id);
+        if (task == null) return;
+        selectedTask = id;
+        if (action.equals("edit") || action.equals("graph")) {
+            openTaskGraph(task.id(), taskName(task), action.equals("edit"));
             return;
+        } else if (action.equals("log")) {
+            List<String> lines = new ArrayList<>();
+            lines.add(localText("scope"));
+            lines.add(taskName(task) + " · #" + String.format(Locale.ROOT, "%03d", id + 1));
+            int index = 0;
+            for (DollLocalTasks.Event event : task.events()) {
+                String text = tr(event.key(), event.key());
+                if (!event.arguments().isEmpty()) text = text.formatted(event.arguments().toArray());
+                lines.add(String.format(Locale.ROOT, "%02d", ++index) + "  " + text);
+            }
+            lines.add(stateLabel(task.state()) + " · " + tr(task.detailKey(), task.detailKey()));
+            minecraft.setScreen(new DollLocalTaskDialog(this, localText("log_title"), lines));
+            return;
+        } else {
+            localTasks.setCoreCount(previewDollCount);
+            if (localTasks.act(task, action)) setTaskNotice(localText("updated", taskName(task), stateLabel(task.state())));
+            detailScroll = 0;
+            if (!fullLayout) overlay = Overlay.DETAIL;
         }
-        var pos = offset.get();
-        selected.addProperty("dx", pos.getX());
-        selected.addProperty("dy", pos.getY());
-        selected.addProperty("dz", pos.getZ());
         refreshWidgets();
     }
 
-    private String item(JsonObject node) {
-        if (node.has("filter")) {
-            return filterNames.computeIfAbsent(value(node, "filter"), encoded -> {
-                try {
-                    var filter = com.bitsson.gensokyou.ritual.doll.DollItemFilter.decode(
-                            net.minecraft.nbt.TagParser.parseTag(encoded), minecraft.level.registryAccess()).orElseThrow();
-                    if (filter.selectorKind() == com.bitsson.gensokyou.ritual.doll.DollItemFilter.SelectorKind.ITEM_TAG)
-                        return "#" + filter.selectorId().getPath();
-                    ItemStack stack = filter.sampleSnapshot();
-                    return stack.isEmpty() ? BuiltInRegistries.ITEM.get(filter.selectorId()).getDescription().getString()
-                            : stack.getHoverName().getString();
-                } catch (Exception ex) { return tr("gui.gensokyou.doll_terminal.invalid_filter", "无效筛选"); }
-            });
+    /** Call after widget dispatch, before the legacy task-row input branch. */
+    public boolean taskMouseClicked(double mouseX, double mouseY, int button) {
+        if (page != Page.TASKS || button != 0) return false;
+        if (!fullLayout && overlay != Overlay.NONE && overlay != Overlay.DETAIL) return false;
+        for (TaskHit hit : taskHits) if (hit.box().contains(mouseX, mouseY)) {
+            if (!fullLayout && overlay == Overlay.DETAIL && hit.region() != taskDetailScrollBox) continue;
+            if (hit.action().equals("select")) {
+                selectedTask = hit.taskId();
+                detailScroll = 0;
+                if (!fullLayout) overlay = Overlay.DETAIL;
+                refreshWidgets();
+            } else actionOnLocalTask(hit.taskId(), hit.action());
+            return true;
         }
-        ResourceLocation id = ResourceLocation.tryParse(value(node, "id"));
-        return id == null ? value(node, "id") : BuiltInRegistries.ITEM.getOptional(id)
-                .map(item -> item.getDescription().getString()).orElse(id.toString());
+        if (!fullLayout && overlay != Overlay.NONE) return false;
+        for (CoreHit hit : coreHits) if (hit.box().contains(mouseX, mouseY)) {
+            DollLocalTasks.Task task = localTasks.onCore(hit.number());
+            if (task != null) {
+                selectedTask = task.id();
+                detailScroll = 0;
+                if (!fullLayout) overlay = Overlay.DETAIL;
+                refreshWidgets();
+            } else minecraft.setScreen(new DollLocalTaskDialog(this,
+                    tr("gui.gensokyou.doll_terminal.core_number", "核心 %s").formatted(hit.number()),
+                    List.of(localText("scope"), localText("idle_core"), localText("core_allocation"))));
+            return true;
+        }
+        if (allCoresHit != null && allCoresHit.contains(mouseX, mouseY)) {
+            List<String> lines = new ArrayList<>();
+            lines.add(localText("scope"));
+            lines.add(localText("pool_count", localTasks.busyCount(), localTasks.idleCount()));
+            for (int number = 1; number <= localTasks.coreCount(); number++) {
+                DollLocalTasks.Task task = localTasks.onCore(number);
+                lines.add(String.format(Locale.ROOT, "%02d", number) + "  "
+                        + (task == null ? localText("idle") : taskName(task) + " · " + stateLabel(task.state())));
+            }
+            minecraft.setScreen(new DollLocalTaskDialog(this,
+                    tr("gui.gensokyou.doll_terminal.doll_pool", "人形运行核心"), lines));
+            return true;
+        }
+        return false;
     }
 
-    private String summary(JsonObject block) {
-        String count = value(block, "count");
-        return switch (op(block)) {
-            case "repeat" -> tr("gui.gensokyou.doll_terminal.summary.repeat", "重复 %s 次").formatted(value(block, "times"));
-            case "wait" -> tr("gui.gensokyou.doll_terminal.summary.wait", "等待 %s 刻").formatted(value(block, "ticks"));
-            case "notify" -> value(block, "text");
-            case "swap" -> tr("gui.gensokyou.doll_terminal.summary.swap", "背包 %s 格切换手持").formatted(value(block, "slot"));
-            case "craft" -> tr("gui.gensokyou.doll_terminal.summary.craft", "制作 %s ×%s").formatted(item(block), count);
-            case "menu_take", "menu_put" -> item(block) + " ×" + count;
-            default -> item(block) + " ×" + count;
-        };
+    /** Call before the legacy task scroll branches. */
+    public boolean taskMouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (page != Page.TASKS) return false;
+        if ((fullLayout || overlay == Overlay.DETAIL) && detailBounds().contains(mouseX, mouseY)) {
+            int viewportHeight = taskDetailScrollBox == null ? 0 : taskDetailScrollBox.h();
+            detailScroll = Math.clamp(detailScroll - (int) (deltaY * (desktopLayout ? 24 : 18)),
+                    0, Math.max(0, taskDetailContentHeight - viewportHeight));
+            return true;
+        }
+        if ((fullLayout || overlay == Overlay.DIRECTORY) && taskDirectoryScrollBox != null
+                && directoryBounds().contains(mouseX, mouseY)) {
+            int rows = fullLayout ? FILTERS.length : (FILTERS.length + 1) / 2;
+            int stride = desktopLayout ? Math.min(48, Math.max(28, (directoryBounds().h() - 142) / FILTERS.length)) : 23;
+            taskDirectoryScroll = Math.clamp(taskDirectoryScroll - (int) (deltaY * 22),
+                    0, Math.max(0, rows * stride - taskDirectoryScrollBox.h()));
+            refreshWidgets();
+            return true;
+        }
+        if (!fullLayout && overlay != Overlay.NONE) return false;
+        if (taskListBox.contains(mouseX, mouseY)) {
+            int visible = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
+            taskScroll = Math.clamp(taskScroll - (int) Math.signum(deltaY), 0, Math.max(0, filteredTasks().size() - visible));
+            return true;
+        }
+        if (taskStandBox.contains(mouseX, mouseY)) {
+            dollScroll = Math.max(0, dollScroll - (int) Math.signum(deltaY));
+            return true;
+        }
+        return (fullLayout || overlay == Overlay.DIRECTORY) && directoryBounds().contains(mouseX, mouseY);
     }
 
-    private static String glyph(String op) {
-        return switch (op) {
-            case "take", "menu_take" -> "glyph-take";
-            case "put", "menu_put" -> "glyph-put";
-            case "swap", "craft" -> "glyph-move";
-            case "wait", "repeat" -> "glyph-wait";
-            default -> "glyph-notify";
-        };
+    /** Task-row keyboard selection; focused search and buttons keep their own handlers. */
+    public boolean taskKeyPressed(int keyCode, int scanCode, int modifiers) {
+        if (page != Page.TASKS || getFocused() instanceof AbstractWidget) return false;
+        if (!fullLayout && overlay != Overlay.NONE && overlay != Overlay.DETAIL) return false;
+        List<String> visible = filteredTasks();
+        if (visible.isEmpty()) return false;
+        int index = visible.indexOf(Integer.toString(selectedTask));
+        if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
+            int next = Math.clamp(index + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, visible.size() - 1);
+            selectedTask = Integer.parseInt(visible.get(next));
+            int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
+            if (next < taskScroll) taskScroll = next;
+            if (next >= taskScroll + shown) taskScroll = next - shown + 1;
+            detailScroll = 0;
+            refreshWidgets();
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
+            if (index < 0) selectedTask = Integer.parseInt(visible.getFirst());
+            if (!fullLayout) overlay = Overlay.DETAIL;
+            detailScroll = 0;
+            refreshWidgets();
+            return true;
+        }
+        return false;
     }
 
     private void drawNine(GuiGraphics g, String name, int x, int y, int w, int h, int capX, int capY) {
+        drawSliced(g, name, x, y, w, h, capX, capY, capX, capY);
+    }
+
+    private void drawSliced(GuiGraphics g, String name, int x, int y, int w, int h,
+                            int leftCap, int topCap, int rightCap, int bottomCap) {
         int[] size = artSize(name);
-        int sx = Math.min(capX, size[0] / 2);
-        int sy = Math.min(capY, size[1] / 2);
-        int sourceW = size[0] - sx * 2;
-        int sourceH = size[1] - sy * 2;
-        int left = Math.min(sx, w / 2), right = Math.min(sx, w - left);
-        int top = Math.min(sy, h / 2), bottom = Math.min(sy, h - top);
+        int left = Math.min(leftCap, w / 2), right = Math.min(rightCap, w - left);
+        int bottom = Math.min(bottomCap, h / 2), top = Math.min(topCap, h - bottom);
         int[] dx = {x, x + left, x + w - right};
         int[] dy = {y, y + top, y + h - bottom};
         int[] dw = {left, Math.max(0, w - left - right), right};
         int[] dh = {top, Math.max(0, h - top - bottom), bottom};
-        int[] sxs = {0, sx, size[0] - sx};
-        int[] sys = {0, sy, size[1] - sy};
-        int[] sw = {sx, sourceW, sx};
-        int[] sh = {sy, sourceH, sy};
+        int[] sxs = {0, leftCap, size[0] - rightCap};
+        int[] sys = {0, topCap, size[1] - bottomCap};
+        int[] sw = {leftCap, size[0] - leftCap - rightCap, rightCap};
+        int[] sh = {topCap, size[1] - topCap - bottomCap, bottomCap};
+        DollTerminalArt.blend();
         for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++) {
             if (dw[col] <= 0 || dh[row] <= 0 || sw[col] <= 0 || sh[row] <= 0) continue;
             g.blit(art(name), dx[col], dy[row], dw[col], dh[row], sxs[col], sys[row], sw[col], sh[row], size[0], size[1]);
         }
+        RenderSystem.disableBlend();
     }
 
     private void drawArt(GuiGraphics g, String name, int x, int y, int w, int h) {
         int[] size = artSize(name);
+        DollTerminalArt.blend();
         g.blit(art(name), x, y, w, h, 0, 0, size[0], size[1], size[0], size[1]);
+        RenderSystem.disableBlend();
     }
 
     private void drawPanel(GuiGraphics g, String frame, Box box) {
         g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), PAPER);
-        drawNine(g, frame, box.x(), box.y(), box.w(), box.h(), 20, 19);
+        int top = frame.equals("frame-settings") || frame.equals("frame-detail") ? 61 : 59;
+        int side = frame.equals("frame-settings") || frame.equals("frame-detail") ? 23 : 21;
+        drawSliced(g, frame, box.x(), box.y(), box.w(), box.h(), side, top, side, 15);
     }
 
     private void drawHeader(GuiGraphics g) {
         g.fill(outerX - 2, outerY - 2, outerX + outerW + 2, outerY + outerH + 2, 0xff4a3527);
         g.fill(outerX, outerY, outerX + outerW, outerY + outerH, PAPER);
         g.fill(outerX, outerY, outerX + outerW, outerY + headerH, 0xff503226);
-        for (int x = outerX; x < outerX + outerW; x += 64) drawArt(g, "header-cloth", x, outerY, Math.min(64, outerX + outerW - x), headerH);
-        int identityW = fullLayout ? 136 : Math.min(112, outerW / 3);
-        int identityH = fullLayout ? 42 : 35;
-        drawArt(g, "identity", outerX + 4, outerY + 5, identityW, identityH);
+        clip(g, new Box(outerX, outerY, outerW, headerH));
+        for (int x = outerX; x < outerX + outerW; x += 64)
+            for (int y = outerY; y < outerY + headerH; y += 12) drawArt(g, "header-cloth", x, y, 64, 12);
+        g.disableScissor();
+        int identityW = identityWidth();
+        int identityH = fullLayout ? 42 : width < 384 ? 24 : 35;
+        drawArt(g, "identity", outerX + 4, outerY + (fullLayout ? 5 : width < 384 ? 11 : 5), identityW, identityH);
         int navX = outerX + identityW + 10;
-        int navW = fullLayout ? 66 : Math.max(48, Math.min(60, (outerW - identityW - 28) / 2));
-        int toolEnd = navX + 2 * navW + 5;
+        int navW = tabWidth();
+        int toolEnd = navX + 2 * navW + (fullLayout ? 5 : 8 + 2 * panelButtonWidth() + panelButtonGap());
         int stateX = outerX + outerW - 144;
         int drapeLeft = toolEnd + 5;
         int drapeRight = width > 500 ? stateX - 4 : outerX + outerW - 4;
         if (drapeRight > drapeLeft + 24) {
-            drawArt(g, "header-drapery", drapeLeft, outerY + 4, drapeRight - drapeLeft, Math.min(headerH - 3, 40));
-            int stainedW = Math.min(126, drapeRight - drapeLeft - 8);
-            if (stainedW > 40) drawArt(g, "stained-glass", drapeLeft + (drapeRight - drapeLeft - stainedW) / 2,
-                    outerY + 4, stainedW, Math.min(36, headerH - 6));
+            drawFittedArt(g, "stained-glass", new Box(drapeLeft, outerY + 3,
+                    drapeRight - drapeLeft, headerH - 5));
         }
-        int titleX = outerX + 34;
-        drawText(g, tr("gui.gensokyou.doll_editor.title", "七色人形操演阵"), titleX, outerY + 18,
-                Math.max(30, identityW - 40), 0xffffedc5, true);
+        if (fullLayout || width >= 384) {
+            int titleX = outerX + 34;
+            drawText(g, tr("gui.gensokyou.doll_terminal.title", "七色人形操演阵"), titleX, outerY + 18,
+                    Math.max(30, identityW - 40), 0xffffedc5, true);
+        }
         if (width > 500) {
             drawArt(g, "global-state", stateX, outerY + 5, 138, 46);
-            String global = preview
-                    ? tr("gui.gensokyou.doll_terminal.global.preview", "演示 · 人形 5/%s · 缓存 960万").formatted(previewDollCount)
-                    : tr("gui.gensokyou.doll_terminal.global.unknown", "仪式状态 · —   人形 —/—   灵力 —");
+            String global = tr("gui.gensokyou.doll_terminal.header.rehearsal", "本地演练") + " · " + localTasks.coreCount();
             drawText(g, global, stateX + 20, outerY + 20, 110, 0xfffff0d1, true);
         }
         g.fill(outerX, outerY + headerH - 2, outerX + outerW, outerY + headerH, GOLD);
     }
 
-    private void drawEditorPage(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (fullLayout) {
-            drawPanel(g, "frame-library", libraryBox);
-            drawPanel(g, "frame-settings", settingsBox);
-        } else {
-            drawCanvasBase(g, canvasBox);
-            if (overlay == Overlay.LIBRARY) drawPanel(g, "frame-library", paletteBounds());
-            if (overlay == Overlay.SETTINGS) drawPanel(g, "frame-settings", settingsBounds());
-        }
-        if (fullLayout) drawCanvasBase(g, canvasBox);
-        drawEditorPalette(g);
-        drawEditorCanvas(g);
-        if (fullLayout || overlay == Overlay.SETTINGS) drawEditorSettings(g);
-        drawEditorFooter(g);
-    }
-
-    private void drawEditorPalette(GuiGraphics g) {
-        if (!(fullLayout || overlay == Overlay.LIBRARY)) return;
-        Box box = paletteBounds();
-        drawText(g, tr("gui.gensokyou.doll_terminal.working_cards", "工作卡片"), box.x() + 14, box.y() + 14, box.w() - 28, INK, true);
-        String[] groups = {tr("gui.gensokyou.doll_terminal.category.behavior", "行为"), tr("gui.gensokyou.doll_terminal.category.flow", "流程")};
-        for (int i = 0; i < 2; i++) {
-            int x = box.x() + 10 + i * Math.max(36, (box.w() - 23) / 2);
-            g.fill(x, box.y() + 59, x + Math.max(34, (box.w() - 23) / 2 - 2), box.y() + 60,
-                    group == i ? GOLD : 0xffddcba8);
-            drawText(g, groups[i], x, box.y() + 54, Math.max(34, (box.w() - 23) / 2 - 2),
-                    group == i ? INK : MUTED, group == i);
-        }
-        int listTop = box.y() + 31 + 49;
-        int visible = Math.max(1, (box.y() + box.h() - listTop - 24) / 39);
-        List<String> shown = new ArrayList<>();
-        String query = paletteSearch == null ? currentPaletteQuery : paletteSearch.getValue();
-        for (String op : GROUPS[group]) if (label(op).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) shown.add(op);
-        for (int i = 0; i < shown.size() && i < visible; i++) {
-            String op = shown.get(i);
-            TerminalButton button = paletteButtons.get(op);
-            if (button != null) {
-                int y = listTop + i * 39;
-                button.setY(y);
-            }
-        }
-        int footer = box.y() + box.h() - 31;
-        drawText(g, tr("gui.gensokyou.doll_terminal.flow_legend", "流程 · 顺序执行"), box.x() + 10, footer,
-                box.w() - 20, MUTED, false);
-        if (box.h() > 180) drawText(g, tr("gui.gensokyou.doll_terminal.palette_hint", "选择卡片后，在画布中编辑"),
-                box.x() + 10, footer + 11, box.w() - 20, MUTED, false);
-    }
-
-    private void drawCanvasBase(GuiGraphics g, Box box) {
-        if (!fullLayout && overlay != Overlay.NONE) {
-            if (overlay == Overlay.LIBRARY) drawCanvasRegion(g, canvasBox);
-            else if (overlay == Overlay.SETTINGS) drawCanvasRegion(g, canvasBox);
-            else if (overlay == Overlay.DIRECTORY || overlay == Overlay.DETAIL) drawCanvasRegion(g, canvasBox);
-            return;
-        }
-        drawCanvasRegion(g, box);
-    }
-
-    private void drawCanvasRegion(GuiGraphics g, Box box) {
-        g.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), 0xffefe5d1);
-        int toolbar = fullLayout ? 30 : 25;
-        g.fill(box.x() + 4, box.y() + toolbar, box.x() + box.w() - 4, box.y() + box.h() - 25, 0xfff7f0df);
-        Box viewport = canvasViewport(box);
-        drawArt(g, "canvas-paper", viewport.x(), viewport.y(), viewport.w(), viewport.h());
-        if (viewport.w() > 130 && viewport.h() > 100) {
-            drawArt(g, "star-chart", viewport.x() + 9, viewport.y() + 40, 54, 72);
-            drawArt(g, "star-chart", viewport.x() + viewport.w() - 68, viewport.y() + viewport.h() - 94, 50, 62);
-        }
-        drawNine(g, "stage", viewport.x(), viewport.y(), viewport.w(), viewport.h(), 22, 42);
-        drawText(g, tr("gui.gensokyou.doll_terminal.canvas_flow_hint", "流程从「开始」沿线执行"),
-                viewport.x() + 38, viewport.y() + Math.min(45, viewport.h() / 4), Math.max(40, viewport.w() - 76), MUTED, false);
-        drawText(g, tr("gui.gensokyou.doll_terminal.draft", "草稿"), box.x() + 12, box.y() + 9, box.w() - 24, MUTED, false);
-        drawText(g, score.doc.get("name").getAsString(), box.x() + 48, box.y() + 9, Math.max(20, box.w() - 165), INK, true);
-        int statusY = box.y() + box.h() - 20;
-        g.fill(box.x() + 4, statusY - 2, box.x() + box.w() - 4, statusY - 1, 0xffd4c09b);
-        drawText(g, hint.isBlank() ? tr("gui.gensokyou.doll_terminal.canvas_status", "连接检查 · v1 顺序视图") : hint,
-                box.x() + 10, statusY + 3, Math.max(40, box.w() - 20), MUTED, false);
-    }
-
-    private Box canvasViewport(Box box) {
-        int top = fullLayout ? 31 : 26;
-        int bottom = 24;
-        return new Box(box.x() + 5, box.y() + top, Math.max(30, box.w() - 10), Math.max(35, box.h() - top - bottom));
-    }
-
-    private void drawEditorCanvas(GuiGraphics g) {
-        if (!fullLayout && overlay != Overlay.NONE) return;
-        Box view = canvasViewport(canvasBox);
-        nodeHits.clear();
-        List<DollScore.Row> rows = score.rows();
-        int centerX = view.x() + view.w() / 2;
-        int startY = view.y() + 34;
-        g.enableScissor(view.x(), view.y(), view.x() + view.w(), view.y() + view.h());
-        drawArt(g, "start", centerX - 29, startY - 12, 58, 43);
-        drawText(g, tr("gui.gensokyou.doll_terminal.start", "开始"), centerX - 18, startY + 7, 36, INK, true);
-        int currentY = startY + 47 - canvasScroll;
-        int total = 47;
-        int rowIndex = 0;
-        for (DollScore.Row row : rows) {
-            int h = row.gap() ? 24 : 54;
-            int indent = Math.min(28, row.depth() * 12);
-            int cardW = Math.max(100, Math.min(244, view.w() - 54 - indent));
-            int cardX = centerX - cardW / 2 + indent / 2;
-            Box rect = new Box(cardX, currentY, cardW, h);
-            nodeHits.add(new NodeHit(row, rect));
-            if (currentY + h > view.y() && currentY < view.y() + view.h()) {
-                int wireColor = row.depth() == 0 ? 0xffb88fc2 : 0xffd29c64;
-                g.fill(centerX - 1, currentY - 13, centerX + 2, currentY, wireColor);
-                if (row.depth() > 0) g.fill(view.x() + 17 + row.depth() * 5, currentY, view.x() + 19 + row.depth() * 5, currentY + h, 0xffc7a36d);
-                if (row.gap()) {
-                    drawNine(g, "card-value", rect.x(), rect.y(), rect.w(), rect.h(), 14, 12);
-                    drawText(g, row.depth() > 0
-                                    ? tr("gui.gensokyou.doll_terminal.add_loop", "＋ 添加到循环内")
-                                    : tr("gui.gensokyou.doll_terminal.add_step", "＋ 添加主流程步骤"),
-                            rect.x() + 8, rect.y() + 9, rect.w() - 16, MUTED, false);
-                    if (cursor != null && cursor.lane() == row.lane() && cursor.at() == row.at())
-                        g.fill(rect.x() + 5, rect.y() + rect.h() - 3, rect.x() + rect.w() - 5, rect.y() + rect.h() - 1, GOLD);
-                } else {
-                    boolean storage = op(row.block()).equals("put") || op(row.block()).startsWith("menu");
-                    drawNine(g, storage ? "card-storage" : "card-action", rect.x(), rect.y(), rect.w(), rect.h(), 16, 16);
-                    if (row.block() == selected) g.fill(rect.x() + 5, rect.y() + 3, rect.x() + 8, rect.y() + h - 3, VIOLET);
-                    drawArt(g, glyph(op(row.block())), rect.x() + 12, rect.y() + 9, 16, 16);
-                    drawText(g, label(op(row.block())), rect.x() + 34, rect.y() + 8, rect.w() - 44, INK, true);
-                    drawText(g, summary(row.block()), rect.x() + 34, rect.y() + 26, rect.w() - 45, MUTED, false);
-                    String order = String.format(Locale.ROOT, "%02d", ++rowIndex);
-                    drawText(g, order, rect.x() + rect.w() - 24, rect.y() + 8, 18, GOLD, false);
-                }
-            }
-            currentY += h + 13;
-            total += h + 13;
-        }
-        g.fill(centerX - 1, startY + 35, centerX + 2, Math.max(startY + 35, Math.min(currentY - canvasScroll, view.y() + view.h())), 0xffb88fc2);
-        int endY = currentY + 4;
-        if (endY > view.y() && endY < view.y() + view.h() - 25) {
-            drawArt(g, "end", centerX - 42, endY, 84, 31);
-            drawText(g, tr("gui.gensokyou.doll_terminal.end", "本轮结束"), centerX - 29, endY + 10, 58, INK, true);
-        }
+    private void drawDesktop(GuiGraphics g, int mouseX, int mouseY) {
+        g.fill(outerX - 2, outerY - 2, outerX + outerW + 2, outerY + outerH + 2, 0xff4a3527);
+        g.fill(outerX, outerY, outerX + outerW, outerY + outerH, 0xfff7f0df);
+        g.fill(outerX, outerY, outerX + outerW, outerY + headerH, 0xff503226);
+        clip(g, new Box(outerX, outerY, outerW, headerH));
+        int clothWidth = headerH * 127 / 24;
+        for (int x = outerX; x < outerX + outerW; x += clothWidth)
+            desktopArt.draw(g, "header-cloth", x, outerY, clothWidth, headerH);
         g.disableScissor();
-        canvasScroll = Math.clamp(canvasScroll, 0, Math.max(0, total - view.h() + 64));
+        desktopArt.draw(g, "identity", outerX + 5, outerY + 6);
+        int draperyWidth = (outerW - 490) / 2;
+        desktopArt.draw(g, "header-drapery", outerX + 245, outerY + 2, draperyWidth, 73);
+        desktopArt.draw(g, "header-drapery", outerX + 245 + draperyWidth, outerY + 2, draperyWidth, 73);
+        int glassW = Math.min(249, Math.max(0, outerW - 762));
+        int glassX = outerX + (outerW - glassW) / 2 + 78;
+        if (glassW > 0) desktopArt.draw(g, "stained-glass", glassX, outerY + 4,
+                glassW, Math.max(1, glassW * 69 / 249));
+        desktopArt.draw(g, "global-state", outerX + outerW - 242, outerY + 6);
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.title", "七色人形操演阵"), outerX + 76, outerY + 27,
+                160, 0xffffedc5, true, 1.65f);
+        int statusX = outerX + outerW - 209;
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.rehearsal", "本地演练"),
+                statusX, outerY + 24, 91, 0xfff1d7ab, true, 1.05f);
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.dolls", "人形数：%s/64").formatted(localTasks.coreCount()),
+                statusX, outerY + 39, 91, 0xfffff2d6, false, 1.0f);
+        g.fill(statusX + 91, outerY + 23, statusX + 92, outerY + 48, 0xff98794c);
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.cache", "灵力缓存"),
+                statusX + 100, outerY + 24, 94, 0xfff1d7ab, true, 1.05f);
+        drawDesktopText(g, preview ? tr("gui.gensokyou.doll_terminal.header.sample_cache", "960 万 / 1,600 万") : "—",
+                statusX + 100, outerY + 39, 99, 0xfffff2d6, false, 1.0f);
+        g.fill(outerX, bodyTop - 2, outerX + outerW, bodyTop, 0xffbb9453);
+
+        if (page == Page.EDITOR) graphEditor.render(g, mouseX, mouseY, 0);
+        else drawDesktopTasks(g);
+
     }
 
-    private void drawEditorSettings(GuiGraphics g) {
-        Box box = settingsBounds();
-        drawText(g, tr("gui.gensokyou.doll_terminal.task_settings", "任务设置"), box.x() + 13, box.y() + 14, box.w() - 26, INK, true);
-        drawText(g, tr("gui.gensokyou.doll_terminal.run_mode", "运行方式"), box.x() + 12, box.y() + 95,
-                box.w() - 24, MUTED, false);
-        g.fill(box.x() + 10, box.y() + 124, box.x() + box.w() - 10, box.y() + 125, 0xffdfcda9);
-        if (selected == null) {
-            drawText(g, tr("gui.gensokyou.doll_terminal.select_step", "选中一张卡片以编辑参数"),
-                    box.x() + 12, box.y() + 145, box.w() - 24, MUTED, false);
+    private void drawDesktopTasks(GuiGraphics g) {
+        localTasks.setCoreCount(previewDollCount);
+        taskHits.clear();
+        coreHits.clear();
+        desktopArt.sliced(g, "frame-directory", taskDirectoryBox.x(), taskDirectoryBox.y(), taskDirectoryBox.w(), taskDirectoryBox.h());
+        desktopArt.sliced(g, "frame-detail", taskDetailBox.x(), taskDetailBox.y(), taskDetailBox.w(), taskDetailBox.h());
+        g.fill(taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.x() + taskCenterBox.w(), taskCenterBox.y() + taskCenterBox.h(), 0xfffaf6e9);
+        g.renderOutline(taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.w(), taskCenterBox.h(), 0xffc6ad80);
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.task_directory", "任务目录"), taskDirectoryBox.x() + 34,
+                taskDirectoryBox.y() + 24, taskDirectoryBox.w() - 68, INK, true, 1.45f);
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.task_detail", "任务详情"), taskDetailBox.x() + 34,
+                taskDetailBox.y() + 24, taskDetailBox.w() - 68, INK, true, 1.4f);
+        drawDesktopTaskCenter(g);
+        drawDesktopTaskDetail(g);
+    }
+
+    private void drawDesktopTaskCenter(GuiGraphics g) {
+        Box box = taskCenterBox;
+        int x = box.x() + 14, y = box.y() + 10, gap = Math.min(12, box.w() / 40);
+        int cardW = (box.w() - 28 - gap * 2) / 3;
+        String[] names = {"summary.running", "summary.idle", "summary.attention"};
+        String[] frames = {"summary-running", "summary-idle", "summary-attention"};
+        int[] values = {localTasks.busyCount(), localTasks.idleCount(), localTasks.count("attention")};
+        int[] colors = {0xff527c49, 0xff4d7f96, 0xffa76050};
+        for (int i = 0; i < 3; i++) {
+            int cx = x + i * (cardW + gap);
+            desktopArt.draw(g, frames[i], cx, y, cardW, 80);
+            String title = tr("gui.gensokyou.doll_terminal." + names[i], names[i]);
+            String number = Integer.toString(values[i]);
+            float labelScale = 1.3f, numberScale = 2.5f;
+            int labelW = (int) Math.ceil(font.width(title) * labelScale);
+            int numberW = (int) Math.ceil(font.width(number) * numberScale);
+            int labelX = cx + (cardW - labelW - numberW - 9) / 2;
+            int middleY = y + 49;
+            drawDesktopText(g, title, labelX, middleY - 6, labelW + 2, colors[i], false, labelScale);
+            drawDesktopText(g, number, labelX + labelW + 9, middleY - 12, numberW + 2, colors[i], false, numberScale);
+        }
+        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.filter." + FILTERS[taskFilter], FILTERS[taskFilter])
+                        + "  " + localText("list_count", filteredTasks().size()), x, box.y() + 129,
+                Math.max(60, box.w() / 2 - 20), INK, true, 1.4f);
+        drawTaskTableHeading(g, taskListBox);
+        drawTaskRows(g, taskListBox);
+        drawDesktopCorePool(g);
+        drawTaskNotice(g);
+    }
+
+    private void drawDesktopCorePool(GuiGraphics g) {
+        drawCorePool(g);
+    }
+
+    private void drawDesktopTaskDetail(GuiGraphics g) {
+        drawTaskDetail(g);
+    }
+
+    private void drawDesktopText(GuiGraphics g, String text, int x, int y, int maxWidth, int color,
+                                 boolean bold, float scale) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        drawText(g, text, 0, 0, Math.max(1, (int) (maxWidth / scale)), color, bold);
+        g.pose().popPose();
+    }
+
+    private void drawDesktopButton(GuiGraphics g, TerminalButton button) {
+        int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+        if (button.artName.startsWith("task-button"))
+            desktopArt.sliced(g, button.artName, x, y, w, h);
+        else if (button.style == ButtonStyle.TAB) {
+            boolean tasks = button.artName.equals("tab-task");
+            boolean selectedTab = tasks == (page == Page.TASKS);
+            desktopArt.draw(g, button.artName, x, y, w, h);
+            if (!selectedTab) g.fill(x + 9, y + 9, x + w - 9, y + h - 9, 0x255a4637);
+            desktopArt.draw(g, tasks ? "medal-blue" : "tab-quill", x + 16, y + (h - 21) / 2);
+            drawDesktopText(g, button.getMessage().getString(), x + 45, y + (h - 13) / 2,
+                    w - 55, selectedTab ? INK : MUTED, selectedTab, 1.5f);
+            return;
+        } else if (button.artName.equals("button-primary") || button.artName.equals("button-new")) {
+            desktopArt.sliced(g, button.artName, x, y, w, h);
         } else {
-            drawText(g, label(op(selected)), box.x() + 12, box.y() + 135, box.w() - 24, VIOLET, true);
-            drawText(g, tr("gui.gensokyou.doll_terminal.parameter_settings", "卡片参数"), box.x() + 12,
-                    box.y() + 150, box.w() - 24, MUTED, false);
+            g.fill(x, y, x + w, y + h, button.active ? 0xfff8f1e2 : 0xffeee6d6);
+            g.renderOutline(x, y, w, h, button.active ? 0xffd5c09a : 0xffe0d6c3);
         }
-        if (box.h() > 175) {
-            drawText(g, tr("gui.gensokyou.doll_terminal.estimate", "运行预估"), box.x() + 12, box.y() + box.h() - 55,
-                    box.w() - 24, MUTED, true);
-            drawText(g, tr("gui.gensokyou.doll_terminal.estimate_unknown", "复杂度 —   ·   每轮耗灵 —"), box.x() + 12,
-                    box.y() + box.h() - 39, box.w() - 24, MUTED, false);
-        }
-        for (TextAt label : fieldLabels) drawText(g, label.text(), label.x(), label.y(), label.maxWidth(), label.color(), false);
-        if (selected == null && fullLayout && score.canUndo()) {
-            addUndoHint(g, box);
-        }
+        if (button.isHoveredOrFocused() && button.active) g.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x22fff2c9);
+        if (!button.active) g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x337a725e);
+        float scale = h >= 42 ? 1.12f : 1.0f;
+        drawDesktopText(g, button.getMessage().getString(), x + 12, y + Math.max(8, (h - (int) (9 * scale)) / 2),
+                w - 24, button.active ? INK : 0xff9f947f,
+                button.style == ButtonStyle.PRIMARY || button.isHoveredOrFocused(), scale);
     }
 
-    private void addUndoHint(GuiGraphics g, Box box) {
-        drawText(g, tr("gui.gensokyou.doll_terminal.undo_available", "可撤销上一步"), box.x() + 12,
-                box.y() + box.h() - 18, box.w() - 24, MUTED, false);
+    private void drawFittedArt(GuiGraphics g, String name, Box box) {
+        int[] size = artSize(name);
+        double scale = Math.min(1.0, Math.min(box.w() / (double) size[0], box.h() / (double) size[1]));
+        int w = Math.max(1, (int) Math.round(size[0] * scale));
+        int h = Math.max(1, (int) Math.round(size[1] * scale));
+        drawArt(g, name, box.x() + (box.w() - w) / 2, box.y() + (box.h() - h) / 2, w, h);
     }
 
-    private void drawEditorFooter(GuiGraphics g) {
-        g.fill(outerX + 5, footerY, outerX + outerW - 5, footerY + 1, GOLD);
-        if (hint.isBlank()) drawText(g, tr("gui.gensokyou.doll_terminal.revision", "草稿 · 修订 %s").formatted(revision),
-                outerX + 10, footerY + 10, 140, MUTED, false);
-        else drawText(g, hint, outerX + 10, footerY + 10, Math.max(20, outerW / 3), MUTED, false);
+    private static void clip(GuiGraphics g, Box box) {
+        if (box != null) g.enableScissor(box.x(), box.y(), box.x() + box.w(), box.y() + box.h());
     }
 
     private void drawTaskPage(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        localTasks.setCoreCount(previewDollCount);
+        taskHits.clear();
+        coreHits.clear();
         if (fullLayout) {
             drawPanel(g, "frame-directory", taskDirectoryBox);
             drawPanel(g, "frame-detail", taskDetailBox);
             g.fill(taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.x() + taskCenterBox.w(), taskCenterBox.y() + taskCenterBox.h(), 0xfffaf6e9);
             drawNine(g, "frame-directory", taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.w(), taskCenterBox.h(), 15, 14);
-        } else {
-            drawCanvasRegion(g, taskCenterBox);
-        }
+        } else drawPanel(g, "frame-directory", taskCenterBox);
         drawTaskCenter(g, mouseX, mouseY);
         if (fullLayout || overlay == Overlay.DIRECTORY) {
             if (!fullLayout) drawPanel(g, "frame-directory", directoryBounds());
@@ -963,6 +1073,7 @@ public final class DollEditorScreen extends Screen {
             if (!fullLayout) drawPanel(g, "frame-detail", detailBounds());
             drawTaskDetail(g);
         }
+        drawTaskNotice(g);
     }
 
     private void drawTaskDirectory(GuiGraphics g) {
@@ -970,144 +1081,255 @@ public final class DollEditorScreen extends Screen {
         Box box = directoryBounds();
         drawText(g, tr("gui.gensokyou.doll_terminal.task_directory", "任务目录"), box.x() + 13, box.y() + 14,
                 box.w() - 26, INK, true);
-        for (int i = 0; i < FILTERS.length; i++) {
-            int y = box.y() + 64 + i * 29;
-            String icon = switch (FILTERS[i]) {
-                case "attention" -> "medal-red"; case "running" -> "medal-green";
-                case "paused" -> "medal-blue"; case "completed" -> "medal-violet"; default -> "medal-gold";
-            };
-            drawArt(g, icon, box.x() + 14, y + 1, 14, 20);
-            if (taskFilter == i) g.fill(box.x() + 9, y + 24, box.x() + box.w() - 9, y + 25, GOLD);
-        }
+        if (box.h() > 260) drawText(g, localText("scope"), box.x() + 12,
+                box.y() + box.h() - 20, box.w() - 24, MUTED, false);
     }
 
     private void drawTaskCenter(GuiGraphics g, int mouseX, int mouseY) {
         Box box = taskCenterBounds();
+        if (!fullLayout) {
+            drawCompactTaskCenter(g, box);
+            drawCorePool(g);
+            return;
+        }
         int cardY = box.y() + 8;
         int gap = 4;
         int cardW = Math.max(48, (box.w() - 20 - 2 * gap) / 3);
         drawNine(g, "summary-running", box.x() + 7, cardY, cardW, 43, 16, 12);
         drawNine(g, "summary-idle", box.x() + 7 + cardW + gap, cardY, cardW, 43, 16, 12);
         drawNine(g, "summary-attention", box.x() + 7 + 2 * (cardW + gap), cardY, cardW, 43, 16, 12);
-        String runCount = preview ? "5" : "—";
-        String idleCount = preview ? Integer.toString(Math.max(0, previewDollCount - 5)) : "—";
-        String alertCount = preview ? "1" : "—";
+        String runCount = Integer.toString(localTasks.busyCount());
+        String idleCount = Integer.toString(localTasks.idleCount());
+        String alertCount = Integer.toString(localTasks.count("attention"));
         drawText(g, tr("gui.gensokyou.doll_terminal.summary.running", "运行中") + "  " + runCount,
                 box.x() + 8, cardY + 17, cardW, 0xff527c49, true);
         drawText(g, tr("gui.gensokyou.doll_terminal.summary.idle", "空闲核心") + "  " + idleCount,
                 box.x() + 8 + cardW + gap, cardY + 17, cardW, 0xff4d7f96, true);
         drawText(g, tr("gui.gensokyou.doll_terminal.summary.attention", "需要处理") + "  " + alertCount,
                 box.x() + 8 + 2 * (cardW + gap), cardY + 17, cardW, 0xffa76050, true);
-        int toolbarY = box.y() + 45;
-        drawText(g, tr("gui.gensokyou.doll_terminal.all_tasks", "全部任务"), box.x() + 10, toolbarY + 6,
-                Math.max(35, box.w() / 3), INK, true);
-        drawText(g, preview ? "9" : "—", box.x() + 72, toolbarY + 6, 28, MUTED, false);
-        taskListBox = new Box(box.x() + 8, box.y() + 78, box.w() - 16,
-                Math.max(20, taskStandBox.y() - (box.y() + 78) - 5));
-        g.fill(taskListBox.x(), taskListBox.y(), taskListBox.x() + taskListBox.w(), taskListBox.y() + 1, 0xffdfcda9);
-        int rowY = taskListBox.y() + 4;
+        drawTaskTableHeading(g, taskListBox);
+        drawTaskRows(g, taskListBox);
+        drawCorePool(g);
+    }
+
+    private void drawCompactTaskCenter(GuiGraphics g, Box box) {
+        String running = Integer.toString(localTasks.busyCount());
+        String idle = Integer.toString(localTasks.idleCount());
+        String attention = Integer.toString(localTasks.count("attention"));
+        String summary = tr("gui.gensokyou.doll_terminal.compact_summary", "运行中 %s · 空闲 %s · 需处理 %s")
+                .formatted(running, idle, attention);
+        drawText(g, summary + " · " + localText("scope"), box.x() + 8, box.y() + 7, box.w() - 16, INK, true);
+        drawTaskRows(g, taskListBox);
+    }
+
+    private void drawTaskRows(GuiGraphics g, Box listBox) {
+        g.fill(listBox.x(), listBox.y(), listBox.x() + listBox.w(), listBox.y() + 1, 0xffdfcda9);
+        int rowY = listBox.y() + 4;
         List<String> filtered = filteredTasks();
-        int rowH = 38;
-        int visible = Math.max(1, taskListBox.h() / rowH);
+        int rowH = taskRowHeight();
+        int visible = Math.max(1, (listBox.h() - 4) / rowH);
         taskScroll = Math.clamp(taskScroll, 0, Math.max(0, filtered.size() - visible));
+        clip(g, listBox);
         for (int i = 0; i < visible && i + taskScroll < filtered.size(); i++) {
             int index = Integer.parseInt(filtered.get(i + taskScroll));
-            DemoTask task = DEMO_TASKS[index];
+            DollLocalTasks.Task task = localTasks.find(index);
+            if (task == null) continue;
             int y = rowY + i * rowH;
             boolean selectedRow = selectedTask == index;
-            g.fill(taskListBox.x() + 1, y, taskListBox.x() + taskListBox.w() - 1, y + rowH - 3,
-                    selectedRow ? 0xfff5ecd8 : 0xfffffaef);
-            g.fill(taskListBox.x() + 1, y, taskListBox.x() + taskListBox.w() - 1, y + 1,
+            g.fill(listBox.x() + 1, y, listBox.x() + listBox.w() - 1, y + rowH - 3,
+                    selectedRow ? task.state().equals("attention") ? 0xfffcf0df : 0xfff6f0dd : 0xfffffaef);
+            g.fill(listBox.x() + 1, y, listBox.x() + listBox.w() - 1, y + 1,
                     selectedRow ? GOLD : 0xffe7d9bd);
-            String name = demoName(task);
-            drawText(g, name, taskListBox.x() + 7, y + 5, Math.max(60, taskListBox.w() - 126), INK, true);
-            drawText(g, tr(task.stepKey(), "当前步骤"), taskListBox.x() + 7, y + 20,
-                    Math.max(52, taskListBox.w() - 126), MUTED, false);
-            drawArt(g, badge(task.state()), taskListBox.x() + taskListBox.w() - 112, y + 7, 46, 24);
-            drawText(g, stateLabel(task.state()), taskListBox.x() + taskListBox.w() - 109, y + 14, 42, INK, false);
-            String coreName = task.core() == 0 ? tr("gui.gensokyou.doll_terminal.unassigned", "待分派") : "核心 " + task.core();
-            drawText(g, coreName, taskListBox.x() + taskListBox.w() - 61, y + 14, 54, MUTED, false);
+            if (selectedRow) g.fill(listBox.x() + 2, y + 3, listBox.x() + 5, y + rowH - 6, GREEN);
+            int actionW = desktopLayout ? 62 : 39;
+            int badgeW = desktopLayout ? 86 : 52;
+            int coreW = desktopLayout || listBox.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
+            int right = listBox.x() + listBox.w() - (desktopLayout ? 10 : 4);
+            int actionX = right - actionW;
+            int coreX = actionX - coreW - (desktopLayout ? 10 : 3);
+            int badgeX = coreX - badgeW - (desktopLayout ? 12 : 4);
+            int textX = listBox.x() + (desktopLayout ? 16 : 8);
+            int textW = Math.max(20, badgeX - textX - 8);
+            int titleY = y + (desktopLayout ? 12 : 5), detailY = y + (desktopLayout ? 37 : 21);
+            drawTaskText(g, taskName(task), textX, titleY, textW, INK, true, 1.4f);
+            String mode = localText(task.shift() ? "mode.shift_short" : "mode.once_short");
+            drawTaskText(g, mode + " · " + tr(task.detailKey(), task.detailKey()), textX, detailY, textW, MUTED, false, 1.2f);
+            Box stateBox = new Box(badgeX, y + (desktopLayout ? 19 : 6), badgeW, desktopLayout ? 31 : 25);
+            drawTaskBadge(g, task.state(), stateBox);
+            if (coreW > 0) drawTaskText(g, task.core() == 0
+                            ? tr("gui.gensokyou.doll_terminal.unassigned", "待分派")
+                            : tr("gui.gensokyou.doll_terminal.core_number", "核心 %s").formatted(task.core()),
+                    coreX, y + (desktopLayout ? 27 : 14), coreW, MUTED, false, 1.15f);
+            String action = task.primaryAction();
+            Box actionBox = new Box(actionX, y + (desktopLayout ? 20 : 9), actionW, desktopLayout ? 30 : 20);
+            drawTaskAction(g, actionBox, taskActionLabel(task, action, false), taskActionArt(action));
+            addTaskHit(actionBox, listBox, task.id(), action);
+            addTaskHit(new Box(listBox.x(), y, listBox.w(), rowH - 3), listBox, task.id(), "select");
         }
-        if (!preview || filtered.isEmpty()) {
-            drawText(g, tr("gui.gensokyou.doll_terminal.empty_tasks", "尚无已创建任务"), taskListBox.x() + 8,
-                    taskListBox.y() + 21, taskListBox.w() - 16, MUTED, false);
-            drawText(g, tr("gui.gensokyou.doll_terminal.empty_tasks_hint", "在操形页保存并管理当前草稿"),
-                    taskListBox.x() + 8, taskListBox.y() + 36, taskListBox.w() - 16, MUTED, false);
+        if (filtered.isEmpty()) {
+            drawTaskText(g, localText("empty_filter"), listBox.x() + 12,
+                    listBox.y() + 15, listBox.w() - 24, MUTED, false, 1.05f);
         }
-        drawCorePool(g);
+        g.disableScissor();
+        drawTaskScrollMarker(g, listBox, taskScroll, Math.max(0, filtered.size() - visible));
     }
 
     private void drawCorePool(GuiGraphics g) {
         Box box = taskStandBox;
-        drawNine(g, "core-tray", box.x(), box.y(), box.w(), box.h(), 15, 15);
-        drawText(g, tr("gui.gensokyou.doll_terminal.doll_pool", "人形运行核心"), box.x() + 10, box.y() + 6,
-                box.w() - 20, INK, true);
-        drawText(g, preview
-                        ? tr("gui.gensokyou.doll_terminal.pool_count", "运行 5 · 空闲 %s").formatted(Math.max(0, previewDollCount - 5))
-                        : tr("gui.gensokyou.doll_terminal.pool_unknown", "运行 — · 空闲 —"),
-                box.x() + Math.max(74, box.w() / 2), box.y() + 6, Math.max(35, box.w() / 2 - 8), MUTED, false);
-        int capacity = Math.max(1, (box.w() - 18) / 29);
+        if (desktopLayout) desktopArt.sliced(g, "core-tray", box.x(), box.y(), box.w(), box.h());
+        else drawNine(g, "core-tray", box.x(), box.y(), box.w(), box.h(), 15, 15);
+        boolean mini = box.h() < 50;
+        int pad = desktopLayout ? 16 : 8, headingY = box.y() + (desktopLayout ? 18 : mini ? 3 : 5);
+        int linkW = desktopLayout ? 78 : 48;
+        allCoresHit = new Box(box.x() + box.w() - pad - linkW, headingY - 2, linkW, desktopLayout ? 20 : 13);
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.doll_pool", "人形运行核心"), box.x() + pad, headingY,
+                Math.max(40, box.w() / 2 - pad), INK, true, 1.0f);
+        drawTaskText(g, localText("view_cores"), allCoresHit.x(), headingY, allCoresHit.w(), MUTED, false, 0.9f);
+        int countX = box.x() + box.w() / 2;
+        if (box.w() > (desktopLayout ? 430 : 285)) drawTaskText(g,
+                localText("pool_count", localTasks.busyCount(), localTasks.idleCount()), countX, headingY,
+                allCoresHit.x() - countX - 8, MUTED, false, 0.9f);
+        int top = box.y() + (desktopLayout ? 43 : mini ? 15 : 20);
+        int stride = desktopLayout ? 43 : mini ? 26 : 29;
+        int standSize = desktopLayout ? 34 : mini ? 20 : 25;
+        int cellHeight = desktopLayout ? 51 : mini ? 28 : 36;
+        int columns = Math.max(1, (box.w() - pad * 2) / stride);
+        if (desktopLayout) columns = Math.min(columns, localTasks.coreCount());
+        int rows = desktopLayout ? Math.max(1, (box.y() + box.h() - top - 4) / cellHeight) : 1;
+        int capacity = columns * rows;
+        int pages = Math.max(1, (localTasks.coreCount() + capacity - 1) / capacity);
+        dollScroll = Math.clamp(dollScroll, 0, pages - 1);
         int first = dollScroll * capacity;
-        int shown = Math.min(capacity, Math.max(0, previewDollCount - first));
-        int startX = box.x() + 8;
-        int y = box.y() + 22;
-        for (int i = 0; preview && i < shown; i++) {
-            int number = first + i;
-            int x = startX + i * 29;
-            String sprite = AVATARS[number % AVATARS.length];
-            drawArt(g, number % 4 == 0 ? "task-stand-busy" : "task-stand-idle", x, y, 27, 27);
-            drawArt(g, "avatar-" + sprite, x + 5, y + 1, 17, 24);
-            drawText(g, String.format(Locale.ROOT, "%02d", number + 1), x + 3, y + 29, 21,
-                    number % 4 == 0 ? GREEN : MUTED, number % 4 == 0);
+        Box clipBox = new Box(box.x() + pad, top, box.w() - pad * 2, Math.max(1, box.y() + box.h() - top - 1));
+        clip(g, clipBox);
+        for (int i = 0; i < Math.min(capacity, localTasks.coreCount() - first); i++) {
+            int number = first + i + 1;
+            int cellX = desktopLayout ? box.x() + pad + (i % columns) * (box.w() - pad * 2) / columns
+                    : box.x() + pad + (i % columns) * stride;
+            int cellW = desktopLayout ? (box.w() - pad * 2) / columns : stride;
+            int x = cellX + (desktopLayout ? (cellW - standSize) / 2 : 0), y = top + (i / columns) * cellHeight;
+            boolean busy = localTasks.onCore(number) != null;
+            if (desktopLayout) desktopArt.draw(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
+            else drawArt(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
+            drawArt(g, "avatar-doll-" + AVATARS[(number - 1) % AVATARS.length],
+                    x + standSize / 4, y + 1, standSize / 2, standSize - 3);
+            drawTaskText(g, String.format(Locale.ROOT, "%02d", number), x + 3, y + standSize + 1,
+                    standSize - 2, busy ? GREEN : MUTED, busy, 0.85f);
+            Box hit = intersectTaskBox(new Box(cellX, y, cellW, cellHeight), clipBox);
+            if (hit != null) coreHits.add(new CoreHit(hit, number));
         }
-        if (!preview) drawText(g, tr("gui.gensokyou.doll_terminal.pool_empty", "部署的人形将显示在这里"),
-                box.x() + 12, box.y() + 28, box.w() - 24, MUTED, false);
-        if (preview && previewDollCount > capacity) drawText(g, (dollScroll + 1) + " / " + ((previewDollCount + capacity - 1) / capacity),
-                box.x() + box.w() - 34, box.y() + 7, 27, MUTED, false);
+        g.disableScissor();
+        if (pages > 1) drawTaskText(g, (dollScroll + 1) + "/" + pages,
+                box.x() + box.w() - pad - 36, box.y() + box.h() - 13, 34, MUTED, false, 0.85f);
     }
 
     private void drawTaskDetail(GuiGraphics g) {
         Box box = detailBounds();
-        drawText(g, tr("gui.gensokyou.doll_terminal.task_detail", "任务详情"), box.x() + 13, box.y() + 14,
-                box.w() - 26, INK, true);
-        if (!preview || selectedTask < 0 || selectedTask >= DEMO_TASKS.length) {
-            drawText(g, tr("gui.gensokyou.doll_terminal.select_task", "选择一项任务查看详情"),
-                    box.x() + 12, box.y() + 47, box.w() - 24, MUTED, false);
+        if (!desktopLayout) drawText(g, tr("gui.gensokyou.doll_terminal.task_detail", "任务详情"),
+                box.x() + 13, box.y() + 14, box.w() - 26, INK, true);
+        DollLocalTasks.Task task = localTasks.find(selectedTask);
+        if (task == null) {
+            drawTaskText(g, tr("gui.gensokyou.doll_terminal.select_task", "选择一项任务查看详情"),
+                    box.x() + 12, box.y() + (desktopLayout ? 86 : 47), box.w() - 24, MUTED, false, 1.05f);
             return;
         }
-        DemoTask task = DEMO_TASKS[selectedTask];
-        drawText(g, demoName(task), box.x() + 13, box.y() + 42, box.w() - 26, INK, true);
-        drawText(g, tr("gui.gensokyou.doll_terminal.task_number", "任务 #%s · 执行一次").formatted(selectedTask + 1),
-                box.x() + 13, box.y() + 60, box.w() - 26, MUTED, false);
-        int actionTop = box.y() + box.h() - 78;
-        int cardY = box.y() + 72 - detailScroll;
-        g.enableScissor(box.x() + 7, box.y() + 69, box.x() + box.w() - 7, actionTop - 2);
-        g.fill(box.x() + 9, cardY, box.x() + box.w() - 9, cardY + 42, SURFACE);
-        drawArt(g, "portrait-frame", box.x() + 14, cardY + 5, 31, 31);
-        drawArt(g, "avatar-" + AVATARS[task.core() % AVATARS.length], box.x() + 21, cardY + 5, 17, 29);
-        drawText(g, tr("gui.gensokyou.doll_terminal.doll_number", "人形 %02d").formatted(task.core() == 0 ? 5 : task.core()),
-                box.x() + 51, cardY + 9, box.w() - 65, INK, true);
-        drawText(g, stateLabel(task.state()), box.x() + 51, cardY + 24, box.w() - 65, GREEN, false);
-        int handsY = cardY + 47;
-        drawText(g, tr("gui.gensokyou.doll_terminal.left_hand", "左手"), box.x() + 12, handsY,
-                (box.w() - 30) / 2, MUTED, false);
-        drawText(g, tr("gui.gensokyou.doll_terminal.right_hand", "右手"), box.x() + box.w() / 2 + 2, handsY,
-                (box.w() - 28) / 2, MUTED, false);
-        drawItemSlot(g, box.x() + 12, handsY + 11, stack("minecraft:iron_ingot"));
-        drawItemSlot(g, box.x() + box.w() / 2 + 2, handsY + 11, stack("minecraft:emerald"));
-        int inventoryY = handsY + 37;
-        drawText(g, tr("gui.gensokyou.doll_terminal.inventory", "随身背包"), box.x() + 12, inventoryY,
-                box.w() - 24, MUTED, false);
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = i == task.inventorySeed() ? stack("minecraft:diamond")
-                    : (i == (task.inventorySeed() + 3) % 9 ? stack("minecraft:torch") : ItemStack.EMPTY);
-            drawItemSlot(g, box.x() + 12 + i * 15, inventoryY + 13, stack, 13);
+        int pad = desktopLayout ? 25 : 12, x = box.x() + pad, w = box.w() - pad * 2;
+        int line = desktopLayout ? 23 : 15;
+        int top = box.y() + (desktopLayout ? 74 : 35), bottom = taskActionsTop(box, task) - 8;
+        taskDetailScrollBox = new Box(box.x() + 7, top, box.w() - 14, Math.max(1, bottom - top));
+        detailScroll = Math.clamp(detailScroll, 0, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
+        int y = top + 3 - detailScroll;
+        clip(g, taskDetailScrollBox);
+        drawTaskText(g, taskName(task), x, y, w, INK, true, 1.45f);
+        y += line + 4;
+        drawTaskText(g, localText("task_meta", String.format(Locale.ROOT, "%03d", task.id() + 1),
+                        localText(task.shift() ? "mode.shift" : "mode.once")), x, y, w, MUTED, false, 0.95f);
+        y += line;
+        drawTaskText(g, localText("scope"), x, y, w, MUTED, false, 0.9f);
+        y += line;
+        drawTaskBadge(g, task.state(), new Box(x, y, desktopLayout ? 96 : 65, desktopLayout ? 28 : 22));
+        y += desktopLayout ? 40 : 28;
+        if (task.occupiesCore()) {
+            int cardHeight = desktopLayout ? 158 : 119;
+            g.fill(x, y, x + w, y + cardHeight, SURFACE);
+            g.renderOutline(x, y, w, cardHeight, 0xffdfccaa);
+            int portrait = desktopLayout ? 44 : 30;
+            if (desktopLayout) desktopArt.draw(g, "portrait-frame", x + 8, y + 8, portrait, portrait);
+            else drawArt(g, "portrait-frame", x + 6, y + 6, portrait, portrait);
+            drawArt(g, "avatar-doll-" + AVATARS[(task.core() - 1) % AVATARS.length],
+                    x + 8 + portrait / 4, y + 8, portrait / 2, portrait - 3);
+            drawTaskText(g, tr("gui.gensokyou.doll_terminal.doll_number", "人形 %02d").formatted(task.core()),
+                    x + portrait + 14, y + 12, w - portrait - 20, INK, true, 1.05f);
+            drawTaskText(g, stateLabel(task.state()), x + portrait + 14, y + 12 + line,
+                    w - portrait - 20, GREEN, false, 0.9f);
+            int handsY = y + portrait + 19;
+            int handSize = desktopLayout ? 23 : 18;
+            drawTaskText(g, tr("gui.gensokyou.doll_terminal.left_hand", "左手"), x + 8, handsY, w / 2 - 12, MUTED, false, 0.9f);
+            drawTaskText(g, tr("gui.gensokyou.doll_terminal.right_hand", "右手"), x + w / 2, handsY, w / 2 - 8, MUTED, false, 0.9f);
+            drawItemSlot(g, x + 8, handsY + line - 4, ItemStack.EMPTY, handSize);
+            drawItemSlot(g, x + w / 2, handsY + line - 4, ItemStack.EMPTY, handSize);
+            int inventoryY = handsY + line + handSize + 3;
+            drawTaskText(g, tr("gui.gensokyou.doll_terminal.inventory", "随身背包"), x + 8, inventoryY, w - 16, MUTED, false, 0.9f);
+            int slot = Math.max(11, Math.min(desktopLayout ? 23 : 18, (w - 16) / 9));
+            for (int i = 0; i < 9; i++) {
+                ItemStack item = ItemStack.EMPTY;
+                if (i == 0 && (task.core() == 1 || task.core() == 5)) {
+                    item = stack(task.core() == 1 ? "minecraft:sand" : "minecraft:diamond");
+                    item.setCount(task.core() == 1 ? 8 : 1);
+                }
+                drawItemSlot(g, x + 8 + i * slot, inventoryY + line - 2, item, slot);
+                if (item.getCount() > 1) drawText(g, Integer.toString(item.getCount()), x + 8 + i * slot + slot - 7,
+                        inventoryY + line + slot - 10, 8, INK, false);
+            }
+            y += cardHeight + line;
         }
-        int progressY = inventoryY + 31;
-        drawText(g, tr("gui.gensokyou.doll_terminal.current_step", "当前步骤") + " · "
-                        + tr(task.stepKey(), "步骤"), box.x() + 12, progressY, box.w() - 24, MUTED, false);
-        detailScroll = Math.clamp(detailScroll, 0, Math.max(0, progressY + 12 - actionTop));
+        if (task.state().equals("attention") || task.canStart() || task.state().equals("queued")) {
+            String title = localText(task.state().equals("attention") ? "attention_title" : task.state().equals("queued") ? "queued_title" : "ready_title");
+            String body = localText(task.state().equals("attention") ? "attention_hint" : "core_allocation");
+            g.fill(x, y, x + w, y + line * 3, 0xfffaf0d9);
+            g.fill(x, y, x + 2, y + line * 3, GOLD);
+            drawTaskText(g, title, x + 8, y + 7, w - 16, GOLD, true, 1.0f);
+            drawTaskText(g, body, x + 8, y + line + 6, w - 16, MUTED, false, 0.9f);
+            y += line * 3 + line / 2;
+            if (task.state().equals("attention")) {
+                Box retry = new Box(x, y, w, desktopLayout ? 30 : 21);
+                drawTaskAction(g, retry, localText("action.retry"), "task-button-pause");
+                addTaskHit(retry, taskDetailScrollBox, task.id(), "retry");
+                y += retry.h() + line / 2;
+            }
+        }
+        drawTaskText(g, localText("round_progress"), x, y, w, MUTED, true, 1.0f);
+        y += line;
+        String[] steps = task.state().equals("attention")
+                ? new String[]{localText("step.taken"), localText("step.attention"), localText("step.ritual")}
+                : task.state().equals("completed")
+                ? new String[]{localText("step.target"), localText("step.collected"), localText("step.finished")}
+                : new String[]{localText(task.step() > 0 ? "step.started" : "step.ready"), tr(task.detailKey(), task.detailKey()), localText("step.finish")};
+        for (int index = 0; index < steps.length; index++) {
+            int color = task.state().equals("completed") || index == 0 && task.step() > 0 ? GREEN : index == 1 && !task.canStart() ? GOLD : MUTED;
+            g.fill(x + 2, y + 3, x + 6, y + 7, color);
+            drawTaskText(g, steps[index], x + 15, y, w - 15, color, false, 0.95f);
+            y += line;
+        }
+        y += line / 2;
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.step_progress", "进度 %s / %s").formatted(task.step(), task.total()),
+                x, y, w, MUTED, false, 0.95f);
+        y += line;
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.run_core", "运行核心") + "  "
+                        + (task.core() == 0 ? localText("unoccupied") : localText("occupied", task.core())),
+                x, y, w, MUTED, false, 0.95f);
+        y += line;
+        drawTaskText(g, localText("spirit_spent", task.spent()), x, y, w, MUTED, false, 0.95f);
+        y += line + 4;
+        Box graphLink = new Box(x, y, w, desktopLayout ? 30 : 21);
+        drawTaskAction(g, graphLink, localText("action.graph"), "task-button");
+        addTaskHit(graphLink, taskDetailScrollBox, task.id(), "graph");
+        y += graphLink.h() + 8;
+        taskDetailContentHeight = y + detailScroll - top;
         g.disableScissor();
+        drawTaskScrollMarker(g, taskDetailScrollBox, detailScroll, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
+        int actionTop = taskActionsTop(box, task);
+        g.fill(x, actionTop - 5, x + w, actionTop - 4, 0xffe4d3b3);
     }
 
     private ItemStack stack(String id) {
@@ -1131,20 +1353,125 @@ public final class DollEditorScreen extends Screen {
     private static String badge(String state) {
         return switch (state) {
             case "running" -> "badge-running"; case "attention" -> "badge-attention";
-            case "queued" -> "badge-waiting"; case "paused" -> "badge-paused";
+            case "queued", "waiting" -> "badge-waiting"; case "paused" -> "badge-paused";
             case "completed" -> "badge-completed"; default -> "badge-stopped";
         };
     }
 
-    private void drawText(GuiGraphics g, String text, int x, int y, int maxWidth, int color, boolean bold) {
-        if (text == null || text.isEmpty() || maxWidth <= 0) return;
-        String visible = font.plainSubstrByWidth(text, maxWidth);
-        if (bold) g.drawString(font, Component.literal(visible).withStyle(style -> style.withBold(true)), x, y, color, false);
-        else g.drawString(font, visible, x, y, color, false);
+    private void drawTaskText(GuiGraphics g, String text, int x, int y, int maxWidth, int color, boolean bold, float scale) {
+        if (desktopLayout) drawDesktopText(g, text, x, y, maxWidth, color, bold, scale);
+        else drawText(g, text, x, y, maxWidth, color, bold);
     }
 
-    private static int parseInt(String value, int fallback) {
-        try { return Integer.parseInt(value); } catch (RuntimeException ex) { return fallback; }
+    private void drawTaskBadge(GuiGraphics g, String state, Box box) {
+        if (desktopLayout) desktopArt.draw(g, badge(state), box.x(), box.y(), box.w(), box.h());
+        else drawArt(g, badge(state), box.x(), box.y(), box.w(), box.h());
+        int color = switch (state) {
+            case "running" -> GREEN;
+            case "attention", "cancelled" -> 0xffad6151;
+            case "waiting", "queued" -> 0xffa88650;
+            case "paused", "completed" -> VIOLET;
+            default -> MUTED;
+        };
+        drawTaskText(g, stateLabel(state), box.x() + (desktopLayout ? 13 : 4), box.y() + (box.h() - 9) / 2,
+                box.w() - (desktopLayout ? 18 : 8), color, false, 0.95f);
+    }
+
+    private void drawTaskAction(GuiGraphics g, Box box, String text, String sprite) {
+        if (desktopLayout) desktopArt.sliced(g, sprite, box.x(), box.y(), box.w(), box.h());
+        else drawNine(g, sprite, box.x(), box.y(), box.w(), box.h(), 12, 8);
+        float scale = desktopLayout ? 1.15f : 1.0f;
+        int textW = (int) Math.ceil(font.width(text) * scale);
+        int textX = desktopLayout ? box.x() + Math.max(4, (box.w() - textW) / 2) : box.x() + 4;
+        drawTaskText(g, text, textX, box.y() + (box.h() - (int) (9 * scale)) / 2,
+                box.x() + box.w() - textX - 4, INK, false, scale);
+    }
+
+    private void drawTaskTableHeading(GuiGraphics g, Box list) {
+        int y = list.y() - (desktopLayout ? 20 : 16);
+        int x = list.x() + (desktopLayout ? 16 : 7);
+        drawTaskText(g, localText("table.task"), x, y, Math.max(30, list.w() / 2), MUTED, false, 1.15f);
+        int actionW = desktopLayout ? 62 : 39;
+        int coreW = desktopLayout || list.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
+        int badgeW = desktopLayout ? 86 : 52;
+        int right = list.x() + list.w() - (desktopLayout ? 10 : 4);
+        drawTaskText(g, localText("table.action"), right - actionW, y, actionW, MUTED, false, 1.1f);
+        if (coreW > 0) drawTaskText(g, localText("table.core"), right - actionW - coreW - (desktopLayout ? 10 : 3),
+                y, coreW, MUTED, false, 1.1f);
+        drawTaskText(g, localText("table.status"), right - actionW - coreW - badgeW - (desktopLayout ? 22 : 7),
+                y, badgeW, MUTED, false, 1.1f);
+    }
+
+    private final class TaskDetailButton extends Button {
+        private final String sprite;
+
+        TaskDetailButton(Box bounds, String text, String sprite, Runnable action) {
+            super(bounds.x(), bounds.y(), bounds.w(), bounds.h(), Component.literal(text),
+                    button -> action.run(), supplier -> supplier.get());
+            this.sprite = sprite;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            drawTaskAction(graphics, new Box(getX(), getY(), getWidth(), getHeight()), getMessage().getString(), sprite);
+            if (isHoveredOrFocused()) graphics.renderOutline(getX() + 1, getY() + 1, getWidth() - 2, getHeight() - 2, GOLD);
+        }
+    }
+
+    private static Box intersectTaskBox(Box box, Box bounds) {
+        int x = Math.max(box.x(), bounds.x()), y = Math.max(box.y(), bounds.y());
+        int right = Math.min(box.x() + box.w(), bounds.x() + bounds.w());
+        int bottom = Math.min(box.y() + box.h(), bounds.y() + bounds.h());
+        return right > x && bottom > y ? new Box(x, y, right - x, bottom - y) : null;
+    }
+
+    private void addTaskHit(Box box, Box bounds, int id, String action) {
+        Box hit = intersectTaskBox(box, bounds);
+        if (hit != null) taskHits.add(new TaskHit(hit, bounds, id, action));
+    }
+
+    private void drawTaskScrollMarker(GuiGraphics g, Box bounds, int position, int max) {
+        if (max <= 0) return;
+        int thumb = Math.min(bounds.h(), Math.max(10, bounds.h() / 4));
+        int y = bounds.y() + (bounds.h() - thumb) * Math.min(position, max) / max;
+        g.fill(bounds.x() + bounds.w() - 2, y, bounds.x() + bounds.w(), y + thumb, 0xffcab58f);
+    }
+
+    private void drawTaskNotice(GuiGraphics g) {
+        boolean active = System.currentTimeMillis() < taskNoticeUntil;
+        String notice = active ? hint : localText("scope");
+        if (!desktopLayout) {
+            drawText(g, notice, outerX + 10, footerY + 10, outerW - 20, MUTED, false);
+            return;
+        }
+        drawDesktopText(g, localText("scope"), taskDirectoryBox.x() + 24,
+                taskDirectoryBox.y() + taskDirectoryBox.h() - 35, taskDirectoryBox.w() - 48, MUTED, false, 0.9f);
+        if (active) {
+            int w = Math.min(taskCenterBox.w() - 32, Math.max(180, font.width(notice) + 28));
+            int x = taskCenterBox.x() + (taskCenterBox.w() - w) / 2, y = bodyBottom - 36;
+            g.fill(x, y, x + w, y + 27, 0xff62472f);
+            g.renderOutline(x, y, w, 27, GOLD);
+            drawDesktopText(g, notice, x + 12, y + 9, w - 24, 0xfffff0cc, false, 1.0f);
+        }
+    }
+
+    private void setTaskNotice(String text) {
+        hint = text;
+        taskNoticeUntil = System.currentTimeMillis() + 3500;
+    }
+
+    private void drawText(GuiGraphics g, String text, int x, int y, int maxWidth, int color, boolean bold) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) return;
+        var style = bold ? net.minecraft.ChatFormatting.BOLD : net.minecraft.ChatFormatting.RESET;
+        Component visible = Component.literal(text).withStyle(style);
+        if (font.width(visible) > maxWidth) {
+            String ellipsis = "…";
+            String cut = text;
+            while (!cut.isEmpty() && font.width(Component.literal(cut + ellipsis).withStyle(style)) > maxWidth)
+                cut = cut.substring(0, cut.offsetByCodePoints(cut.length(), -1));
+            visible = Component.literal(cut + ellipsis).withStyle(style);
+        }
+        g.drawString(font, visible, x, y, color, false);
     }
 
     @Override
@@ -1155,15 +1482,36 @@ public final class DollEditorScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
-        drawHeader(graphics);
-        if (page == Page.EDITOR) drawEditorPage(graphics, mouseX, mouseY, partialTick);
-        else drawTaskPage(graphics, mouseX, mouseY, partialTick);
-        if (page == Page.EDITOR && (fullLayout || overlay == Overlay.LIBRARY)) updatePaletteWidgets();
-        for (var renderable : renderables) renderable.render(graphics, mouseX, mouseY, partialTick);
+        drawTerminal(viewport.new Graphics(minecraft, graphics.bufferSource()),
+                (int) Math.floor(viewport.x(mouseX)), (int) Math.floor(viewport.y(mouseY)), partialTick);
+    }
+
+    private void drawTerminal(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (desktopLayout) drawDesktop(graphics, mouseX, mouseY);
+        else {
+            drawHeader(graphics);
+            if (page == Page.EDITOR) graphEditor.render(graphics, mouseX, mouseY, partialTick);
+            else drawTaskPage(graphics, mouseX, mouseY, partialTick);
+        }
+        for (InputSurface surface : inputBoxes) {
+            clip(graphics, surface.clip());
+            Box box = surface.box();
+            graphics.fill(box.x(), box.y(), box.x() + box.w(), box.y() + box.h(), SURFACE);
+            graphics.renderOutline(box.x(), box.y(), box.w(), box.h(), 0xffcdbb97);
+            if (surface.clip() != null) graphics.disableScissor();
+        }
+        for (var renderable : renderables) {
+            Box bounds = renderable instanceof AbstractWidget widget ? widgetClips.get(widget) : null;
+            clip(graphics, bounds);
+            boolean acceptsMouse = bounds == null || bounds.contains(mouseX, mouseY);
+            renderable.render(graphics, acceptsMouse ? mouseX : -100, acceptsMouse ? mouseY : -100, partialTick);
+            if (bounds != null) graphics.disableScissor();
+        }
         for (var renderable : renderables) {
             if (renderable instanceof DollEditorScreen.TerminalButton button && button.visible
-                    && button.tooltipKey != null && mouseX >= button.getX() && mouseX < button.getX() + button.getWidth()
-                    && mouseY >= button.getY() && mouseY < button.getY() + button.getHeight()) {
+                    && button.tooltipKey != null && (button.isHoveredOrFocused()
+                    || mouseX >= button.getX() && mouseX < button.getX() + button.getWidth()
+                    && mouseY >= button.getY() && mouseY < button.getY() + button.getHeight())) {
                 graphics.renderTooltip(font, Component.translatable(button.tooltipKey), mouseX, mouseY);
                 break;
             }
@@ -1172,120 +1520,66 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        if (button != 0) return false;
-        if (page == Page.EDITOR && (fullLayout || overlay == Overlay.NONE)) {
-            NodeHit hit = nodeAt(mouseX, mouseY);
-            if (hit != null) {
-                pressX = mouseX;
-                pressY = mouseY;
-                movingNode = !hit.row().gap();
-                draggingNode = false;
-                if (hit.row().gap()) {
-                    cursor = hit.row();
-                    selected = null;
-                    fieldLabels.clear();
-                    refreshWidgets();
-                } else if (selected != hit.row().block()) select(hit.row().block());
-                return true;
+        mouseX = viewport.x(mouseX);
+        mouseY = viewport.y(mouseY);
+        if (page == Page.EDITOR && graphEditor.modalOpen()) return graphEditor.mouseClicked(mouseX, mouseY, button);
+        for (var child : List.copyOf(children())) {
+            if (child instanceof AbstractWidget widget) {
+                Box bounds = widgetClips.get(widget);
+                if (bounds != null && !bounds.contains(mouseX, mouseY)) continue;
             }
-        } else if (page == Page.TASKS && preview && (fullLayout || overlay == Overlay.NONE)) {
-            if (taskListBox.contains(mouseX, mouseY)) {
-                List<String> filtered = filteredTasks();
-                int row = (int) ((mouseY - taskListBox.y() - 4) / 38) + taskScroll;
-                if (row >= 0 && row < filtered.size()) {
-                    selectedTask = Integer.parseInt(filtered.get(row));
-                    detailScroll = 0;
-                }
-                if (!fullLayout) overlay = Overlay.DETAIL;
-                refreshWidgets();
+            if (child.mouseClicked(mouseX, mouseY, button)) {
+                // A click may replace every widget. Only focus a surviving child.
+                if (children().contains(child)) setFocused(child);
+                if (button == 0) setDragging(true);
                 return true;
             }
         }
-        return false;
-    }
-
-    private NodeHit nodeAt(double x, double y) {
-        if (!canvasViewport(canvasBox).contains(x, y)) return null;
-        for (NodeHit hit : nodeHits) if (hit.box().contains(x, y)) return hit;
-        return null;
+        if (page == Page.EDITOR) return graphEditor.mouseClicked(mouseX, mouseY, button);
+        setFocused(null);
+        return taskMouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (button == 0 && movingNode) {
-            draggingNode |= Math.abs(mouseX - pressX) + Math.abs(mouseY - pressY) > 5;
-            return true;
-        }
+        mouseX = viewport.x(mouseX);
+        mouseY = viewport.y(mouseY);
+        dragX = viewport.dx(dragX);
+        dragY = viewport.dy(dragY);
+        if (page == Page.EDITOR) return graphEditor.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && movingNode) {
-            if (draggingNode) {
-                NodeHit target = nodeAt(mouseX, mouseY);
-                NodeHit source = nodeAt(pressX, pressY);
-                if (source != null && target != null && !source.row().gap()) {
-                    int insertion = target.row().gap() ? target.row().at()
-                            : target.row().at() + (mouseY > target.box().y() + target.box().h() / 2 ? 1 : 0);
-                    if (score.move(source.row(), new DollScore.Row(target.row().lane(), insertion, target.row().depth(), null))) {
-                        selected = source.row().block();
-                        cursor = null;
-                        refreshWidgets();
-                    }
-                }
-            }
-            movingNode = false;
-            draggingNode = false;
-            return true;
-        }
+        mouseX = viewport.x(mouseX);
+        mouseY = viewport.y(mouseY);
+        if (page == Page.EDITOR) return graphEditor.mouseReleased(mouseX, mouseY, button);
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
-        if (page == Page.EDITOR) {
-            if ((fullLayout || overlay == Overlay.LIBRARY) && paletteBounds().contains(mouseX, mouseY)) {
-                paletteScroll = Math.max(0, paletteScroll - (int) Math.signum(deltaY));
-                return true;
-            }
-            if ((fullLayout || overlay == Overlay.NONE) && canvasViewport(canvasBox).contains(mouseX, mouseY)) {
-                canvasScroll = Math.max(0, canvasScroll - (int) (deltaY * 24));
-                return true;
-            }
-        } else {
-            if (taskListBox.contains(mouseX, mouseY)) {
-                taskScroll = Math.max(0, taskScroll - (int) Math.signum(deltaY));
-                return true;
-            }
-            if (taskStandBox.contains(mouseX, mouseY)) {
-                dollScroll = Math.max(0, dollScroll - (int) Math.signum(deltaY));
-                return true;
-            }
-            if (preview && (fullLayout || overlay == Overlay.DETAIL) && detailBounds().contains(mouseX, mouseY)) {
-                detailScroll = Math.max(0, detailScroll - (int) (deltaY * 18));
-                return true;
-            }
-            if ((fullLayout || overlay == Overlay.DIRECTORY) && directoryBounds().contains(mouseX, mouseY)) return true;
-        }
+        mouseX = viewport.x(mouseX);
+        mouseY = viewport.y(mouseY);
+        if (page == Page.EDITOR) return graphEditor.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
+        if (taskMouseScrolled(mouseX, mouseY, deltaX, deltaY)) return true;
         return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (page == Page.EDITOR && graphEditor.keyPressed(keyCode, scanCode, modifiers)) return true;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && overlay != Overlay.NONE) {
             overlay = Overlay.NONE;
             refreshWidgets();
             return true;
         }
-        if (!(getFocused() instanceof EditBox)) {
-            if (keyCode == GLFW.GLFW_KEY_DELETE && selected != null) { delete(); return true; }
-            if (hasControlDown() && keyCode == GLFW.GLFW_KEY_Z && score.canUndo()) { undo(); return true; }
-            if (preview && keyCode == GLFW.GLFW_KEY_F6) {
-                previewDollCount = previewDollCount == 16 ? 32 : previewDollCount == 32 ? 64 : 16;
-                return true;
-            }
+        if (page == Page.TASKS && taskKeyPressed(keyCode, scanCode, modifiers)) return true;
+        if (preview && keyCode == GLFW.GLFW_KEY_F6 && !(getFocused() instanceof EditBox)) {
+            previewSetDollCount(previewDollCount == 16 ? 32 : previewDollCount == 32 ? 64 : 16);
+            refreshWidgets();
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
@@ -1293,45 +1587,46 @@ public final class DollEditorScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
 
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        return page == Page.EDITOR ? graphEditor.charTyped(character, modifiers) : super.charTyped(character, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        return page == Page.EDITOR ? graphEditor.keyReleased(keyCode, scanCode, modifiers) : super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
     private final class TerminalButton extends Button {
         private final ButtonStyle style;
         private final String artName;
-        private final Runnable action;
-        private String icon;
-        private String operation;
         private String tooltipKey;
 
         TerminalButton(int x, int y, int w, int h, String text, ButtonStyle style, String artName, Runnable action) {
             super(x, y, w, h, Component.literal(text), button -> action.run(), supplier -> supplier.get());
             this.style = style;
             this.artName = artName;
-            this.action = action;
         }
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             if (!visible) return;
-            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-            if (style == ButtonStyle.PALETTE) drawNine(graphics, artName, x, y, w, h, 13, 12);
-            else {
-                String image = style == ButtonStyle.TAB ? (page == Page.TASKS && getMessage().getString().equals(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"))
-                        ? "tab-task" : page == Page.EDITOR && getMessage().getString().equals(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"))
-                        ? "tab-editor" : artName)
-                        : artName;
-                int[] size = artSize(image);
-                drawNine(graphics, image, x, y, w, h, Math.min(12, size[0] / 4), Math.min(8, size[1] / 4));
+            if (desktopLayout) {
+                drawDesktopButton(graphics, this);
+                return;
             }
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            String image = style == ButtonStyle.TAB ? (page == Page.TASKS && getMessage().getString().equals(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"))
+                    ? "tab-task" : page == Page.EDITOR && getMessage().getString().equals(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"))
+                    ? "tab-editor" : artName)
+                    : artName;
+            int[] size = artSize(image);
+            drawNine(graphics, image, x, y, w, h, Math.min(12, size[0] / 4), Math.min(8, size[1] / 4));
             if (isHoveredOrFocused() && active) graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x22fff2c9);
             if (!active) graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x557a725e);
-            if (style == ButtonStyle.PALETTE && icon != null) {
-                drawArt(graphics, icon, x + 8, y + Math.max(6, (h - 16) / 2), 15, 16);
-                drawText(graphics, getMessage().getString(), x + 28, y + Math.max(7, (h - 9) / 2), w - 34,
-                        active ? INK : MUTED, true);
-            } else {
-                int color = active ? INK : 0xff9f947f;
-                int textY = y + Math.max(2, (h - 9) / 2);
-                drawText(graphics, getMessage().getString(), x + 4, textY, w - 8, color, style == ButtonStyle.PRIMARY || isHoveredOrFocused());
-            }
+            int color = active ? INK : 0xff9f947f;
+            int textY = y + Math.max(2, (h - 9) / 2);
+            drawText(graphics, getMessage().getString(), x + 4, textY, w - 8, color, style == ButtonStyle.PRIMARY || isHoveredOrFocused());
         }
     }
 }

@@ -111,3 +111,6 @@ tools/gensokyou_dev.bat
 /hs_err_pid*.log
 /neoforge-installer.jar.log
 /run_kg.log
+
+# Doll terminal UI review captures (regenerate via dollEditorPreview gradle properties)
+openspec/changes/replace-doll-terminal-ui/screenshots/

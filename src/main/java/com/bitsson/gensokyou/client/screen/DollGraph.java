@@ -1,0 +1,245 @@
+package com.bitsson.gensokyou.client.screen;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Client-local v2 graph. Geometry is in world units and never determines execution order. */
+final class DollGraph {
+    record Field(String key, String label, String type, JsonPrimitive initial) { }
+    record Definition(String kind, String title, String subtitle, boolean value, List<Field> fields,
+                      String output, String outputLabel, String outputType, List<String> branches) {
+        boolean endpoint() { return kind.equals("start") || kind.equals("end"); }
+        boolean flowGroup() { return List.of("branch", "repeat", "variable", "binding", "number").contains(kind); }
+        double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : value ? 166 : 224; }
+        double height() { return endpoint() ? kind.equals("start") ? 104 : 63 : value ? 120 : 87 + fields.size() * 33; }
+    }
+    static final Map<String, Definition> DEFINITIONS = new LinkedHashMap<>();
+    static final List<String> ACTIONS = List.of("take", "put", "move", "wait", "notify");
+    static final List<String> FLOWS = List.of("branch", "repeat", "variable", "binding", "number");
+    static {
+        define("start", "开始", "", false, List.of(), "", "", "", List.of());
+        define("end", "本轮结束", "", false, List.of(), "", "", "", List.of());
+        define("take", "从容器取物", "容器 → 人形背包", false,
+                List.of(field("target", "从", "target", "东仓 · 南面"), field("item", "取", "item", "minecraft:sand"), field("count", "数量", "number", 8)),
+                "count", "实收数量", "number", List.of());
+        define("put", "存入目标容器", "人形背包 → 容器", false,
+                List.of(field("target", "向", "target", "东炉 · 原料槽"), field("item", "存", "item", "minecraft:sand"), field("count", "数量", "number", 8)),
+                "count", "实存数量", "number", List.of());
+        define("move", "移动到位置", "前往一个作业点", false, List.of(field("target", "位置", "position", "工房入口")), "", "", "", List.of());
+        define("wait", "等待时长", "到时继续下一步", false, List.of(field("count", "秒数", "number", 5)), "", "", "", List.of());
+        define("notify", "通知终端", "记录一条任务消息", false, List.of(field("text", "内容", "text", "备料完成")), "", "", "", List.of());
+        define("branch", "条件分支", "根据条件选择一条路", false, List.of(field("test", "条件", "boolean", true)), "", "", "", List.of("yes", "no"));
+        define("repeat", "有限重复", "为一轮工作设置上限", false, List.of(field("count", "上限", "number", 3)), "", "", "", List.of("body", "after"));
+        define("variable", "定义变量", "保存当前执行中的值", false, List.of(field("name", "名称", "text", "批量"), field("count", "初值", "number", 8)), "count", "当前值", "number", List.of());
+        define("binding", "现场标记", "返回已绑定的容器口", true, List.of(field("value", "目标", "target", "东仓 · 南面")), "target", "容器口", "target", List.of());
+        define("number", "整数值", "可连接到数量参数", true, List.of(field("value", "数值", "number", 8)), "value", "整数", "number", List.of());
+        define("swap", "切换手持", "背包格位与执行手", false, List.of(field("slot", "格位", "number", 1), field("hand", "执行手", "text", "right")), "", "", "", List.of());
+        define("craft", "合成物品", "按配方制作补给", false, List.of(field("id", "配方", "text", "minecraft:stick"), field("count", "数量", "number", 1)), "", "", "", List.of());
+        for (String kind : List.of("menu_take", "menu_put")) define(kind, kind.equals("menu_take") ? "从熔炉取物" : "放入熔炉", "访问指定熔炉槽位", false,
+                List.of(field("target", "容器", "target", "0, 0, 0"), field("item", "物品", "item", "minecraft:sand"), field("count", "数量", "number", 1), field("slot", "槽位", "slot", 0)),
+                "count", "实际数量", "number", List.of());
+    }
+    private static Field field(String key, String label, String type, Object initial) {
+        return new Field(key, label, type, initial instanceof Number n ? new JsonPrimitive(n) : initial instanceof Boolean b ? new JsonPrimitive(b) : new JsonPrimitive(initial.toString()));
+    }
+    private static void define(String kind, String title, String subtitle, boolean value, List<Field> fields, String output, String outputLabel, String outputType, List<String> branches) {
+        DEFINITIONS.put(kind, new Definition(kind, title, subtitle, value, fields, output, outputLabel, outputType, branches));
+    }
+    static final class Node {
+        final String id, kind;
+        double x, y;
+        final JsonObject values;
+        JsonObject legacy;
+        Node(String id, String kind, double x, double y, JsonObject values) { this.id = id; this.kind = kind; this.x = x; this.y = y; this.values = values; }
+        Definition definition() { return DEFINITIONS.get(kind); }
+        String value(String key) { return values.get(key) instanceof JsonPrimitive p ? p.getAsString() : ""; }
+    }
+    record Edge(String id, String from, String output, String to, String input, String type) { }
+    record Point(double x, double y) { }
+    record Port(String node, String key, boolean output, String type, String label, double x, double y) { }
+    record Issue(String node, String key, Object... args) { }
+    record Check(List<Issue> issues, int cost) { }
+    String name = "", mode = "once";
+    final List<Node> nodes = new ArrayList<>();
+    final List<Edge> edges = new ArrayList<>();
+    private int serial = 10;
+    private final Deque<String> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+    private String importIssue = "";
+
+    Node node(String id) { return nodes.stream().filter(n -> n.id.equals(id)).findFirst().orElse(null); }
+    Node make(String kind, double x, double y, String id) {
+        JsonObject values = new JsonObject();
+        for (Field field : DEFINITIONS.get(kind).fields()) values.add(field.key(), field.initial().deepCopy());
+        if (id == null) { do { id = "n" + ++serial; } while (node(id) != null); }
+        Node node = new Node(id, kind, x, y, values);
+        nodes.add(node);
+        return node;
+    }
+    static DollGraph example() {
+        DollGraph graph = new DollGraph(); graph.name = "给东炉备料";
+        graph.make("start", 312, -18, "start"); graph.make("take", 270, 95, "take");
+        graph.make("put", 270, 307, "put"); graph.make("end", 297, 519, "end"); graph.make("binding", 20, 125, "binding");
+        graph.edges.addAll(List.of(new Edge("e1", "start", "next", "take", "in", "flow"), new Edge("e2", "take", "next", "put", "in", "flow"),
+                new Edge("e3", "put", "next", "end", "in", "flow"), new Edge("e4", "binding", "target", "take", "target", "target"), new Edge("e5", "take", "count", "put", "count", "number")));
+        return graph;
+    }
+    static DollGraph blank() {
+        DollGraph graph = new DollGraph(); graph.name = "未命名任务";
+        graph.make("start", 275, 35, "start"); graph.make("end", 260, 370, "end"); return graph;
+    }
+    static DollGraph read(String source) {
+        if (source == null || source.isBlank()) return blank();
+        try {
+            JsonObject root = JsonParser.parseString(source).getAsJsonObject();
+            if (root.has("nodes")) return readV2(root);
+            DollGraph graph = new DollGraph(); graph.name = string(root, "name", "");
+            Node start = graph.make("start", 312, -18, "start");
+            JsonArray steps = root.get("steps") instanceof JsonArray array ? array : new JsonArray();
+            Node end = graph.make("end", 297, 160 + steps.size() * 215, "end");
+            graph.importLane(steps, start.id, "next", end.id, 270, 95, 0);
+            return graph;
+        } catch (RuntimeException error) {
+            DollGraph graph = blank(); graph.importIssue = "import_failed"; return graph;
+        }
+    }
+    private void importLane(JsonArray lane, String previous, String output, String destination, int x, int y, int depth) {
+        if (depth > 16 || nodes.size() > 4096) { importIssue = "import_limit"; return; }
+        int index = 0;
+        for (JsonElement entry : lane) {
+            if (!(entry instanceof JsonObject old)) { importIssue = "import_failed"; continue; }
+            String kind = string(old, "op", "");
+            if (!DEFINITIONS.containsKey(kind)) { importIssue = "import_unknown"; continue; }
+            Node next = make(kind, x, y + index++ * 215, null); next.legacy = old.deepCopy();
+            for (Field field : next.definition().fields()) if (old.has(field.key())) next.values.add(field.key(), old.get(field.key()).deepCopy());
+            if (old.has("id") && next.values.has("item")) next.values.add("item", old.get("id").deepCopy());
+            if (old.has("ticks")) next.values.addProperty("count", Math.max(0.05, old.get("ticks").getAsDouble() / 20));
+            if (old.has("times")) next.values.add("count", old.get("times").deepCopy());
+            if (old.has("dx")) next.values.addProperty("target", string(old, "dx", "0") + ", " + string(old, "dy", "0") + ", " + string(old, "dz", "0"));
+            edges.add(new Edge("e" + ++serial, previous, output, next.id, "in", "flow"));
+            if (kind.equals("repeat")) {
+                JsonArray body = old.get("body") instanceof JsonArray a ? a : new JsonArray();
+                Node bodyEnd = make("end", x + 285, next.y + Math.max(1, body.size()) * 215, null);
+                importLane(body, next.id, "body", bodyEnd.id, x + 285, (int) next.y + 110, depth + 1);
+            }
+            previous = next.id; output = kind.equals("repeat") ? "after" : "next";
+        }
+        Node end = node(destination); if (end != null) end.y = Math.max(end.y, y + index * 215);
+        edges.add(new Edge("e" + ++serial, previous, output, destination, "in", "flow"));
+    }
+    private static DollGraph readV2(JsonObject root) {
+        DollGraph graph = new DollGraph(); graph.name = string(root, "name", ""); graph.mode = string(root, "mode", "once");
+        graph.serial = root.has("serial") ? Math.max(10, root.get("serial").getAsInt()) : 10;
+        graph.importIssue = string(root, "importIssue", "");
+        for (JsonElement entry : root.getAsJsonArray("nodes")) {
+            JsonObject n = entry.getAsJsonObject(); String kind = n.get("kind").getAsString();
+            if (!DEFINITIONS.containsKey(kind) || graph.nodes.size() >= 4096 || graph.node(n.get("id").getAsString()) != null) throw new IllegalArgumentException("Invalid graph node");
+            Node node = graph.make(kind, finite(n.get("x")), finite(n.get("y")), n.get("id").getAsString());
+            if (n.get("values") instanceof JsonObject values) for (var value : values.entrySet()) node.values.add(value.getKey(), value.getValue().deepCopy());
+            if (n.get("legacy") instanceof JsonObject legacy) node.legacy = legacy.deepCopy();
+        }
+        for (JsonElement entry : root.getAsJsonArray("edges")) {
+            JsonObject e = entry.getAsJsonObject(); JsonArray from = e.getAsJsonArray("from"), to = e.getAsJsonArray("to");
+            graph.edges.add(new Edge(e.get("id").getAsString(), from.get(0).getAsString(), from.get(1).getAsString(), to.get(0).getAsString(), to.get(1).getAsString(), e.get("type").getAsString()));
+        }
+        return graph;
+    }
+    private static double finite(JsonElement value) { double number = value.getAsDouble(); if (!Double.isFinite(number)) throw new IllegalArgumentException("Invalid coordinate"); return number; }
+    private static String string(JsonObject object, String key, String fallback) { return object.get(key) instanceof JsonPrimitive p ? p.getAsString() : fallback; }
+    String json() {
+        JsonObject root = new JsonObject(); root.addProperty("version", 2); root.addProperty("name", name); root.addProperty("mode", mode); root.addProperty("serial", serial);
+        if (!importIssue.isEmpty()) root.addProperty("importIssue", importIssue);
+        JsonArray ns = new JsonArray(), es = new JsonArray();
+        for (Node node : nodes) { JsonObject n = new JsonObject(); n.addProperty("id", node.id); n.addProperty("kind", node.kind); n.addProperty("x", node.x); n.addProperty("y", node.y); n.add("values", node.values.deepCopy()); if (node.legacy != null) n.add("legacy", node.legacy.deepCopy()); ns.add(n); }
+        for (Edge edge : edges) { JsonObject e = new JsonObject(); e.addProperty("id", edge.id()); JsonArray from = new JsonArray(), to = new JsonArray(); from.add(edge.from()); from.add(edge.output()); to.add(edge.to()); to.add(edge.input()); e.add("from", from); e.add("to", to); e.addProperty("type", edge.type()); es.add(e); }
+        root.add("nodes", ns); root.add("edges", es); return root.toString();
+    }
+    void remember() { undo.push(json()); if (undo.size() > 48) undo.removeLast(); redo.clear(); }
+    boolean canUndo() { return !undo.isEmpty(); }
+    boolean canRedo() { return !redo.isEmpty(); }
+    void undo() { if (canUndo()) { redo.push(json()); restore(undo.pop()); } }
+    void redo() { if (canRedo()) { undo.push(json()); restore(redo.pop()); } }
+    void replace(DollGraph next) { remember(); restore(next.json()); }
+    private void restore(String json) { DollGraph graph = read(json); name = graph.name; mode = graph.mode; serial = graph.serial; importIssue = graph.importIssue; nodes.clear(); nodes.addAll(graph.nodes); edges.clear(); edges.addAll(graph.edges); }
+    List<Port> ports(Node node) {
+        Definition def = node.definition(); List<Port> ports = new ArrayList<>(); double w = def.width(), h = def.height();
+        if (!def.value() && !node.kind.equals("start")) ports.add(new Port(node.id, "in", false, "flow", "", node.x + w * (node.kind.equals("end") ? .483 : .5), node.y + (def.endpoint() ? h * .15 : 15)));
+        if (node.kind.equals("start")) ports.add(new Port(node.id, "next", true, "flow", "", node.x + w * .487, node.y + h * .9));
+        else if (!def.endpoint() && !def.value()) {
+            if (def.branches().isEmpty()) ports.add(new Port(node.id, "next", true, "flow", "", node.x + w / 2, node.y + h - 17));
+            else for (int i = 0; i < def.branches().size(); i++) ports.add(new Port(node.id, def.branches().get(i), true, "flow", def.branches().get(i), node.x + w * (i + 1) / (def.branches().size() + 1), node.y + h - 17));
+        }
+        if (!def.value()) for (int i = 0; i < def.fields().size(); i++) { Field f = def.fields().get(i); ports.add(new Port(node.id, f.key(), false, f.type(), f.label(), node.x + w + 12, node.y + 67 + i * 33)); }
+        if (!def.output().isEmpty()) ports.add(new Port(node.id, def.output(), true, def.outputType(), def.outputLabel(), node.x + w + 12, node.y + h - (def.value() ? 23 : 25)));
+        return ports;
+    }
+    Port port(String id, String key, boolean output) { Node n = node(id); return n == null ? null : ports(n).stream().filter(p -> p.key().equals(key) && p.output() == output).findFirst().orElse(null); }
+    Edge connection(String id, String key) { return edges.stream().filter(e -> !e.type().equals("flow") && e.to().equals(id) && e.input().equals(key)).findFirst().orElse(null); }
+    String connect(Port first, Port second) {
+        if (first.node().equals(second.node())) return "wire_self";
+        if (first.output() == second.output()) return "wire_direction";
+        if (!first.type().equals(second.type())) return "wire_type";
+        Port out = first.output() ? first : second, in = first.output() ? second : first;
+        if (edges.stream().anyMatch(e -> e.from().equals(out.node()) && e.output().equals(out.key()) && e.to().equals(in.node()) && e.input().equals(in.key()) && e.type().equals(out.type()))) return "";
+        List<Edge> next = new ArrayList<>(edges);
+        next.removeIf(e -> e.type().equals(in.type()) && e.to().equals(in.node()) && e.input().equals(in.key()) || out.type().equals("flow") && e.type().equals("flow") && e.from().equals(out.node()) && e.output().equals(out.key()));
+        next.add(new Edge("e" + (serial + 1), out.node(), out.key(), in.node(), in.key(), out.type()));
+        if (cycle(next, out.type().equals("flow"))) return out.type().equals("flow") ? "wire_cycle" : "value_cycle";
+        remember(); serial++; edges.clear(); edges.addAll(next); return "";
+    }
+    private boolean cycle(List<Edge> candidates, boolean flow) {
+        Set<String> done = new HashSet<>(), active = new HashSet<>();
+        for (Node n : nodes) if (cycleVisit(n.id, candidates, flow, done, active)) return true;
+        return false;
+    }
+    private boolean cycleVisit(String id, List<Edge> candidates, boolean flow, Set<String> done, Set<String> active) {
+        if (active.contains(id)) return true; if (!done.add(id)) return false; active.add(id);
+        for (Edge edge : candidates) if (edge.type().equals("flow") == flow && edge.from().equals(id) && cycleVisit(edge.to(), candidates, flow, done, active)) return true;
+        active.remove(id); return false;
+    }
+    Check check() {
+        List<Issue> issues = new ArrayList<>(); Set<String> reachable = new HashSet<>();
+        Node start = nodes.stream().filter(n -> n.kind.equals("start")).findFirst().orElse(null);
+        if (start == null) issues.add(new Issue("", "missing_start"));
+        else { Deque<String> pending = new ArrayDeque<>(); pending.add(start.id); while (!pending.isEmpty()) { String id = pending.remove(); if (!reachable.add(id)) continue; edges.stream().filter(e -> e.type().equals("flow") && e.from().equals(id)).forEach(e -> pending.add(e.to())); } }
+        if (!importIssue.isEmpty()) issues.add(new Issue("", importIssue));
+        if (name.isBlank()) issues.add(new Issue("", "missing_name"));
+        if (nodes.stream().noneMatch(n -> !n.definition().endpoint() && !n.definition().value())) issues.add(new Issue(start == null ? "" : start.id, "missing_action"));
+        long cost = 3;
+        for (Node n : nodes) {
+            Definition def = n.definition();
+            if (!def.value() && !reachable.contains(n.id)) issues.add(new Issue(n.id, "unreachable", def.kind()));
+            for (Port port : ports(n)) if (port.output() && port.type().equals("flow") && edges.stream().noneMatch(e -> e.type().equals("flow") && e.from().equals(n.id) && e.output().equals(port.key()))) issues.add(new Issue(n.id, "missing_exit", def.kind(), port.key()));
+            for (Field field : def.fields()) {
+                if (connection(n.id, field.key()) != null) continue;
+                String v = n.value(field.key()); if (v.isBlank()) issues.add(new Issue(n.id, "missing_value", def.kind(), field.key()));
+                if (field.type().equals("number")) { try { double count = Double.parseDouble(v); if (!Double.isFinite(count) || count <= 0 || count > 4096 || !n.kind.equals("wait") && count != Math.rint(count)) throw new NumberFormatException(); } catch (NumberFormatException ex) { issues.add(new Issue(n.id, "invalid_number", def.kind(), field.key())); } }
+                if (field.type().equals("slot") && !v.matches("[012]")) issues.add(new Issue(n.id, "invalid_slot"));
+            }
+            if (!def.endpoint() && !def.value()) cost += List.of("take", "put", "menu_take", "menu_put").contains(n.kind) ? Math.max(1, Math.min(4097, number(n.value("count"), 1))) * 2L : 1;
+        }
+        Set<String> inputs = new HashSet<>(), outputs = new HashSet<>();
+        for (Edge edge : edges) {
+            Port out = port(edge.from(), edge.output(), true), in = port(edge.to(), edge.input(), false);
+            if (out == null || in == null || !out.type().equals(in.type()) || !out.type().equals(edge.type()) || edge.from().equals(edge.to())) issues.add(new Issue(edge.to(), "invalid_edge"));
+            if (!inputs.add(edge.to() + ":" + edge.input() + ":" + edge.type())) issues.add(new Issue(edge.to(), "duplicate_input"));
+            if (edge.type().equals("flow") && !outputs.add(edge.from() + ":" + edge.output())) issues.add(new Issue(edge.from(), "duplicate_output"));
+        }
+        if (cycle(edges, true)) issues.add(new Issue("", "wire_cycle"));
+        if (cycle(edges, false)) issues.add(new Issue("", "value_cycle"));
+        if (cost > 4096) issues.add(new Issue("", "cost_limit"));
+        return new Check(List.copyOf(issues), (int) Math.min(Integer.MAX_VALUE / 2, cost));
+    }
+    private static int number(String value, int fallback) { try { return (int) Double.parseDouble(value); } catch (RuntimeException ex) { return fallback; } }
+}

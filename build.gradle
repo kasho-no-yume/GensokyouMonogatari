@@ -226,14 +226,18 @@ neoForge {
             }
             if (providers.gradleProperty('dollEditorPreview').isPresent()) {
                 def previewPage = providers.gradleProperty('dollEditorPreviewPage').getOrElse('editor')
-                def previewWidth = providers.gradleProperty('dollEditorPreviewWidth').getOrElse('1280')
-                def previewHeight = providers.gradleProperty('dollEditorPreviewHeight').getOrElse('720')
+                def previewWidth = providers.gradleProperty('dollEditorPreviewWidth').getOrElse('1920')
+                def previewHeight = providers.gradleProperty('dollEditorPreviewHeight').getOrElse('1080')
                 def previewDolls = providers.gradleProperty('dollEditorPreviewDolls').getOrElse('16')
                 gameDirectory = project.file("build/doll-editor-preview-${previewPage}-${previewWidth}x${previewHeight}")
                 systemProperty 'gensokyou.dollEditorPreview', 'true'
                 systemProperty 'gensokyou.dollEditorPreviewPage', previewPage
                 systemProperty 'gensokyou.dollEditorPreviewDolls', previewDolls
-                systemProperty 'gensokyou.dollEditorPreviewScreenshot', "doll-terminal-${previewPage}-${previewWidth}x${previewHeight}.png"
+                systemProperty 'gensokyou.dollEditorPreviewGuiScale', providers.gradleProperty('dollEditorPreviewGuiScale').getOrElse('1')
+                systemProperty 'gensokyou.dollEditorPreviewInputs', providers.gradleProperty('dollEditorPreviewInputs').getOrElse('true')
+                systemProperty 'gensokyou.dollEditorPreviewEditorScreenshot', "doll-terminal-editor-${previewWidth}x${previewHeight}.png"
+                systemProperty 'gensokyou.dollEditorPreviewTasksScreenshot', "doll-terminal-tasks-${previewWidth}x${previewHeight}.png"
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
                 programArguments.addAll '--width', previewWidth, '--height', previewHeight
             }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
@@ -590,6 +594,34 @@ tasks.register('verifyNoTestContent') {
 
 tasks.named('check') {
     dependsOn 'verifyNoTestContent'
+}
+
+// Both page captures are produced before input acceptance, so UI iteration always leaves reviewable PNGs.
+if (providers.gradleProperty('dollEditorPreview').isPresent()) {
+    def previewPage = providers.gradleProperty('dollEditorPreviewPage').getOrElse('editor')
+    def previewWidth = providers.gradleProperty('dollEditorPreviewWidth').getOrElse('1920')
+    def previewHeight = providers.gradleProperty('dollEditorPreviewHeight').getOrElse('1080')
+    def previewDirectory = layout.projectDirectory.dir("build/doll-editor-preview-${previewPage}-${previewWidth}x${previewHeight}").asFile
+    def previewPass = new File(previewDirectory, 'doll-editor-preview-pass.txt')
+    def previewFail = new File(previewDirectory, 'doll-editor-preview-fail.txt')
+    def previewCaptures = ['editor', 'tasks'].collect { page ->
+        new File(previewDirectory, "screenshots/doll-terminal-${page}-${previewWidth}x${previewHeight}.png")
+    }
+    tasks.named('runClient').configure {
+        doFirst {
+            ([previewPass, previewFail] + previewCaptures).each { artifact ->
+                if (artifact.exists() && !artifact.delete()) {
+                    throw new GradleException("Cannot clear stale doll preview artifact: ${artifact}")
+                }
+            }
+        }
+        doLast {
+            if (!previewPass.exists() || !previewPass.getText('UTF-8').startsWith('DOLL_EDITOR_PREVIEW PASS captures=2 submissions=0')
+                    || previewCaptures.any { !it.exists() || it.length() == 0 }) {
+                throw new GradleException("Doll preview acceptance failed; inspect ${previewFail} and ${previewDirectory}/logs/latest.log (page PNGs are saved before input checks)")
+            }
+        }
+    }
 }
 
 if (providers.gradleProperty('modelRitualPerf').isPresent()) {
