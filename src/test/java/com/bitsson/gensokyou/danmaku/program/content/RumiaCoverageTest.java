@@ -8,8 +8,11 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Real-runtime geometric & budget probes for Rumia v4 (T2 / ~35% difficulty). */
+/** Real-runtime geometric & budget probes for Rumia v6. */
 class RumiaCoverageTest {
+    private static final Set<String> FIELD = Set.of("moonWeb", "birdShell", "borderSphere",
+            "innerMoon", "midMoon", "outerMoon", "starRing");
+    private static final int[] PEAK = {0, 52, 900, 1470, 790, 1004};
     private static final UUID OWNER = new UUID(0, 1);
 
     private static class World implements DecisionProvider {
@@ -32,56 +35,74 @@ class RumiaCoverageTest {
         return p.subtract(a.add(d.multiply(u))).length();
     }
 
-    private int[] runCard(int card, java.util.function.IntFunction<Vec3> route, int until) {
+    private record Probe(int fieldTicks, int personalTicks, int peak, int nearPeak) {}
+
+    private Probe runCard(int card, java.util.function.IntFunction<Vec3> route, int until) {
         var world = new World(route.apply(0));
-        var runtime = new DanmakuWorldRuntime("test:rumia-v4",
+        var runtime = new DanmakuWorldRuntime("test:rumia-v6",
                 new DanmakuWorldRuntime.Limits(8192, 512, 512, 512, 40000), world);
         var session = new ProgramSession(runtime, StandardProgramOperations.execution());
         var controller = new BossProgramController(session, OWNER);
         controller.card(RumiaPrograms.deck().card(card).program(), 0);
-        int hits = 0;
-        int peakAlive = 0;
+        int fieldTicks = 0, personalTicks = 0, peakAlive = 0, nearPeak = 0;
         for (int t = 0; t <= until; t++) {
             world.point = route.apply(t);
             session.advance(t, 40000);
             for (var event : runtime.drainEvents()) {
                 assertFalse(event.kind().name().contains("REJECT"), card + ": " + event.reason());
             }
-            int alive = 0;
-            for (var group : session.checkpoint().runtime().groups()) {
+            boolean field = false, personal = false;
+            int near = 0;
+            for (var group : runtime.checkpoint().groups()) {
                 for (var member : group.members()) {
-                    alive++;
                     if (!runtime.damaging(member.id(), t)) continue;
                     Vec3 a = runtime.state(member.id(), t).position();
-                    Vec3 b = member.plan().program().collisionProfile() instanceof CollisionProfile.Laser laser
+                    var profile = member.plan().program().collisionProfile();
+                    if (!(profile instanceof CollisionProfile.Laser) && a.subtract(world.point).length() > 8) continue;
+                    Vec3 b = profile instanceof CollisionProfile.Laser laser
                             ? a.add(runtime.direction(member.id(), t).multiply(laser.maxLength()))
                             : runtime.state(member.id(), t + 1).position();
-                    if (segmentDistance(world.point, a, b) <= member.template().style().effectiveCollisionRadius() + .3) {
-                        hits++;
+                    double distance = segmentDistance(world.point, a, b);
+                    if (distance < 6) near++;
+                    if (distance <= member.template().style().hitRadius(profile) + .3) {
+                        if (Collections.disjoint(FIELD, member.template().tags())) personal = true;
+                        else field = true;
                     }
                 }
             }
-            peakAlive = Math.max(peakAlive, alive);
+            if (field) fieldTicks++;
+            if (personal) personalTicks++;
+            peakAlive = Math.max(peakAlive, runtime.liveMembers());
+            nearPeak = Math.max(nearPeak, near);
         }
         controller.close();
-        return new int[]{hits, peakAlive};
+        var result = new Probe(fieldTicks, personalTicks, peakAlive, nearPeak);
+        System.out.println("card=" + card + " start=" + route.apply(0) + " " + result);
+        return result;
     }
 
     @Test
-    void allFiveCardsRunCleanlyWithinT2DensityBudget() {
+    void stationaryPlayerIsThreatenedWithinTwoCycleBudget() {
         for (int card = 1; card <= 5; card++) {
-            int[] res = runCard(card, t -> new Vec3(0, 0, 14), RumiaPrograms.CYCLE * 2);
-            assertTrue(res[1] > 0 && res[1] <= 160,
-                    "card " + card + " peak alive out of T2 range (1..160): " + res[1]);
+            var res = runCard(card, t -> new Vec3(0, 0, 14), RumiaPrograms.deck().card(card).cycleTicks() * 2);
+            assertTrue(res.peak > 0 && res.peak <= PEAK[card] && res.nearPeak <= 160, card + ": " + res);
+            assertTrue(res.personalTicks > 0, "no aimed pressure: " + card);
         }
     }
 
     @Test
-    void stationaryPlayerIsThreatenedAcrossCards() {
+    void outerOrbitNeedsMoreThanIgnoringTheField() {
+        var misses = new ArrayList<String>();
         for (int card = 1; card <= 5; card++) {
-            int[] res = runCard(card, t -> new Vec3(0, 0, 14), RumiaPrograms.CYCLE);
-            assertTrue(res[0] > 0, "stationary player at (0,0,14) never threatened on card " + card);
+            for (int sign : new int[]{-1, 1}) {
+                var res = runCard(card, t -> {
+                    double angle = sign * (.7 + t * .035);
+                    return new Vec3(30 * Math.sin(angle), 0, 30 * Math.cos(angle));
+                }, RumiaPrograms.deck().card(card).cycleTicks() * 2);
+                if (res.fieldTicks == 0) misses.add(card + ":" + sign);
+            }
         }
+        assertTrue(misses.isEmpty(), "unopposed orbits: " + misses);
     }
 
     @Test
@@ -117,7 +138,7 @@ class RumiaCoverageTest {
                 if (m.template().tags().contains("seed")) seeds++;
             }
         }
-        assertEquals(63, shells, "three 21-member public shells must stay shared across 5 players");
+        assertEquals(140 + 234 + 352, shells, "three public shells must stay shared across 5 players");
         assertEquals(15, seeds, "five players x 3 eclipse seeds");
         controller.close();
     }

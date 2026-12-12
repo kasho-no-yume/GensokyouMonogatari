@@ -1,8 +1,12 @@
-"""Check Rumia v4 real-runtime preview exports (no rejected batches, T2 density bounds, metadata)."""
+"""Rumia v6 preview envelopes; local damaging density is checked by RumiaCoverageTest."""
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Includes telegraphs. Bounds follow maximum overlapping waves, not cumulative births.
+PEAK = {1: (48, 5*16 + 2*2), 2: (484, 3*242 + 4*(9+3) + 7*27),
+        3: (960, 3*480 + 2*15), 4: (726, 726 + 2*27 + 2*3),
+        5: (612, 3*306 + 6*14 + 2)}
 
 
 def peak_alive(members):
@@ -29,7 +33,8 @@ def main():
         assert not data["events"], (index, data["events"])
         assert len(data["notes"]) == 5 and len(data["checkpoints"]) == 4, (index, len(data["notes"]), len(data["checkpoints"]))
         peak = peak_alive(members)
-        assert 10 <= peak <= 160, f"rumia_{index}: peak_alive={peak} outside T2 target band"
+        lo, hi = PEAK[index]
+        assert lo <= peak <= hi, f"rumia_{index}: peak_alive={peak} outside [{lo}, {hi}]"
         lasers = sum(1 for m in members if m.get("laser"))
         bullets = len(members) - lasers
         print(f"rumia_{index}: OK (members={len(members)}, lasers={lasers}, bullets={bullets}, peak_alive={peak})")

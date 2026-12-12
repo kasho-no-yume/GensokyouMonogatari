@@ -1,7 +1,7 @@
 {
   "cards": [
     {"owner": "big_fairy", "index": 1, "card": "spellcard.gensokyou.big_fairy.1", "ticks": 882, "members": 363, "samples": 4194, "bytes": 223839, "file": "big_fairy_1.json"},
-    {"owner": "big_fairy", "index": 2, "card": "spellcard.gensokyou.big_fairy.2", "ticks": 882, "members": 2944, "samples": 59984, "bytes": 2944910, "file": "big_fairy_2.json"},
+    {"owner": "big_fairy", "index": 2, "card": "spellcard.gensokyou.big_fairy.2", "ticks": 882, "members": 2944, "samples": 59984, "bytes": 2944914, "file": "big_fairy_2.json"},
     {"owner": "big_fairy", "index": 3, "card": "spellcard.gensokyou.big_fairy.3", "ticks": 802, "members": 1023, "samples": 15876, "bytes": 831707, "file": "big_fairy_3.json"},
     {"owner": "yamame", "index": 1, "card": "spellcard.gensokyou.yamame.1", "ticks": 802, "members": 5769, "samples": 88956, "bytes": 4575744, "file": "yamame_1.json"},
     {"owner": "yamame", "index": 2, "card": "spellcard.gensokyou.yamame.2", "ticks": 922, "members": 584, "samples": 19671, "bytes": 932307, "file": "yamame_2.json"},
@@ -15,10 +15,10 @@
     {"owner": "yakumo_ran", "index": 6, "card": "spellcard.gensokyou.yakumo_ran.6", "ticks": 602, "members": 288, "samples": 2220, "bytes": 198886, "file": "yakumo_ran_6.json"},
     {"owner": "yakumo_ran", "index": 7, "card": "spellcard.gensokyou.yakumo_ran.7", "ticks": 602, "members": 411, "samples": 2355, "bytes": 146929, "file": "yakumo_ran_7.json"},
     {"owner": "yakumo_ran", "index": 8, "card": "spellcard.gensokyou.yakumo_ran.8", "ticks": 602, "members": 456, "samples": 2670, "bytes": 166924, "file": "yakumo_ran_8.json"},
-    {"owner": "rumia", "index": 1, "card": "spellcard.gensokyou.rumia.1", "ticks": 592, "members": 140, "samples": 623, "bytes": 53522, "file": "rumia_1.json"},
-    {"owner": "rumia", "index": 2, "card": "spellcard.gensokyou.rumia.2", "ticks": 612, "members": 691, "samples": 5782, "bytes": 325377, "file": "rumia_2.json"},
-    {"owner": "rumia", "index": 3, "card": "spellcard.gensokyou.rumia.3", "ticks": 642, "members": 411, "samples": 3225, "bytes": 186405, "file": "rumia_3.json"},
-    {"owner": "rumia", "index": 4, "card": "spellcard.gensokyou.rumia.4", "ticks": 697, "members": 378, "samples": 5082, "bytes": 263701, "file": "rumia_4.json"},
-    {"owner": "rumia", "index": 5, "card": "spellcard.gensokyou.rumia.5", "ticks": 632, "members": 298, "samples": 2532, "bytes": 143164, "file": "rumia_5.json"}
+    {"owner": "rumia", "index": 1, "card": "spellcard.gensokyou.rumia.1", "ticks": 432, "members": 432, "samples": 7732, "bytes": 602968, "file": "rumia_1.json"},
+    {"owner": "rumia", "index": 2, "card": "spellcard.gensokyou.rumia.2", "ticks": 884, "members": 5553, "samples": 44111, "bytes": 2529223, "file": "rumia_2.json"},
+    {"owner": "rumia", "index": 3, "card": "spellcard.gensokyou.rumia.3", "ticks": 850, "members": 6930, "samples": 171632, "bytes": 8397170, "file": "rumia_3.json"},
+    {"owner": "rumia", "index": 4, "card": "spellcard.gensokyou.rumia.4", "ticks": 697, "members": 2538, "samples": 93885, "bytes": 4465696, "file": "rumia_4.json"},
+    {"owner": "rumia", "index": 5, "card": "spellcard.gensokyou.rumia.5", "ticks": 1278, "members": 8700, "samples": 240027, "bytes": 11708517, "file": "rumia_5.json"}
   ]
 }
