@@ -18,12 +18,19 @@ import java.util.Set;
 /** Client-local v2 graph. Geometry is in world units and never determines execution order. */
 final class DollGraph {
     record Field(String key, String label, String type, JsonPrimitive initial) { }
+    record Output(String key, String label, String type) { }
     record Definition(String kind, String title, String subtitle, boolean value, List<Field> fields,
-                      String output, String outputLabel, String outputType, List<String> branches) {
+                      List<Output> outputs, List<String> branches) {
         boolean endpoint() { return kind.equals("start") || kind.equals("end"); }
         boolean flowGroup() { return List.of("branch", "repeat", "variable", "binding", "number").contains(kind); }
         double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : value ? 166 : 224; }
-        double height() { return endpoint() ? kind.equals("start") ? 104 : 63 : value ? 120 : 87 + fields.size() * 33; }
+        double height() {
+            if (endpoint()) return kind.equals("start") ? 104 : 63;
+            int rows = Math.max(0, outputs.size() - (branches.isEmpty() ? 1 : 0));
+            int footerPadding = !value && !outputs.isEmpty() ? 7 : 0;
+            return (value ? 120 : 87 + fields.size() * 33) + rows * 30 + footerPadding;
+        }
+        int outputY(int index) { return (value ? 95 : 62 + fields.size() * 33) + index * 30; }
     }
     static final Map<String, Definition> DEFINITIONS = new LinkedHashMap<>();
     static final List<String> ACTIONS = List.of("take", "put", "move", "wait", "notify");
@@ -55,7 +62,8 @@ final class DollGraph {
         return new Field(key, label, type, initial instanceof Number n ? new JsonPrimitive(n) : initial instanceof Boolean b ? new JsonPrimitive(b) : new JsonPrimitive(initial.toString()));
     }
     private static void define(String kind, String title, String subtitle, boolean value, List<Field> fields, String output, String outputLabel, String outputType, List<String> branches) {
-        DEFINITIONS.put(kind, new Definition(kind, title, subtitle, value, fields, output, outputLabel, outputType, branches));
+        List<Output> outputs = output.isEmpty() ? List.of() : List.of(new Output(output, outputLabel, outputType));
+        DEFINITIONS.put(kind, new Definition(kind, title, subtitle, value, fields, outputs, branches));
     }
     static final class Node {
         final String id, kind;
@@ -181,7 +189,10 @@ final class DollGraph {
             else for (int i = 0; i < def.branches().size(); i++) ports.add(new Port(node.id, def.branches().get(i), true, "flow", def.branches().get(i), node.x + w * (i + 1) / (def.branches().size() + 1), node.y + h - 17));
         }
         if (!def.value()) for (int i = 0; i < def.fields().size(); i++) { Field f = def.fields().get(i); ports.add(new Port(node.id, f.key(), false, f.type(), f.label(), node.x + w + 12, node.y + 67 + i * 33)); }
-        if (!def.output().isEmpty()) ports.add(new Port(node.id, def.output(), true, def.outputType(), def.outputLabel(), node.x + w + 12, node.y + h - (def.value() ? 23 : 25)));
+        for (int i = 0; i < def.outputs().size(); i++) {
+            Output out = def.outputs().get(i);
+            ports.add(new Port(node.id, out.key(), true, out.type(), out.label(), node.x + w + 12, node.y + def.outputY(i)));
+        }
         return ports;
     }
     Port port(String id, String key, boolean output) { Node n = node(id); return n == null ? null : ports(n).stream().filter(p -> p.key().equals(key) && p.output() == output).findFirst().orElse(null); }

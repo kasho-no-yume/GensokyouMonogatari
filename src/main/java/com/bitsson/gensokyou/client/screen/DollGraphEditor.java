@@ -64,7 +64,13 @@ final class DollGraphEditor extends Screen {
     private static String title(String kind) { return text("node." + kind, DollGraph.DEFINITIONS.get(kind).title()); }
     private static String subtitle(String kind) { return text("subtitle." + kind, DollGraph.DEFINITIONS.get(kind).subtitle()); }
     private static String fieldLabel(String kind, DollGraph.Field field) { return text("field." + kind + "." + field.key(), field.label()); }
-    private static String outputLabel(DollGraph.Definition def) { return text("output." + def.kind(), def.outputLabel()); }
+    private static String outputLabel(DollGraph.Definition def, String key) {
+        for (var out : def.outputs()) if (out.key().equals(key)) {
+            String suffix = def.outputs().size() == 1 ? "" : "." + key;
+            return text("output." + def.kind() + suffix, out.label());
+        }
+        return key;
+    }
     private static String branchLabel(String branch) { return text("branch." + branch, switch (branch) { case "yes" -> "满足"; case "no" -> "否则"; case "body" -> "循环体"; default -> "结束后"; }); }
     private static String typeLabel(String type) { return text("type." + type, switch (type) { case "flow" -> "流程"; case "target" -> "容器口"; case "position" -> "位置"; case "number" -> "整数"; case "item" -> "物品筛选"; case "boolean" -> "布尔"; case "slot" -> "槽位"; default -> "文本"; }); }
     private static DollGraph example() { DollGraph example = DollGraph.example(); example.name = text("example_name", "给东炉备料"); return example; }
@@ -266,7 +272,11 @@ final class DollGraphEditor extends Screen {
         else { renderChildren(g, -100, -100, tick, false); g.pose().pushPose(); g.pose().translate(0, 0, 400); drawModal(g); renderChildren(g, mouseX, mouseY, tick, true); g.pose().popPose(); }
         if (gesture == Gesture.PALETTE && moved) { int w = font.width(title(paletteKind)) + 20; g.fill(mouseX + 8, mouseY + 8, mouseX + w, mouseY + 31, 0xeefff2d5); label(g, title(paletteKind), mouseX + 13, mouseY + 15, w - 10, INK); }
         DollGraph.Port hovered = canvasVisibleAt(mouseX, mouseY) ? portAt(mouseX, mouseY) : null;
-        if (hovered != null && modalKind.isEmpty()) g.renderTooltip(font, Component.literal(typeLabel(hovered.type()) + " · " + (hovered.output() ? text("output", "输出") : text("input", "输入")) + (hovered.label().isEmpty() ? "" : " · " + hovered.label())), mouseX, mouseY);
+        if (hovered != null && modalKind.isEmpty()) {
+            String name = hovered.output() && !hovered.type().equals("flow")
+                    ? outputLabel(graph.node(hovered.node()).definition(), hovered.key()) : hovered.label();
+            g.renderTooltip(font, Component.literal(typeLabel(hovered.type()) + " · " + (hovered.output() ? text("output", "输出") : text("input", "输入")) + (name.isEmpty() ? "" : " · " + name)), mouseX, mouseY);
+        }
         if (!message.isBlank() && modalKind.isEmpty()) { int w = Math.min(canvas.w() - 20, font.width(message) + 16); int y = canvas.y() + 43; g.fill(canvas.x() + 10, y, canvas.x() + 10 + w, y + 22, 0xee62472f); label(g, message, canvas.x() + 18, y + 7, w - 16, 0xfffff0cc); }
     }
     private void renderChildren(GuiGraphics g, int x, int y, float tick, boolean modalChildren) {
@@ -402,10 +412,18 @@ final class DollGraphEditor extends Screen {
                 }
             }
             int footerY = y + h - (def.value() ? 29 : 31);
-            if (!overview && def.branches().isEmpty()) {
-                int outputWidth = def.output().isEmpty() ? 0 : 76;
-                nodeText(g, def.value() ? text("returns", "返回") : node.kind.equals("take") ? text("take_footer", "存入人形背包") : node.kind.equals("put") ? text("put_footer", "从人形背包取用") : text("continue_footer", "执行后继续"), x + 25, footerY, w - 54 - outputWidth, MUTED, .9f, .8);
-                if (outputWidth > 0) nodeText(g, outputLabel(def), x + w - 93, footerY, 69, 0xff92714a, .9f, .8);
+            for (int i = 0; i < def.outputs().size(); i++) {
+                String name = outputLabel(def, def.outputs().get(i).key());
+                float scale = nodeTextScale(1f, .84);
+                int room = w - 51;
+                int width = Math.min(room, (int)Math.ceil(font.width(name) * scale) + 2);
+                int baseline = y + def.outputY(i) - Math.round(font.lineHeight * scale / 2);
+                nodeText(g, name, x + w - 28 - width, baseline, width, 0xff963919, 1f, .84);
+                if (!overview && room - width > font.width(text("returns", "返回")) + 12)
+                    nodeText(g, text("returns", "返回"), x + 23, baseline, room - width - 6, MUTED, .95f, .8);
+            }
+            if (!overview && def.branches().isEmpty() && def.outputs().isEmpty()) {
+                nodeText(g, text("continue_footer", "执行后继续"), x + 25, footerY, w - 54, MUTED, .9f, .8);
             } else if (!tiny && !def.branches().isEmpty()) for (int i = 0; i < def.branches().size(); i++) {
                 int center = x + w * (i + 1) / (def.branches().size() + 1);
                 nodeText(g, branchLabel(def.branches().get(i)), center - 29, footerY - 2, 58, INK, .95f, .85);
@@ -492,7 +510,7 @@ final class DollGraphEditor extends Screen {
     private ItemStack item(String id) { ResourceLocation location = ResourceLocation.tryParse(id); return location == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(location).map(ItemStack::new).orElse(ItemStack.EMPTY); }
     private String display(DollGraph.Node node, DollGraph.Field field) {
         DollGraph.Edge edge = graph.connection(node.id, field.key());
-        if (edge != null) { DollGraph.Node source = graph.node(edge.from()); return source == null ? text("missing_source", "来源已移除") : title(source.kind) + " · " + outputLabel(source.definition()); }
+        if (edge != null) { DollGraph.Node source = graph.node(edge.from()); return source == null ? text("missing_source", "来源已移除") : title(source.kind) + " · " + outputLabel(source.definition(), edge.output()); }
         String value = node.value(field.key());
         if (field.type().equals("item")) { ItemStack item = item(value); return item.isEmpty() ? value : "    " + item.getHoverName().getString(); }
         if (field.type().equals("boolean")) return Boolean.parseBoolean(value) ? branchLabel("yes") : text("false", "不满足");

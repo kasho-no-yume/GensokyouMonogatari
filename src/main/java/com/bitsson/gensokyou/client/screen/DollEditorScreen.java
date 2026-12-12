@@ -454,10 +454,11 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void buildTabs() {
-        int tabY = bodyTop - 55;
-        addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), outerX + 6, tabY, 120, 55,
+        int tasksH = page == Page.TASKS ? 66 : 46;
+        int editorH = page == Page.EDITOR ? 66 : 46;
+        addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), outerX + 6, bodyTop - tasksH, 120, tasksH,
                 ButtonStyle.TAB, "tab-task", () -> changePage(Page.TASKS), true, null);
-        addButton(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"), outerX + 128, tabY, 120, 55,
+        addButton(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"), outerX + 128, bodyTop - editorH, 120, editorH,
                 ButtonStyle.TAB, "tab-editor", () -> changePage(Page.EDITOR), true, null);
     }
 
@@ -1087,13 +1088,17 @@ public final class DollEditorScreen extends Screen {
             boolean tasks = button.artName.equals("tab-task");
             boolean selectedTab = tasks == (page == Page.TASKS);
             clip(g, new Box(x,y,w,h));
-            desktopArt.draw(g, button.artName, x, y-8, w, h+17);
+            desktopArt.draw(g, button.artName, x, y-10, w, h+31);
+            if (!selectedTab) g.fill(x+7,y+7,x+w-7,y+h, button.isHoveredOrFocused() ? 0x23533222 : 0x53533222);
+            else {
+                g.fillGradient(x+9,y+h-16,x+w-9,y+h,0x00f7f0df,PAPER);
+                g.fill(x+6,y+h-2,x+w-6,y+h,PAPER);
+            }
             g.disableScissor();
-            if (!selectedTab) g.fill(x + 9, y + 9, x + w - 9, y + h - 9, 0x255a4637);
-            desktopArt.draw(g, tasks ? "medal-blue" : "tab-quill", x + 26, y + (h - 21) / 2, 16, 21);
-            centered(g, button.getMessage().getString(), x + 44, y + (h - 13) / 2,
-                    w - 68, selectedTab ? INK : MUTED, selectedTab, 1.5f);
-            if (selectedTab) g.fill(x+29,y+h-5,x+w-29,y+h-3,VIOLET);
+            int iconH = selectedTab ? 29 : 21;
+            desktopArt.draw(g, tasks ? "medal-blue" : "tab-quill", x + 22, y + (h-iconH)/2 + 2, selectedTab ? 22 : 16, iconH);
+            centered(g, button.getMessage().getString(), x + 43, y + (h - 13) / 2 + 2,
+                    w - 63, selectedTab ? INK : MUTED, selectedTab, selectedTab ? 1.75f : 1.4f);
             return;
         } else if (button.artName.equals("button-primary") || button.artName.equals("button-new")) {
             desktopArt.sliced(g, button.artName, x, y, w, h);
@@ -1455,7 +1460,16 @@ public final class DollEditorScreen extends Screen {
         g.fill(x, y + size - 1, x + size, y + size, 0xffc9b38b);
         g.fill(x, y, x + 1, y + size, 0xffc9b38b);
         g.fill(x + size - 1, y, x + size, y + size, 0xffc9b38b);
-        if (!stack.isEmpty()) g.renderItem(stack, x + (size - 16) / 2, y + (size - 16) / 2);
+        if (stack.isEmpty()) return;
+        g.renderItem(stack, x + (size - 16) / 2, y + (size - 16) / 2);
+        String count = Integer.toString(stack.getCount());
+        g.pose().pushPose();
+        g.pose().translate(x + size - 1, y + size - 1, 220);
+        g.pose().scale(.8f, .8f, 1);
+        int left = -font.width(count) - 1;
+        g.fill(left-1,-10,0,0,0xe0433023);
+        g.drawString(font, count, left, -9, 0xfffff9df, false);
+        g.pose().popPose();
     }
 
     private void drawTaskText(GuiGraphics g, String text, int x, int y, int maxWidth, int color, boolean bold, float scale) {
