@@ -80,7 +80,17 @@ public final class DollEditorScreen extends Screen {
     );
 
     private final boolean preview;
-    private final DollLocalTasks localTasks;
+    private final DollTerminalTasks localTasks;
+    private DollTerminalConnection connection;
+    private final Map<Integer, ItemStack> dollDetails = new HashMap<>();
+    private int selectedDoll;
+    private int pendingGraph = -1;
+    private boolean pendingGraphCopy;
+    private boolean childScreen;
+    private boolean closing;
+    private java.util.UUID requestedLog;
+    private java.util.UUID createdTask;
+    private final java.util.Set<java.util.UUID> requestedGraphs = new java.util.HashSet<>();
     private record TaskHit(Box box, Box region, int taskId, String action) { }
     private record CoreHit(Box box, int number) { }
     private final List<TaskHit> taskHits = new ArrayList<>();
@@ -131,14 +141,108 @@ public final class DollEditorScreen extends Screen {
         super(Component.translatable("gui.gensokyou.doll_terminal.title"));
         this.preview = preview;
         terminalPos = core.immutable();
-        this.localTasks = new DollLocalTasks(new DollScore(program).doc.toString());
+        this.localTasks = new DollTerminalTasks(preview, preview ? new DollScore(program).doc.toString() : "");
         this.graphEditor = new DollGraphEditor(core, program, preview, this::createGraphTask, () -> {
             overlay = Overlay.NONE;
             pagePanels.put(Page.EDITOR, Overlay.NONE);
         });
     }
 
+    public DollEditorScreen(com.bitsson.gensokyou.network.DollWorkshopStatePayload opened) {
+        this(opened.pos(), 0, com.bitsson.gensokyou.ritual.doll.DollTaskGraph.blank());
+        connection = new DollTerminalConnection(opened);
+        localTasks.apply(connection.summary);
+        standCount = connection.summary.getAsJsonArray("stands").size();
+        selectedTask = -1;
+        graphEditor.live(opened.dimension(), connection::statusText);
+        graphEditor.capabilities(connection.summary.getAsJsonArray("editableKinds"));
+    }
+
+    public void receive(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
+        if (connection == null || !connection.valid || !connection.matches(payload)) return;
+        boolean expectedReceipt = connection.awaiting(payload.request());
+        if (payload.kind().equals("ack") ? !expectedReceipt : payload.sequence() <= connection.sequence) return;
+        connection.receive(payload);
+        if (!payload.code().isBlank() && !payload.kind().equals("ack")) { connection.notice = payload.code(); setTaskNotice(connection.statusText()); }
+        if (payload.kind().equals("invalid")) { graphEditor.access(false); setTaskNotice(connection.statusText()); return; }
+        JsonObject data = JsonParser.parseString(payload.json()).getAsJsonObject();
+        if (payload.kind().equals("update")) {
+            if (!data.has("revision") || data.get("revision").getAsLong() < connection.summary.get("revision").getAsLong()) return;
+            connection.summary = data; localTasks.apply(data); standCount = data.getAsJsonArray("stands").size();
+            dollDetails.entrySet().removeIf(entry -> {
+                var stand = localTasks.stand(entry.getKey());
+                return stand == null || !stand.has("id") || !com.bitsson.gensokyou.item.DollItem.uuid(entry.getValue()).toString().equals(stand.get("id").getAsString());
+            });
+            if (selectedDoll > 0) requestDoll(selectedDoll);
+            graphEditor.capabilities(data.getAsJsonArray("editableKinds"));
+            if (createdTask != null) {
+                var created = localTasks.all().stream().filter(task -> createdTask.equals(task.serverId())).findFirst().orElse(null);
+                if (created != null) { selectedTask = created.id(); createdTask = null; selectedDoll = 0; }
+            }
+            if (data.get("draftRevision").getAsLong() > connection.draftRevision && !connection.conflict)
+                connection.send("draft", com.bitsson.gensokyou.network.DollWorkshopSubmitPayload.NONE, 0, "");
+            updateTaskWidgets();
+        } else if (payload.kind().equals("draft") && data.has("graph")) {
+            String graph = data.get("graph").getAsString(); long revision = data.get("revision").getAsLong();
+            if (revision < connection.draftRevision) return;
+            boolean clean = !connection.draftLoaded || !graphEditor.inputActive() && graphEditor.draftSnapshot().equals(connection.confirmed);
+            if (!graph.isBlank() && clean && !connection.conflict) {
+                graphEditor.remoteDraft(graph); connection.confirmed = graphEditor.draftSnapshot(); connection.observed = connection.confirmed;
+                connection.draftRevision = revision; connection.notice = "saved";
+            } else if (revision > connection.draftRevision && connection.draftLoaded) {
+                connection.conflict = true; connection.notice = "conflict";
+            }
+            connection.draftLoaded = true;
+            if (data.has("reason") && !data.get("reason").getAsString().isBlank()) connection.notice = data.get("reason").getAsString();
+        } else if (payload.kind().equals("task") && data.has("id")) {
+            java.util.UUID id = java.util.UUID.fromString(data.get("id").getAsString());
+            var task = localTasks.all().stream().filter(value -> id.equals(value.serverId())).findFirst().orElse(null);
+            if (task == null || task.version() != data.get("version").getAsInt()) return;
+            String graph = data.get("graph").getAsString(); localTasks.graph(id, graph);
+            if (id.equals(requestedLog) && minecraft.screen instanceof DollLocalTaskDialog dialog) {
+                dialog.text(List.of(liveText("definition_version", data.get("version").getAsInt()),
+                        liveText(data.get("legacy").getAsBoolean() ? "legacy" : "execution_pending"),
+                        data.get("message").getAsString(), data.get("original").getAsString()));
+            }
+            if (pendingGraph >= 0 && localTasks.find(pendingGraph) != null && localTasks.find(pendingGraph).serverId().equals(id)) {
+                int selected = pendingGraph; pendingGraph = -1;
+                if (graph.isBlank()) setTaskNotice(liveText(data.get("reason").getAsString()));
+                else openTaskGraph(selected, localTasks.find(selected).name(), pendingGraphCopy);
+            }
+        } else if (payload.kind().equals("doll") && data.has("slot")) {
+            int number = data.get("slot").getAsInt() + 1;
+            var stand = localTasks.stand(number);
+            if (stand != null && stand.has("id") && stand.get("id").getAsString().equals(data.get("id").getAsString())) dollDetails.put(number, payload.doll());
+        } else if (payload.kind().equals("ack")) {
+            setTaskNotice(connection.statusText());
+            if (payload.code().equals("created") && expectedReceipt) { createdTask = java.util.UUID.fromString(data.get("task").getAsString()); page = Page.TASKS; taskFilter = 0; currentTaskQuery = ""; refreshWidgets(); }
+        }
+    }
+
+    private void updateTaskWidgets() {
+        if (page != Page.TASKS || taskListBox == null) return;
+        int previousSelection = selectedTask, previousScroll = taskScroll;
+        syncSelection();
+        if (selectedTask == previousSelection) {
+            int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
+            taskScroll = Math.clamp(previousScroll, 0, Math.max(0, filteredTasks().size() - shown));
+        }
+        var selected = localTasks.find(selectedTask);
+        if (selected != null && localTasks.graph(selected.id()).isBlank() && requestedGraphs.add(selected.serverId()))
+            connection.send("task", selected.serverId(), 0, "");
+        for (var child : List.copyOf(children())) if (child instanceof TaskDetailButton) removeWidget(child);
+        buildTaskDetailWidgets(true);
+    }
+
+    private static String liveText(String code, Object... args) {
+        return Component.translatable("gui.gensokyou.doll_terminal.live." + code, args).getString();
+    }
+
     private void createGraphTask(String name, boolean shift) {
+        if (connection != null) {
+            connection.create(graphEditor.snapshot());
+            return;
+        }
         String snapshot = graphEditor.snapshot();
         int id = createLocalTask(name, shift);
         taskGraphs.put(id, snapshot);
@@ -149,6 +253,17 @@ public final class DollEditorScreen extends Screen {
 
     /** Task-page bridge: review the captured execution graph, or compose an independent copy. */
     public void openTaskGraph(int id, String name, boolean copy) {
+        if (connection != null) {
+            var task = localTasks.find(id); if (task == null) return;
+            if (copy && task.legacy()) { setTaskNotice(liveText("legacy")); return; }
+            String source = localTasks.graph(id);
+            if (source.isBlank()) {
+                pendingGraph = id; pendingGraphCopy = copy;
+                connection.send("task", task.serverId(), 0, ""); setTaskNotice(liveText("loading")); return;
+            }
+            graphEditor.open(source, name, !copy);
+            page = Page.EDITOR; overlay = Overlay.NONE; refreshWidgets(); return;
+        }
         String snapshot = taskGraphs.computeIfAbsent(id, ignored -> {
             String source = localTaskSource(id);
             try {
@@ -340,7 +455,8 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        if (!preview && minecraft.level != null) {
+        childScreen = false;
+        if (!preview && connection == null && minecraft.level != null) {
             var link = com.bitsson.gensokyou.block.ModelRitualAssembly.link(minecraft.level, terminalPos);
             stands = link == null ? List.of() : link.layout().pedestalPositions(terminalPos);
             standCount = Math.min(64, stands.size());
@@ -351,7 +467,14 @@ public final class DollEditorScreen extends Screen {
     }
 
     @Override public void tick() {
-        if (!preview && minecraft.level != null && minecraft.level.getGameTime() % 10 == 0 && updateStands()) {
+        if (connection != null) {
+            connection.tick(graphEditor.draftSnapshot(), graphEditor.stable());
+            graphEditor.access(connection.valid);
+            if (closing) {
+                connection.save(graphEditor.draftSnapshot());
+                if (connection.canClose(graphEditor.draftSnapshot())) { connection.close(); super.onClose(); }
+            }
+        } else if (!preview && minecraft.level != null && minecraft.level.getGameTime() % 10 == 0 && updateStands()) {
             if (page == Page.TASKS) refreshWidgets();
         }
     }
@@ -563,8 +686,8 @@ public final class DollEditorScreen extends Screen {
 
     private void buildTaskDetailWidgets(boolean desktop) {
         Box box = detailBounds();
-        DollLocalTasks.Task task = localTasks.find(selectedTask);
-        if (task != null) {
+        DollTerminalTasks.Task task = localTasks.find(selectedTask);
+        if (task != null && selectedDoll == 0) {
             List<String> actions = task.actions();
             int pad = desktop ? 24 : 12, gap = desktop ? 5 : 4;
             int h = desktop ? 24 : 21;
@@ -575,9 +698,13 @@ public final class DollEditorScreen extends Screen {
                 int w = paired ? (box.w() - 2 * pad - gap) / 2 : box.w() - 2 * pad;
                 int x = box.x() + pad + (paired && i % 2 == 1 ? w + gap : 0);
                 int y = top + i / 2 * (h + gap);
-                if (desktop) addRenderableWidget(new TaskDetailButton(new Box(x, y, w, h),
-                        taskActionLabel(task, action, true), taskActionArt(action),
-                        () -> actionOnLocalTask(task.id(), action)));
+                if (desktop) {
+                    var button = addRenderableWidget(new TaskDetailButton(new Box(x, y, w, h),
+                            taskActionLabel(task, action, true), taskActionArt(action),
+                            () -> actionOnLocalTask(task.id(), action)));
+                    button.active = connection == null || connection.valid && !List.of("start", "continue", "retry", "pause", "stop").contains(action);
+                    if (!button.active) button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(liveText("execution_pending"))));
+                }
                 else addButton(taskActionLabel(task, action, true), x, y, w, h, ButtonStyle.TASK,
                             taskActionArt(action), () -> actionOnLocalTask(task.id(), action), true, null);
             }
@@ -585,7 +712,7 @@ public final class DollEditorScreen extends Screen {
         if (!fullLayout) buildOverlayClose(box);
     }
 
-    private int taskActionsTop(Box box, DollLocalTasks.Task task) {
+    private int taskActionsTop(Box box, DollTerminalTasks.Task task) {
         int count = task == null ? 0 : task.actions().size();
         int rows = (count + 1) / 2;
         int height = desktopLayout ? 24 : 21, gap = desktopLayout ? 5 : 4;
@@ -658,6 +785,7 @@ public final class DollEditorScreen extends Screen {
 
     private void changePage(Page next) {
         if (page == next) return;
+        if (connection != null && page == Page.EDITOR) connection.save(graphEditor.draftSnapshot());
         if (page == Page.EDITOR) graphEditor.leave();
         pagePanels.put(page, overlay);
         page = next;
@@ -680,7 +808,7 @@ public final class DollEditorScreen extends Screen {
         List<String> result = new ArrayList<>();
         String query = taskSearch == null ? currentTaskQuery : taskSearch.getValue();
         query = query.trim().toLowerCase(Locale.ROOT);
-        for (DollLocalTasks.Task task : localTasks.all()) {
+        for (DollTerminalTasks.Task task : localTasks.all()) {
             if (!DollLocalTasks.matches(task.state(), FILTERS[taskFilter])) continue;
             String name = taskName(task).toLowerCase(Locale.ROOT);
             if (!query.isBlank() && !name.contains(query)) continue;
@@ -689,7 +817,7 @@ public final class DollEditorScreen extends Screen {
         return result;
     }
 
-    private String taskName(DollLocalTasks.Task task) {
+    private String taskName(DollTerminalTasks.Task task) {
         return task.translatedName() ? tr(task.name(), task.name()) : task.name();
     }
 
@@ -708,7 +836,7 @@ public final class DollEditorScreen extends Screen {
         String source = graphSnapshot();
         JsonObject graph = JsonParser.parseString(source).getAsJsonObject();
         int steps = graph.has("nodes") ? Math.max(1, graph.getAsJsonArray("nodes").size() - 2) : 1;
-        DollLocalTasks.Task task = localTasks.create(title, shift, source, steps);
+        DollTerminalTasks.Task task = localTasks.create(title, shift, source, steps);
         selectedTask = task.id();
         taskFilter = 0;
         taskScroll = detailScroll = 0;
@@ -723,12 +851,12 @@ public final class DollEditorScreen extends Screen {
     }
 
     public String localTaskSource(int id) {
-        DollLocalTasks.Task task = localTasks.find(id);
+        DollTerminalTasks.Task task = localTasks.find(id);
         return task == null ? "{}" : task.source();
     }
 
     public int localTaskStep(int id) {
-        DollLocalTasks.Task task = localTasks.find(id);
+        DollTerminalTasks.Task task = localTasks.find(id);
         return task == null ? 0 : task.step();
     }
 
@@ -737,7 +865,7 @@ public final class DollEditorScreen extends Screen {
         hint = localText("new_draft");
     }
 
-    private String taskActionLabel(DollLocalTasks.Task task, String action, boolean detail) {
+    private String taskActionLabel(DollTerminalTasks.Task task, String action, boolean detail) {
         if (action.equals("select")) return localText(task.state().equals("attention") ? "action.handle" : "action.view");
         if (action.equals("log")) return tr("gui.gensokyou.doll_terminal.run_log", "查看本轮记录");
         if (action.equals("stop")) return tr("gui.gensokyou.doll_terminal.stop", "停止");
@@ -756,9 +884,10 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void actionOnLocalTask(int id, String action) {
-        DollLocalTasks.Task task = localTasks.find(id);
+        DollTerminalTasks.Task task = localTasks.find(id);
         if (task == null) return;
         selectedTask = id;
+        selectedDoll = 0;
         if (action.equals("edit") || action.equals("graph")) {
             openTaskGraph(task.id(), taskName(task), action.equals("edit"));
             return;
@@ -767,15 +896,25 @@ public final class DollEditorScreen extends Screen {
             lines.add(localText("scope"));
             lines.add(taskName(task) + " · #" + String.format(Locale.ROOT, "%03d", id + 1));
             int index = 0;
-            for (DollLocalTasks.Event event : task.events()) {
+            for (DollTerminalTasks.Event event : task.events()) {
                 String text = tr(event.key(), event.key());
                 if (!event.arguments().isEmpty()) text = text.formatted(event.arguments().toArray());
                 lines.add(String.format(Locale.ROOT, "%02d", ++index) + "  " + text);
             }
             lines.add(stateLabel(task.state()) + " · " + tr(task.detailKey(), task.detailKey()));
-            minecraft.setScreen(new DollLocalTaskDialog(this, localText("log_title"), lines));
+            if (connection != null) {
+                lines.clear(); lines.add(taskName(task)); lines.add(liveText(task.legacy() ? "legacy" : "execution_pending"));
+                lines.add(localText("spirit_spent", task.spent()));
+                requestedLog = task.serverId();
+                connection.send("task", task.serverId(), 0, "");
+            }
+            showDialog(new DollLocalTaskDialog(this, localText("log_title"), lines));
             return;
         } else {
+            if (connection != null) {
+                connection.send(action, task.serverId(), connection.summary.get("revision").getAsLong(), "");
+                setTaskNotice(liveText("execution_pending")); return;
+            }
             if (localTasks.act(task, action)) setTaskNotice(localText("updated", taskName(task), stateLabel(task.state())));
             detailScroll = 0;
             if (!fullLayout) overlay = Overlay.DETAIL;
@@ -790,6 +929,7 @@ public final class DollEditorScreen extends Screen {
         for (TaskHit hit : taskHits) if (hit.box().contains(mouseX, mouseY)) {
             if (!fullLayout && overlay == Overlay.DETAIL && hit.region() != taskDetailScrollBox) continue;
             if (hit.action().equals("select")) {
+                selectedDoll = 0;
                 selectedTask = hit.taskId();
                 detailScroll = 0;
                 if (!fullLayout) overlay = Overlay.DETAIL;
@@ -802,7 +942,8 @@ public final class DollEditorScreen extends Screen {
         if (nextCores != null && nextCores.contains(mouseX, mouseY)) { dollScroll++; return true; }
         for (CoreHit hit : coreHits) if (hit.box().contains(mouseX, mouseY)) {
             if (!localTasks.deployed(hit.number())) return true;
-            DollLocalTasks.Task task = localTasks.onCore(hit.number());
+            if (connection != null) { selectDoll(hit.number()); return true; }
+            DollTerminalTasks.Task task = localTasks.onCore(hit.number());
             if (task != null) {
                 if (!filteredTasks().contains(Integer.toString(task.id()))) {
                     taskFilter = 0;
@@ -812,7 +953,7 @@ public final class DollEditorScreen extends Screen {
                 detailScroll = 0;
                 if (!fullLayout) overlay = Overlay.DETAIL;
                 refreshWidgets();
-            } else minecraft.setScreen(new DollLocalTaskDialog(this,
+            } else showDialog(new DollLocalTaskDialog(this,
                     tr("gui.gensokyou.doll_terminal.core_number", "核心 %s").formatted(hit.number()),
                     List.of(localText("scope"), localText("idle_core"), localText("core_allocation"))));
             return true;
@@ -822,11 +963,11 @@ public final class DollEditorScreen extends Screen {
             lines.add(localText("scope"));
             lines.add(localText("pool_count", localTasks.busyCount(), localTasks.idleCount()));
             for (int number = 1; number <= standCount; number++) {
-                DollLocalTasks.Task task = localTasks.onCore(number);
+                DollTerminalTasks.Task task = localTasks.onCore(number);
                 lines.add(String.format(Locale.ROOT, "%02d", number) + "  "
                         + (!localTasks.deployed(number) ? localText("empty_slot") : task == null ? localText("idle") : taskName(task) + " · " + stateLabel(task.state())));
             }
-            minecraft.setScreen(new DollLocalTaskDialog(this,
+            showDialog(new DollLocalTaskDialog(this,
                     tr("gui.gensokyou.doll_terminal.doll_pool", "人形运行核心"), lines));
             return true;
         }
@@ -958,7 +1099,7 @@ public final class DollEditorScreen extends Screen {
         }
         if (width > 500) {
             drawArt(g, "global-state", stateX, outerY + 5, 138, 46);
-            String global = tr("gui.gensokyou.doll_terminal.header.rehearsal", "本地演练") + " · " + localTasks.coreCount();
+            String global = headerStatus() + " · " + localTasks.coreCount();
             drawText(g, global, stateX + 20, outerY + 20, 110, 0xfffff0d1, true);
         }
         g.fill(outerX, outerY + headerH - 2, outerX + outerW, outerY + headerH, GOLD);
@@ -988,14 +1129,15 @@ public final class DollEditorScreen extends Screen {
         desktopArt.draw(g, "global-state", outerX + outerW - 242, outerY + 15);
         g.disableScissor();
         int statusX = outerX + outerW - 214;
-        drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.rehearsal", "本地演练"),
+        drawDesktopText(g, headerStatus(),
                 statusX, outerY + 33, 91, 0xfff1d7ab, true, 1.05f);
         drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.dolls", "人形数：%s/%s").formatted(localTasks.coreCount(), standCount),
                 statusX, outerY + 48, 91, 0xfffff2d6, false, 1.0f);
         g.fill(statusX + 91, outerY + 32, statusX + 92, outerY + 57, 0xff98794c);
         drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.cache", "灵力缓存"),
                 statusX + 100, outerY + 33, 94, 0xfff1d7ab, true, 1.05f);
-        drawDesktopText(g, preview ? tr("gui.gensokyou.doll_terminal.header.sample_cache", "960 万 / 1,600 万") : "—",
+        drawDesktopText(g, connection != null ? compactPower(connection.summary.get("stored").getAsLong()) + " / " + compactPower(connection.summary.get("capacity").getAsLong())
+                        : preview ? tr("gui.gensokyou.doll_terminal.header.sample_cache", "960 万 / 1,600 万") : "—",
                 statusX + 100, outerY + 48, 83, 0xfffff2d6, false, 0.95f);
         g.fill(outerX, bodyTop - 2, outerX + outerW, bodyTop, 0xffbb9453);
 
@@ -1203,7 +1345,7 @@ public final class DollEditorScreen extends Screen {
         clip(g, listBox);
         for (int i = 0; i < visible && i + taskScroll < filtered.size(); i++) {
             int index = Integer.parseInt(filtered.get(i + taskScroll));
-            DollLocalTasks.Task task = localTasks.find(index);
+            DollTerminalTasks.Task task = localTasks.find(index);
             if (task == null) continue;
             int y = rowY + i * rowH;
             boolean selectedRow = selectedTask == index;
@@ -1239,8 +1381,9 @@ public final class DollEditorScreen extends Screen {
             addTaskHit(new Box(listBox.x(), y, listBox.w(), rowH - 3), listBox, task.id(), "select");
         }
         if (filtered.isEmpty()) {
-            centered(g, localText("empty_filter"), listBox.x() + 12, listBox.y() + listBox.h()/2 - 16, listBox.w() - 24, INK, true, 1.2f);
-            centered(g, localText("empty_hint"), listBox.x() + 12, listBox.y() + listBox.h()/2 + 6, listBox.w() - 24, MUTED, false, 1f);
+            boolean emptyLibrary = connection != null && localTasks.all().isEmpty();
+            centered(g, emptyLibrary ? tr("gui.gensokyou.doll_terminal.empty_tasks", "尚未创建任务") : localText("empty_filter"), listBox.x() + 12, listBox.y() + listBox.h()/2 - 16, listBox.w() - 24, INK, true, 1.2f);
+            centered(g, emptyLibrary ? tr("gui.gensokyou.doll_terminal.empty_tasks_hint", "在操形页保存并管理草稿") : localText("empty_hint"), listBox.x() + 12, listBox.y() + listBox.h()/2 + 6, listBox.w() - 24, MUTED, false, 1f);
         }
         g.disableScissor();
         drawTaskScrollMarker(g, listBox, taskScroll, Math.max(0, filtered.size() - visible));
@@ -1283,7 +1426,8 @@ public final class DollEditorScreen extends Screen {
             if (!localTasks.deployed(number)) {
                 g.fill(x,y,x+standSize,y+standSize,0xffeee6d6);
                 g.renderOutline(x,y,standSize,standSize,0xffcabfa8);
-                centered(g, localText("empty_slot"), x+1, y+11, standSize-2, MUTED, false, .9f);
+                boolean unknown = connection != null && localTasks.stand(number) != null && !localTasks.stand(number).get("loaded").getAsBoolean();
+                centered(g, unknown ? liveText("loading") : localText("empty_slot"), x+1, y+11, standSize-2, MUTED, false, .9f);
                 centered(g, String.format(Locale.ROOT, "%02d", number), x, y+standSize+3, standSize, MUTED, false, 1f);
                 coreHits.add(new CoreHit(new Box(cellX,y,cellW,cellHeight), number));
                 continue;
@@ -1292,8 +1436,7 @@ public final class DollEditorScreen extends Screen {
             boolean busy = owner != null;
             if (desktopLayout) desktopArt.draw(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
             else drawArt(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
-            drawArt(g, "avatar-doll-" + AVATARS[(number - 1) % AVATARS.length],
-                    x + standSize / 4, y + 1, standSize / 2, standSize - 3);
+            drawDollPortrait(g, number, x, y, standSize);
             if (busy && owner.id() == selectedTask) g.renderOutline(x-1,y,standSize+2,standSize+1,VIOLET);
             if (busy && owner.state().equals("attention")) g.fill(x+24,y+1,x+29,y+6,0xffb63f33);
             centered(g, String.format(Locale.ROOT, "%02d", number), x, y+standSize+3, standSize, busy ? GREEN : MUTED, busy, 1f);
@@ -1308,7 +1451,8 @@ public final class DollEditorScreen extends Screen {
         Box box = detailBounds();
         if (!desktopLayout) drawText(g, tr("gui.gensokyou.doll_terminal.task_detail", "任务详情"),
                 box.x() + 13, box.y() + 14, box.w() - 26, INK, true);
-        DollLocalTasks.Task task = localTasks.find(selectedTask);
+        if (connection != null && selectedDoll > 0) { drawDollDetail(g, box); return; }
+        DollTerminalTasks.Task task = localTasks.find(selectedTask);
         if (task == null) {
             taskDetailScrollBox = null;
             taskDetailContentHeight = detailScroll = 0;
@@ -1316,6 +1460,7 @@ public final class DollEditorScreen extends Screen {
                     box.x() + 14, box.y() + (desktopLayout ? 54 : 47), box.w() - 28, MUTED, false, 1.0f);
             return;
         }
+        if (connection != null) { drawRealTaskDetail(g, box, task); return; }
         int pad = desktopLayout ? 24 : 12, x = box.x() + pad, w = box.w() - pad * 2;
         int actionHeight = desktopLayout ? 24 : 21;
         boolean attention = task.state().equals("attention"), occupied = task.occupiesCore();
@@ -1426,6 +1571,134 @@ public final class DollEditorScreen extends Screen {
         drawTaskScrollMarker(g, taskDetailScrollBox, detailScroll, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
         int actionTop = taskActionsTop(box, task);
         g.fill(x, actionTop - 5, x + w, actionTop - 4, 0xffe4d3b3);
+    }
+
+    private String headerStatus() {
+        if (connection == null) return tr("gui.gensokyou.doll_terminal.header.rehearsal", "本地演练");
+        return "T" + connection.summary.get("tier").getAsInt() + " · " + liveText(connection.summary.get("enabled").getAsBoolean() ? "enabled" : "disabled");
+    }
+    private static String compactPower(long value) {
+        if (value < 10_000) return Long.toString(value);
+        boolean chinese = net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected().equals("zh_cn");
+        long unit = chinese ? value >= 100_000_000 ? 100_000_000 : 10_000 : value >= 1_000_000 ? 1_000_000 : 1_000;
+        String suffix = chinese ? unit == 10_000 ? "万" : "亿" : unit == 1_000 ? "k" : "M";
+        return java.math.BigDecimal.valueOf(value).divide(java.math.BigDecimal.valueOf(unit), 1, java.math.RoundingMode.DOWN).stripTrailingZeros().toPlainString() + suffix;
+    }
+
+    private void selectDoll(int number) {
+        selectedDoll = number; detailScroll = 0;
+        requestDoll(number);
+        updateTaskWidgets();
+    }
+
+    private void requestDoll(int number) {
+        var stand = localTasks.stand(number);
+        if (stand != null && stand.has("id")) connection.send("doll", java.util.UUID.fromString(stand.get("id").getAsString()), 0, Integer.toString(number - 1));
+    }
+
+    private com.bitsson.gensokyou.entity.AliceDollEntity.Appearance dollAppearance(int number) {
+        var stand = localTasks.stand(number);
+        return stand == null || !stand.has("seed") ? null : com.bitsson.gensokyou.entity.AliceDollEntity.Appearance.randomFor(
+                new java.util.UUID(0, stand.get("seed").getAsLong()));
+    }
+
+    private void drawDollPortrait(GuiGraphics g, int number, int x, int y, int size) {
+        String color;
+        if (connection == null) color = AVATARS[(number - 1) % AVATARS.length];
+        else {
+            var appearance = dollAppearance(number);
+            if (appearance == null) return;
+            color = appearance.color().textureName();
+        }
+        if (color.equals("silver")) {
+            centered(g, liveText("silver"), x + 2, y + size / 2 - 4, size - 4, MUTED, false, .8f);
+        } else drawArt(g, "avatar-doll-" + color, x + size / 4, y + 1, size / 2, size - 3);
+    }
+
+    private void drawRealTaskDetail(GuiGraphics g, Box box, DollTerminalTasks.Task task) {
+        int x = box.x() + 24, w = box.w() - 48, top = box.y() + 50;
+        List<String> lines = new ArrayList<>();
+        lines.add(taskName(task)); lines.add(task.serverId().toString()); lines.add(liveText("definition_version", task.version()));
+        lines.add(localText(task.shift() ? "mode.shift" : "mode.once")); lines.add(stateLabel(task.state()));
+        lines.add(liveText(task.legacy() ? "legacy" : "execution_pending"));
+        lines.add(localText("spirit_spent", task.spent()));
+            String graph = localTasks.graph(task.id());
+        if (!graph.isBlank()) {
+            try {
+                var root = JsonParser.parseString(graph).getAsJsonObject();
+                for (var n : root.getAsJsonArray("nodes")) {
+                    var node = n.getAsJsonObject();
+                    if (node.getAsJsonObject("values").get("target") instanceof JsonObject address) {
+                        var target = com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(address);
+                        lines.add(node.get("id").getAsString() + " · " + target.dimension()); lines.add(target.coordinates());
+                    }
+                }
+            } catch (RuntimeException ignored) { lines.add(liveText("legacy")); }
+        }
+        if (task.legacy()) lines.add(liveText("actual_progress", task.step(), task.total()));
+        else lines.add(liveText("pending"));
+        int bottom = taskActionsTop(box, task) - 38;
+        drawRealLines(g, lines, x, top, w, bottom);
+        Box graphLink = new Box(x, bottom + 5, w, 24);
+        drawTaskAction(g, graphLink, localText("action.graph"), "task-button"); addTaskHit(graphLink, box, task.id(), "graph");
+    }
+
+    private void drawRealLines(GuiGraphics g, List<String> lines, int x, int top, int w, int bottom) {
+        taskDetailScrollBox = new Box(x, top, w, Math.max(1, bottom - top));
+        taskDetailContentHeight = lines.stream().mapToInt(line -> drawTaskDetailParagraph(null, line, 0, 0, w, INK, false, .95f) + 9).sum();
+        detailScroll = Math.clamp(detailScroll, 0, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
+        int y = top - detailScroll; clip(g, taskDetailScrollBox);
+        for (String line : lines) y += drawTaskDetailParagraph(g, line, x, y, w, INK, false, .95f) + 9;
+        g.disableScissor(); drawTaskScrollMarker(g, taskDetailScrollBox, detailScroll, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
+    }
+
+    private void drawDollDetail(GuiGraphics g, Box box) {
+        int x = box.x() + 24, w = box.w() - 48, top = box.y() + 54;
+        var stand = localTasks.stand(selectedDoll);
+        List<String> lines = new ArrayList<>(); lines.add(tr("gui.gensokyou.doll_terminal.doll_number", "人形 %s").formatted(selectedDoll));
+        if (stand == null || !stand.get("loaded").getAsBoolean() || !stand.has("id")) {
+            lines.add(stand == null || !stand.get("loaded").getAsBoolean() ? liveText("loading") : localText("empty_slot"));
+            drawRealLines(g, lines, x, top, w, box.y() + box.h() - 10); return;
+        }
+        lines.add(stand.get("id").getAsString());
+        var appearance = dollAppearance(selectedDoll);
+        if (appearance != null) {
+            lines.add(liveText("color." + appearance.color().textureName()));
+            lines.add(liveText("appearance", liveText("hair." + appearance.hair().name().toLowerCase(Locale.ROOT)),
+                    liveText("collar." + appearance.collar().name().toLowerCase(Locale.ROOT)),
+                    liveText("waist." + appearance.waist().name().toLowerCase(Locale.ROOT)),
+                    liveText("headwear." + appearance.headwear().name().toLowerCase(Locale.ROOT))));
+            if (appearance.color().textureName().equals("silver")) lines.add(liveText("silver_pending"));
+        }
+        lines.add(stand.get("busy").getAsBoolean() ? liveText("busy") : localText("idle"));
+        drawRealLines(g, lines, x, top, w, box.y() + box.h() - 156);
+        int y = box.y() + box.h() - 145;
+        ItemStack doll = dollDetails.get(selectedDoll);
+        if (doll == null || !com.bitsson.gensokyou.item.DollItem.uuid(doll).toString().equals(stand.get("id").getAsString())) {
+            drawTaskText(g, liveText("loading"), x, y + 40, w, MUTED, false, 1); return;
+        }
+        var inventory = com.bitsson.gensokyou.item.DollInventory.load(doll);
+        drawDollPortrait(g, selectedDoll, x + 5, y, 32);
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.left_hand", "左手"), x + 54, y, 50, MUTED, false, 1);
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.right_hand", "右手"), x + 115, y, 50, MUTED, false, 1);
+        drawItemSlot(g, x + 54, y + 17, inventory.get(10), 22); drawItemSlot(g, x + 115, y + 17, inventory.get(9), 22);
+        drawTaskText(g, tr("gui.gensokyou.doll_terminal.inventory", "随身背包"), x, y + 52, w, MUTED, false, 1);
+        int size = Math.min(20, w / 9);
+        for (int i = 0; i < 9; i++) drawItemSlot(g, x + i * size, y + 72, inventory.get(i), size);
+        if (new Box(x + 54, y + 17, 22, 22).contains(pointerX, pointerY) && !inventory.get(10).isEmpty()) g.renderTooltip(font, inventory.get(10), pointerX, pointerY);
+        if (new Box(x + 115, y + 17, 22, 22).contains(pointerX, pointerY) && !inventory.get(9).isEmpty()) g.renderTooltip(font, inventory.get(9), pointerX, pointerY);
+        for (int i = 0; i < 9; i++) if (new Box(x + i * size, y + 72, size, size).contains(pointerX, pointerY) && !inventory.get(i).isEmpty()) g.renderTooltip(font, inventory.get(i), pointerX, pointerY);
+    }
+
+    private void showDialog(DollLocalTaskDialog dialog) { childScreen = true; minecraft.setScreen(dialog); }
+
+    @Override public void onClose() {
+        if (connection == null) { super.onClose(); return; }
+        closing = true; connection.save(graphEditor.draftSnapshot());
+        if (connection.canClose(graphEditor.draftSnapshot())) { connection.close(); super.onClose(); }
+    }
+    @Override public void removed() {
+        if (connection != null && !childScreen && !closing) { connection.save(graphEditor.draftSnapshot()); connection.close(); }
     }
 
     private int drawTaskDetailParagraph(GuiGraphics g, String text, int x, int y, int width,
@@ -1562,12 +1835,12 @@ public final class DollEditorScreen extends Screen {
 
     private void drawTaskNotice(GuiGraphics g) {
         boolean active = System.currentTimeMillis() < taskNoticeUntil;
-        String notice = active ? hint : localText("scope");
+        String notice = active ? hint : connection == null ? localText("scope") : connection.statusText();
         if (!desktopLayout) {
             drawText(g, notice, outerX + 10, footerY + 10, outerW - 20, MUTED, false);
             return;
         }
-        centered(g, localText("scope"), taskDirectoryBox.x() + 24,
+        centered(g, connection == null ? localText("scope") : connection.statusText(), taskDirectoryBox.x() + 24,
                 taskDirectoryBox.y() + taskDirectoryBox.h() - 35, taskDirectoryBox.w() - 48, MUTED, false, 1f);
         if (active) {
             int w = Math.min(taskCenterBox.w() - 32, Math.max(180, font.width(notice) + 28));
@@ -1629,6 +1902,9 @@ public final class DollEditorScreen extends Screen {
             boolean acceptsMouse = bounds == null || bounds.contains(mouseX, mouseY);
             renderable.render(graphics, acceptsMouse ? mouseX : -100, acceptsMouse ? mouseY : -100, partialTick);
             if (bounds != null) graphics.disableScissor();
+        }
+        if (connection != null && mouseX >= outerW - 116 && mouseY >= 30 && mouseY < 65) {
+            graphics.renderTooltip(font, Component.literal(connection.summary.get("stored").getAsLong() + " / " + connection.summary.get("capacity").getAsLong()), mouseX, mouseY);
         }
         for (var renderable : renderables) {
             if (renderable instanceof DollEditorScreen.TerminalButton button && button.visible

@@ -17,6 +17,13 @@ public final class JobMarkerHelper {
         return heldMarker(player).map(marker -> marker.pos().subtract(corePos).immutable());
     }
 
+    public static Optional<DollWorldTarget> heldTarget(Player player) {
+        if (player == null) return Optional.empty();
+        JobMarker marker = JobMarkerItem.marker(player.getMainHandItem());
+        if (marker == null) marker = JobMarkerItem.marker(player.getOffhandItem());
+        return marker == null ? Optional.empty() : Optional.of(new DollWorldTarget(marker.dimension(), marker.pos(), marker.face()));
+    }
+
     private static Optional<JobMarker> heldMarker(Player player) {
         var dimension = player.level().dimension().location();
         JobMarker main = JobMarkerItem.marker(player.getMainHandItem());

@@ -472,6 +472,12 @@ public final class RitualMigration {
                 BlockEntity be = level.getBlockEntity(pos);
                 if (!MigrationContents.supported(be) || be == null) throw new IllegalArgumentException("unsupported_block_entity");
                 if (be instanceof RitualCoreBlockEntity targetCore) {
+                    if (match.patternId().equals(com.bitsson.gensokyou.Gensokyou.id("doll_orchestration_circle"))
+                            && !config.getCompound("Behavior").contains("Library")) {
+                        config = config.copy();
+                        if (record.data().contains("SourceDim")) config.putString("SourceDim", record.data().getString("SourceDim"));
+                        if (record.data().contains("Source")) config.putLong("Source", record.data().getLong("Source"));
+                    }
                     targetCore.restoreMigrationConfiguration(config, match);
                     targetCore.setComponents(DataComponentMap.builder().addAll(MigrationContents.itemComponents(config, level.registryAccess()))
                             .addAll(itemComponents).set(ModDataComponents.MODEL_RITUAL_LAYOUT.get(), null)

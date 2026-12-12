@@ -233,6 +233,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         writeLinks(tag, TAG_RESO_IN, inLinks);
         writeLinks(tag, TAG_RESO_OUT, outLinks);
         if (level != null) tag.putString("SourceDim", level.dimension().location().toString());
+        tag.putLong("Source", worldPosition.asLong());
         if (activeMatch != null) RitualBehaviors.get(activeMatch.patternId()).ifPresent(behavior ->
                 tag.put("Behavior", behavior.migrationConfiguration(this)));
         return tag;
@@ -257,7 +258,12 @@ public class RitualCoreBlockEntity extends BlockEntity
             }
             lastPowered = server.hasNeighborSignal(worldPosition);
         }
-        RitualBehaviors.get(match.patternId()).ifPresent(behavior -> behavior.restoreMigrationConfiguration(this, tag.getCompound("Behavior")));
+        CompoundTag behaviorConfig = tag.getCompound("Behavior").copy();
+        if (match.patternId().equals(com.bitsson.gensokyou.Gensokyou.id("doll_orchestration_circle"))) {
+            if (tag.contains("SourceDim")) behaviorConfig.putString("SourceDim", tag.getString("SourceDim"));
+            if (tag.contains("Source")) behaviorConfig.putLong("Source", tag.getLong("Source"));
+        }
+        RitualBehaviors.get(match.patternId()).ifPresent(behavior -> behavior.restoreMigrationConfiguration(this, behaviorConfig));
         setChanged();
     }
 

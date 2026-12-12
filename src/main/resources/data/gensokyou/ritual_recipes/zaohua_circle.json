@@ -32,6 +32,53 @@
       "result": { "item": "gensokyou:ritual_stone_2", "count": 4 }
     },
     {
+      "name": "zaohua_stone_t3",
+      "mode": "activation",
+      "match": "max",
+      "spCost": 60000,
+      "ingredients": [
+        { "item": "gensokyou:ritual_stone_2", "count": 4 },
+        { "item": "gensokyou:star_silver", "count": 4 },
+        { "item": "gensokyou:eternal_wood", "count": 4 },
+        { "item": "gensokyou:porcelain", "count": 4 },
+        { "item": "gensokyou:tide_crystal", "count": 4 },
+        { "item": "minecraft:purpur_block", "count": 4 }
+      ],
+      "result": { "item": "gensokyou:ritual_stone_3", "count": 4 }
+    },
+    {
+      "name": "zaohua_stone_t4",
+      "mode": "activation",
+      "match": "max",
+      "spCost": 180000,
+      "ingredients": [
+        { "item": "gensokyou:ritual_stone_3", "count": 4 },
+        { "item": "gensokyou:star_silver", "count": 6 },
+        { "item": "gensokyou:eternal_wood", "count": 6 },
+        { "item": "gensokyou:dragon_scale", "count": 4 },
+        { "item": "gensokyou:moon_sand", "count": 4 },
+        { "item": "gensokyou:spellcard_star", "count": 2 },
+        { "item": "minecraft:quartz_block", "count": 6 }
+      ],
+      "result": { "item": "gensokyou:ritual_stone_4", "count": 4 }
+    },
+    {
+      "name": "zaohua_stone_t5",
+      "mode": "activation",
+      "match": "max",
+      "spCost": 540000,
+      "ingredients": [
+        { "item": "gensokyou:ritual_stone_4", "count": 4 },
+        { "item": "gensokyou:star_silver", "count": 8 },
+        { "item": "gensokyou:eternal_wood", "count": 8 },
+        { "item": "gensokyou:dragon_scale", "count": 4 },
+        { "item": "gensokyou:moon_sand", "count": 4 },
+        { "item": "gensokyou:spellcard_star", "count": 4 },
+        { "item": "gensokyou:oni_stone", "count": 8 }
+      ],
+      "result": { "item": "gensokyou:ritual_stone_5", "count": 4 }
+    },
+    {
       "name": "zaohua_talisman_paper",
       "mode": "activation",
       "match": "max",
@@ -341,7 +388,7 @@
       "result": { "item": "gensokyou:spirit_core_5", "count": 1 }
     },
     {
-      "_comment": "灵铁装备：T1 成品金属 + 金刚级凡材。一组 4~8 件原料对应一件成品。",
+      "_comment": "灵铁装备：T1 成品金属 + 凡材。斧、锄加入木棍区分工具，靴子使用皮革衬里。",
       "name": "zaohua_spirit_iron_sword",
       "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
@@ -364,7 +411,8 @@
       "mode": "activation", "match": "max", "spCost": 6000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 4 },
-        { "item": "minecraft:iron_ingot", "count": 2 }
+        { "item": "minecraft:iron_ingot", "count": 2 },
+        { "item": "minecraft:stick", "count": 1 }
       ],
       "result": { "item": "gensokyou:spirit_iron_axe", "count": 1 }
     },
@@ -382,7 +430,8 @@
       "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 3 },
-        { "item": "minecraft:iron_ingot", "count": 1 }
+        { "item": "minecraft:iron_ingot", "count": 1 },
+        { "item": "minecraft:stick", "count": 1 }
       ],
       "result": { "item": "gensokyou:spirit_iron_hoe", "count": 1 }
     },
@@ -418,7 +467,7 @@
       "mode": "activation", "match": "max", "spCost": 5000,
       "ingredients": [
         { "item": "gensokyou:spirit_iron", "count": 4 },
-        { "item": "minecraft:iron_ingot", "count": 2 }
+        { "item": "minecraft:leather", "count": 2 }
       ],
       "result": { "item": "gensokyou:spirit_iron_boots", "count": 1 }
     },
@@ -449,7 +498,8 @@
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 4 },
         { "item": "gensokyou:tide_crystal", "count": 1 },
-        { "item": "minecraft:diamond", "count": 2 }
+        { "item": "minecraft:diamond", "count": 2 },
+        { "item": "minecraft:stick", "count": 1 }
       ],
       "result": { "item": "gensokyou:star_silver_axe", "count": 1 }
     },
@@ -469,7 +519,8 @@
       "ingredients": [
         { "item": "gensokyou:star_silver", "count": 3 },
         { "item": "gensokyou:moon_sand", "count": 1 },
-        { "item": "minecraft:diamond", "count": 1 }
+        { "item": "minecraft:diamond", "count": 1 },
+        { "item": "minecraft:stick", "count": 1 }
       ],
       "result": { "item": "gensokyou:star_silver_hoe", "count": 1 }
     },

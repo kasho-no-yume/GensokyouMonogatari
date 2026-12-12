@@ -270,7 +270,7 @@ public final class RitualWorkbenchGameTests {
     }
     private static void recipes(GameTestHelper h) {
         var f = fixture(h); var all = f.menu.recipes();
-        h.assertValueEqual(all.size(), 68, "all 68 current production recipes load and have unique identities");
+        h.assertValueEqual(all.size(), 71, "all 71 current production recipes load and have unique identities");
         for (var holder : all) {
             var recipe = holder.value(); var inv = f.bench.inventory();
             h.assertFalse(recipe.isIncomplete(), "usable ingredients: " + holder.id());

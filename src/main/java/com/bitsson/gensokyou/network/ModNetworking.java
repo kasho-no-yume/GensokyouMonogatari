@@ -37,7 +37,7 @@ public final class ModNetworking {
 
     @SubscribeEvent
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("5");
+        PayloadRegistrar registrar = event.registrar("6");
         registrar.playToServer(RitualWorkbenchActionPayload.TYPE, RitualWorkbenchActionPayload.STREAM_CODEC,
                 RitualWorkbenchActionPayload::handle);
         registrar.playToClient(QuestSyncPayload.TYPE, QuestSyncPayload.STREAM_CODEC,

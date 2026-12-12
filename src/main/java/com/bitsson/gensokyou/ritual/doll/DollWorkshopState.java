@@ -23,7 +23,7 @@ import java.util.UUID;
 /** Per-core draft, bounded doll-work queue and conservative recovery state. */
 public final class DollWorkshopState extends RitualBehaviorState {
 
-    private static final int VERSION = 1;
+    private static final int VERSION = 3;
     private static final int MAX_PENDING_TASKS = 64;
     private static final int MAX_RETAINED_TERMINAL_TASKS = 32;
     private static final int MAX_COMPILED_STEPS = 4096;
@@ -102,6 +102,18 @@ public final class DollWorkshopState extends RitualBehaviorState {
     private int pedestalCursor;
     private int taskCursor;
     private final List<Task> tasks = new ArrayList<>();
+    private DollTaskLibrary library = new DollTaskLibrary();
+    private @Nullable CompoundTag pendingLegacy;
+
+    public DollTaskLibrary library() { return library; }
+
+    /** Called with the original host before exposing or capturing an imported v1 library. */
+    public void bindContext(SpiritPowerAccess core) {
+        if (pendingLegacy == null || !(core.getLevel() instanceof ServerLevel level)) return;
+        DollLegacyImport.apply(library, pendingLegacy, level.dimension().location(), core.getBlockPos());
+        pendingLegacy = null;
+        core.markDirty();
+    }
 
     public int revision() {
         return revision;
@@ -274,6 +286,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
         }
 
         if (changed) {
+            for (Task task : tasks) library.updateLegacyRecord(task.id, saveTask(task));
             core.markDirty();
         }
     }
@@ -286,6 +299,8 @@ public final class DollWorkshopState extends RitualBehaviorState {
         pedestalCursor = 0;
         taskCursor = 0;
         tasks.clear();
+        library = new DollTaskLibrary();
+        pendingLegacy = null;
     }
 
     public boolean hasMigrationWork() {
@@ -293,9 +308,35 @@ public final class DollWorkshopState extends RitualBehaviorState {
     }
 
     public CompoundTag migrationConfiguration() {
+        return migrationConfiguration(null);
+    }
+
+    public CompoundTag migrationConfiguration(@Nullable SpiritPowerAccess sourceCore) {
         CompoundTag tag = new CompoundTag();
         tag.putString("Draft", draft);
         tag.putInt("Revision", revision);
+        // Capture is pure. Interrupted execution records belong to the exported snapshot.
+        DollTaskLibrary exported = new DollTaskLibrary();
+        exported.load(library.save());
+        if (sourceCore != null && sourceCore.getLevel() instanceof ServerLevel sourceLevel) {
+            if (pendingLegacy != null) DollLegacyImport.apply(exported, pendingLegacy, sourceLevel.dimension().location(), sourceCore.getBlockPos());
+            else if (tasks.stream().anyMatch(task -> exported.definitions().stream().noneMatch(d -> d.legacy() && d.legacyId() == task.id))) {
+                CompoundTag legacy = new CompoundTag(); legacy.putString("Draft", draft); legacy.putInt("Revision", revision);
+                ListTag oldTasks = new ListTag(); tasks.forEach(task -> oldTasks.add(saveTask(task))); legacy.put("Tasks", oldTasks);
+                DollLegacyImport.apply(exported, legacy, sourceLevel.dimension().location(), sourceCore.getBlockPos());
+            }
+        }
+        for (Task task : tasks) {
+            CompoundTag record = saveTask(task);
+            if (!task.terminal()) {
+                record.putString("Status", TaskStatus.CANCELLED.name());
+                record.putString("Message", "migration_interrupted");
+            }
+            for (String transientKey : List.of("Stand", "LeaseHeld", "WakeAt", "StepCostPaid")) record.remove(transientKey);
+            exported.updateLegacyRecord(task.id, record);
+        }
+        tag.put("Library", exported.save());
+        if (pendingLegacy != null && sourceCore == null) tag.put("PendingLegacy", pendingLegacy.copy());
         return tag;
     }
 
@@ -303,16 +344,28 @@ public final class DollWorkshopState extends RitualBehaviorState {
         clear();
         draft = boundedString(tag.getString("Draft"), MAX_SOURCE_LENGTH);
         revision = Math.max(0, tag.getInt("Revision"));
+        if (tag.contains("Library", CompoundTag.TAG_COMPOUND)) library.load(tag.getCompound("Library"));
+        else {
+            net.minecraft.resources.ResourceLocation dim = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("SourceDim"));
+            DollLegacyImport.apply(library, tag, dim, tag.contains("Source") ? BlockPos.of(tag.getLong("Source")) : null);
+        }
+        if (tag.contains("PendingLegacy", CompoundTag.TAG_COMPOUND))
+            DollLegacyImport.apply(library, tag.getCompound("PendingLegacy"),
+                    net.minecraft.resources.ResourceLocation.tryParse(tag.getString("SourceDim")),
+                    tag.contains("Source") ? BlockPos.of(tag.getLong("Source")) : null);
     }
 
     public void cancelForMigration(ServerLevel level) {
-        for (Task task : tasks) releaseLease(level, task, true);
-        tasks.clear();
+        for (Task task : tasks) {
+            releaseLease(level, task, true);
+            if (!task.terminal()) { task.status = TaskStatus.CANCELLED; task.message = "migration_interrupted"; }
+            library.updateLegacyRecord(task.id, saveTask(task));
+        }
     }
 
     @Override
     public boolean isEmpty() {
-        return draft.isEmpty() && revision == 0 && tasks.isEmpty() && nextTaskId == 1L;
+        return false; // Persist the stable instance identity even for an otherwise empty library.
     }
 
     @Override
@@ -332,6 +385,8 @@ public final class DollWorkshopState extends RitualBehaviorState {
             list.add(saveTask(task));
         }
         tag.put("Tasks", list);
+        tag.put("Library", library.save());
+        if (pendingLegacy != null) tag.put("PendingLegacy", pendingLegacy.copy());
         parent.put(TAG_ROOT, tag);
     }
 
@@ -343,9 +398,10 @@ public final class DollWorkshopState extends RitualBehaviorState {
         }
         CompoundTag tag = parent.getCompound(TAG_ROOT);
         int version = tag.getInt("Version");
-        if (version > VERSION || version < 1) {
-            return;
-        }
+        if (tag.contains("Library", CompoundTag.TAG_COMPOUND)) library.load(tag.getCompound("Library"));
+        else { pendingLegacy = tag.copy(); library.preserveLegacy(tag); }
+        if (tag.contains("PendingLegacy", CompoundTag.TAG_COMPOUND)) pendingLegacy = tag.getCompound("PendingLegacy").copy();
+        if (version > VERSION || version < 1) return;
         revision = Math.max(0, tag.getInt("Revision"));
         draft = boundedString(tag.getString("Draft"), MAX_SOURCE_LENGTH);
         nextTaskId = Math.max(1L, tag.getLong("NextTaskId"));
@@ -685,7 +741,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
             return List.of();
         }
         List<BlockPos> result = positions.stream().filter(pos -> pos != null)
-                .map(BlockPos::immutable).distinct().sorted().limit(MAX_STANDS).toList();
+                .map(BlockPos::immutable).distinct().limit(MAX_STANDS).toList();
         return result;
     }
 

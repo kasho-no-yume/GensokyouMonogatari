@@ -81,6 +81,7 @@
       "minecraft:smooth_stone",
       "minecraft:stone",
       "minecraft:stone_bricks",
+      "minecraft:string",
       "minecraft:sunflower",
       "minecraft:terracotta",
       "minecraft:tinted_glass",
@@ -132,7 +133,14 @@
     "hyakki:big_fairy": {
       "item": "gensokyou:fairy_nectar",
       "source": "src/main/java/com/bitsson/gensokyou/entity/BigFairyEntity.java",
-      "symbol": "ModItems.FAIRY_NECTAR.get()"
+      "symbol": "ModItems.FAIRY_NECTAR.get()",
+      "additional": [
+        {
+          "item": "gensokyou:broken_spell_card_star",
+          "source": "src/main/java/com/bitsson/gensokyou/entity/AbstractTouhouBoss.java",
+          "symbol": "ModItems.BROKEN_SPELL_CARD_STAR.get()"
+        }
+      ]
     }
   }
 }

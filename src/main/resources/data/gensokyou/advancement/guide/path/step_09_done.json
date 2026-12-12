@@ -2,17 +2,19 @@
 
   "parent": "gensokyou:guide/path/step_08_done",
   "criteria": {
-    "kill": {
-      "trigger": "minecraft:player_killed_entity",
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "entity": [
-          {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": { "type": "gensokyou:big_fairy" }
-          }
+        "items": [
+          { "items": "gensokyou:fairy_nectar", "count": { "min": 1 } }
         ]
       }
+    },
+    "kill": {
+      "trigger": "minecraft:impossible"
     }
-  }
+  },
+  "requirements": [
+    ["has_item", "kill"]
+  ]
 }

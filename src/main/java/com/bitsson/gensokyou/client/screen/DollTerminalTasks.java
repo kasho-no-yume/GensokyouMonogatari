@@ -1,0 +1,89 @@
+package com.bitsson.gensokyou.client.screen;
+
+import com.google.gson.JsonObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Screen view of one authoritative summary. Rehearsal exists only behind the explicit preview flag. */
+final class DollTerminalTasks {
+    record Event(String key, List<String> arguments) { }
+    record Task(int id, UUID serverId, int version, String name, boolean translatedName, boolean shift,
+                String source, String state, String detailKey, int core, int step, int total, long spent,
+                boolean legacy, List<Event> events) {
+        boolean occupiesCore() { return core > 0 && List.of("running", "waiting", "attention").contains(state); }
+        boolean canStart() { return List.of("stopped", "completed", "cancelled").contains(state); }
+        String primaryAction() {
+            if (!translatedName && serverId != null) return "select";
+            return switch (state) { case "running", "waiting" -> "pause"; case "paused" -> "continue";
+                case "stopped", "completed", "cancelled" -> "start"; default -> "select"; };
+        }
+        List<String> actions() {
+            if (serverId != null) return legacy ? List.of("graph", "log") : List.of("start", "edit", "log");
+            if (List.of("running", "waiting", "attention").contains(state)) return List.of("pause", "stop", "log");
+            return switch (state) { case "paused" -> List.of("continue", "stop", "log"); case "queued" -> List.of("stop", "log");
+                case "stopped", "cancelled" -> List.of("start", "edit", "log"); case "completed" -> List.of("start", "log"); default -> List.of("log"); };
+        }
+    }
+    private final DollLocalTasks rehearsal;
+    private final Map<UUID, Integer> handles = new HashMap<>();
+    private final Map<Integer, String> graphs = new HashMap<>();
+    private List<Task> tasks = List.of();
+    private JsonObject summary = new JsonObject();
+
+    DollTerminalTasks(boolean preview, String source) { rehearsal = preview ? new DollLocalTasks(source) : null; }
+    void apply(JsonObject summary) {
+        this.summary = summary.deepCopy(); List<Task> next = new ArrayList<>();
+        for (var value : summary.getAsJsonArray("tasks")) {
+            var t = value.getAsJsonObject(); UUID id = UUID.fromString(t.get("id").getAsString());
+            int handle = handles.computeIfAbsent(id, ignored -> handles.size());
+            Task previous = find(handle);
+            if (previous != null && previous.version() != t.get("version").getAsInt()) graphs.remove(handle);
+            int core = 0;
+            if (t.has("doll")) for (var standValue : summary.getAsJsonArray("stands")) {
+                var stand = standValue.getAsJsonObject();
+                if (stand.has("id") && stand.get("id").getAsString().equals(t.get("doll").getAsString())) core = stand.get("slot").getAsInt() + 1;
+            }
+            String status = switch (t.get("status").getAsString()) {
+                case "RUNNING" -> "running"; case "WAITING" -> "waiting"; case "QUEUED" -> "queued";
+                case "WAITING_OWNER", "WAITING_POWER", "FAILED", "PAUSED_RECOVERY" -> "attention";
+                case "COMPLETED" -> "completed"; case "CANCELLED" -> "cancelled"; default -> "stopped";
+            };
+            boolean legacy = t.get("legacy").getAsBoolean();
+            next.add(new Task(handle, id, t.get("version").getAsInt(), t.get("name").getAsString(), false,
+                    t.get("mode").getAsString().equals("shift"), graphs.getOrDefault(handle, ""), status,
+                    "gui.gensokyou.doll_terminal.live." + (legacy ? "legacy" : "execution_pending"), core,
+                    t.get("step").getAsInt(), t.get("total").getAsInt(), t.get("spent").getAsLong(), legacy, List.of()));
+        }
+        tasks = List.copyOf(next);
+    }
+    void graph(UUID id, String source) { Integer handle = handles.get(id); if (handle != null) graphs.put(handle, source); }
+    String graph(int handle) { return rehearsal != null ? find(handle).source() : graphs.getOrDefault(handle, ""); }
+    JsonObject stand(int number) {
+        if (!summary.has("stands") || number < 1 || number > summary.getAsJsonArray("stands").size()) return null;
+        return summary.getAsJsonArray("stands").get(number - 1).getAsJsonObject();
+    }
+    List<Task> all() { return rehearsal == null ? tasks : rehearsal.all().stream().map(DollTerminalTasks::view).toList(); }
+    Task find(int id) { return all().stream().filter(t -> t.id() == id).findFirst().orElse(null); }
+    Task onCore(int number) { return all().stream().filter(t -> t.occupiesCore() && t.core() == number).findFirst().orElse(null); }
+    boolean deployed(int number) { return rehearsal != null ? rehearsal.deployed(number) : stand(number) != null && stand(number).has("id"); }
+    int coreCount() { return rehearsal != null ? rehearsal.coreCount() : !summary.has("stands") ? 0 : (int) summary.getAsJsonArray("stands").asList().stream().filter(s -> s.getAsJsonObject().has("id")).count(); }
+    int busyCount() { return rehearsal != null ? rehearsal.busyCount() : !summary.has("stands") ? 0 : (int) summary.getAsJsonArray("stands").asList().stream().filter(s -> s.getAsJsonObject().has("busy") && s.getAsJsonObject().get("busy").getAsBoolean()).count(); }
+    int idleCount() { return Math.max(0, coreCount() - busyCount()); }
+    int count(String filter) { return (int) all().stream().filter(t -> DollLocalTasks.matches(t.state(), filter)).count(); }
+    void setDeployment(long mask) { if (rehearsal != null) rehearsal.setDeployment(mask); }
+    boolean canPauseAll() { return rehearsal != null && rehearsal.canPauseAll(); }
+    int pauseAll() { return rehearsal == null ? 0 : rehearsal.pauseAll(); }
+    Task create(String name, boolean shift, String source, int steps) {
+        if (rehearsal == null) throw new IllegalStateException("Server acknowledgement required");
+        return view(rehearsal.create(name, shift, source, steps));
+    }
+    boolean act(Task task, String action) { return rehearsal != null && rehearsal.act(rehearsal.find(task.id()), action); }
+    private static Task view(DollLocalTasks.Task t) {
+        return new Task(t.id(), null, 1, t.name(), t.translatedName(), t.shift(), t.source(), t.state(), t.detailKey(),
+                t.core(), t.step(), t.total(), t.spent(), false, t.events().stream().map(e -> new Event(e.key(), e.arguments())).toList());
+    }
+}

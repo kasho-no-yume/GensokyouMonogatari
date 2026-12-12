@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Scrollable local rehearsal records and core directory. */
-final class DollLocalTaskDialog extends Screen {
+public final class DollLocalTaskDialog extends Screen {
     private final Screen parent;
-    private final List<String> text;
+    private List<String> text;
     private final List<FormattedCharSequence> lines = new ArrayList<>();
     private int left, top, panelWidth, panelHeight, scroll;
 
@@ -74,4 +74,12 @@ final class DollLocalTaskDialog extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+    @Override public void tick() { if (parent instanceof DollEditorScreen terminal) terminal.tick(); }
+    public void receive(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
+        if (parent instanceof DollEditorScreen terminal) terminal.receive(payload);
+    }
+    void text(List<String> text) {
+        this.text = List.copyOf(text); lines.clear();
+        for (String line : text) lines.addAll(font.split(Component.literal(line), panelWidth - 44));
+    }
 }

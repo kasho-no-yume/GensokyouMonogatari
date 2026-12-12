@@ -652,8 +652,19 @@
     "tier": 3,
     "origin": "legacy-structure:doll_orchestration_circle.json",
     "model_status": "integrated; acceptance remains owned by model migration",
-    "recipe_status": "pending-independent-design",
-    "costs": [],
+    "recipe_status": "provisional-high-tier",
+    "costs": [
+      { "ingredient": { "type": "neoforge:components", "items": ["gensokyou:ritual_core"], "components": {}, "strict": true }, "count": 1 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_3" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_stairs_3" }, "count": 6 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_slab_3" }, "count": 6 },
+      { "ingredient": { "item": "gensokyou:ritual_pedestal" }, "count": 8 },
+      { "ingredient": { "item": "minecraft:string" }, "count": 4 },
+      { "ingredient": { "item": "minecraft:white_wool" }, "count": 4 },
+      { "ingredient": { "item": "gensokyou:magic_wood" }, "count": 4 },
+      { "ingredient": { "item": "gensokyou:star_silver" }, "count": 4 }
+    ],
+    "material_review": "independent doll workshop cost; source-audited; final tier-3+ material policy pending",
     "core_from": null
   },
   {
@@ -662,8 +673,19 @@
     "tier": 4,
     "origin": "legacy-structure:doll_orchestration_circle.json",
     "model_status": "integrated; acceptance remains owned by model migration",
-    "recipe_status": "pending-independent-design",
-    "costs": [],
+    "recipe_status": "provisional-high-tier",
+    "costs": [
+      { "ingredient": { "type": "gensokyou:ritual_core_upgrade", "layout": "gensokyou:doll_orchestration_t3" }, "count": 1 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_4" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_stairs_4" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_slab_4" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:ritual_pedestal" }, "count": 8 },
+      { "ingredient": { "item": "minecraft:string" }, "count": 4 },
+      { "ingredient": { "item": "gensokyou:magic_wood" }, "count": 4 },
+      { "ingredient": { "item": "gensokyou:star_silver" }, "count": 4 },
+      { "ingredient": { "item": "minecraft:amethyst_block" }, "count": 4 }
+    ],
+    "material_review": "independent doll theater cost; source-audited; final tier-3+ material policy pending",
     "core_from": "doll_orchestration_t3"
   },
   {
@@ -672,8 +694,20 @@
     "tier": 5,
     "origin": "legacy-structure:doll_orchestration_circle.json",
     "model_status": "integrated; acceptance remains owned by model migration",
-    "recipe_status": "pending-independent-design",
-    "costs": [],
+    "recipe_status": "provisional-high-tier",
+    "costs": [
+      { "ingredient": { "type": "gensokyou:ritual_core_upgrade", "layout": "gensokyou:doll_orchestration_t4" }, "count": 1 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_5" }, "count": 12 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_stairs_5" }, "count": 10 },
+      { "ingredient": { "item": "gensokyou:ritual_stone_slab_5" }, "count": 10 },
+      { "ingredient": { "item": "gensokyou:ritual_pedestal" }, "count": 12 },
+      { "ingredient": { "item": "minecraft:string" }, "count": 8 },
+      { "ingredient": { "item": "minecraft:white_wool" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:magic_wood" }, "count": 8 },
+      { "ingredient": { "item": "gensokyou:star_silver" }, "count": 8 },
+      { "ingredient": { "item": "minecraft:amethyst_block" }, "count": 4 }
+    ],
+    "material_review": "independent doll opera cost; source-audited; final tier-3+ material policy pending",
     "core_from": "doll_orchestration_t4"
   },
   {

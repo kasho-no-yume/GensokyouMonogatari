@@ -1,4 +1,4 @@
-"""Check low-tier crafting reachability from actual production recipes and loot.
+"""Check production crafting reachability from actual recipes and loot.
 
 The graph proves material/ritual availability, not throughput or combat difficulty.
 Unknown vanilla items need an explicit reviewed stage in the source manifest.
@@ -137,8 +137,9 @@ def graph(entries):
                 add(output, requires, tier=recipe.get("minPlayerTier", 0), source=source)
             reward = config["boss_rewards"].get(recipe.get("effect"))
             if reward:
-                assert reward["symbol"] in (ROOT / reward["source"]).read_text(encoding="utf-8"), reward
-                add(reward["item"], requires, tier=recipe.get("minPlayerTier", 0), source=source + "/reward")
+                for drop in [reward] + reward.get("additional", []):
+                    assert drop["symbol"] in (ROOT / drop["source"]).read_text(encoding="utf-8"), drop
+                    add(drop["item"], requires, tier=recipe.get("minPlayerTier", 0), source=source + "/reward")
 
     # Resource pools use the actual guidebook and fairy-nectar unlock conditions.
     for path in sorted((DATA / "ritual_loot").glob("*.json")):
@@ -185,13 +186,12 @@ def reachable(routes, tier):
 def audit(entries=None):
     entries = read(MANIFEST) if entries is None else entries
     routes, ingredient = graph(entries)
-    stages = [reachable(routes, tier) for tier in range(3)]
+    stages = [reachable(routes, tier) for tier in range(6)]
     failures = []
     selected = set()
     for entry in entries:
-        if entry["tier"] > 2:
+        if entry["recipe_status"] not in PRODUCTION:
             continue
-        assert entry["recipe_status"] == "designed", entry["layout"]
         found = stages[entry["tier"]]
         for n, cost in enumerate(entry["costs"]):
             source = "workbench/" + entry["layout"] + "/" + str(n)
@@ -218,7 +218,7 @@ def report(stages, selected):
                     needed.add(dependency)
                     pending.append(dependency)
     lines = ["# 仪式合成材料获取审计", "", "由 `python tools/audit_ritual_crafting_sources.py --write` 生成。",
-             "以当前配方、产出池和信物条件逐阶段求解，全部 **61 个 0～2 阶仪式物品**均可达。",
+             "以当前配方、产出池和信物条件逐阶段求解，全部 **71 个正式仪式配方（61 个低阶、10 个暂定高阶）**均可达。",
              "本表核对物品获取依赖；灵力数值、战斗难度与耗时按玩法规则另行结算。", "",
              "原版材料阶段登记见 `tools/data/ritual_crafting_sources.json`；配方规范见[制定规范](ritual-crafting-guidelines.md)。", "",
              "| 幻想乡材料 | 最早阶段 | 已走通的来源 | 直接前提 |", "|---|---:|---|---|"]
@@ -227,7 +227,8 @@ def report(stages, selected):
         route = stages[tier][node]
         requires = ", ".join("`" + i + "`" for i in route.requires) or "主世界妖精掉落"
         lines.append(f"| `{node}` | {tier} | `{route.source}` | {requires} |")
-    lines += ["", "高阶：7 条既有配方沿用主题材料并标记待复核，另外 24 个高阶保持待设计。", ""]
+    lines += ["", "高阶：10 条正式配方标记为暂定高阶，其中 3 条为人形操演阵独立成本；其余 21 个高阶保持待设计。",
+              "3～5 阶仪式石分别在 24／32／40 供位的造化仪式生产；先制石，再升造化和人形，来源链逐级可达。", ""]
     return "\n".join(lines)
 
 
@@ -242,7 +243,7 @@ def main():
         REPORT.write_text(expected, encoding="utf-8")
     if args.check:
         assert REPORT.read_text(encoding="utf-8") == expected, "Stale ritual material audit; run --write"
-    print("Ritual crafting sources PASS: all 61 low-tier cores reachable; stage gates and transitive materials checked")
+    print("Ritual crafting sources PASS: all 71 production cores reachable; stage gates and transitive materials checked")
 
 
 if __name__ == "__main__":

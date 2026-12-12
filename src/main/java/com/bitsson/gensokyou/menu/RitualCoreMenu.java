@@ -312,17 +312,7 @@ public class RitualCoreMenu extends AbstractContainerMenu {
                                 instanceof com.bitsson.gensokyou.ritual.doll.DollWorkshopState state)) {
                     return false;
                 }
-                try {
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
-                            new com.bitsson.gensokyou.network.DollWorkshopStatePayload(
-                                    serverLevel.dimension().location(), pos,
-                                    state.revision(), state.draft()));
-                } catch (IllegalArgumentException tooLarge) {
-                    serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            "人形工房草稿超过网络包限长，无法打开。"), true);
-                    return false;
-                }
-                return true;
+                return com.bitsson.gensokyou.ritual.doll.DollTerminalSessions.open(serverPlayer, core);
             }
             default -> {
                 if (id >= BUTTON_ACTION_BASE

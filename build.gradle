@@ -43,6 +43,7 @@ tasks.named('jar', Jar).configure {
     exclude 'data/gensokyou/structure/test/**'
     exclude 'data/gensokyou_wujinzang/**'
     exclude 'data/gensokyou_migration/**'
+    exclude 'data/gensokyou_doll_terminal/**'
     exclude 'data/gensokyou_models/**'
     exclude 'data/gensokyou_model_only/**'
     exclude 'data/gensokyou_model_safety/**'
@@ -94,6 +95,23 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('dollTerminalAcceptance').isPresent()) {
+                def phase = providers.gradleProperty('dollTerminalAcceptance').getOrElse('baseline')
+                gameDirectory = project.file("build/doll-terminal-acceptance-${phase == 'reload' ? 'state' : phase}")
+                systemProperty 'gensokyou.dollTerminalAcceptance', phase
+                systemProperty 'neoforge.enabledGameTestNamespaces', ''
+                programArguments.addAll '--width', '1920', '--height', '1080'
+                if (phase.startsWith('dual-')) {
+                    programArguments.addAll '--username', phase == 'dual-host' ? 'DollHost' : 'DollGuest'
+                    jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                }
+                if (phase == 'reload') {
+                    def saves = project.file('build/doll-terminal-acceptance-state/saves').listFiles()
+                    def saved = saves?.findAll { it.isDirectory() && it.name.startsWith('doll-terminal-') }?.max { it.lastModified() }
+                    if (saved == null) throw new GradleException('Run dollTerminalAcceptance=state before reload acceptance')
+                    programArguments.addAll '--quickPlaySingleplayer', saved.name
+                }
+            }
             if (providers.gradleProperty('sairEnergyModelPreview').isPresent()) {
                 gameDirectory = project.file('build/sair-energy-model-preview')
                 systemProperty 'gensokyou.sairEnergyModelPreview', 'true'
@@ -410,6 +428,30 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_workbench'
             jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
         }
+        dollTerminalGameTest {
+            type = 'gameTestServer'
+            gameDirectory = project.file('build/doll-terminal-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_doll_terminal'
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+        }
+        dollTerminalGuest {
+            client()
+            gameDirectory = project.file('build/doll-terminal-acceptance-dual-guest')
+            systemProperty 'gensokyou.dollTerminalAcceptance', 'dual-guest'
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+            programArguments.addAll '--username', 'DollGuest', '--width', '1920', '--height', '1080'
+        }
+        dollTerminalReload {
+            client()
+            gameDirectory = project.file('build/doll-terminal-acceptance-state')
+            systemProperty 'gensokyou.dollTerminalAcceptance', 'reload'
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+            def saves = project.file('build/doll-terminal-acceptance-state/saves').listFiles()
+            def saved = saves?.findAll { it.isDirectory() && it.name.startsWith('doll-terminal-') }?.max { it.lastModified() }
+            programArguments.addAll '--width', '1920', '--height', '1080', '--quickPlaySingleplayer', saved == null ? 'doll-terminal-state' : saved.name
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+        }
         ritualCoreRecipeRegressionGameTest {
             type = 'gameTestServer'
             gameDirectory = project.file('build/ritual-core-recipe-gametest')
@@ -570,7 +612,7 @@ tasks.register('verifyNoTestContent') {
         def forbiddenPrefixes = ['data/gs_test/', 'data/gs_autotest/', 'data/gs_yume/',
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
-                                   'data/gensokyou_wujinzang/', 'data/gensokyou_migration/',
+                                    'data/gensokyou_wujinzang/', 'data/gensokyou_migration/', 'data/gensokyou_doll_terminal/',
                                     'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/', 'data/gensokyou_ritual_issues/']
         def forbiddenExact = [
                 'data/gensokyou/structure/haiden.nbt',
@@ -602,6 +644,42 @@ tasks.register('verifyNoTestContent') {
 
 tasks.named('check') {
     dependsOn 'verifyNoTestContent'
+}
+
+// Client process exit alone is not proof that an opt-in acceptance completed.
+if (providers.gradleProperty('dollTerminalAcceptance').isPresent()) {
+    def acceptancePhase = providers.gradleProperty('dollTerminalAcceptance').get()
+    def acceptanceDirectory = layout.projectDirectory.dir("build/doll-terminal-acceptance-${acceptancePhase == 'reload' ? 'state' : acceptancePhase}").asFile
+    def acceptanceReport = acceptancePhase == 'dual-host'
+            ? layout.projectDirectory.file('build/doll-terminal-dual/host.pass').asFile
+            : new File(acceptanceDirectory, 'doll-terminal-report.json')
+    tasks.named('runClient').configure {
+        doFirst { if (acceptanceReport.exists()) acceptanceReport.delete() }
+        doLast {
+            if (!acceptanceReport.exists() || !acceptanceReport.getText('UTF-8').contains('PASS'))
+                throw new GradleException("Doll terminal acceptance did not complete: ${acceptanceReport}")
+        }
+    }
+}
+tasks.named('runDollTerminalGuest').configure {
+    def receipt = layout.projectDirectory.file('build/doll-terminal-dual/guest.pass').asFile
+    doFirst { if (receipt.exists()) receipt.delete() }
+    doLast { if (!receipt.exists()) throw new GradleException("Doll guest acceptance did not complete: ${receipt}") }
+}
+tasks.named('runDollTerminalGameTest').configure {
+    def testLog = layout.projectDirectory.file('build/doll-terminal-gametest/logs/latest.log').asFile
+    doLast {
+        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 13 required tests passed'))
+            throw new GradleException("Doll terminal GameTests did not all run and pass: ${testLog}")
+    }
+}
+tasks.named('runDollTerminalReload').configure {
+    def receipt = layout.projectDirectory.file('build/doll-terminal-acceptance-state/doll-terminal-report.json').asFile
+    doFirst { if (receipt.exists()) receipt.delete() }
+    doLast {
+        if (!receipt.exists() || !receipt.getText('UTF-8').contains('actualWorldSaveReload'))
+            throw new GradleException("World reload acceptance did not complete: ${receipt}")
+    }
 }
 
 // Both page captures are produced before input acceptance, so UI iteration always leaves reviewable PNGs.

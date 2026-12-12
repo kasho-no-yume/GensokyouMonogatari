@@ -9,6 +9,10 @@
       "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.text"
     },
     {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.crafting"
+    },
+    {
       "type": "gensokyou:ritual_tier_page",
       "ritual": "gensokyou:doll_orchestration_circle",
       "tier": 3,
@@ -28,6 +32,21 @@
       "tier": 5,
       "advancement": "gensokyou:guide/tier_5",
       "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:doll_orchestration_t3",
+      "advancement": "gensokyou:guide/gensokyo_unlock"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:doll_orchestration_t4",
+      "advancement": "gensokyou:guide/tier_4"
+    },
+    {
+      "type": "gensokyou:ritual_workbench_page",
+      "recipe": "gensokyou:doll_orchestration_t5",
+      "advancement": "gensokyou:guide/tier_5"
     }
   ],
   "advancement": "gensokyou:guide/gensokyo_unlock",

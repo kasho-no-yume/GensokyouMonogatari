@@ -1,0 +1,142 @@
+package com.bitsson.gensokyou.ritual.doll;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.minecraft.resources.ResourceLocation;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/** Server-loadable immutable graph document; no editor, world reads or execution dependencies. */
+public final class DollTaskGraph {
+    public static final int VERSION = 3;
+    public static final int MAX_BYTES = 8128;
+    public static final int MAX_NODES = 32;
+    public static final List<String> EDITABLE_KINDS = List.of("move");
+    public static final boolean EXECUTION_AVAILABLE = false;
+
+    public record Node(String id, String kind, double x, double y, JsonObject values) {
+        public Node { values = values.deepCopy(); }
+        @Override public JsonObject values() { return values.deepCopy(); }
+    }
+    public record Edge(String id, String from, String output, String to, String input, String type) { }
+
+    private final String source, name, mode;
+    private final List<Node> nodes;
+    private final List<Edge> edges;
+    private final List<DollWorldTarget> targets;
+
+    private DollTaskGraph(String source, String name, String mode, List<Node> nodes,
+                          List<Edge> edges, List<DollWorldTarget> targets) {
+        this.source = source; this.name = name; this.mode = mode;
+        this.nodes = List.copyOf(nodes); this.edges = List.copyOf(edges); this.targets = List.copyOf(targets);
+    }
+    public String source() { return source; }
+    public String name() { return name; }
+    public String mode() { return mode; }
+    public List<Node> nodes() { return nodes; }
+    public List<Edge> edges() { return edges; }
+    public List<DollWorldTarget> targets() { return targets; }
+    public int workCards() { return (int) nodes.stream().filter(n -> n.kind().equals("move")).count(); }
+
+    /** Drafts may be unfinished; publishing additionally requires one complete linear flow. */
+    public static DollTaskGraph read(String source, boolean publish, Predicate<ResourceLocation> dimensions) {
+        if (source == null || bytes(source) > MAX_BYTES) throw invalid("graph_size", "");
+        try {
+            JsonObject root = DollSource.parse(source);
+            if (!root.has("version") || !root.get("version").isJsonPrimitive()
+                    || !root.get("version").getAsJsonPrimitive().isNumber()
+                    || root.get("version").getAsBigDecimal().compareTo(java.math.BigDecimal.valueOf(VERSION)) != 0) throw invalid("graph_version", "");
+            if (!root.has("name") || !root.get("name").isJsonPrimitive() || !root.get("name").getAsJsonPrimitive().isString()
+                    || !root.has("mode") || !root.get("mode").isJsonPrimitive() || !root.get("mode").getAsJsonPrimitive().isString())
+                throw invalid("graph_format", "");
+            String name = root.get("name").getAsString(), mode = root.get("mode").getAsString();
+            if (bytes(name) > 128 || publish && name.isBlank()) throw invalid("graph_name", "");
+            if (!List.of("once", "shift").contains(mode)) throw invalid("graph_mode", "");
+            JsonArray ns = root.getAsJsonArray("nodes"), es = root.getAsJsonArray("edges");
+            if (ns.size() < 2 || ns.size() > MAX_NODES || es.size() > MAX_NODES) throw invalid("graph_nodes", "");
+            List<Node> nodes = new ArrayList<>(); List<Edge> edges = new ArrayList<>();
+            List<DollWorldTarget> targets = new ArrayList<>(); Map<String, Node> byId = new HashMap<>();
+            for (var value : ns) {
+                JsonObject n = value.getAsJsonObject();
+                String id = identifier(n, "id"), kind = n.get("kind").getAsString();
+                if (!List.of("start", "end", "move").contains(kind)) throw invalid("kind_unavailable", id);
+                if (!n.get("x").isJsonPrimitive() || !n.get("x").getAsJsonPrimitive().isNumber()
+                        || !n.get("y").isJsonPrimitive() || !n.get("y").getAsJsonPrimitive().isNumber()) throw invalid("graph_position", id);
+                double x = n.get("x").getAsDouble(), y = n.get("y").getAsDouble();
+                if (!Double.isFinite(x) || !Double.isFinite(y) || Math.abs(x) > 1_000_000 || Math.abs(y) > 1_000_000)
+                    throw invalid("graph_position", id);
+                JsonObject fields = n.getAsJsonObject("values");
+                if (fields == null || fields.keySet().stream().anyMatch(k -> !kind.equals("move") || !k.equals("target")))
+                    throw invalid("graph_fields", id);
+                if (kind.equals("move")) {
+                    var target = fields.get("target");
+                    if (target != null && target.isJsonObject()) {
+                        DollWorldTarget address;
+                        try { address = DollWorldTarget.read(target.getAsJsonObject()); }
+                        catch (RuntimeException error) { throw invalid("target_format", id); }
+                        if (!dimensions.test(address.dimension())) throw invalid("target_dimension", id);
+                        targets.add(address);
+                    } else if (publish || target != null && (!target.isJsonPrimitive() || !target.getAsString().isEmpty())) {
+                        throw invalid("target_format", id);
+                    }
+                }
+                Node node = new Node(id, kind, x, y, fields);
+                if (byId.putIfAbsent(id, node) != null) throw invalid("graph_duplicate", id);
+                nodes.add(node);
+            }
+            if (nodes.stream().filter(n -> n.kind().equals("start")).count() != 1
+                    || nodes.stream().filter(n -> n.kind().equals("end")).count() != 1) throw invalid("graph_endpoints", "");
+            Map<String, String> next = new HashMap<>(); Set<String> inputs = new HashSet<>(), edgeIds = new HashSet<>();
+            for (var value : es) {
+                JsonObject e = value.getAsJsonObject(); JsonArray from = e.getAsJsonArray("from"), to = e.getAsJsonArray("to");
+                if (from.size() != 2 || to.size() != 2) throw invalid("graph_port", "");
+                Edge edge = new Edge(identifier(e, "id"), from.get(0).getAsString(), from.get(1).getAsString(),
+                        to.get(0).getAsString(), to.get(1).getAsString(), e.get("type").getAsString());
+                Node a = byId.get(edge.from()), b = byId.get(edge.to());
+                if (a == null || b == null || a == b || a.kind().equals("end") || b.kind().equals("start")
+                        || !edge.output().equals("next") || !edge.input().equals("in") || !edge.type().equals("flow"))
+                    throw invalid("graph_port", edge.id());
+                if (!edgeIds.add(edge.id()) || !inputs.add(edge.to()) || next.putIfAbsent(edge.from(), edge.to()) != null)
+                    throw invalid("graph_duplicate", edge.id());
+                edges.add(edge);
+            }
+            // Check all components, including disconnected cycles in an unfinished draft.
+            for (Node node : nodes) {
+                Set<String> path = new HashSet<>(); String id = node.id();
+                while (id != null) {
+                    if (!path.add(id)) throw invalid("graph_cycle", id);
+                    id = next.get(id);
+                }
+            }
+            if (publish) {
+                Set<String> reached = new HashSet<>(); String id = nodes.stream().filter(n -> n.kind().equals("start")).findFirst().orElseThrow().id();
+                while (id != null) { reached.add(id); id = next.get(id); }
+                if (nodes.size() < 3 || reached.size() != nodes.size() || edges.size() != nodes.size() - 1)
+                    throw invalid("graph_unreachable", "");
+            }
+            return new DollTaskGraph(source, name, mode, nodes, edges, targets);
+        } catch (IllegalArgumentException error) { throw error; }
+        catch (RuntimeException error) { throw invalid("graph_format", ""); }
+    }
+
+    public static String blank() {
+        return "{\"version\":3,\"name\":\"\",\"mode\":\"once\",\"nodes\":[{\"id\":\"start\",\"kind\":\"start\",\"x\":275,\"y\":35,\"values\":{}},{\"id\":\"end\",\"kind\":\"end\",\"x\":260,\"y\":370,\"values\":{}}],\"edges\":[]}";
+    }
+
+    public static int bytes(String text) { return text.getBytes(StandardCharsets.UTF_8).length; }
+    private static String identifier(JsonObject object, String key) {
+        String id = object.get(key).getAsString();
+        if (!id.matches("[A-Za-z0-9_-]{1,64}")) throw invalid("graph_id", "");
+        return id;
+    }
+    private static IllegalArgumentException invalid(String code, String location) {
+        return new IllegalArgumentException(code + (location.isEmpty() ? "" : ":" + location));
+    }
+}

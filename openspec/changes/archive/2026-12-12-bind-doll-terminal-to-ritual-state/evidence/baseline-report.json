@@ -1,0 +1,13 @@
+{
+  "core": "com.bitsson.gensokyou.client.screen.RitualCoreScreen",
+  "tasks": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "editor": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "phase": "baseline",
+  "framebuffer": "1920x1080",
+  "guiScale": 2,
+  "logical": "960x540",
+  "fullscreen": false,
+  "language": "zh_cn",
+  "minecraft": "1.21.1",
+  "result": "PASS"
+}

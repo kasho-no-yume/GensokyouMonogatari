@@ -395,6 +395,11 @@ public final class MigrationGameTests {
         var restoredState = (com.bitsson.gensokyou.ritual.doll.DollWorkshopState) restored.behaviorState();
         test.assertValueEqual(restoredState.draft(), draft, "program draft preserved");
         test.assertTrue(restoredState.tasks().isEmpty(), "paid or queued jobs never migrate");
+        test.assertValueEqual(restoredState.library().definitions().size(), 1, "legacy definition survives independently from its execution queue");
+        var retained = restoredState.library().definitions().getFirst();
+        test.assertValueEqual(retained.original(), draft, "original v1 task source retained");
+        test.assertValueEqual(retained.record().getString("Status"), "CANCELLED", "actual active execution is interrupted by migration");
+        test.assertValueEqual(retained.record().getString("Message"), "migration_interrupted", "interruption record explains the lifecycle");
         test.assertFalse(restored.isEnabled(), "workshop stays stopped");
         test.succeed();
     }

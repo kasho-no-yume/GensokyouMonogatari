@@ -72,7 +72,7 @@ public final class GuidePathProgress {
 
     /**
      * 旧档兜底：每 20 tick 按当前状态补授可由状态判定的步骤。
-     * 搭建仪式、BOSS 击杀不可由状态可靠判定，不做补授。
+     * 物品步骤按当前背包补授；BOSS 击杀仅由原版触发器记录。
      */
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post event) {
@@ -117,7 +117,7 @@ public final class GuidePathProgress {
         if (has(player, ModItems.DANMAKU_WEAPON.get())) {
             award(player, 8);
         }
-        if (AchievementAwards.has(player, "big_fairy")) {
+        if (has(player, ModItems.FAIRY_NECTAR.get())) {
             award(player, 9);
         }
         if (GuideTierProgress.worldTier(player) >= 3) {

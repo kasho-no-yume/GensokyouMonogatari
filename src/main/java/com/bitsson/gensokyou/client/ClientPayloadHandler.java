@@ -134,15 +134,24 @@ public final class ClientPayloadHandler {
     private static final class DollScreenOpener {
         static void open(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
             var minecraft = net.minecraft.client.Minecraft.getInstance();
-            if (minecraft.player == null || minecraft.level == null || !minecraft.player.isAlive()
+            if (payload.kind().equals("open") && (minecraft.player == null || minecraft.level == null || !minecraft.player.isAlive()
                     || !minecraft.level.dimension().location().equals(payload.dimension())
                     || !com.bitsson.gensokyou.block.ModelRitualAssembly.withinReach(minecraft.player, payload.pos())
                     || !(minecraft.level.getBlockEntity(payload.pos()) instanceof
-                            com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity)) {
+                            com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity))) {
                 return;
             }
-            minecraft.setScreen(new com.bitsson.gensokyou.client.screen.DollEditorScreen(
-                    payload.pos(), payload.revision(), payload.draft()));
+            if (payload.kind().equals("open")) {
+                if (!(minecraft.screen instanceof com.bitsson.gensokyou.client.screen.RitualCoreScreen coreScreen)
+                        || !coreScreen.getMenu().pos().equals(payload.pos())) return;
+                // The standalone terminal owns its own lease. A stale container close must not dismiss it later.
+                minecraft.player.closeContainer();
+                minecraft.setScreen(new com.bitsson.gensokyou.client.screen.DollEditorScreen(payload));
+            } else if (minecraft.screen instanceof com.bitsson.gensokyou.client.screen.DollEditorScreen screen) {
+                screen.receive(payload);
+            } else if (minecraft.screen instanceof com.bitsson.gensokyou.client.screen.DollLocalTaskDialog dialog) {
+                dialog.receive(payload);
+            }
         }
     }
 

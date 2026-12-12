@@ -38,8 +38,8 @@ class RitualWorkbenchRecipeResourceTest {
             }
             else { assertEquals("pending-independent-design", entry.get("recipe_status").getAsString()); assertTrue(entry.getAsJsonArray("costs").isEmpty()); pending++; }
         }
-        assertEquals(expected, actual); assertEquals(68, production); assertEquals(24, pending);
-        assertEquals(61, lowTier); assertEquals(7, provisional);
+        assertEquals(expected, actual); assertEquals(71, production); assertEquals(21, pending);
+        assertEquals(61, lowTier); assertEquals(10, provisional);
     }
     @Test void productionRecipesPreserveCountedPredicatesGateAndCanonicalOutput() throws Exception {
         for (var element : manifest()) {
@@ -86,7 +86,7 @@ class RitualWorkbenchRecipeResourceTest {
                 }
             }
         }
-        assertEquals(68, workbench.size()); assertEquals(workbench, pages.keySet());
+        assertEquals(71, workbench.size()); assertEquals(workbench, pages.keySet());
         assertTrue(pages.values().stream().allMatch(n -> n == 1));
         var template = json(RES.resolve("assets/gensokyou/patchouli_books/gensokyou_book/en_us/templates/ritual_workbench_page.json"));
         assertEquals("com.bitsson.gensokyou.client.book.RitualWorkbenchComponent", template.getAsJsonArray("components").get(0).getAsJsonObject().get("class").getAsString());

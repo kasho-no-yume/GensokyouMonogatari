@@ -8,7 +8,7 @@
 
 ### Requirement: 成神之路章节与线性条目
 
-指导书 SHALL 提供第七个顶级章节 `gensokyou:path`（标题「成神之路」），其下 SHALL 恰有 12 个进度条目，按固定推进顺序以 `sortnum` 1–12 排列，顺序即玩家推进路线。条目 SHALL 为：制作仪式构筑杖、制作仪式核心、制作 0 阶灵力核心、搭建迦具土炎祭、获取幻想材料、精炼幻想材料、领受 1 阶神恩、制作千机核心、召唤并击败大妖精、领受 2 阶神恩、召唤并击败八云蓝残影、进入幻想乡。第 N 条（N≥2）的开放 MUST 严格依赖第 N−1 条完成，MUST NOT 跳跃开放。
+指导书 SHALL 提供第七个顶级章节 `gensokyou:path`（标题「成神之路」），其下 SHALL 恰有 12 个进度条目，按固定推进顺序以 `sortnum` 1–12 排列，顺序即玩家推进路线。条目 SHALL 为：制作仪式构筑杖、制作仪式核心、制作 0 阶灵力核心、搭建迦具土炎祭、获取幻想材料、精炼幻想材料、领受 1 阶神恩、制作千机核心、取得花精之滴、领受 2 阶神恩、召唤并击败八云蓝残影、进入幻想乡。第 N 条（N≥2）的开放 MUST 严格依赖第 N−1 条完成，MUST NOT 跳跃开放。
 
 #### Scenario: 章节置于首位
 - **WHEN** 玩家打开书的落地页
@@ -52,7 +52,7 @@
 | 6 精炼幻想材料 | 持有任一精炼矿物 | `inventory_changed`（物品列表或 tag 的 OR） |
 | 7 领受 1 阶神恩 | 神恩仪式成功提升至 1 阶 | 服务端 Java 在神恩成功时按阶授予 |
 | 8 制作千机核心 | 持有 `gensokyou:danmaku_weapon` | `inventory_changed` |
-| 9 召唤并击败大妖精 | 击杀 `gensokyou:big_fairy` | 复用 `achievement/big_fairy` 的 `player_killed_entity` |
+| 9 取得花精之滴 | 背包持有至少 1 个 `gensokyou:fairy_nectar` | `inventory_changed`，服务端巡检持物补授 |
 | 10 领受 2 阶神恩 | 神恩仪式成功提升至 2 阶 | 服务端 Java 在神恩成功时按阶授予 |
 | 11 召唤并击败八云蓝残影 | 击杀 `gensokyou:yakumo_ran` 对应实体 | `player_killed_entity` |
 | 12 进入幻想乡 | 进入 `gensokyou:gensokyo` 维度 | 复用 `guide/gensokyo_unlock` 的 `changed_dimension` |
@@ -60,6 +60,14 @@
 #### Scenario: 原版触发器步骤自动判定
 - **WHEN** 玩家合成并持有千机核心
 - **THEN** `step_08_done` 完成，对应条目 `(?)` 消失
+
+#### Scenario: 第九步取得信物
+- **WHEN** 玩家通过拾取、队友转交等方式将至少 1 个花精之滴收入背包
+- **THEN** `step_09_done` 的 `has_item` criterion 完成，物品保留在背包中
+
+#### Scenario: 第九步旧存档完成记录保留
+- **WHEN** 更新前 `step_09_done` 的 `kill` criterion 已完成
+- **THEN** 更新后保留该记录，通过与 `has_item` 的 OR 要求保持第九步完成；`kill` SHALL 改为 `minecraft:impossible`，新进度按持有花精之滴判定
 
 #### Scenario: 代码授予步骤即时判定
 - **WHEN** 玩家手工摆放或使用构建器使迦具土炎祭成型
@@ -80,6 +88,10 @@
 #### Scenario: 旧存档兜底
 - **WHEN** 玩家在加入含本变更的版本之前已完成某步，新 advancement 当时不存在、criterion 未被记录
 - **THEN** 登录巡检按当前状态补授该步 advancement，使其在章节中直接呈现已完成
+
+#### Scenario: 已持有花精之滴时补授第九步
+- **WHEN** 玩家背包已持有至少 1 个花精之滴，但 `step_09_done` 尚未完成
+- **THEN** 服务端在下一次 20 tick 巡检时授予 `has_item` criterion
 
 ### Requirement: 进度条目的文案
 

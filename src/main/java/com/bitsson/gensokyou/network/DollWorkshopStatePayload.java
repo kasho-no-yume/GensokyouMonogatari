@@ -1,75 +1,52 @@
 package com.bitsson.gensokyou.network;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
+import java.util.List;
+import java.util.UUID;
 
-/** S2C: authoritative draft snapshot used to open the doll workshop editor. */
-public record DollWorkshopStatePayload(ResourceLocation dimension, BlockPos pos,
-                                       int revision, String draft) implements CustomPacketPayload {
-    public static final int MAX_PACKET_BYTES = 8192;
-    /** Reserve ample framing room for dimension, position, revision and byte-array length. */
-    public static final int MAX_PROGRAM_BYTES = MAX_PACKET_BYTES - 64;
-    public static final Type<DollWorkshopStatePayload> TYPE =
-            new Type<>(Gensokyou.id("doll_workshop_state"));
-    public static final StreamCodec<FriendlyByteBuf, DollWorkshopStatePayload> STREAM_CODEC =
+/** S2C envelopes: only OPEN enters a screen; updates, receipts and details update that instance. */
+public record DollWorkshopStatePayload(ResourceLocation dimension, BlockPos pos, UUID workshop, UUID session,
+                                        long sequence, String kind, UUID request, String code, String json,
+                                        ItemStack doll) implements CustomPacketPayload {
+    public static final int MAX_PACKET_BYTES = 65536;
+    public static final int MAX_JSON_BYTES = 49152;
+    public static final int MAX_PROGRAM_BYTES = DollTaskGraph.MAX_BYTES;
+    public static final Type<DollWorkshopStatePayload> TYPE = new Type<>(Gensokyou.id("doll_workshop_state"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, DollWorkshopStatePayload> STREAM_CODEC =
             StreamCodec.ofMember(DollWorkshopStatePayload::write, DollWorkshopStatePayload::read);
 
     public DollWorkshopStatePayload {
-        Objects.requireNonNull(dimension, "dimension");
-        pos = Objects.requireNonNull(pos, "pos").immutable();
-        draft = Objects.requireNonNull(draft, "draft");
-        requireProgramSize(draft, dimension, revision);
+        pos = pos.immutable(); doll = doll.copy();
+        if (!List.of("open", "update", "ack", "draft", "task", "doll", "invalid").contains(kind)
+                || DollTaskGraph.bytes(json) > MAX_JSON_BYTES || dimension.toString().length() > 128
+                || code.length() > 160) throw new IllegalArgumentException("packet_size");
     }
-
-    static void requireProgramSize(String program) {
-        if (program.getBytes(StandardCharsets.UTF_8).length > MAX_PROGRAM_BYTES) {
-            throw new IllegalArgumentException("Doll workshop program exceeds 8192 UTF-8 bytes");
-        }
+    @Override public ItemStack doll() { return doll.copy(); }
+    static void requireProgramSize(String source) {
+        if (DollTaskGraph.bytes(source) > MAX_PROGRAM_BYTES) throw new IllegalArgumentException("graph_size");
     }
-
-    private static void requireProgramSize(String program, ResourceLocation dimension, int revision) {
-        byte[] dimensionBytes = dimension.toString().getBytes(StandardCharsets.UTF_8);
-        byte[] programBytes = program.getBytes(StandardCharsets.UTF_8);
-        int encodedLength = varIntBytes(dimensionBytes.length) + dimensionBytes.length
-                + 8 + varIntBytes(revision) + varIntBytes(programBytes.length) + programBytes.length;
-        if (encodedLength > MAX_PACKET_BYTES) {
-            throw new IllegalArgumentException("Doll workshop state packet exceeds 8192 bytes");
-        }
+    private void write(RegistryFriendlyByteBuf buf) {
+        int start = buf.writerIndex();
+        ResourceLocation.STREAM_CODEC.encode(buf, dimension); buf.writeBlockPos(pos);
+        buf.writeUUID(workshop); buf.writeUUID(session); buf.writeVarLong(sequence); buf.writeUtf(kind, 16);
+        buf.writeUUID(request); buf.writeUtf(code, 160); buf.writeByteArray(json.getBytes(StandardCharsets.UTF_8));
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, doll);
+        if (buf.writerIndex() - start > MAX_PACKET_BYTES) throw new IllegalArgumentException("detail_size");
     }
-
-    private static int varIntBytes(int value) {
-        int bytes = 1;
-        while ((value & 0xFFFFFF80) != 0) {
-            bytes++;
-            value >>>= 7;
-        }
-        return bytes;
+    private static DollWorkshopStatePayload read(RegistryFriendlyByteBuf buf) {
+        if (buf.readableBytes() > MAX_PACKET_BYTES) throw new IllegalArgumentException("packet_size");
+        return new DollWorkshopStatePayload(ResourceLocation.STREAM_CODEC.decode(buf), buf.readBlockPos(),
+                buf.readUUID(), buf.readUUID(), buf.readVarLong(), buf.readUtf(16), buf.readUUID(), buf.readUtf(160),
+                new String(buf.readByteArray(MAX_JSON_BYTES), StandardCharsets.UTF_8), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
     }
-
-    private void write(FriendlyByteBuf buf) {
-        ResourceLocation.STREAM_CODEC.encode(buf, dimension);
-        BlockPos.STREAM_CODEC.encode(buf, pos);
-        buf.writeVarInt(revision);
-        buf.writeByteArray(draft.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static DollWorkshopStatePayload read(FriendlyByteBuf buf) {
-        ResourceLocation dimension = ResourceLocation.STREAM_CODEC.decode(buf);
-        BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
-        int revision = buf.readVarInt();
-        String draft = new String(buf.readByteArray(MAX_PROGRAM_BYTES), StandardCharsets.UTF_8);
-        return new DollWorkshopStatePayload(dimension, pos, revision, draft);
-    }
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
-    }
+    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 }

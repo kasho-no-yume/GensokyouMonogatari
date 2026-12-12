@@ -20,7 +20,7 @@ public final class DollOrchestrationBehavior implements RitualBehavior {
 
     @Override
     public net.minecraft.nbt.CompoundTag migrationConfiguration(SpiritPowerAccess core) {
-        return ((DollWorkshopState) core.behaviorState()).migrationConfiguration();
+        return ((DollWorkshopState) core.behaviorState()).migrationConfiguration(core);
     }
 
     @Override
@@ -63,6 +63,7 @@ public final class DollOrchestrationBehavior implements RitualBehavior {
     @Override
     public void serverPassiveTick(ServerLevel level, BlockPos corePos, RitualMatch match,
                                   SpiritPowerAccess core) {
+        ((DollWorkshopState) core.behaviorState()).bindContext(core);
         core.tickBatteryToCacheFill();
     }
 

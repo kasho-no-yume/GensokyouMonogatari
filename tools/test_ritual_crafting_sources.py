@@ -53,6 +53,25 @@ class RitualCraftingSourcesTest(unittest.TestCase):
             route = next(r for r in routes if r.source == "ritual_recipes/" + recipe)
             self.assertEqual(layout_node(layout), route.requires[0])
 
+    def test_doll_costs_and_high_stones_have_a_complete_production_chain(self):
+        stages, _ = audit()
+        routes, _ = graph(read(MANIFEST))
+        for tier in (3, 4, 5):
+            self.assertNotIn(layout_node(f"doll_orchestration_t{tier}"), stages[tier - 1])
+            self.assertIn(layout_node(f"doll_orchestration_t{tier}"), stages[tier])
+            route = next(r for r in routes if r.source == f"ritual_recipes/zaohua_stone_t{tier}")
+            self.assertEqual(layout_node(f"zaohua_orrery_t{tier - 1}"), route.requires[0])
+            self.assertIn(f"gensokyou:ritual_stone_{tier}", stages[tier - 1])
+        self.assertIn("gensokyou:broken_spell_card_star", stages[1])
+        self.assertIn("gensokyou:spellcard_star", stages[1])
+
+    def test_high_tier_bootstrap_cycle_is_rejected(self):
+        entries = copy.deepcopy(read(MANIFEST))
+        entry = next(e for e in entries if e["layout"] == "zaohua_orrery_t2")
+        entry["costs"][-1]["ingredient"] = {"item": "gensokyou:ritual_stone_3"}
+        with self.assertRaisesRegex(AssertionError, "doll_orchestration_t3"):
+            audit(entries)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -72,7 +72,14 @@ final class DollGraph {
         JsonObject legacy;
         Node(String id, String kind, double x, double y, JsonObject values) { this.id = id; this.kind = kind; this.x = x; this.y = y; this.values = values; }
         Definition definition() { return DEFINITIONS.get(kind); }
-        String value(String key) { return values.get(key) instanceof JsonPrimitive p ? p.getAsString() : ""; }
+        String value(String key) {
+            if (values.get(key) instanceof JsonPrimitive p) return p.getAsString();
+            if (values.get(key) instanceof JsonObject target) {
+                try { return com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(target).coordinates(); }
+                catch (RuntimeException ignored) { return ""; }
+            }
+            return "";
+        }
     }
     record Edge(String id, String from, String output, String to, String input, String type) { }
     record Point(double x, double y) { }
@@ -80,6 +87,7 @@ final class DollGraph {
     record Issue(String node, String key, Object... args) { }
     record Check(List<Issue> issues, int cost) { }
     String name = "", mode = "once";
+    int version = 2;
     final List<Node> nodes = new ArrayList<>();
     final List<Edge> edges = new ArrayList<>();
     private int serial = 10;
@@ -106,6 +114,16 @@ final class DollGraph {
     static DollGraph blank() {
         DollGraph graph = new DollGraph(); graph.name = "未命名任务";
         graph.make("start", 275, 35, "start"); graph.make("end", 260, 370, "end"); return graph;
+    }
+    static DollGraph liveBlank() { DollGraph graph = read(com.bitsson.gensokyou.ritual.doll.DollTaskGraph.blank()); return graph; }
+    static DollGraph moveExample(net.minecraft.resources.ResourceLocation dimension, net.minecraft.core.BlockPos core) {
+        DollGraph graph = liveBlank();
+        graph.name = "";
+        Node move = graph.make("move", 240, 180, "move");
+        move.values.add("target", new com.bitsson.gensokyou.ritual.doll.DollWorldTarget(dimension, core, null).json());
+        graph.node("end").y = 380;
+        graph.edges.addAll(List.of(new Edge("e1", "start", "next", "move", "in", "flow"), new Edge("e2", "move", "next", "end", "in", "flow")));
+        return graph;
     }
     static DollGraph read(String source) {
         if (source == null || source.isBlank()) return blank();
@@ -148,6 +166,7 @@ final class DollGraph {
     }
     private static DollGraph readV2(JsonObject root) {
         DollGraph graph = new DollGraph(); graph.name = string(root, "name", ""); graph.mode = string(root, "mode", "once");
+        graph.version = root.has("version") ? root.get("version").getAsInt() : 2;
         graph.serial = root.has("serial") ? Math.max(10, root.get("serial").getAsInt()) : 10;
         graph.importIssue = string(root, "importIssue", "");
         for (JsonElement entry : root.getAsJsonArray("nodes")) {
@@ -166,7 +185,7 @@ final class DollGraph {
     private static double finite(JsonElement value) { double number = value.getAsDouble(); if (!Double.isFinite(number)) throw new IllegalArgumentException("Invalid coordinate"); return number; }
     private static String string(JsonObject object, String key, String fallback) { return object.get(key) instanceof JsonPrimitive p ? p.getAsString() : fallback; }
     String json() {
-        JsonObject root = new JsonObject(); root.addProperty("version", 2); root.addProperty("name", name); root.addProperty("mode", mode); root.addProperty("serial", serial);
+        JsonObject root = new JsonObject(); root.addProperty("version", version); root.addProperty("name", name); root.addProperty("mode", mode); root.addProperty("serial", serial);
         if (!importIssue.isEmpty()) root.addProperty("importIssue", importIssue);
         JsonArray ns = new JsonArray(), es = new JsonArray();
         for (Node node : nodes) { JsonObject n = new JsonObject(); n.addProperty("id", node.id); n.addProperty("kind", node.kind); n.addProperty("x", node.x); n.addProperty("y", node.y); n.add("values", node.values.deepCopy()); if (node.legacy != null) n.add("legacy", node.legacy.deepCopy()); ns.add(n); }
@@ -179,7 +198,7 @@ final class DollGraph {
     void undo() { if (canUndo()) { redo.push(json()); restore(undo.pop()); } }
     void redo() { if (canRedo()) { undo.push(json()); restore(redo.pop()); } }
     void replace(DollGraph next) { remember(); restore(next.json()); }
-    private void restore(String json) { DollGraph graph = read(json); name = graph.name; mode = graph.mode; serial = graph.serial; importIssue = graph.importIssue; nodes.clear(); nodes.addAll(graph.nodes); edges.clear(); edges.addAll(graph.edges); }
+    private void restore(String json) { DollGraph graph = read(json); name = graph.name; mode = graph.mode; version = graph.version; serial = graph.serial; importIssue = graph.importIssue; nodes.clear(); nodes.addAll(graph.nodes); edges.clear(); edges.addAll(graph.edges); }
     List<Port> ports(Node node) {
         Definition def = node.definition(); List<Port> ports = new ArrayList<>(); double w = def.width(), h = def.height();
         if (!def.value() && !node.kind.equals("start")) ports.add(new Port(node.id, "in", false, "flow", "", node.x + w * (node.kind.equals("end") ? .483 : .5), node.y + (def.endpoint() ? h * .15 : 15)));
@@ -220,6 +239,13 @@ final class DollGraph {
         active.remove(id); return false;
     }
     Check check() {
+        if (version == 3) {
+            try { com.bitsson.gensokyou.ritual.doll.DollTaskGraph.read(json(), true, dimension -> true); return new Check(List.of(), 0); }
+            catch (RuntimeException error) {
+                String[] issue = (error.getMessage() == null ? "graph_format" : error.getMessage()).split(":", 2);
+                return new Check(List.of(new Issue(issue.length > 1 ? issue[1] : "", "server", issue[0])), 0);
+            }
+        }
         List<Issue> issues = new ArrayList<>(); Set<String> reachable = new HashSet<>();
         Node start = nodes.stream().filter(n -> n.kind.equals("start")).findFirst().orElse(null);
         if (start == null) issues.add(new Issue("", "missing_start"));

@@ -1,0 +1,20 @@
+{
+  "core": "com.bitsson.gensokyou.client.screen.RitualCoreScreen",
+  "tasks": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "editor": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "created": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "view-graph": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "input-refresh": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "inventory": "com.bitsson.gensokyou.client.screen.DollEditorScreen",
+  "realCreateReopenViewCopy": "PASS",
+  "refreshCameraFocusInput": "PASS",
+  "elevenSlotDetail": "PASS",
+  "phase": "state",
+  "framebuffer": "1920x1080",
+  "guiScale": 2,
+  "logical": "960x540",
+  "fullscreen": false,
+  "language": "zh_cn",
+  "minecraft": "1.21.1",
+  "result": "PASS"
+}

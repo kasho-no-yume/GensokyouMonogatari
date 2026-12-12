@@ -1,0 +1,79 @@
+{
+  "header_art": {
+    "box": [
+      510,
+      0,
+      1430,
+      150
+    ],
+    "pixels": 138000,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "task_directory_frame": {
+    "box": [
+      0,
+      155,
+      330,
+      260
+    ],
+    "pixels": 34650,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "task_detail_frame": {
+    "box": [
+      1440,
+      155,
+      1920,
+      255
+    ],
+    "pixels": 48000,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "editor_library_frame": {
+    "box": [
+      0,
+      160,
+      350,
+      257
+    ],
+    "pixels": 33950,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "editor_settings_frame": {
+    "box": [
+      1480,
+      165,
+      1920,
+      253
+    ],
+    "pixels": 38720,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "editor_stage_left": {
+    "box": [
+      375,
+      240,
+      450,
+      1008
+    ],
+    "pixels": 57600,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  },
+  "editor_stage_right": {
+    "box": [
+      1370,
+      240,
+      1465,
+      1008
+    ],
+    "pixels": 72960,
+    "changed_pixels": 0,
+    "unchanged_ratio": 1.0
+  }
+}
