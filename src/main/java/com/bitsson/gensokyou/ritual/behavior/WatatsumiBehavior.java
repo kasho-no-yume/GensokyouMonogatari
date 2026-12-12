@@ -11,6 +11,7 @@ import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.network.InfoLine;
 import com.bitsson.gensokyou.network.ModNetworking;
 import com.bitsson.gensokyou.ritual.RitualBehavior;
+import com.bitsson.gensokyou.ritual.RitualLootGuarantees;
 import com.bitsson.gensokyou.ritual.RitualLootTable;
 import com.bitsson.gensokyou.ritual.RitualMatch;
 import com.bitsson.gensokyou.ritual.RitualPedestals;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -195,6 +197,27 @@ public class WatatsumiBehavior implements RitualBehavior {
         }
         Map<Item, Integer> agg = WatatsumiSpecialLootLoader.table()
                 .rollMany(count, gensokyouLow, gensokyouHigh, level.random);
+        appendStacks(out, agg);
+        return out;
+    }
+
+    /** Appends token supplements while retaining the original vanilla stacks and components. */
+    public static void supplementTokenPools(List<ItemStack> outputs, WatatsumiSpecialLoot table,
+                                            int ritualLevel, boolean gensokyouLow, boolean gensokyouHigh,
+                                            RandomSource random) {
+        Map<Item, Integer> counts = new LinkedHashMap<>();
+        for (ItemStack stack : outputs) {
+            if (!stack.isEmpty()) {
+                counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+        }
+        List<List<RitualLootTable.Weighted>> pools = List.of(
+                gensokyouLow ? table.gensokyouLow() : List.of(),
+                gensokyouHigh ? table.gensokyouHigh() : List.of());
+        appendStacks(outputs, RitualLootGuarantees.supplements(ritualLevel, counts, pools, random));
+    }
+
+    private static void appendStacks(List<ItemStack> out, Map<Item, Integer> agg) {
         for (Map.Entry<Item, Integer> entry : agg.entrySet()) {
             int remaining = entry.getValue();
             int max = Math.max(1, new ItemStack(entry.getKey()).getMaxStackSize());
@@ -204,7 +227,6 @@ public class WatatsumiBehavior implements RitualBehavior {
                 remaining -= n;
             }
         }
-        return out;
     }
 
     /** L2 额外奖励：整表埋藏宝藏（含保底海洋之心）。 */
@@ -256,11 +278,11 @@ public class WatatsumiBehavior implements RitualBehavior {
         consumeRod(level, chosen);
 
         boolean treasure = treasureUnlocked(ritualLevel);
+        boolean gkLow = ToolSacrificeBehavior.countGuideBooks(level, match) >= 1;
+        boolean gkHigh = ToolSacrificeBehavior.countFairyNectar(level, match) >= 1;
         List<ItemStack> outputs = new ArrayList<>();
         outputs.addAll(rollFishing(level, corePos, rodCopy, fishingCount(ritualLevel), treasure));
         if (specialUnlocked(ritualLevel)) {
-            boolean gkLow = ToolSacrificeBehavior.countGuideBooks(level, match) >= 1;
-            boolean gkHigh = ToolSacrificeBehavior.countFairyNectar(level, match) >= 1;
             outputs.addAll(rollSpecial(level, specialCount(ritualLevel), gkLow, gkHigh));
         }
         boolean bonus = false;
@@ -269,6 +291,7 @@ public class WatatsumiBehavior implements RitualBehavior {
             bonus = true;
             outputs.addAll(rollBuriedTreasure(level, corePos));
         }
+        supplementTokenPools(outputs, WatatsumiSpecialLootLoader.table(), ritualLevel, gkLow, gkHigh, level.random);
         dropStacks(level, corePos, outputs);
 
         core.setActionCooldown(cooldownTicks(bonus));

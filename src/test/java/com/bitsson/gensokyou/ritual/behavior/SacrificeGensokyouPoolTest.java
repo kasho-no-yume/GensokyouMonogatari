@@ -1,10 +1,12 @@
 package com.bitsson.gensokyou.ritual.behavior;
 
 import com.bitsson.gensokyou.ritual.RitualLootTable;
+import com.bitsson.gensokyou.ritual.RitualLootGuarantees;
 import com.bitsson.gensokyou.ritual.RitualMatch;
 import com.bitsson.gensokyou.support.MinecraftTestBootstrap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -107,5 +110,43 @@ class SacrificeGensokyouPoolTest {
         assertEquals(2, ToolSacrificeBehavior.countTokens(held, Items.STICK));
         assertEquals(3, held.size(), "计数不得移除台面上的栈");
         assertEquals(1, held.get(0).getCount(), "计数不得改动栈数量");
+    }
+
+    @Test
+    void allFourTokenPoolsAreUnlockedIndependently() {
+        var tier = new RitualLootTable.TierTable("wood", List.of(),
+                List.of(new RitualLootTable.Weighted(Items.SOUL_SAND, 1)),
+                List.of(new RitualLootTable.Weighted(Items.END_STONE, 1)));
+        var low = List.of(new RitualLootTable.Weighted(Items.DIAMOND, 1));
+        var high = List.of(new RitualLootTable.Weighted(Items.EMERALD, 1));
+        var table = new RitualLootTable(ResourceLocation.parse("gensokyou:test"), null, 100, 3, 1,
+                List.of(new RitualLootTable.Weighted(Items.DIRT, 1)), low, high, List.of(tier));
+        var behavior = new HaniyasuBehavior();
+        var expected = List.of(Items.SOUL_SAND, Items.END_STONE, Items.DIAMOND, Items.EMERALD);
+        for (int mask = 0; mask < 16; mask++) {
+            var pools = behavior.guaranteePools(table, "wood", (mask & 1) != 0, (mask & 2) != 0,
+                    (mask & 4) != 0, (mask & 8) != 0);
+            var added = RitualLootGuarantees.supplements(1, Map.of(), pools, RandomSource.create(mask));
+            for (int i = 0; i < expected.size(); i++) {
+                assertEquals((mask & (1 << i)) != 0 ? 2 : 0, added.getOrDefault(expected.get(i), 0));
+            }
+        }
+    }
+
+    @Test
+    void missingEndEntriesAndExtraTokensDoNotCreateAnotherMinimum() {
+        var tier = new RitualLootTable.TierTable("wood", List.of(),
+                List.of(new RitualLootTable.Weighted(Items.SOUL_SAND, 1)), List.of());
+        var table = new RitualLootTable(ResourceLocation.parse("gensokyou:test"), null, 100, 3, 1,
+                List.of(new RitualLootTable.Weighted(Items.DIRT, 1)), List.of(), List.of(), List.of(tier));
+        for (int skulls : List.of(3, 4)) {
+            var offerings = java.util.stream.IntStream.range(0, skulls)
+                    .mapToObj(i -> new ItemStack(Items.WITHER_SKELETON_SKULL)).toList();
+            boolean unlocked = ToolSacrificeBehavior.countTokens(offerings, Items.WITHER_SKELETON_SKULL)
+                    >= table.skullsRequired();
+            var pools = new HaniyasuBehavior().guaranteePools(table, "wood", unlocked, true, false, false);
+            assertEquals(Map.of(Items.SOUL_SAND, 1), RitualLootGuarantees.supplements(
+                    0, Map.of(), pools, RandomSource.create(9)));
+        }
     }
 }

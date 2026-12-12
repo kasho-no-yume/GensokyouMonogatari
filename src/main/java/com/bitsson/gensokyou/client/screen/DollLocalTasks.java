@@ -85,7 +85,8 @@ final class DollLocalTasks {
     private final List<Task> tasks = new ArrayList<>();
     private final Deque<Task> queue = new ArrayDeque<>();
     private int serial;
-    private int coreCount = 16;
+    private long deployed = 0xffffL;
+    boolean deployed(int number) { return number >= 1 && number <= 64 && (deployed & (1L << (number - 1))) != 0; }
 
     DollLocalTasks(String exampleSource) {
         sample("restock", false, "running", "demo.step.put", 1, 2, 3, 38, exampleSource);
@@ -109,18 +110,22 @@ final class DollLocalTasks {
 
     List<Task> all() { return List.copyOf(tasks); }
     Task find(int id) { return tasks.stream().filter(task -> task.id == id).findFirst().orElse(null); }
-    int coreCount() { return coreCount; }
+    int coreCount() { return Long.bitCount(deployed); }
     int busyCount() { return (int) tasks.stream().filter(Task::occupiesCore).count(); }
-    int idleCount() { return coreCount - busyCount(); }
+    int idleCount() { return coreCount() - busyCount(); }
     int count(String filter) { return (int) tasks.stream().filter(task -> matches(task.state, filter)).count(); }
     Task onCore(int number) {
         return tasks.stream().filter(task -> task.occupiesCore() && task.core == number).findFirst().orElse(null);
     }
 
     void setCoreCount(int count) {
-        if (coreCount == count) return;
-        coreCount = Math.max(1, count);
-        for (Task task : tasks) if (task.occupiesCore() && task.core > coreCount) {
+        setDeployment(count >= 64 ? -1L : (1L << Math.max(0, count)) - 1);
+    }
+
+    void setDeployment(long mask) {
+        if (deployed == mask) return;
+        deployed = mask;
+        for (Task task : tasks) if (task.occupiesCore() && !deployed(task.core)) {
             task.core = 0;
             task.state = "queued";
             task.detail = PREFIX + "detail.queued";
@@ -203,7 +208,7 @@ final class DollLocalTasks {
     }
 
     private int firstIdle() {
-        for (int core = 1; core <= coreCount; core++) if (onCore(core) == null) return core;
+        for (int core = 1; core <= 64; core++) if (deployed(core) && onCore(core) == null) return core;
         return 0;
     }
 

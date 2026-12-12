@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.testkit.scenario;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.*;
 import com.bitsson.gensokyou.block.entity.*;
+import com.bitsson.gensokyou.config.GensokyouServerConfig;
 import com.bitsson.gensokyou.item.ModelRitualCoreItem;
 import com.bitsson.gensokyou.menu.RitualCoreMenu;
 import com.bitsson.gensokyou.registry.*;
@@ -122,17 +123,21 @@ public final class OyamatsumiModelGameTests {
         tick(core, 1);
         h.assertTrue(drops(world, at).isEmpty() && !pedestal(world, core.pedestalPositions().get(last)).getHeld().isEmpty(), "insufficient spirit consumes neither tool nor output");
         long cost = ToolSacrificeBehavior.spiritCost(tier); core.receive(cost + 77);
-        long before = core.getStored(); tick(core, 1);
+        var table = RitualLootLoader.byPattern(layout.pattern()).orElseThrow();
+        long seed = 20261212L + tier;
+        var regular = regularDrops(world, table, "diamond", tier, seed, true, false, false, false);
+        long before = core.getStored(); world.random.setSeed(seed); tick(core, 1);
         h.assertValueEqual(core.getStored(), before - cost, "exact legacy spirit debit");
         h.assertTrue(pedestal(world, core.pedestalPositions().get(last)).getHeld().isEmpty(), "last authored slot's pickaxe consumed exactly once");
         for (int i = 0; i < 3; i++) h.assertTrue(pedestal(world, core.pedestalPositions().get(i)).getHeld().is(Items.WITHER_SKELETON_SKULL), "unlock skulls are never consumed");
-        var table = RitualLootLoader.byPattern(layout.pattern()).orElseThrow();
         for (var channel : table.outputChannels()) {
             var pool = RitualLootTable.buildPool(channel, "diamond", true, false, false, false).stream().map(RitualLootTable.Weighted::item).collect(Collectors.toSet());
             int actual = drops(world, at).stream().map(ItemEntity::getItem).filter(s -> pool.contains(s.getItem())).mapToInt(ItemStack::getCount).sum();
-            h.assertValueEqual(actual, channel.id().equals("stone") ? OyamatsumiBehavior.stoneCount(tier) : OyamatsumiBehavior.mineralCount(tier), "independent stone/mineral quotas are preserved");
+            h.assertTrue(actual >= (channel.id().equals("stone") ? OyamatsumiBehavior.stoneCount(tier) : OyamatsumiBehavior.mineralCount(tier)), "independent stone/mineral regular quotas are preserved");
         }
-        h.assertValueEqual(drops(world, at).stream().mapToInt(e -> e.getItem().getCount()).sum(), OyamatsumiBehavior.totalCount(tier), "real airdropped output reconciles exactly");
+        ResourceSacrificeModelGameTests.assertTokenOutput(h, drops(world, at).stream().map(ItemEntity::getItem).toList(),
+                regular, tokenPools(table, "diamond", true, false, false, false), tier);
+        h.assertValueEqual(core.actionCooldown(), GensokyouServerConfig.SACRIFICE_COOLDOWN_TICKS.get(), "original cooldown follows one settlement");
         var clientReplica = new RitualCoreBlockEntity(at, core.getBlockState());
         clientReplica.loadWithComponents(core.getUpdateTag(world.registryAccess()), world.registryAccess());
         h.assertTrue(core.actionCooldown() > 0 && clientReplica.renderState().kind() == RitualRenderState.KIND_SACRIFICE, "actual update tag carries the legacy settlement pillar to the client");
@@ -146,11 +151,42 @@ public final class OyamatsumiModelGameTests {
         h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_STOP), "stop button works");
         core.setActionCooldown(0); tick(core, 1);
         h.assertTrue(drops(world, at).isEmpty(), "stopped ritual produces nothing");
-        h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_START), "restart works"); tick(core, 1);
+        regular = regularDrops(world, table, "iron", tier, seed + 100, false, true, true, true);
+        before = core.getStored();
+        h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_START), "restart works"); world.random.setSeed(seed + 100); tick(core, 1);
         for (int i = 0; i < 3; i++) h.assertTrue(pedestal(world, core.pedestalPositions().get(i)).getHeld().is(tokens[i]), "dragon head/book/nectar tokens remain untouched after actual settlement");
-        h.assertValueEqual(drops(world, at).stream().mapToInt(e -> e.getItem().getCount()).sum(), OyamatsumiBehavior.totalCount(tier), "unlocked second settlement keeps both quotas");
+        h.assertValueEqual(core.getStored(), before - cost, "second settlement makes exactly one spirit debit");
+        h.assertTrue(pedestal(world, core.pedestalPositions().get(last)).getHeld().isEmpty(), "second tool is consumed once");
+        ResourceSacrificeModelGameTests.assertTokenOutput(h, drops(world, at).stream().map(ItemEntity::getItem).toList(),
+                regular, tokenPools(table, "iron", false, true, true, true), tier);
         Gensokyou.LOGGER.info("[OYAMATSUMI-MODEL] T{} slots={} cost={} stone={} mineral={} PASS", tier, layout.slots().size(), cost, OyamatsumiBehavior.stoneCount(tier), OyamatsumiBehavior.mineralCount(tier));
         h.succeed();
+    }
+
+    private static List<ItemStack> regularDrops(ServerLevel world, RitualLootTable table, String material, int tier,
+                                               long seed, boolean nether, boolean end, boolean low, boolean high) {
+        world.random.setSeed(seed); world.random.nextInt(1);
+        Map<Item, Integer> regular = new LinkedHashMap<>();
+        for (var channel : table.outputChannels()) {
+            int count = channel.id().equals("stone") ? OyamatsumiBehavior.stoneCount(tier) : OyamatsumiBehavior.mineralCount(tier);
+            RitualLootTable.rollMany(RitualLootTable.buildPool(channel, material, nether, end, low, high), count, world.random)
+                    .forEach((item, n) -> regular.merge(item, n, Integer::sum));
+        }
+        return regular.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
+    }
+
+    private static List<List<RitualLootTable.Weighted>> tokenPools(RitualLootTable table, String material,
+                                                                 boolean nether, boolean end, boolean low, boolean high) {
+        List<RitualLootTable.Weighted> netherPool = new ArrayList<>(), endPool = new ArrayList<>(),
+                lowPool = new ArrayList<>(), highPool = new ArrayList<>();
+        for (var channel : table.outputChannels()) {
+            var tier = channel.table(material).orElseThrow();
+            if (nether) netherPool.addAll(tier.nether());
+            if (end) endPool.addAll(tier.end());
+            if (low) lowPool.addAll(channel.gensokyouLow());
+            if (high) highPool.addAll(channel.gensokyouHigh());
+        }
+        return List.of(netherPool, endPool, lowPool, highPool);
     }
 
     static void migration(GameTestHelper h, int tier) {

@@ -190,6 +190,19 @@ public final class DollEditorPreview {
             inputChecks.add(new InputCheck("撤销后连线已渲染", () -> assertWireAnchors(requireScreen(mc))));
         }
         inputChecks.add(new InputCheck("任务页签", () -> selectPage(requireScreen(mc), "tasks")));
+        inputChecks.add(new InputCheck("首屏第六行任务可选", () -> {
+            var screen = requireScreen(mc);
+            int previous = screen.previewSelectedTask();
+            require(screen.previewClickTaskRow(5) && screen.previewSelectedTask() != previous,
+                    "第六行未显示或行命中区域错误");
+        }));
+        inputChecks.add(new InputCheck("空搜索", () -> requireScreen(mc).previewSearchTasks("__no_such_task__")));
+        inputChecks.add(new InputCheck("空结果清空详情", () -> {
+            var screen = requireScreen(mc);
+            require(screen.previewVisibleTaskCount() == 0 && screen.previewSelectedTask() == -1,
+                    "空列表仍选中旧任务");
+            screen.previewSearchTasks("");
+        }));
         inputChecks.add(new InputCheck("任务中文搜索输入", () -> {
             var screen = requireScreen(mc);
             EditBox search = searchField(screen, "search_tasks");

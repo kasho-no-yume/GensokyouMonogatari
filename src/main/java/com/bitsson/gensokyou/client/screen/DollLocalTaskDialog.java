@@ -29,10 +29,7 @@ final class DollLocalTaskDialog extends Screen {
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         lines.clear();
-        for (String line : text) {
-            lines.addAll(font.split(Component.literal(line), panelWidth - 32));
-            lines.add(FormattedCharSequence.EMPTY);
-        }
+        for (String line : text) lines.addAll(font.split(Component.literal(line), panelWidth - 44));
         addRenderableWidget(Button.builder(Component.translatable("gui.gensokyou.doll_terminal.close"), button -> onClose())
                 .bounds(left + panelWidth - 88, top + panelHeight - 30, 72, 20).build());
     }
@@ -42,19 +39,33 @@ final class DollLocalTaskDialog extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xfff7f0df);
         graphics.renderOutline(left, top, panelWidth, panelHeight, 0xffbb9453);
-        graphics.drawString(font, title, left + 16, top + 14, 0xff503c29, false);
+        graphics.fill(left+1, top+1, left+panelWidth-1, top+29, 0xffebdfc7);
+        graphics.drawString(font, title.copy().withStyle(net.minecraft.ChatFormatting.BOLD), left + 16, top + 11, 0xff503c29, false);
         int viewport = Math.max(1, panelHeight - 76);
-        scroll = Math.clamp(scroll, 0, Math.max(0, lines.size() * 11 - viewport));
+        int rowHeight = font.lineHeight + 7;
+        int content = lines.size() * rowHeight;
+        int max = Math.max(0, content - viewport);
+        scroll = Math.clamp(scroll, 0, max);
         graphics.enableScissor(left + 12, top + 36, left + panelWidth - 12, top + panelHeight - 40);
-        for (int index = 0; index < lines.size(); index++)
-            graphics.drawString(font, lines.get(index), left + 16, top + 36 + index * 11 - scroll, 0xff8b765a, false);
+        for (int index = scroll / rowHeight; index < lines.size(); index++) {
+            int y = top + 36 + index * rowHeight - scroll;
+            if (y >= top + 36 + viewport) break;
+            if (index % 2 == 0) graphics.fill(left+12, y, left+panelWidth-20, y+rowHeight, 0xfffffaef);
+            graphics.drawString(font, lines.get(index), left + 17, y+4, 0xff59432d, false);
+        }
         graphics.disableScissor();
+        if (max > 0) {
+            int thumb = Math.max(10, viewport * viewport / content);
+            int y = top + 36 + (viewport - thumb) * scroll / max;
+            graphics.fill(left+panelWidth-15, top+36, left+panelWidth-12, top+36+viewport, 0xffebe0ca);
+            graphics.fill(left+panelWidth-15, y, left+panelWidth-12, y+thumb, 0xffa18457);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        scroll = Math.max(0, scroll - (int) (dy * 22));
+        scroll = Math.max(0, scroll - (int) (dy * (font.lineHeight + 7) * 2));
         return true;
     }
 

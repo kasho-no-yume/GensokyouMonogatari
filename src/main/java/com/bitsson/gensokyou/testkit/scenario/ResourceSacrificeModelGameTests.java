@@ -127,20 +127,62 @@ public final class ResourceSacrificeModelGameTests {
             long cost=ToolSacrificeBehavior.spiritCost(tier); core.receive(cost+(round==0?77:0)); long before=core.getStored();
             core.setActionCooldown(0);
             long seed=20261201L+tier+round*100; FishingExpected expected=null;
-            if(family==Family.WATATSUMI) expected=fishingExpected(world,at,tool,tier,seed,round==1);
-            world.random.setSeed(seed); tick(core,1);
+            double bonusChance = GensokyouServerConfig.WATATSUMI_BONUS_CHANCE.get();
+            if (family == Family.WATATSUMI) {
+                GensokyouServerConfig.WATATSUMI_BONUS_CHANCE.set(round == 1 && tier == 2 ? 1.0 : 0.0);
+                try {
+                    expected = fishingExpected(world, at, tool, tier, seed, round == 1);
+                } finally {
+                    GensokyouServerConfig.WATATSUMI_BONUS_CHANCE.set(bonusChance);
+                }
+            }
+            List<ItemStack> regular;
+            List<List<RitualLootTable.Weighted>> tokenPools;
+            if (expected != null) {
+                regular = expected.outputs();
+                var special = WatatsumiSpecialLootLoader.table();
+                tokenPools = round == 1 ? List.of(special.gensokyouLow(), special.gensokyouHigh()) : List.of();
+            } else {
+                var table = RitualLootLoader.byPattern(layout.pattern()).orElseThrow();
+                String material = round == 0 ? "diamond" : "iron";
+                world.random.setSeed(seed); world.random.nextInt(1);
+                var rolled = RitualLootTable.rollMany(ToolSacrificeBehavior.poolFor(table, material,
+                        round == 0, round == 1, round == 1, round == 1),
+                        ToolSacrificeBehavior.producedCount(tier), world.random);
+                regular = rolled.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
+                var materialTable = table.table(material).orElseThrow();
+                tokenPools = round == 0 ? List.of(materialTable.nether())
+                        : List.of(materialTable.end(), table.gensokyouLow(), table.gensokyouHigh());
+            }
+            world.random.setSeed(seed);
+            if (family == Family.WATATSUMI) {
+                GensokyouServerConfig.WATATSUMI_BONUS_CHANCE.set(round == 1 && tier == 2 ? 1.0 : 0.0);
+            }
+            try {
+                tick(core, 1);
+            } finally {
+                if (family == Family.WATATSUMI) GensokyouServerConfig.WATATSUMI_BONUS_CHANCE.set(bonusChance);
+            }
             h.assertValueEqual(core.getStored(),before-cost,"exact original spirit debit");
             h.assertTrue(pedestal(world,core.pedestalPositions().get(last)).getHeld().isEmpty(),"last logical slot tool consumed once");
             for(int i=0;i<3;i++) h.assertTrue(pedestal(world,core.pedestalPositions().get(i)).getHeld().is(tokens[i]),"unlock tokens never consumed");
             if(expected!=null) {
-                h.assertValueEqual(stacks(world,drops(world,at).stream().map(ItemEntity::getItem).toList()),stacks(world,expected.outputs()),"real fishing/special/bonus outputs match original seeded pools, including components");
                 h.assertValueEqual(core.actionCooldown(),WatatsumiBehavior.cooldownTicks(expected.bonus()),"original fishing cooldown");
             } else {
                 var table=RitualLootLoader.byPattern(layout.pattern()).orElseThrow();
                 var pool=ToolSacrificeBehavior.poolFor(table,round==0?"diamond":"iron",round==0,round==1,round==1,round==1).stream().map(RitualLootTable.Weighted::item).collect(Collectors.toSet());
                 h.assertTrue(drops(world,at).stream().allMatch(e -> pool.contains(e.getItem().getItem())),"outputs stay inside the original material/token pool");
-                h.assertValueEqual(drops(world,at).stream().mapToInt(e -> e.getItem().getCount()).sum(),ToolSacrificeBehavior.producedCount(tier),"original production quota");
+                h.assertValueEqual(core.actionCooldown(), GensokyouServerConfig.SACRIFICE_COOLDOWN_TICKS.get(), "original tool cooldown");
             }
+            assertTokenOutput(h, drops(world, at).stream().map(ItemEntity::getItem).toList(), regular, tokenPools, tier);
+            // A second tool cannot settle during the newly installed cooldown.
+            pedestal(world, core.pedestalPositions().get(last)).setHeld(new ItemStack(family.iron));
+            int outputBeforeCooldown = drops(world, at).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            long spiritBeforeCooldown = core.getStored();
+            tick(core, 1);
+            h.assertValueEqual(drops(world, at).stream().mapToInt(e -> e.getItem().getCount()).sum(), outputBeforeCooldown, "cooldown produces no extra output");
+            h.assertValueEqual(core.getStored(), spiritBeforeCooldown, "cooldown makes no additional debit");
+            h.assertTrue(!pedestal(world, core.pedestalPositions().get(last)).getHeld().isEmpty(), "cooldown retains the next tool");
             var replica=new RitualCoreBlockEntity(at,core.getBlockState()); replica.loadWithComponents(core.getUpdateTag(world.registryAccess()),world.registryAccess());
             h.assertValueEqual(replica.renderState().kind(),RitualRenderState.KIND_SACRIFICE,"settlement FX reaches client update tag");
             drops(world,at).forEach(ItemEntity::discard);
@@ -161,6 +203,27 @@ public final class ResourceSacrificeModelGameTests {
     }
     private static Map<String,Integer> stacks(ServerLevel world,List<ItemStack> stacks) {
         Map<String,Integer> result=new TreeMap<>(); for(var stack:stacks) if(!stack.isEmpty()) result.merge(stack.copyWithCount(1).save(world.registryAccess()).toString(),stack.getCount(),Integer::sum); return result;
+    }
+
+    /** Checks real outputs independently of the production supplement implementation. */
+    static void assertTokenOutput(GameTestHelper h, List<ItemStack> actual, List<ItemStack> regular,
+                                  List<List<RitualLootTable.Weighted>> tokenPools, int tier) {
+        var actualStacks = stacks(h.getLevel(), actual);
+        stacks(h.getLevel(), regular).forEach((identity, count) ->
+                h.assertTrue(actualStacks.getOrDefault(identity, 0) >= count, "regular item counts and components survive supplementation"));
+        int extra = 0;
+        int minimum = new int[]{1, 2, 4}[tier];
+        for (var pool : tokenPools) {
+            var members = pool.stream().filter(w -> w.weight() > 0).map(RitualLootTable.Weighted::item).collect(Collectors.toSet());
+            if (members.isEmpty()) continue;
+            int before = regular.stream().filter(s -> members.contains(s.getItem())).mapToInt(ItemStack::getCount).sum();
+            int after = actual.stream().filter(s -> members.contains(s.getItem())).mapToInt(ItemStack::getCount).sum();
+            h.assertValueEqual(after, Math.max(minimum, before), "each unlocked token pool receives exactly its deficit");
+            extra += Math.max(0, minimum - before);
+        }
+        h.assertValueEqual(actual.stream().mapToInt(ItemStack::getCount).sum(),
+                regular.stream().mapToInt(ItemStack::getCount).sum() + extra, "final output is regular output plus token deficits");
+        h.assertTrue(actual.stream().allMatch(s -> s.getCount() <= s.getMaxStackSize()), "all actual drops use legal stack sizes");
     }
 
     static void migration(GameTestHelper h,Family family,int tier) {

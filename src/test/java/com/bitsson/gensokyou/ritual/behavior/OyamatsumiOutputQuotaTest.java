@@ -2,13 +2,17 @@ package com.bitsson.gensokyou.ritual.behavior;
 
 import com.bitsson.gensokyou.ritual.RitualLootTable;
 import com.bitsson.gensokyou.ritual.RitualLootLoader;
+import com.bitsson.gensokyou.ritual.RitualLootGuarantees;
 import com.bitsson.gensokyou.support.MinecraftTestBootstrap;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -106,5 +110,39 @@ class OyamatsumiOutputQuotaTest {
                 table.outputChannels().get(0), "wood", false, false, false, false)));
         assertEquals(1.0, RitualLootTable.sumWeight(RitualLootTable.buildPool(
                 table.outputChannels().get(1), "wood", false, false, false, false)));
+    }
+
+    @Test
+    void sharedNetherPoolHasOneMinimumAcrossBothChannels() {
+        var stoneTier = new RitualLootTable.TierTable("wood", List.of(),
+                List.of(new RitualLootTable.Weighted(Items.NETHERRACK, 1)), List.of());
+        var mineralTier = new RitualLootTable.TierTable("wood", List.of(),
+                List.of(new RitualLootTable.Weighted(Items.QUARTZ, 1)), List.of());
+        var stone = new RitualLootTable.OutputChannel("stone", 100, List.of(), List.of(), List.of(), List.of(stoneTier));
+        var mineral = new RitualLootTable.OutputChannel("mineral", 0, List.of(), List.of(), List.of(), List.of(mineralTier));
+        var table = new RitualLootTable(ResourceLocation.parse("gensokyou:test"), null, 100, 3, 1,
+                List.of(), List.of(), List.of(), List.of(stoneTier), List.of(stone, mineral));
+        var behavior = new OyamatsumiBehavior();
+        var regular = Map.of(Items.STONE, 30, Items.COAL, 9, Items.QUARTZ, 1);
+        var pools = behavior.guaranteePools(table, "wood", true, true, false, false);
+        assertEquals(List.of(Items.NETHERRACK, Items.QUARTZ), pools.getFirst().stream()
+                .map(RitualLootTable.Weighted::item).toList());
+        assertTrue(pools.get(1).isEmpty());
+        var added = RitualLootGuarantees.supplements(1, regular, pools, RandomSource.create(10));
+        assertEquals(1, added.values().stream().mapToInt(Integer::intValue).sum());
+        assertTrue(added.keySet().stream().allMatch(item -> item == Items.NETHERRACK || item == Items.QUARTZ));
+        assertEquals(40, regular.values().stream().mapToInt(Integer::intValue).sum());
+        assertTrue(RitualLootGuarantees.supplements(1, regular,
+                behavior.guaranteePools(table, "wood", false, true, false, false), RandomSource.create(10)).isEmpty());
+    }
+
+    @Test
+    void singlePoolFallbackUsesOnlyTheRootTable() {
+        var tier = new RitualLootTable.TierTable("wood", List.of(), List.of(),
+                List.of(new RitualLootTable.Weighted(Items.END_STONE, 1)));
+        var table = new RitualLootTable(ResourceLocation.parse("gensokyou:test"), null, 100, 3, 1,
+                List.of(), List.of(), List.of(), List.of(tier));
+        assertEquals(Map.of(Items.END_STONE, 4), RitualLootGuarantees.supplements(2, Map.of(),
+                new OyamatsumiBehavior().guaranteePools(table, "unknown", true, true, true, true), RandomSource.create(11)));
     }
 }

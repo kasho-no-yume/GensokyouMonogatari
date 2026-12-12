@@ -11,6 +11,7 @@ import com.bitsson.gensokyou.network.InfoLine;
 import com.bitsson.gensokyou.network.ModNetworking;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.ritual.RitualBehavior;
+import com.bitsson.gensokyou.ritual.RitualLootGuarantees;
 import com.bitsson.gensokyou.ritual.RitualLootLoader;
 import com.bitsson.gensokyou.ritual.RitualLootTable;
 import com.bitsson.gensokyou.ritual.RitualMatch;
@@ -205,6 +206,23 @@ public abstract class ToolSacrificeBehavior implements RitualBehavior {
                 gensokyouLow, gensokyouHigh), producedCount(level), random);
     }
 
+    protected List<List<RitualLootTable.Weighted>> guaranteePools(RitualLootTable table, String tier,
+                                                                 boolean nether, boolean end,
+                                                                 boolean gensokyouLow, boolean gensokyouHigh) {
+        RitualLootTable.TierTable tierTable = table.table(tier).orElseGet(() -> table.tables().getFirst());
+        return tokenPoolsFor(tierTable, table.gensokyouLow(), table.gensokyouHigh(),
+                nether, end, gensokyouLow, gensokyouHigh);
+    }
+
+    static List<List<RitualLootTable.Weighted>> tokenPoolsFor(RitualLootTable.TierTable tier,
+                                                            List<RitualLootTable.Weighted> low,
+                                                            List<RitualLootTable.Weighted> high,
+                                                            boolean nether, boolean end,
+                                                            boolean gensokyouLow, boolean gensokyouHigh) {
+        return List.of(nether ? tier.nether() : List.of(), end ? tier.end() : List.of(),
+                gensokyouLow ? low : List.of(), gensokyouHigh ? high : List.of());
+    }
+
     /** 基值 × multiplier^level，溢出时钳制到 int 最大值。 */
     public static int scaledCount(int base, int multiplier, int level) {
         long value = Math.max(0, base);
@@ -283,6 +301,9 @@ public abstract class ToolSacrificeBehavior implements RitualBehavior {
         // 掷骰 + 聚合 + 空投
         Map<Item, Integer> agg = rollDrops(table, tier, nether, end, gkLow, gkHigh,
                 match.level(), level.random);
+        RitualLootGuarantees.supplements(match.level(), agg,
+                guaranteePools(table, tier, nether, end, gkLow, gkHigh), level.random)
+                .forEach((item, count) -> agg.merge(item, count, Integer::sum));
         dropAll(level, corePos, agg);
 
         core.setActionCooldown(GensokyouServerConfig.SACRIFICE_COOLDOWN_TICKS.get());

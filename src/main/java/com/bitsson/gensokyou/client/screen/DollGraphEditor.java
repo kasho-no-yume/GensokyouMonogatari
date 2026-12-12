@@ -73,7 +73,7 @@ final class DollGraphEditor extends Screen {
         this.library = library; this.canvas = canvas; this.settings = settings; this.full = full;
         this.desktopStyle = desktopStyle;
         this.showLibrary = full || showLibrary; this.showSettings = full || showSettings;
-        int bar = desktop() ? 47 : 29, status = desktop() ? 29 : 21;
+        int bar = desktop() ? 36 : 29, status = desktop() ? 26 : 21;
         viewport = new Rect(canvas.x() + 1, canvas.y() + bar, canvas.w() - 2, Math.max(35, canvas.h() - bar - status));
     }
     private boolean desktop() { return desktopStyle; }
@@ -163,37 +163,39 @@ final class DollGraphEditor extends Screen {
         if (!modalKind.isEmpty()) buildModal();
     }
     private void buildToolbar() {
-        int top = canvas.y() + unit(10, 4), h = unit(27, 21), small = unit(29, 23), right = canvas.x() + canvas.w() - 8;
-        button(text("example", "示例"), right - unit(47, 33), top, unit(43, 31), h, () -> { if (readOnly) returnDraft(); graph.replace(example()); clearSelection(); build(); fit(); }, !readOnly, null, true);
-        int next = right - unit(101, 69);
-        button(savedDraft != null ? text("return_draft", "返回草稿") : text("new", "新建"), next, top, unit(49, 34), h, () -> { if (savedDraft != null) returnDraft(); else newDraft(); }, true, null, true);
+        int top = canvas.y() + unit(7, 4), h = unit(22, 21), small = unit(24, 23), right = canvas.x() + canvas.w() - 8;
+        int exampleW = unit(40, 31), newW = savedDraft != null ? unit(62, 54) : unit(44, 34);
+        button(text("example", "示例"), right - exampleW, top, exampleW, h, () -> { if (readOnly) returnDraft(); graph.replace(example()); clearSelection(); build(); fit(); }, !readOnly, null, true);
+        int next = right - exampleW - 6 - newW;
+        button(savedDraft != null ? text("return_draft", "返回草稿") : text("new", "新建"), next, top, newW, h, () -> { if (savedDraft != null) returnDraft(); else newDraft(); }, true, null, true);
         if (canvas.w() > 220) {
-            button("↷", next - small - 7, top, small, h, this::redo, !readOnly && graph.canRedo(), null, true);
-            button("↶", next - small * 2 - 10, top, small, h, this::undo, !readOnly && graph.canUndo(), null, true);
+            button("↷", next - small - 4, top, small, h, this::redo, !readOnly && graph.canRedo(), null, true);
+            button("↶", next - small * 2 - 8, top, small, h, this::undo, !readOnly && graph.canUndo(), null, true);
         }
-        int bottom = viewport.y() + viewport.h() - unit(48, 26), x = viewport.x() + unit(16, 7), ctlH = unit(29, 20);
-        button(text("fit", "全览"), x, bottom, unit(43, 30), ctlH, this::fit, true, null, true); x += unit(44, 32);
-        button(text("home", "定位开始"), x, bottom, unit(67, 52), ctlH, () -> graph.nodes.stream().filter(n -> n.kind.equals("start")).findFirst().ifPresent(n -> focus(n.id)), true, null, true); x += unit(70, 54);
-        button("−", x, bottom, unit(27, 20), ctlH, () -> zoomAt(zoom / 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(28, 21);
-        button(Math.round(zoom * 100) + "%", x, bottom, unit(48, 40), ctlH, () -> zoomAt(1, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(49, 41);
-        button("＋", x, bottom, unit(27, 20), ctlH, () -> zoomAt(zoom * 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true);
+        int bottom = canvas.y() + canvas.h() - unit(23, 19), x = canvas.x() + 6, ctlH = unit(20, 17);
+        button(text("fit", "全览"), x, bottom, unit(32, 28), ctlH, this::fit, true, null, true); x += unit(35, 31);
+        button(text("home", "定位开始"), x, bottom, unit(52, 42), ctlH, () -> graph.nodes.stream().filter(n -> n.kind.equals("start")).findFirst().ifPresent(n -> focus(n.id)), true, null, true); x += unit(58, 47);
+        button("−", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom / 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(22, 20);
+        button(Math.round(zoom * 100) + "%", x, bottom, unit(36, 33), ctlH, () -> zoomAt(1, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(38, 35);
+        button("＋", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom * 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true);
         DollGraph.Check check = graph.check();
         String state = check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size());
-        button(state, canvas.x() + 4, canvas.y() + canvas.h() - unit(27, 20), Math.min(unit(178, 145), canvas.w() - 8), unit(24, 18), () -> { diagnostics = !diagnostics; diagnosticScroll = 0; }, true, null, true);
-        if (canDelete() && viewport.w() > 370) button(text("delete_selected", "删除所选  Del"), viewport.x() + viewport.w() - unit(141, 119), bottom, unit(132, 111), ctlH, this::deleteSelection, true, null, true);
+        GraphButton validation = button(state, x + unit(28, 26), bottom, unit(112, 104), ctlH, () -> { diagnostics = !diagnostics; diagnosticScroll = 0; }, true, null, true);
+        validation.diagnostic = true; validation.selected = diagnostics;
+        if (canDelete() && viewport.w() > 370) button(text("delete_selected", "删除所选  Del"), canvas.x() + canvas.w() - 74, bottom, 68, ctlH, this::deleteSelection, true, null, true);
     }
     private void buildLibrary() {
-        int pad = unit(22, 12), x = library.x() + pad, y = library.y() + unit(62, 31), w = library.w() - pad * 2;
+        int pad = unit(25, 12), x = library.x() + pad, y = library.y() + unit(51, 31), w = library.w() - pad * 2;
         int half = (w - 3) / 2;
-        button(text("actions", "行为"), x, y, half, unit(31, 21), () -> { category = 0; paletteScroll = 0; build(); }, true, null, false).selected = category == 0;
-        button(text("flows", "流程"), x + half + 3, y, half, unit(31, 21), () -> { category = 1; paletteScroll = 0; build(); }, true, null, false).selected = category == 1;
-        y += unit(43, 25);
-        search = input(new Rect(x, y, w, unit(32, 20)), query, text("search", "搜索卡片"), 96, null, value -> { query = value; paletteScroll = 0; rebuildPalette(); });
-        int start = y + unit(72, 37), footer = library.y() + library.h() - unit(78, 39);
-        paletteClip = new Rect(x, y + unit(42, 24), w, Math.max(25, footer - y - unit(44, 25)));
-        int cardH = unit(59, 36), gap = unit(8, 5), index = 0;
+        button(text("actions", "行为"), x, y, half, unit(24, 21), () -> { category = 0; paletteScroll = 0; build(); }, true, null, false).selected = category == 0;
+        button(text("flows", "流程"), x + half + 3, y, half, unit(24, 21), () -> { category = 1; paletteScroll = 0; build(); }, true, null, false).selected = category == 1;
+        y += unit(32, 25);
+        search = input(new Rect(x, y, w, unit(26, 20)), query, text("search", "搜索卡片"), 96, null, value -> { query = value; paletteScroll = 0; rebuildPalette(); });
+        int footer = library.y() + library.h() - unit(56, 39);
+        paletteClip = new Rect(x, y + unit(36, 24), w, Math.max(25, footer - y - unit(44, 25)));
+        int cardH = unit(43, 36), gap = unit(5, 5), index = 0;
         for (String kind : category == 0 ? DollGraph.ACTIONS : DollGraph.FLOWS) {
-            GraphButton card = button(title(kind), x, start + index++ * (cardH + gap), w, cardH, () -> add(kind, null), !readOnly, paletteClip, false);
+            GraphButton card = button(title(kind), x, paletteClip.y() + index++ * (cardH + gap), w, cardH, () -> add(kind, null), !readOnly, paletteClip, false);
             card.kind = kind; palette.put(kind, card);
         }
         rebuildPalette();
@@ -204,31 +206,31 @@ final class DollGraphEditor extends Screen {
     }
     private void rebuildPalette() {
         if (paletteClip == null) return;
-        int stride = unit(67, 41), total = visibleKinds().size() * stride + unit(28, 16) + (category == 1 ? unit(30, 20) : 0);
-        paletteScroll = Math.clamp(paletteScroll, 0, Math.max(0, total - paletteClip.h()));
-        int y = paletteClip.y() + unit(29, 16) - paletteScroll;
+        int stride = unit(48, 41);
+        paletteScroll = Math.clamp(paletteScroll, 0, Math.max(0, paletteContentHeight() - paletteClip.h()));
+        int y = paletteClip.y() + unit(24, 16) - paletteScroll;
         for (var entry : palette.entrySet()) entry.getValue().visible = false;
-        for (String kind : visibleKinds()) { if (category == 1 && kind.equals("variable")) y += unit(30, 20); GraphButton card = palette.get(kind); card.setY(y); card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h(); y += stride; }
+        for (String kind : visibleKinds()) { if (category == 1 && kind.equals("variable")) y += unit(26, 20); GraphButton card = palette.get(kind); card.setY(y); card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h(); y += stride; }
     }
+    private int paletteContentHeight() { return visibleKinds().size() * unit(48, 41) + unit(24, 16) + (category == 1 && visibleKinds().contains("variable") ? unit(26, 20) : 0); }
+    private int settingsContentHeight() { return unit(245, 191) + bindings().size() * unit(31, 29); }
     private void buildSettings() {
-        int pad = unit(23, 13), x = settings.x() + pad, w = settings.w() - pad * 2;
-        int footer = settings.y() + settings.h() - unit(120, 73);
-        settingsClip = new Rect(x, settings.y() + unit(62, 30), w, Math.max(25, footer - settings.y() - unit(66, 34)));
-        settingsScroll = Math.clamp(settingsScroll, 0, Math.max(0, unit(560, 360) - settingsClip.h()));
+        int pad = unit(25, 13), x = settings.x() + pad, w = settings.w() - pad * 2;
+        int footer = settings.y() + settings.h() - unit(88, 73);
+        settingsClip = new Rect(x, settings.y() + unit(54, 30), w, Math.max(25, footer - settings.y() - unit(62, 34)));
+        settingsScroll = Math.clamp(settingsScroll, 0, Math.max(0, settingsContentHeight() - settingsClip.h()));
         int y = settingsClip.y() - settingsScroll;
-        nameEdit = input(new Rect(x, y + unit(22, 13), w, unit(34, 22)), graph.name, text("task_name", "任务命名"), 32, settingsClip, value -> { if (!nameRemembered) { graph.remember(); nameRemembered = true; } graph.name = value; });
+        nameEdit = input(new Rect(x, y + unit(16, 13), w, unit(25, 22)), graph.name, text("task_name", "任务命名"), 32, settingsClip, value -> { if (!nameRemembered) { graph.remember(); nameRemembered = true; } graph.name = value; });
         nameEdit.setEditable(!readOnly); nameRemembered = false;
-        y += unit(89, 58);
-        button(graph.mode.equals("shift") ? text("mode_shift", "轮班 · 每轮结束重新排队") : text("mode_once", "执行一次"), x, y + unit(22, 13), w, unit(34, 22), () -> { graph.remember(); graph.mode = graph.mode.equals("shift") ? "once" : "shift"; changed(); }, !readOnly, settingsClip, false);
-        y += unit(145, 97);
-        button(text("arguments", "任务入参") + "  " + bindingCount(), x, y, w, unit(25, 19), () -> { modalKind = "bindings"; build(); }, true, settingsClip, false);
-        y += unit(35, 25);
+        button(graph.mode.equals("shift") ? text("mode_shift", "轮班 · 每轮结束重新排队") : text("mode_once", "执行一次"), x, y + unit(67, 58), w, unit(25, 22), () -> { graph.remember(); graph.mode = graph.mode.equals("shift") ? "once" : "shift"; changed(); }, !readOnly, settingsClip, false);
+        int detailW = unit(92, 82);
+        button(text("estimate", "运行预估"), x, y + unit(128, 108), w - detailW - 4, unit(22, 20), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
+        button(text("estimate_detail", "查看预估组成 ↗"), x + w - detailW, y + unit(128, 108), detailW, unit(22, 20), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
+        button(text("arguments", "任务入参") + "  " + bindingCount(), x, y + unit(216, 167), w, unit(22, 19), () -> { modalKind = "bindings"; build(); }, true, settingsClip, false);
+        y += unit(245, 191);
         List<String> bindings = bindings();
-        for (int i = 0; i < bindings.size(); i++) { String value = bindings.get(i); button("◇  " + displayTarget(value), x, y, w, unit(43, 28), () -> editBinding(value), !readOnly, settingsClip, false); y += unit(49, 33); }
-        y += unit(30, 19);
-        button(text("estimate", "运行预估"), x, y, w, unit(26, 20), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
-        button(text("estimate_detail", "查看预估组成 ↗"), x, y + unit(105, 69), w, unit(24, 18), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
-        button(readOnly ? text("edit_copy", "编辑副本  →") : text("create", "创建任务  →"), x, footer + unit(37, 23), w, unit(45, 28), this::createTask, readOnly || graph.check().issues().isEmpty(), null, false).primary = true;
+        for (int i = 0; i < bindings.size(); i++) { String value = bindings.get(i); button("◇  " + displayTarget(value), x, y, w, unit(26, 24), () -> editBinding(value), !readOnly, settingsClip, false); y += unit(31, 29); }
+        button(readOnly ? text("edit_copy", "编辑副本  →") : text("create", "创建任务  →"), x, footer + unit(24, 23), w, unit(28, 28), this::createTask, readOnly || graph.check().issues().isEmpty(), null, false).primary = true;
     }
     private boolean nameRemembered;
     private void createTask() {
@@ -244,7 +246,7 @@ final class DollGraphEditor extends Screen {
         for (DollGraph.Node n : graph.nodes) for (DollGraph.Field f : n.definition().fields()) if (f.type().equals("target") && n.value(f.key()).equals(value)) { edit(n, f); return; }
     }
     private EditBox input(Rect rect, String value, String hint, int max, Rect clip, Consumer<String> changed) {
-        EditBox edit = new EditBox(font, rect.x() + 5, rect.y() + Math.max(3, (rect.h() - 9) / 2), Math.max(12, rect.w() - 10), Math.min(12, rect.h() - 4), Component.literal(hint));
+        EditBox edit = new EditBox(font, rect.x() + 8, rect.y() + Math.max(3, (rect.h() - font.lineHeight) / 2), Math.max(12, rect.w() - 16), Math.min(12, rect.h() - 4), Component.literal(hint));
         surfaces.add(new Surface(rect, clip, edit));
         edit.setBordered(false); edit.setTextShadow(false); edit.setTextColor(INK); edit.setTextColorUneditable(MUTED); edit.setMaxLength(max); edit.setValue(value); edit.setHint(Component.literal(hint)); edit.setResponder(changed); addRenderableWidget(edit); if (clip != null) clips.put(edit, clip); return edit;
     }
@@ -259,7 +261,7 @@ final class DollGraphEditor extends Screen {
             if (showLibrary) drawLibrary(g);
             if (showSettings) drawSettings(g);
         }
-        for (Surface surface : surfaces) { if (!modalKind.isEmpty() && surface.clip() == null && !modal.contains(surface.box().x(), surface.box().y())) continue; clip(g, surface.clip()); Rect b = surface.box(); g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), 0xfffffaef); g.renderOutline(b.x(), b.y(), b.w(), b.h(), 0xffd9c5a3); if (surface.clip() != null) g.disableScissor(); }
+        for (Surface surface : surfaces) { if (!modalKind.isEmpty() && surface.clip() == null && !modal.contains(surface.box().x(), surface.box().y())) continue; clip(g, surface.clip()); drawInputSurface(g, surface); if (surface.clip() != null) g.disableScissor(); }
         if (modalKind.isEmpty()) renderChildren(g, mouseX, mouseY, tick, false);
         else { renderChildren(g, -100, -100, tick, false); g.pose().pushPose(); g.pose().translate(0, 0, 400); drawModal(g); renderChildren(g, mouseX, mouseY, tick, true); g.pose().popPose(); }
         if (gesture == Gesture.PALETTE && moved) { int w = font.width(title(paletteKind)) + 20; g.fill(mouseX + 8, mouseY + 8, mouseX + w, mouseY + 31, 0xeefff2d5); label(g, title(paletteKind), mouseX + 13, mouseY + 15, w - 10, INK); }
@@ -277,25 +279,33 @@ final class DollGraphEditor extends Screen {
         g.fill(canvas.x(), canvas.y(), canvas.x() + canvas.w(), canvas.y() + canvas.h(), 0xfffaf4e4);
         clip(g, viewport);
         art.draw(g, "canvas-paper", viewport.x(), viewport.y(), viewport.w(), viewport.h());
-        int star = Math.min(335, viewport.w() / 3); art.draw(g, "star-chart", viewport.x() + 15, viewport.y() + viewport.h() / 3, star, star * 5 / 4); art.draw(g, "star-chart", viewport.x() + viewport.w() - star, viewport.y() + viewport.h() / 2, star * 2 / 3, star * 5 / 6);
+        int star = Math.min(230, viewport.w() / 3);
+        art.draw(g, "star-chart", viewport.x() + 12, viewport.y() + viewport.h() / 2, star, star * 5 / 4);
+        art.draw(g, "star-chart", viewport.x() + viewport.w() - star, viewport.y() + viewport.h() * 2 / 3, star * 2 / 3, star * 5 / 6);
+        g.fill(viewport.x(), viewport.y(), viewport.x() + viewport.w(), viewport.y() + viewport.h(), 0x38fff9e9);
         g.pose().pushPose(); g.pose().translate(viewport.x() + cameraX, viewport.y() + cameraY, 0); g.pose().scale((float) zoom, (float) zoom, 1);
         if (wireStart != null) wireStart = graph.port(wireStart.node(), wireStart.key(), wireStart.output());
         wireHits.clear();
         for (DollGraph.Edge edge : graph.edges) { DollGraph.Port from = graph.port(edge.from(), edge.output(), true), to = graph.port(edge.to(), edge.input(), false); if (from == null || to == null) continue; List<DollGraph.Point> points = route(from, to); wireHits.add(new WireHit(edge.id(), points)); drawWire(g, points, edge.type(), edge.id().equals(selectedEdge)); }
         if (wireStart != null) { DollGraph.Point p = world(pointerX, pointerY); DollGraph.Port tip = new DollGraph.Port("", "", !wireStart.output(), wireStart.type(), "", p.x(), p.y()); drawWire(g, wireStart.output() ? route(wireStart, tip) : route(tip, wireStart), wireStart.type(), true); }
-        int number = 0; for (DollGraph.Node node : graph.nodes) drawNode(g, node, node.definition().endpoint() || node.definition().value() ? 0 : ++number);
+        g.pose().pushPose();
+        g.pose().scale(1, 1, 1f / (graph.nodes.size() + 2));
+        int number = 0, frontOrder = 0;
+        var front = selectedNode == null ? null : graph.node(selectedNode);
+        for (DollGraph.Node node : graph.nodes) {
+            int order = node.definition().endpoint() || node.definition().value() ? 0 : ++number;
+            if (node == front) frontOrder = order;
+            else { drawNode(g, node, order); g.pose().translate(0, 0, 1); }
+        }
+        if (front != null) drawNode(g, front, frontOrder);
+        g.pose().popPose();
         g.pose().popPose(); g.disableScissor();
         stage(g);
-        int captionX = viewport.x() + unit(80, 38), captionY = viewport.y() + unit(68, 35);
-        label(g, text("caption", "流程从「开始」沿线执行"), captionX, captionY, viewport.w() - unit(150, 66), 0xffa58d66);
-        label(g, readOnly ? text("read_only", "执行版本 · 只读") : text("draft", "任务草稿"), canvas.x() + 13, canvas.y() + unit(18, 10), Math.max(40, canvas.w() - unit(265, 155)), MUTED);
-        if (canvas.w() > 400) label(g, graph.name.isBlank() ? text("unnamed", "未命名任务") : graph.name, canvas.x() + 86, canvas.y() + 18, canvas.w() - 310, INK);
-        int statusY = canvas.y() + canvas.h() - unit(29, 21);
-        g.fill(canvas.x(), statusY, canvas.x() + canvas.w(), statusY + 1, 0xffcdb78f);
-        if (canvas.w() > 300) label(g, text("counts", "%s 张卡片 · %s 条连线", graph.nodes.size(), graph.edges.size()), canvas.x() + unit(180, 148), statusY + 9, canvas.w() - 190, MUTED);
-        if (canvas.w() > 650) label(g, text("canvas_tip", "空白拖动平移 · 滚轮缩放"), canvas.x() + canvas.w() - 195, statusY + 9, 190, MUTED);
-        if (wireStart != null) label(g, text("wire_hint", "连接同类端口 · Esc 取消"), viewport.x() + 10, viewport.y() + viewport.h() - unit(78, 48), viewport.w() - 20, 0xff9273a3);
-        if (graph.nodes.stream().noneMatch(n -> !n.definition().endpoint())) label(g, text("empty", "从左侧点选卡片，或拖入画布"), viewport.x() + 22, viewport.y() + viewport.h() / 2, viewport.w() - 44, MUTED);
+        int captionX = viewport.x() + stageSide() + 8, captionY = viewport.y() + stageTop() + 7;
+        canvasText(g, zoom < .72 ? text("overview_caption", "流程全览 · 点击字段编辑 · 滚轮放大") : text("caption", "流程从「开始」沿线执行"), captionX, captionY, viewport.w() - stageSide() * 2 - 16, 0xff8b704c);
+        drawCanvasBars(g);
+        if (wireStart != null) canvasText(g, text("wire_hint", "连接同类端口 · Esc 取消"), viewport.x() + stageSide() + 8, viewport.y() + viewport.h() - 18, viewport.w() - stageSide() * 2 - 16, 0xff78528f);
+        if (graph.nodes.stream().noneMatch(n -> !n.definition().endpoint())) canvasText(g, text("empty", "从左侧点选卡片，或拖入画布"), viewport.x() + stageSide() + 8, viewport.y() + viewport.h() / 2, viewport.w() - stageSide() * 2 - 16, INK);
         if (diagnostics) drawDiagnostics(g);
         g.renderOutline(canvas.x(), canvas.y(), canvas.w(), canvas.h(), 0xffc6ad80);
         updateStateButtons();
@@ -305,62 +315,179 @@ final class DollGraphEditor extends Screen {
             String label = b.getMessage().getString();
             if (label.endsWith("%")) b.setMessage(Component.literal(Math.round(zoom * 100) + "%"));
             if (label.equals("↶")) b.active = !readOnly && graph.canUndo(); if (label.equals("↷")) b.active = !readOnly && graph.canRedo();
-            if (b.getY() >= canvas.y() + canvas.h() - unit(29, 21)) { var check = graph.check(); b.setMessage(Component.literal(check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size()))); }
+            if (b.diagnostic) { var check = graph.check(); b.setMessage(Component.literal(check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size()))); b.selected = diagnostics; }
         }
         for (var widget : children()) if (widget instanceof GraphButton b && b.primary && !b.modal) b.active = readOnly || graph.check().issues().isEmpty();
     }
-    private void stage(GuiGraphics g) {
-        int side = Math.min(unit(106, 40), viewport.w() / 4), corner = Math.min(unit(194, 75), viewport.h() / 3), top = unit(38, 16);
-        art.draw(g, "stage-left-top", viewport.x(), viewport.y(), side, corner); art.draw(g, "stage-right-top", viewport.x() + viewport.w() - side, viewport.y(), side, corner);
-        clip(g, new Rect(viewport.x() + side, viewport.y(), viewport.w() - side * 2, top)); for (int x = viewport.x() + side; x < viewport.x() + viewport.w() - side; x += Math.max(1, side)) art.draw(g, "stage-swag", x, viewport.y(), side, top); g.disableScissor();
-        art.draw(g, "stage-left-column", viewport.x(), viewport.y() + corner, side, viewport.h() - corner - 8); art.draw(g, "stage-right-column", viewport.x() + viewport.w() - side, viewport.y() + corner, side, viewport.h() - corner - 8);
-        art.draw(g, "stage-left-bottom", viewport.x(), viewport.y() + viewport.h() - 8, side, 8); art.draw(g, "stage-right-bottom", viewport.x() + viewport.w() - side, viewport.y() + viewport.h() - 8, side, 8);
+    private void drawCanvasBars(GuiGraphics g) {
+        g.fill(canvas.x() + 1, canvas.y() + 1, canvas.x() + canvas.w() - 1, viewport.y(), 0xfffbf5e5);
+        g.fill(canvas.x() + 1, viewport.y() - 1, canvas.x() + canvas.w() - 1, viewport.y(), 0xffd7c5a1);
+        String state = readOnly ? text("read_only", "执行版本 · 只读") : text("draft", "任务草稿");
+        int badgeW = Math.min(110, Math.round(font.width(state) * fontScale() * .9f) + 14), badgeX = canvas.x() + 10;
+        g.fill(badgeX, canvas.y() + 8, badgeX + badgeW, viewport.y() - 8, 0xffeee2c8);
+        centered(g, state, badgeX + 4, canvas.y() + 8, badgeW - 8, viewport.y() - canvas.y() - 16, 0xff806544, .9f);
+        int titleX = badgeX + badgeW + 10;
+        int actionsX = canvas.x() + canvas.w() - 8 - unit(40, 31) - 6 - (savedDraft != null ? unit(62, 54) : unit(44, 34)) - unit(56, 54);
+        centered(g, graph.name.isBlank() ? text("unnamed", "未命名任务") : graph.name, titleX, canvas.y() + 1, Math.max(0, actionsX - titleX - 10), viewport.y() - canvas.y() - 2, INK, 1);
+        int statusY = canvas.y() + canvas.h() - unit(26, 21);
+        g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, canvas.y() + canvas.h() - 1, 0xfff4ecd9);
+        g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, statusY + 1, 0xffcdb78f);
+        int divider = canvas.x() + unit(183, 167), countsX = canvas.x() + unit(307, 283);
+        g.fill(divider, statusY + 6, divider + 1, canvas.y() + canvas.h() - 6, 0xffd9c8a6);
+        int available = canvas.x() + canvas.w() - (canDelete() && viewport.w() > 370 ? 82 : 8) - countsX;
+        centered(g, text("counts", "%s 张卡片 · %s 条连线", graph.nodes.size(), graph.edges.size()), countsX, statusY + 1, available, unit(24, 19), 0xff806544, .85f);
     }
+    private void stage(GuiGraphics g) {
+        int side = stageSide(), corner = Math.round(side * 194f / 106), top = stageTop();
+        int left = viewport.x(), right = left + viewport.w(), y = viewport.y(), bottom = y + viewport.h();
+        // All three crops share one scale, including the height of the hanging swags.
+        int span = Math.max(1, viewport.w() - side * 2 + 2), tiles = Math.max(1, Math.round(span / (float) side));
+        for (int i = 0; i < tiles; i++) {
+            int a = left + side - 1 + span * i / tiles, b = left + side - 1 + span * (i + 1) / tiles;
+            art.draw(g, "stage-swag", a, y, b - a + 1, top);
+        }
+        art.draw(g, "stage-left-top", left, y, side, corner);
+        art.draw(g, "stage-right-top", right - side, y, side, corner);
+        art.draw(g, "stage-left-column", left, y + corner - 1, side, bottom - y - corner - 5);
+        art.draw(g, "stage-right-column", right - side, y + corner - 1, side, bottom - y - corner - 5);
+        art.draw(g, "stage-left-bottom", left, bottom - 6, side, 6);
+        art.draw(g, "stage-right-bottom", right - side, bottom - 6, side, 6);
+    }
+    private int stageSide() { return Math.max(12, Math.min(unit(46, 32), Math.min(viewport.w() / 5, viewport.h() / 3))); }
+    private int stageTop() { return Math.max(4, Math.round(stageSide() * 38f / 106)); }
     private void drawNode(GuiGraphics g, DollGraph.Node node, int order) {
         var def = node.definition(); int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) def.height();
+        boolean selected = node.id.equals(selectedNode), hovered = modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && nodeAt(pointerX, pointerY) == node;
+        boolean overview = zoom < .72, tiny = zoom < .36;
+        int shadow = Math.max(2, (int) Math.ceil(2 / zoom));
+        if (!def.endpoint()) g.fill(x + 12 + shadow, y + 12 + shadow, x + w - 9 + shadow, y + h - 9 + shadow, 0x285a4028);
         if (def.endpoint()) {
-            art.draw(g, node.kind, x, y, w, h); label(g, title(node.kind), x + (node.kind.equals("start") ? 46 : 47), y + (node.kind.equals("start") ? 46 : 23), w - 67, INK);
+            art.draw(g, node.kind, x, y, w, h);
+            boolean start = node.kind.equals("start");
+            float scale = nodeTextScale(1.05f, .95);
+            String name = title(node.kind);
+            int textWidth = Math.min(w - 24, Math.round(font.width(name) * scale)), textHeight = Math.round(font.lineHeight * scale);
+            nodeText(g, name, x + Math.round(w * (start ? .487f : .46f)) - textWidth / 2,
+                    y + Math.round(h * (start ? .48f : .46f)) - textHeight / 2, textWidth + 2, INK, 1.05f, .95);
         } else {
             art.sliced(g, def.value() ? "card-value" : node.kind.equals("put") || node.kind.equals("menu_put") ? "card-storage-rim" : "card-action-rim", x, y, w, h);
-            icon(g, node.kind, x + (def.value() ? 18 : 33), y + (def.value() ? 10 : 13), def.value() ? 13 : 17);
-            label(g, title(node.kind), x + (def.value() ? 35 : 55), y + (def.value() ? 14 : 20), w - (def.value() ? 55 : 78), INK);
-            if (order > 0) small(g, String.format(Locale.ROOT, "%02d", order), x + w - 29, y + 20, 20, MUTED, .8f);
-            if (def.value()) {
-                DollGraph.Field field = def.fields().getFirst(); fieldSurface(g, x + 20, y + 42, w - 40, 25, display(node, field), false);
-                small(g, subtitle(node.kind), x + 20, y + 73, w - 40, MUTED, .8f);
-            } else for (int i = 0; i < def.fields().size(); i++) {
-                DollGraph.Field field = def.fields().get(i); int row = y + 54 + i * 33;
-                small(g, fieldLabel(node.kind, field), x + 25, row + 9, 30, MUTED, .85f);
-                DollGraph.Edge edge = graph.connection(node.id, field.key());
-                fieldSurface(g, x + 59, row, w - 84, 27, display(node, field) + (edge == null ? " ▾" : ""), edge != null);
-                if (edge == null && field.type().equals("item")) { ItemStack item = item(node.value(field.key())); if (!item.isEmpty()) g.renderItem(item, x + 64, row + 5); }
+            if (hovered || selected) g.fill(x + 20, y + 35, x + w - 20, y + h - 30, selected ? 0x147d529c : 0x16d7b566);
+            if (tiny) {
+                nodeText(g, title(node.kind), x + 18, y + 22, w - 36, INK, 1.05f, .9);
+                if (!def.fields().isEmpty() && !def.value()) nodeText(g, display(node, def.fields().getFirst()).stripLeading(), x + 20, y + h / 2 + 8, w - 40, 0xff80613d, 1, .85);
+            } else {
+                boolean glyph = !def.value() || !overview;
+                if (glyph) icon(g, node.kind, x + (def.value() ? 23 : 27), y + (def.value() ? 23 : 29), def.value() ? 13 : 17);
+                int titleX = def.value() ? glyph ? 48 : 39 : 51;
+                nodeText(g, title(node.kind), x + titleX, y + (def.value() ? overview ? 16 : 23 : 29), w - titleX - (order > 0 ? 39 : 22), INK, 1.05f, .95);
+                if (order > 0) nodeText(g, overview ? Integer.toString(order) : String.format(Locale.ROOT, "%02d", order), x + w - 32, y + 30, 20, 0xff947044, .9f, .8);
+                if (def.value()) {
+                    DollGraph.Field field = def.fields().getFirst();
+                    fieldSurface(g, x + 20, y + 42, w - 40, 25, display(node, field), false);
+                    if (!overview) nodeText(g, subtitle(node.kind), x + 22, y + 73, w - 44, MUTED, .9f, .8);
+                } else for (int i = 0; i < def.fields().size(); i++) {
+                    DollGraph.Field field = def.fields().get(i); int row = y + 54 + i * 33;
+                    String name = fieldLabel(node.kind, field);
+                    if (overview && name.codePointCount(0, name.length()) > 1) name = name.substring(0, name.offsetByCodePoints(0, 1));
+                    nodeText(g, name, x + 25, row + 8, 30, 0xff8b6d47, .95f, .85);
+                    DollGraph.Edge edge = graph.connection(node.id, field.key());
+                    ItemStack stack = edge == null && field.type().equals("item") ? item(node.value(field.key())) : ItemStack.EMPTY;
+                    String value = display(node, field).stripLeading();
+                    fieldSurface(g, x + 59, row, w - 84, 27, stack.isEmpty() ? value : "", edge != null);
+                    if (!stack.isEmpty()) {
+                        flatItem(g, stack, x + 64, row + 5);
+                        int textY = row + Math.max(2, Math.round((27 - font.lineHeight * nodeTextScale(1, .9)) / 2));
+                        nodeText(g, value, x + 85, textY, w - 116, INK, 1, .9);
+                    }
+                }
             }
             int footerY = y + h - (def.value() ? 29 : 31);
-            if (def.branches().isEmpty()) {
-                small(g, def.value() ? text("returns", "返回") : node.kind.equals("take") ? text("take_footer", "存入人形背包") : node.kind.equals("put") ? text("put_footer", "从人形背包取用") : text("continue_footer", "执行后继续"), x + (def.value() ? 20 : 26), footerY + 3, w - 45, MUTED, .75f);
-                if (!def.output().isEmpty()) small(g, outputLabel(def), x + w - 64, footerY + 3, 52, 0xff92714a, .75f);
-            } else for (int i = 0; i < def.branches().size(); i++) label(g, branchLabel(def.branches().get(i)), x + i * w / 2 + 25, footerY, w / 2 - 30, MUTED);
+            if (!overview && def.branches().isEmpty()) {
+                int outputWidth = def.output().isEmpty() ? 0 : 76;
+                nodeText(g, def.value() ? text("returns", "返回") : node.kind.equals("take") ? text("take_footer", "存入人形背包") : node.kind.equals("put") ? text("put_footer", "从人形背包取用") : text("continue_footer", "执行后继续"), x + 25, footerY, w - 54 - outputWidth, MUTED, .9f, .8);
+                if (outputWidth > 0) nodeText(g, outputLabel(def), x + w - 93, footerY, 69, 0xff92714a, .9f, .8);
+            } else if (!tiny && !def.branches().isEmpty()) for (int i = 0; i < def.branches().size(); i++) {
+                int center = x + w * (i + 1) / (def.branches().size() + 1);
+                nodeText(g, branchLabel(def.branches().get(i)), center - 29, footerY - 2, 58, INK, .95f, .85);
+            }
         }
-        if (node.id.equals(selectedNode)) g.renderOutline(x - 3, y - 3, w + 6, h + 6, 0xffb08bc4);
-        if (node.id.equals(executionNode)) { g.renderOutline(x - 5, y - 5, w + 10, h + 10, 0xff81ae73); small(g, text("current_step", "当前步骤"), x + 8, y - 19, w - 16, GREEN, .9f); }
+        if (selected || hovered) nodeOutline(g, x - 3, y - 3, w + 6, h + 6, selected ? 0xff9262af : 0xffc19a52, selected ? 1.5 : 1);
+        if (node.id.equals(executionNode)) { nodeOutline(g, x - 6, y - 6, w + 12, h + 12, 0xff679a58, 2); nodeText(g, text("current_step", "当前步骤"), x + 8, y - Math.max(20, (int) (14 / zoom)), w - 16, GREEN, 1, 1); }
         for (DollGraph.Port port : graph.ports(node)) drawPort(g, port, port.equals(wireStart));
     }
-    private void fieldSurface(GuiGraphics g, int x, int y, int w, int h, String value, boolean linked) {
-        g.fill(x, y, x + w, y + h, linked ? 0xfff6edd9 : 0xfffffaef); g.renderOutline(x, y, w, h, 0xffd3bc93); small(g, value, x + 7, y + 9, w - 12, linked ? 0xff94714a : INK, .9f);
+    // Compress the native +150 item depth into one card layer.
+    private void flatItem(GuiGraphics g, ItemStack stack, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 0.2f);
+        g.pose().scale(1, 1, .001f);
+        g.renderItem(stack, x, y);
+        g.pose().popPose();
     }
-    private void drawPort(GuiGraphics g, DollGraph.Port p, boolean active) {
-        int x = (int) p.x(), y = (int) p.y(), color = p.type().equals("flow") ? p.output() ? 0xffd895c9 : 0xff6fcae7 : p.output() ? 0xffb86e58 : 0xffc49a53;
-        if (p.type().equals("flow")) { for (int i = -5; i <= 5; i++) g.fill(x - 5 + Math.abs(i), y + i, x + 6 - Math.abs(i), y + i + 1, Math.abs(i) == 5 ? 0xfffff1ba : color); }
-        else {
-            int left = p.output() ? x - 31 : x - 35, right = x + 1;
-            g.fill(left, y - 3, right, y + 3, 0xfffff3d4); g.fill(left + 1, y - 2, right - 1, y + 2, color);
-            for (int i = -7; i <= 7; i++) { int width = 7 - Math.abs(i); if (p.output()) g.fill(x - 7, y + i, x - 7 + width + 1, y + i + 1, color); else g.fill(left + 7 - width, y + i, left + 8, y + i + 1, color); }
+
+    private void fieldSurface(GuiGraphics g, int x, int y, int w, int h, String value, boolean linked) {
+        DollGraph.Point pointer = world(pointerX, pointerY);
+        boolean hovered = modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && pointer.x() >= x && pointer.x() < x + w && pointer.y() >= y && pointer.y() < y + h;
+        g.fill(x, y, x + w, y + h, hovered ? 0xffffefcc : linked ? 0xfff0e7f2 : 0xfffffbf1);
+        nodeOutline(g, x, y, w, h, hovered ? 0xffbd8e43 : linked ? 0xffad8cbb : 0xffcdb68d, hovered ? 1.4 : .65);
+        int textY = y + Math.max(2, Math.round((h - font.lineHeight * nodeTextScale(1, .9)) / 2));
+        nodeText(g, value, x + 7, textY, w - 14, linked ? 0xff79558b : INK, 1, .9);
+    }
+    private static final int INPUT = 0xff116e94, OUTPUT = 0xffbe4725, VIOLET_PORT = 0xff8e58aa;
+    private static void arrow(GuiGraphics g, int left, int right, int y, int thick, boolean out, int ink) {
+        int tip = out ? right : left, sign = out ? -1 : 1;
+        for (int edge = 1; edge >= 0; edge--) {
+            int color = edge == 1 ? 0xfffff6db : ink;
+            int head = 3 * thick + 2;
+            g.fill(left + (out ? 0 : head), y-thick-edge, right - (out ? head : 0)+1, y+thick+edge+1, color);
+            for (int i=0; i<=head; i++) {
+                int x = tip + sign*i;
+                g.fill(x-edge,y-i-edge,x+1+edge,y+i+edge+1,color);
+            }
         }
-        if (active) g.renderOutline(x - 8, y - 8, 17, 17, 0xffb984c5);
+    }
+
+    private void drawPort(GuiGraphics g, DollGraph.Port p, boolean active) {
+        int x = (int) Math.round(p.x()), y = (int) Math.round(p.y()), radius = Math.max(4, (int) Math.ceil(3.5 / zoom));
+        int color = p.type().equals("flow") ? p.output() ? 0xff9660b0 : 0xff368eab : p.type().equals("number") || p.type().equals("slot") ? 0xffb57b2e : 0xff398f7e;
+        boolean hovered = modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && p.equals(portAt(pointerX, pointerY));
+        boolean compatible = wireStart != null && p.output() != wireStart.output() && p.type().equals(wireStart.type()) && !p.node().equals(wireStart.node());
+        int border = Math.max(1, (int) Math.ceil(1 / zoom));
+        if (!p.type().equals("flow")) {
+            int left = x - (p.output() ? 30 : 41);
+            int ink = p.output() ? OUTPUT : INPUT;
+            int thick = Math.clamp(radius / 3, 2, 4);
+            if (active || hovered || compatible) nodeOutline(g, left-2, y-thick*4-1, x-left+5, thick*8+3, active ? VIOLET_PORT : ink, 1.5);
+            arrow(g, left, x, y, thick, p.output(), ink);
+            return;
+        }
+        for (int i = -radius; i <= radius; i++) {
+            int half = radius - Math.abs(i);
+            g.fill(x - half, y + i, x + half + 1, y + i + 1, 0xfffcf5e2);
+            if (half >= border && Math.abs(i) <= radius - border) g.fill(x - half + border, y + i, x + half - border + 1, y + i + 1, color);
+        }
+        if (active || hovered || compatible) nodeOutline(g, x - radius - border, y - radius - border, (radius + border) * 2 + 1, (radius + border) * 2 + 1, active ? 0xff8e58aa : hovered ? 0xffc08a36 : 0xff629f77, active || hovered ? 1.5 : 1);
+    }
+    private float nodeTextScale(float base, double screenMinimum) { return (float) Math.max(base, screenMinimum / zoom); }
+    private void nodeText(GuiGraphics g, String value, int x, int y, int width, int color, float base, double screenMinimum) {
+        if (value.isEmpty() || width <= 0) return;
+        float scale = nodeTextScale(base, screenMinimum);
+        int available = Math.max(0, (int) Math.floor(width / scale));
+        String shown = value;
+        if (font.width(shown) > available) shown = available >= font.width("…") ? font.plainSubstrByWidth(shown, available - font.width("…")) + "…" : "";
+        g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(scale, scale, 1);
+        g.drawString(font, shown, 0, 0, color, false); g.pose().popPose();
+    }
+    private void canvasText(GuiGraphics g, String value, int x, int y, int width, int color) {
+        if (width > 0) g.drawString(font, font.plainSubstrByWidth(value, width), x, y, color, false);
+    }
+    private void nodeOutline(GuiGraphics g, int x, int y, int w, int h, int color, double pixels) {
+        int stroke = Math.max(1, Math.min(Math.min(w, h) / 2, (int) Math.ceil(pixels / zoom)));
+        g.fill(x, y, x + w, y + stroke, color); g.fill(x, y + h - stroke, x + w, y + h, color);
+        g.fill(x, y + stroke, x + stroke, y + h - stroke, color); g.fill(x + w - stroke, y + stroke, x + w, y + h - stroke, color);
     }
     private void icon(GuiGraphics g, String kind, int x, int y, int size) {
         if (DollGraph.ACTIONS.contains(kind)) art.draw(g, "glyph-" + kind, x, y, size, size + 2);
-        else { String id = switch (kind) { case "branch" -> "minecraft:redstone"; case "repeat" -> "minecraft:string"; case "binding" -> "minecraft:compass"; case "number" -> "minecraft:paper"; default -> "minecraft:book"; }; g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(size / 16f, size / 16f, 1); g.renderItem(item(id), 0, 0); g.pose().popPose(); }
+        else { String id = switch (kind) { case "branch" -> "minecraft:redstone"; case "repeat" -> "minecraft:string"; case "binding" -> "minecraft:compass"; case "number" -> "minecraft:paper"; default -> "minecraft:book"; }; g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(size / 16f, size / 16f, 1); flatItem(g, item(id), 0, 0); g.pose().popPose(); }
     }
     private ItemStack item(String id) { ResourceLocation location = ResourceLocation.tryParse(id); return location == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(location).map(ItemStack::new).orElse(ItemStack.EMPTY); }
     private String display(DollGraph.Node node, DollGraph.Field field) {
@@ -386,13 +513,20 @@ final class DollGraphEditor extends Screen {
         return result;
     }
     private void drawWire(GuiGraphics g, List<DollGraph.Point> points, String type, boolean selected) {
-        int start = type.equals("flow") ? 0xffb895da : type.equals("number") ? 0xffe4ad65 : 0xffd19bc4;
-        int end = type.equals("flow") ? 0xffaa8acd : type.equals("number") ? 0xff77b7cb : 0xff70bba9;
+        boolean hovered = false;
+        if (modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && nodeAt(pointerX, pointerY) == null) {
+            DollGraph.Point pointer = world(pointerX, pointerY);
+            for (int i = 1; i < points.size(); i++) if (distance(pointer, points.get(i - 1), points.get(i)) < 5 / zoom) { hovered = true; break; }
+        }
+        int start = type.equals("flow") ? 0xff9c63bc : type.equals("number") ? 0xffbb7e2b : 0xff3b9482;
+        int end = type.equals("flow") ? 0xff7953a0 : type.equals("number") ? 0xffa66b29 : 0xff327d79;
+        int outline = Math.max(3, (int) Math.ceil((selected || hovered ? 5.5 : 4) / zoom));
+        int stroke = Math.max(2, (int) Math.ceil((selected || hovered ? 3 : 2) / zoom));
         for (int i = 1; i < points.size(); i++)
-            line(g, points.get(i - 1), points.get(i), 0xfffbefd3, selected ? 5 : 4);
+            line(g, points.get(i - 1), points.get(i), 0xfffff9e9, outline);
         for (int i = 1; i < points.size(); i++) {
-            int color = selected ? 0xffa77bba : mix(start, end, i / (double) points.size());
-            line(g, points.get(i - 1), points.get(i), color, selected ? 3 : 2);
+            int color = selected ? 0xff75459a : hovered ? 0xffa46638 : mix(start, end, i / (double) points.size());
+            line(g, points.get(i - 1), points.get(i), color, stroke);
         }
     }
     private static int mix(int a, int b, double f) { return 0xff000000 | (int) (((a >> 16) & 255) * (1-f) + ((b >> 16) & 255) * f) << 16 | (int) (((a >> 8) & 255) * (1-f) + ((b >> 8) & 255) * f) << 8 | (int) ((a & 255) * (1-f) + (b & 255) * f); }
@@ -408,32 +542,55 @@ final class DollGraphEditor extends Screen {
     }
     private void drawLibrary(GuiGraphics g) {
         art.sliced(g, "frame-library", library.x(), library.y(), library.w(), library.h());
-        label(g, text("library", "工作卡片"), library.x() + unit(50, 22), library.y() + unit(24, 14), library.w() - unit(80, 44), INK);
-        clip(g, paletteClip); int heading = paletteClip.y() + unit(6, 2) - paletteScroll;
-        label(g, category == 0 ? text("single_work", "单步工作") : text("branch_group", "分支与循环"), paletteClip.x(), heading, paletteClip.w(), MUTED);
-        if (category == 1) { GraphButton variable = palette.get("variable"); if (variable != null && visibleKinds().contains("variable")) label(g, text("value_group", "变量与取值"), paletteClip.x(), variable.getY() - unit(22, 15), paletteClip.w(), MUTED); }
+        centered(g, text("library", "工作卡片"), library.x() + 28, library.y() + unit(21, 12), library.w() - 56, unit(18, 15), INK, 1.1f);
+        clip(g, paletteClip); int heading = paletteClip.y() + unit(5, 2) - paletteScroll;
+        small(g, category == 0 ? text("single_work", "单步工作") : text("branch_group", "分支与循环"), paletteClip.x() + 2, heading, paletteClip.w() - 36, 0xff806544, .9f);
+        centered(g, Integer.toString(visibleKinds().size()), paletteClip.x() + paletteClip.w() - 31, heading - 2, 22, 14, 0xff806544, .8f);
+        if (category == 1) { GraphButton variable = palette.get("variable"); if (variable != null && visibleKinds().contains("variable")) small(g, text("value_group", "变量与取值"), paletteClip.x() + 2, variable.getY() - unit(18, 15), paletteClip.w() - 10, 0xff806544, .9f); }
         if (visibleKinds().isEmpty()) label(g, text("no_cards", "没有匹配的卡片"), paletteClip.x(), heading + 15, paletteClip.w(), MUTED);
         g.disableScissor();
-        int y = library.y() + library.h() - unit(52, 27), x = library.x() + unit(35, 15);
-        label(g, text("flow_legend", "▸ 流程 · 上入下出"), x, y, library.w() - unit(52, 25), MUTED);
-        label(g, text("value_legend", "← 输入  → 输出"), x, y + unit(23, 12), library.w() - unit(52, 25), GOLD);
+        drawScrollbar(g, paletteClip.x() + paletteClip.w() + 1, paletteClip.y(), 2, paletteClip.h(), paletteScroll, paletteContentHeight());
+        int y = library.y() + library.h() - unit(52, 30), x = paletteClip.x();
+        g.fill(x, y - 7, x + paletteClip.w(), y - 6, 0xffd8c4a0);
+        centered(g, text("flow_legend", "▸ 流程 · 上入下出"), x, y, paletteClip.w(), 13, 0xff806544, .85f);
+        int mid = x + paletteClip.w()/2;
+        arrow(g, x+6, x+21, y+23, 1, false, INPUT);
+        arrow(g, mid+5, mid+20, y+23, 1, true, OUTPUT);
+        centered(g, text("input", "输入"), x+23, y+17, paletteClip.w()/2-24, 13, INPUT, .95f);
+        centered(g, text("output", "输出"), mid+22, y+17, paletteClip.w()/2-24, 13, OUTPUT, .95f);
     }
     private void drawSettings(GuiGraphics g) {
         art.sliced(g, "frame-settings", settings.x(), settings.y(), settings.w(), settings.h());
-        label(g, text("settings", "任务设置"), settings.x() + unit(64, 25), settings.y() + unit(24, 13), settings.w() - unit(100, 50), INK);
+        centered(g, text("settings", "任务设置"), settings.x() + 28, settings.y() + unit(21, 12), settings.w() - 56, unit(18, 15), INK, 1.1f);
         clip(g, settingsClip); int x = settingsClip.x(), y = settingsClip.y() - settingsScroll, w = settingsClip.w();
-        label(g, text("task_name", "任务命名"), x, y, w, MUTED); label(g, text("run_mode", "运行方式"), x, y + unit(89, 58), w, MUTED);
-        int allocation = y + unit(163, 108); g.fill(x, allocation, x + w, allocation + unit(43, 30), 0xfff2e6d0); small(g, text("allocation", "启动时分派运行核心"), x + 9, allocation + 10, w - 18, MUTED, desktop() ? 1 : .85f);
-        int estimate = y + unit(234, 155) + unit(35, 25) + bindings().size() * unit(49, 33) + unit(30, 19);
+        small(g, text("task_name", "任务命名"), x, y, w, 0xff806544, .9f); small(g, text("run_mode", "运行方式"), x, y + unit(51, 44), w, 0xff806544, .9f);
+        int allocation = y + unit(100, 87); g.fill(x, allocation, x + w, allocation + unit(22, 17), 0xfff0e5ce); centered(g, text("allocation", "启动时分派运行核心"), x + 6, allocation, w - 12, unit(22, 17), 0xff806544, .85f);
         var check = graph.check();
-        label(g, check.issues().isEmpty() ? text("ready", "可创建") : text("incomplete", "待完善"), x + Math.max(55, w - 55), estimate + 8, 55, check.issues().isEmpty() ? GREEN : 0xffbd725f);
-        label(g, text("complexity", "复杂度上界"), x, estimate + unit(42, 29), w, MUTED); label(g, check.cost() + " / 4,096", x + Math.max(55, w - 90), estimate + unit(42, 29), 90, GREEN);
-        int meter = estimate + unit(62, 43); g.fill(x, meter, x + w, meter + 3, 0xffeee3ce); g.fill(x, meter, x + Math.max(3, (int) (w * Math.min(1, check.cost() / 4096.0))), meter + 3, 0xff9ac9ad);
-        label(g, text("power", "每轮最多耗灵"), x, estimate + unit(80, 54), w, MUTED); label(g, text("power_value", "%s 灵", check.cost() * 2), x + Math.max(65, w - 65), estimate + unit(80, 54), 65, INK);
+        small(g, text("complexity", "复杂度上界"), x, y + unit(163, 137), w - 78, 0xff806544, .9f);
+        rightLabel(g, check.cost() + " / 4,096", x + w - 78, y + unit(163, 137), 78, 0xff557746, .9f);
+        int meter = y + unit(180, 151); g.fill(x, meter, x + w, meter + 3, 0xffe5d9bf); g.fill(x, meter, x + Math.max(3, (int) (w * Math.min(1, check.cost() / 4096.0))), meter + 3, 0xff829e6c);
+        small(g, text("power", "每轮最多耗灵"), x, y + unit(193, 155), w - 64, 0xff806544, .9f);
+        rightLabel(g, text("power_value", "%s 灵", check.cost() * 2), x + w - 64, y + unit(193, 155), 64, INK, .9f);
         g.disableScissor();
-        int footer = settings.y() + settings.h() - unit(120, 73); g.fill(x, footer, x + w, footer + 1, 0xffdfcda9);
-        small(g, readOnly ? text("viewing", "正在查看任务执行版本") : text("saved", "本机草稿已保存"), x, footer + unit(16, 10), w, MUTED, desktop() ? 1 : .85f);
-        small(g, text("create_note", "创建后在「任务」页启动"), x + 7, footer + unit(94, 59), w - 14, MUTED, desktop() ? 1 : .75f);
+        drawScrollbar(g, x + w + 4, settingsClip.y(), 3, settingsClip.h(), settingsScroll, settingsContentHeight());
+        int footer = settings.y() + settings.h() - unit(88, 73); g.fill(x, footer, x + w, footer + 1, 0xffcfb98f);
+        small(g, readOnly ? text("viewing", "正在查看任务执行版本") : text("saved", "本机草稿已保存"), x, footer + unit(11, 10), w - 48, 0xff806544, .8f);
+        rightLabel(g, check.issues().isEmpty() ? text("ready", "可创建") : text("incomplete", "待完善"), x + w - 44, footer + unit(11, 10), 44, check.issues().isEmpty() ? 0xff557746 : 0xffa35f42, .8f);
+        centered(g, text("create_note", "创建后在「任务」页启动"), x, footer + unit(55, 57), w, 13, INK, .85f);
+    }
+
+    private void drawInputSurface(GuiGraphics g, Surface surface) {
+        Rect b = surface.box(); boolean focused = surface.widget().isFocused();
+        g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), focused ? 0xfffffcf4 : 0xfffffaef);
+        g.renderOutline(b.x(), b.y(), b.w(), b.h(), focused ? 0xffad813f : 0xffcdb790);
+        if (focused) g.fill(b.x() + 1, b.y() + b.h() - 2, b.x() + b.w() - 1, b.y() + b.h() - 1, 0xffd6ad66);
+    }
+    private void drawScrollbar(GuiGraphics g, int x, int y, int w, int h, int scroll, int content) {
+        if (content <= h) return;
+        int thumbH = Math.min(h, Math.max(20, h * h / Math.max(1, content)));
+        int thumbY = y + (h - thumbH) * scroll / Math.max(1, content - h);
+        g.fill(x, y, x + w, y + h, 0xffe5d8bb);
+        g.fill(x, thumbY, x + w, thumbY + thumbH, 0xffaf8c50);
     }
 
     private Rect diagnosticRect() { return new Rect(viewport.x() + 8, viewport.y() + viewport.h() - Math.min(190, viewport.h() / 2) - unit(85, 52), viewport.w() - 16, Math.min(190, viewport.h() / 2)); }
@@ -453,15 +610,15 @@ final class DollGraphEditor extends Screen {
     }
     private void buildModal() {
         int w = Math.min(420, width - 26), h = Math.min(270, height - 30); modal = new Rect((width - w) / 2, (height - h) / 2, w, h);
-        int x = modal.x() + 19, y = modal.y() + 54, content = w - 38;
+        int x = modal.x() + 22, y = modal.y() + 52, content = w - 44;
         if (modalKind.equals("parameter")) {
             DollGraph.Node node = graph.node(modalNode); DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow();
             parameterEdit = input(new Rect(x, y + 22, content, 29), node.value(field.key()), typeLabel(field.type()), field.type().equals("text") ? 256 : 160, null, value -> { });
             if (field.type().equals("boolean")) { parameterEdit.setEditable(false); GraphButton toggle = button(display(node, field), x, y + 64, content, 24, () -> { parameterEdit.setValue(Boolean.toString(!Boolean.parseBoolean(parameterEdit.getValue()))); }, true, null, false); toggle.modal = true; }
             if (field.type().equals("target") || field.type().equals("position")) { GraphButton marker = button(text("use_marker", "使用手持现场标记"), x, y + 64, content, 24, () -> { var offset = JobMarkerHelper.heldOffset(minecraft.player, core); if (offset.isPresent()) { BlockPos p = offset.get(); parameterEdit.setValue(p.getX() + ", " + p.getY() + ", " + p.getZ()); } else message = text("marker_missing", "请先用标记器点选目标，再拿在手中。"); }, true, null, false); marker.modal = true; }
-            GraphButton apply = button(text("apply", "应用"), modal.x() + w - 102, modal.y() + h - 40, 82, 26, this::applyParameter, true, null, false); apply.modal = true; apply.primary = true;
-        } else { GraphButton close = button(text("close", "关闭"), modal.x() + w - 102, modal.y() + h - 40, 82, 26, this::closeModal, true, null, false); close.modal = true; }
-        GraphButton close = button("×", modal.x() + w - 35, modal.y() + 12, 22, 22, this::closeModal, true, null, false); close.modal = true;
+            GraphButton apply = button(text("apply", "应用"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::applyParameter, true, null, false); apply.modal = true; apply.primary = true;
+        } else { GraphButton close = button(text("close", "关闭"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::closeModal, true, null, false); close.modal = true; }
+        GraphButton close = button("×", modal.x() + w - 34, modal.y() + 12, 22, 22, this::closeModal, true, null, false); close.modal = true;
         if (modalKind.equals("source")) { GraphButton disconnect = button(text("disconnect", "断开参数线"), x, modal.y() + h - 40, 115, 26, () -> { DollGraph.Edge edge = graph.connection(modalNode, modalField); graph.remember(); graph.edges.remove(edge); closeModal(); }, !readOnly, null, false); disconnect.modal = true; }
     }
     private void closeModal() { modalKind = ""; message = ""; build(); }
@@ -474,15 +631,18 @@ final class DollGraphEditor extends Screen {
         graph.remember(); node.values.add(field.key(), field.type().equals("boolean") ? new JsonPrimitive(Boolean.parseBoolean(value)) : new JsonPrimitive(value)); closeModal();
     }
     private void drawModal(GuiGraphics g) {
-        g.fill(0, 0, width, height, 0x70433224); g.fill(modal.x(), modal.y(), modal.x() + modal.w(), modal.y() + modal.h(), 0xfffff8e6); g.renderOutline(modal.x(), modal.y(), modal.w(), modal.h(), GOLD);
-        int x = modal.x() + 19, y = modal.y() + 18, w = modal.w() - 50;
+        g.fill(0, 0, width, height, 0x88433224); g.fill(modal.x() + 3, modal.y() + 4, modal.x() + modal.w() + 3, modal.y() + modal.h() + 4, 0x50433224);
+        g.fill(modal.x(), modal.y(), modal.x() + modal.w(), modal.y() + modal.h(), 0xfffff8e6); g.renderOutline(modal.x(), modal.y(), modal.w(), modal.h(), GOLD);
+        g.fill(modal.x() + 1, modal.y() + 1, modal.x() + modal.w() - 1, modal.y() + 45, 0xfff0e2c5);
+        g.fill(modal.x() + 22, modal.y() + modal.h() - 53, modal.x() + modal.w() - 22, modal.y() + modal.h() - 52, 0xffddc9a5);
+        int x = modal.x() + 22, y = modal.y() + 18, w = modal.w() - 44;
         String heading = modalKind.equals("estimate") ? text("estimate_detail", "查看预估组成 ↗") : modalKind.equals("bindings") ? text("arguments", "任务入参") : text("parameter", "卡片参数");
         DollGraph.Node node = graph.node(modalNode);
         if ((modalKind.equals("parameter") || modalKind.equals("source")) && node != null) heading = title(node.kind) + " · " + fieldLabel(node.kind, node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow());
-        label(g, heading, x, y, w, INK); y += 40;
+        centered(g, heading, modal.x() + 38, modal.y() + 12, modal.w() - 76, 24, INK, 1.05f); y += 38;
         if (modalKind.equals("parameter")) {
             label(g, text("immediate", "立即值"), x, y, w, MUTED);
-            for (Surface surface : surfaces) if (surface.clip() == null && modal.contains(surface.box().x(), surface.box().y())) { Rect b = surface.box(); g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), 0xfffffaef); g.renderOutline(b.x(), b.y(), b.w(), b.h(), 0xffd9c5a3); }
+            for (Surface surface : surfaces) if (surface.clip() == null && modal.contains(surface.box().x(), surface.box().y())) drawInputSurface(g, surface);
             small(g, text("parameter_tip", "也可以连接其他卡片的同类型输出。"), x, modal.y() + modal.h() - 68, w, MUTED, .9f);
         } else if (modalKind.equals("source") && node != null) { DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow(); label(g, display(node, field), x, y + 12, w, INK); label(g, text("disconnect_tip", "断开后恢复卡片保存的立即值。"), x, y + 43, w, MUTED); }
         else if (modalKind.equals("bindings")) { for (String binding : bindings()) { label(g, "◇  " + displayTarget(binding), x, y, w, INK); y += 28; if (y > modal.y() + modal.h() - 70) break; } }
@@ -500,23 +660,49 @@ final class DollGraphEditor extends Screen {
     private boolean canDelete() { DollGraph.Node node = graph.node(selectedNode); return !readOnly && (selectedEdge != null || node != null && !node.definition().endpoint()); }
     private void deleteSelection() { if (!canDelete()) return; graph.remember(); if (selectedEdge != null) graph.edges.removeIf(e -> e.id().equals(selectedEdge)); else { graph.nodes.removeIf(n -> n.id.equals(selectedNode)); graph.edges.removeIf(e -> e.from().equals(selectedNode) || e.to().equals(selectedNode)); } clearSelection(); changed(); }
     private DollGraph.Point world(double x, double y) { return new DollGraph.Point((x - viewport.x() - cameraX) / zoom, (y - viewport.y() - cameraY) / zoom); }
-    private void zoomAt(double scale, double x, double y) { DollGraph.Point anchor = world(x, y); zoom = Math.clamp(scale, .12, 1.65); cameraX = x - viewport.x() - anchor.x() * zoom; cameraY = y - viewport.y() - anchor.y() * zoom; }
+    private void zoomAt(double scale, double x, double y) { DollGraph.Point anchor = world(x, y); zoom = Math.clamp(scale, .12, 1.85); cameraX = x - viewport.x() - anchor.x() * zoom; cameraY = y - viewport.y() - anchor.y() * zoom; }
     private void fit() {
         if (viewport == null || graph.nodes.isEmpty()) return;
-        double left = graph.nodes.stream().mapToDouble(n -> n.x).min().orElse(0) - 18, top = graph.nodes.stream().mapToDouble(n -> n.y).min().orElse(0) - 10;
-        double right = graph.nodes.stream().mapToDouble(n -> n.x + n.definition().width()).max().orElse(1) + 60, bottom = graph.nodes.stream().mapToDouble(n -> n.y + n.definition().height()).max().orElse(1) + 20;
-        int side = unit(60, 22), upper = unit(68, 30), lower = unit(59, 36);
-        zoom = Math.clamp(Math.min((viewport.w() - side * 2.0) / Math.max(1, right-left), (viewport.h() - upper - lower) / Math.max(1, bottom-top)), .12, 1.05);
-        cameraX = side + (viewport.w() - side*2 - (right-left)*zoom) / 2 - left*zoom; cameraY = upper + (viewport.h() - upper-lower - (bottom-top)*zoom) / 2 - top*zoom; cameraReady = true;
+        double left = graph.nodes.stream().mapToDouble(n -> n.x).min().orElse(0) - 6, top = graph.nodes.stream().mapToDouble(n -> n.y).min().orElse(0) - 6;
+        double right = graph.nodes.stream().mapToDouble(n -> n.x + n.definition().width()).max().orElse(1) + 6, bottom = graph.nodes.stream().mapToDouble(n -> n.y + n.definition().height()).max().orElse(1) + 6;
+        for (DollGraph.Edge edge : graph.edges) {
+            DollGraph.Port from = graph.port(edge.from(), edge.output(), true), to = graph.port(edge.to(), edge.input(), false);
+            if (from == null || to == null) continue;
+            for (DollGraph.Point p : route(from, to)) { left = Math.min(left, p.x() - 6); right = Math.max(right, p.x() + 6); top = Math.min(top, p.y() - 6); bottom = Math.max(bottom, p.y() + 6); }
+        }
+        for (DollGraph.Node node : graph.nodes) for (DollGraph.Port p : graph.ports(node)) { left = Math.min(left, p.x() - 8); right = Math.max(right, p.x() + 8); }
+        int side = stageSide() + 9, upper = stageTop() + 28, lower = 14;
+        double availableW = Math.max(30, viewport.w() - side * 2.0), availableH = Math.max(30, viewport.h() - upper - lower);
+        zoom = Math.clamp(Math.min(availableW / Math.max(1, right - left), availableH / Math.max(1, bottom - top)), .12, 1.1);
+        cameraX = side + (availableW - (right - left) * zoom) / 2 - left * zoom;
+        cameraY = upper + (availableH - (bottom - top) * zoom) / 2 - top * zoom; cameraReady = true;
     }
-    private void focus(String id) { DollGraph.Node n = graph.node(id); if (n == null) return; cameraX = viewport.w()/2.0 - (n.x + n.definition().width()/2)*zoom; cameraY = viewport.h()/2.0 - (n.y+n.definition().height()/2)*zoom; selectedNode = id; selectedEdge = null; }
+    private void focus(String id) { DollGraph.Node n = graph.node(id); if (n == null) return; zoom = Math.max(1, zoom); cameraX = viewport.w()/2.0 - (n.x + n.definition().width()/2)*zoom; cameraY = (viewport.h() + stageTop())/2.0 - (n.y+n.definition().height()/2)*zoom; selectedNode = id; selectedEdge = null; }
     private boolean canvasVisibleAt(double x, double y) { return viewport.contains(x,y) && (full || !showLibrary && !showSettings); }
     private DollGraph.Port portAt(double x, double y) {
         DollGraph.Point p = world(x, y); double slop = Math.max(8, 7 / zoom);
-        for (int i = graph.nodes.size()-1; i >= 0; i--) for (DollGraph.Port port : graph.ports(graph.nodes.get(i))) if (port.type().equals("flow") ? Math.abs(port.x()-p.x()) < slop && Math.abs(port.y()-p.y()) < slop : p.x() >= port.x()-36-slop/2 && p.x() <= port.x()+slop && Math.abs(port.y()-p.y()) < slop) return port;
+        var front = selectedNode == null ? null : graph.node(selectedNode);
+        for (int i = graph.nodes.size(); i >= 0; i--) {
+            var node = i == graph.nodes.size() ? front : graph.nodes.get(i);
+            if (node == null || (node == front && i < graph.nodes.size())) continue;
+            for (var port : graph.ports(node)) {
+                double reach = port.type().equals("flow") ? slop : port.output() ? 32 : 42;
+                if (p.x() >= port.x()-reach && p.x() <= port.x()+slop && Math.abs(port.y()-p.y()) < slop) return port;
+            }
+            if (insideNode(node,p)) break;
+        }
         return null;
     }
-    private DollGraph.Node nodeAt(double x, double y) { DollGraph.Point p = world(x,y); for (int i=graph.nodes.size()-1; i>=0; i--) { DollGraph.Node n=graph.nodes.get(i); if(p.x()>=n.x&&p.y()>=n.y&&p.x()<n.x+n.definition().width()&&p.y()<n.y+n.definition().height())return n; } return null; }
+    private boolean insideNode(DollGraph.Node n, DollGraph.Point p) {
+        return p.x()>=n.x && p.y()>=n.y && p.x()<n.x+n.definition().width() && p.y()<n.y+n.definition().height();
+    }
+    private DollGraph.Node nodeAt(double x, double y) {
+        var point = world(x,y);
+        var front = selectedNode == null ? null : graph.node(selectedNode);
+        if (front != null && insideNode(front,point)) return front;
+        for (int i=graph.nodes.size()-1;i>=0;i--) if (insideNode(graph.nodes.get(i),point)) return graph.nodes.get(i);
+        return null;
+    }
     private String edgeAt(double x, double y) { DollGraph.Point p=world(x,y); for (int i=wireHits.size()-1;i>=0;i--) { WireHit hit=wireHits.get(i); for(int j=1;j<hit.points().size();j++) if(distance(p,hit.points().get(j-1),hit.points().get(j))<7/zoom)return hit.id(); } return null; }
     private static double distance(DollGraph.Point p,DollGraph.Point a,DollGraph.Point b) { double dx=b.x()-a.x(),dy=b.y()-a.y(),length=dx*dx+dy*dy,t=length==0?0:Math.clamp(((p.x()-a.x())*dx+(p.y()-a.y())*dy)/length,0,1);return Math.hypot(p.x()-a.x()-t*dx,p.y()-a.y()-t*dy); }
     private void connect(DollGraph.Port target) { String error = graph.connect(wireStart, target); if (error.isEmpty()) { wireStart=null; gesture=Gesture.NONE; message=""; changed(); } else message=issueText(new DollGraph.Issue(target.node(),error)); }
@@ -573,7 +759,24 @@ final class DollGraphEditor extends Screen {
         small(g, text, x, y, width, color, 1.0f);
     }
 
-    private float fontScale() { return desktop() ? 1.45f : 1.0f; }
+    private float fontScale() { return desktop() ? 1.05f : 1.0f; }
+
+    private String fittedText(String text, int width, float scale) {
+        int available = Math.max(0, (int) (width / Math.max(.01f, scale * fontScale())));
+        if (font.width(text) <= available) return text;
+        String ellipsis = "…";
+        return font.width(ellipsis) > available ? "" : font.plainSubstrByWidth(text, available - font.width(ellipsis)) + ellipsis;
+    }
+    private void centered(GuiGraphics g, String text, int x, int y, int w, int h, int color, float scale) {
+        if (w <= 0 || h <= 0) return;
+        String shown = fittedText(text, w, scale);
+        int textW = Math.round(font.width(shown) * scale * fontScale()), textH = Math.round(font.lineHeight * scale * fontScale());
+        small(g, shown, x + Math.max(0, (w - textW) / 2), y + Math.max(0, (h - textH) / 2), w, color, scale);
+    }
+    private void rightLabel(GuiGraphics g, String text, int x, int y, int w, int color, float scale) {
+        String shown = fittedText(text, w, scale);
+        small(g, shown, x + Math.max(0, w - Math.round(font.width(shown) * scale * fontScale())), y, w, color, scale);
+    }
 
     private void small(GuiGraphics g, String text, int x, int y, int width, int color, float scale) {
         if (width <= 0) return;
@@ -585,18 +788,21 @@ final class DollGraphEditor extends Screen {
         g.pose().popPose();
     }
     private final class GraphButton extends Button {
-        boolean primary,selected,modal;
+        boolean primary,selected,modal,diagnostic;
         String kind;
         GraphButton(int x,int y,int width,int height,String label,Runnable action){super(x,y,width,height,Component.literal(label),button->action.run(),supplier->supplier.get());}
         @Override protected void renderWidget(GuiGraphics g,int mouseX,int mouseY,float tick){if(!visible)return;int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            if(primary)art.sliced(g,"button-primary",x,y,w,h);else{g.fill(x,y,x+w,y+h,selected?0xfffff5dc:0xeefff7e4);g.renderOutline(x,y,w,h,kind!=null?0xffbc9761:0xffd5c2a2);}
-            if(active&&isHoveredOrFocused())g.fill(x+1,y+1,x+w-1,y+h-1,0x22e8c985);if(!active)g.fill(x+1,y+1,x+w-1,y+h-1,0x337a725e);
-            if(kind!=null){int iconSize=unit(27,17);icon(g,kind,x+unit(8,5),y+(h-iconSize)/2,iconSize);int left=x+unit(42,27);small(g,title(kind),left,y+unit(14,8),w-unit(48,31),active?INK:MUTED,desktop()?1:.9f);small(g,subtitle(kind),left,y+unit(34,23),w-unit(48,31),MUTED,desktop()?.9f:.7f);}
+            DollGraph.Node current = kind == null ? null : graph.node(selectedNode);
+            boolean chosen = selected || current != null && kind.equals(current.kind);
+            if(primary){g.fill(x,y,x+w,y+h,active?0xff93672e:0xffb2a087);g.fillGradient(x+1,y+1,x+w-1,y+h-1,active?0xfff5dda2:0xffe5dac4,active?0xffd8ab59:0xffcabea5);g.fill(x+2,y+2,x+w-2,y+3,0xfffff1c7);}
+            else{g.fill(x,y,x+w,y+h,chosen?0xffefdaad:0xfffff9ea);g.renderOutline(x,y,w,h,chosen?0xff9f7437:kind!=null?0xffc2a371:0xffd0bc97);if(chosen)g.fill(x+1,y+h-3,x+w-1,y+h-1,0xffba8a3f);}
+            if(active&&isHoveredOrFocused()){g.fill(x+1,y+1,x+w-1,y+h-1,0x22d5a85e);g.renderOutline(x,y,w,h,0xffa77b3c);}if(!active)g.fill(x+1,y+1,x+w-1,y+h-1,0x22a69a81);
+            if(kind!=null){int iconSize=unit(22,17);icon(g,kind,x+unit(8,5),y+(h-iconSize)/2,iconSize);int left=x+unit(38,27),textW=w-unit(44,33);small(g,fittedText(title(kind),textW,.95f),left,y+unit(10,8),textW,active?INK:0xff998365,.95f);small(g,fittedText(subtitle(kind),textW,.8f),left,y+unit(30,23),textW,0xff806544,.8f);}
             else {
-                int textWidth = Math.round(font.width(getMessage()) * fontScale());
-                int textHeight = Math.round(font.lineHeight * fontScale());
-                label(g, getMessage().getString(), x + Math.max(4, (w - textWidth) / 2),
-                        y + Math.max(3, (h - textHeight) / 2), w - 8, active ? INK : MUTED);
+                String value = getMessage().getString();
+                float scale = h <= 22 ? .85f : primary ? 1.05f : 1;
+                scale = Math.max(.75f, Math.min(scale, (w - 12) / Math.max(1f, font.width(value) * fontScale())));
+                centered(g, value, x + 6, y, w - 12, h, active ? primary ? 0xff5e3b18 : diagnostic ? graph.check().issues().isEmpty() ? 0xff557746 : 0xffa35f42 : INK : 0xff99876d, scale);
             }
         }
     }
