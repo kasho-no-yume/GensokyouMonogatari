@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.block.entity;
 
 import com.bitsson.gensokyou.item.DollItem;
+import com.bitsson.gensokyou.ritual.doll.DollJobLedger;
 import com.bitsson.gensokyou.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -54,6 +55,34 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     private boolean ritualActive;
     /** 台位上的人形正在外勤；纯渲染/交互锁态，不写入世界存档。 */
     private boolean dollWorking;
+    private long dollVersion;
+    private java.util.UUID seal;
+    private long sealEpoch;
+
+    public boolean dollSlot() { return getBlockState().is(com.bitsson.gensokyou.registry.ModBlocks.DOLL_ORCHESTRATION_PEDESTAL.get()); }
+    public long dollVersion() { return dollVersion; }
+    public java.util.UUID dollSeal() { return seal; }
+    public boolean matchesSeal(java.util.UUID owner, long epoch, long version) {
+        return owner.equals(seal) && epoch == sealEpoch && version == dollVersion;
+    }
+    public void sealDoll(java.util.UUID owner, long epoch, long version, ItemStack snapshot) {
+        if (version != dollVersion || seal != null && !matchesSeal(owner, epoch, version)) throw new IllegalStateException("stale seal");
+        seal = owner;
+        sealEpoch = epoch;
+        held = snapshot.copy();
+        setDollWorking(true);
+        setChanged();
+    }
+    public void finishCustody() {
+        seal = null;
+        sealEpoch = 0;
+        setDollWorking(false);
+        setChanged();
+    }
+    public boolean locked() { return dollWorking || DollJobLedger.locked(this); }
+    public boolean accepts(ItemStack stack) {
+        return !stack.isEmpty() && held.isEmpty() && !locked() && (!dollSlot() || DollJobLedger.permits(this, stack));
+    }
 
     public RitualPedestalBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RITUAL_PEDESTAL.get(), pos, state);
@@ -64,7 +93,7 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     }
 
     public void setRituallyActive(boolean active) {
-        if (!active && dollWorking && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+        if (!active && dollWorking && seal == null && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             com.bitsson.gensokyou.ritual.doll.DollFlights.release(serverLevel, worldPosition);
         }
         if (ritualActive != active) {
@@ -91,6 +120,7 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     }
 
     public void setHeld(ItemStack stack) {
+        if (dollSlot() && (locked() || !stack.isEmpty() && !accepts(stack))) return;
         if (stack.getCount() > 1 && level != null && !level.isClientSide) {
             // 单件不变量：台面截留 1 件，余量当场掉落（不凭空消失）
             ItemStack overflow = stack.split(stack.getCount() - 1);
@@ -100,12 +130,13 @@ public class RitualPedestalBlockEntity extends BlockEntity {
         }
         this.held = stack;
         ensureDollIdentity();
+        if (dollSlot()) { dollVersion++; DollJobLedger.changed(this); }
         setChanged();
         syncToClients();
     }
 
     public ItemStack takeHeld() {
-        if (dollWorking) {
+        if (locked()) {
             return ItemStack.EMPTY;
         }
         return drainHeld();
@@ -113,12 +144,17 @@ public class RitualPedestalBlockEntity extends BlockEntity {
 
     /** Break path bypasses the temporary work lock so the original held stack drops exactly once. */
     public ItemStack takeHeldForRemoval() {
+        if (dollSlot() && level instanceof net.minecraft.server.level.ServerLevel server) {
+            DollJobLedger.removeStand(server, this);
+            if (locked()) return ItemStack.EMPTY;
+        }
         return drainHeld();
     }
 
     private ItemStack drainHeld() {
         ItemStack taken = held;
         held = ItemStack.EMPTY;
+        if (dollSlot()) { dollVersion++; DollJobLedger.changed(this); }
         setChanged();
         syncToClients();
         return taken;
@@ -141,6 +177,11 @@ public class RitualPedestalBlockEntity extends BlockEntity {
         saveAdditional(tag, registries);
         tag.putBoolean(TAG_ACTIVE, ritualActive);
         tag.putBoolean(TAG_DOLL_WORKING, dollWorking);
+        if (dollWorking && dollSlot() && !held.isEmpty()) {
+            var display = held.copy();
+            display.remove(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_INVENTORY.get());
+            tag.put(TAG_HELD, display.save(registries));
+        }
         return tag;
     }
 
@@ -169,7 +210,8 @@ public class RitualPedestalBlockEntity extends BlockEntity {
             tag.putLong("ModelOffset", modelOffset.asLong()); tag.putInt("ModelTier", modelTier); tag.putInt("ModelVersion", modelVersion);
             if (!modelLayoutId.isEmpty()) tag.putString("ModelLayout", modelLayoutId);
         }
-        if (ensureDollIdentity()) setChanged();
+        if (dollVersion > 0) tag.putLong("DollVersion", dollVersion);
+        if (seal != null) { tag.putUUID("DollSeal", seal); tag.putLong("DollEpoch", sealEpoch); }
         if (!held.isEmpty()) {
             tag.put(TAG_HELD, held.save(registries));
         }
@@ -189,7 +231,10 @@ public class RitualPedestalBlockEntity extends BlockEntity {
         // 服务端区块重载后由核心成型时 setPedestalsActive 重新广播为唯一事实源。
         ritualActive = tag.getBoolean(TAG_ACTIVE);
         // 工作租约由核心行为在恢复后重建，旧投影不应单凭磁盘渲染态存活。
-        dollWorking = tag.getBoolean(TAG_DOLL_WORKING);
+        dollVersion = tag.getLong("DollVersion");
+        seal = tag.hasUUID("DollSeal") ? tag.getUUID("DollSeal") : null;
+        sealEpoch = tag.getLong("DollEpoch");
+        dollWorking = seal != null || tag.getBoolean(TAG_DOLL_WORKING);
     }
 
     private boolean ensureDollIdentity() {

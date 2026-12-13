@@ -69,6 +69,8 @@ public final class ModelRitualCoreBlock extends RitualCoreBlock implements Entit
                             BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())
                 && level.getBlockEntity(pos) instanceof RitualCoreBlockEntity core) {
+            if (level instanceof ServerLevel server && state.is(com.bitsson.gensokyou.registry.ModBlocks.DOLL_ORCHESTRATION.get()))
+                com.bitsson.gensokyou.ritual.doll.DollJobLedger.revoke(server, pos);
             if (level instanceof ServerLevel server
                     && !com.bitsson.gensokyou.ritual.behavior.WujinzangStorage.onStructureLost(core, server)) {
                 throw new IllegalStateException("Core removal refused: inventory preservation is incomplete at " + pos);

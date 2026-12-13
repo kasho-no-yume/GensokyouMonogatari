@@ -104,14 +104,55 @@ public final class DollWorkshopState extends RitualBehaviorState {
     private final List<Task> tasks = new ArrayList<>();
     private DollTaskLibrary library = new DollTaskLibrary();
     private @Nullable CompoundTag pendingLegacy;
+    private transient DollWorkshop runtime;
+    private long epoch;
+    private CompoundTag history, unknown;
+    private long recoveredBalance = -1;
+    void revoked(CompoundTag history, long balance) {
+        runtime = null;
+        this.history = history;
+        recoveredBalance = balance;
+    }
+    public CompoundTag migrationSnapshot() {
+        if (!available()) throw new IllegalArgumentException("recovery");
+        return runtime.save();
+    }
 
     public DollTaskLibrary library() { return library; }
+    public DollWorkshop runtime() { return runtime; }
+    public boolean available() { return runtime != null && runtime.active(); }
+
+    /** The core can stay loaded while a neighbouring stand chunk unloads and reforms. */
+    public void onFormed() {
+        if (available()) runtime.homeAvailable();
+    }
 
     /** Called with the original host before exposing or capturing an imported v1 library. */
     public void bindContext(SpiritPowerAccess core) {
-        if (pendingLegacy == null || !(core.getLevel() instanceof ServerLevel level)) return;
-        DollLegacyImport.apply(library, pendingLegacy, level.dimension().location(), core.getBlockPos());
-        pendingLegacy = null;
+        if (!(core.getLevel() instanceof ServerLevel level) || unknown != null || runtime != null) return;
+        if (pendingLegacy != null) {
+            DollLegacyImport.apply(library, pendingLegacy, level.dimension().location(), core.getBlockPos());
+            pendingLegacy = null;
+            core.markDirty();
+        }
+        if (!(core instanceof com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity host)) return;
+        var ledger = DollJobLedger.get(level);
+        runtime = ledger.attach(level, host, library, epoch, history, recoveredBalance < 0 ? host.unboundSpirit() : recoveredBalance);
+        if (runtime == null) return;
+        library = runtime.library;
+        epoch = runtime.epoch;
+        history = null;
+        recoveredBalance = -1;
+        for (Task task : tasks) {
+            if (!task.terminal()) {
+                releaseLease(level, task, true);
+                task.leaseHeld = false;
+                task.runtimeCleanupDone = true;
+                task.status = TaskStatus.CANCELLED;
+                task.message = "legacy_interrupted";
+            }
+        }
+        ledger.reconcile(level, runtime, com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(host.getBlockState()));
         core.markDirty();
     }
 
@@ -134,7 +175,8 @@ public final class DollWorkshopState extends RitualBehaviorState {
      * The supplied revision is an optimistic-concurrency guard.
      */
     public String submit(ServerPlayer player, SpiritPowerAccess core, int expectedRevision,
-                         String program, boolean dispatch) {
+                          String program, boolean dispatch) {
+        if (runtime != null || epoch != 0 || unknown != null) return "legacy_read_only";
         ServerLevel level = serverLevel(core);
         if (level == null || !authorized(player, level, core.getBlockPos())) {
             return "派工者必须在线且拥有此核心的交互权限";
@@ -196,6 +238,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
      */
     public String resolveRecovery(ServerPlayer player, SpiritPowerAccess core,
                                   long taskId, boolean retryCurrentStep) {
+        if (runtime != null || epoch != 0 || unknown != null) return "legacy_read_only";
         ServerLevel level = serverLevel(core);
         if (level == null || !authorized(player, level, core.getBlockPos())) {
             return "派工者必须在线且拥有此核心的交互权限";
@@ -236,7 +279,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
 
     /** Server-thread tick. World interaction, queue scans and task advancement are bounded. */
     public void tick(ServerLevel level, SpiritPowerAccess core) {
-        if (level == null || serverLevel(core) != level) {
+        if (runtime != null || epoch != 0 || unknown != null || level == null || serverLevel(core) != level) {
             return;
         }
 
@@ -301,10 +344,14 @@ public final class DollWorkshopState extends RitualBehaviorState {
         tasks.clear();
         library = new DollTaskLibrary();
         pendingLegacy = null;
+        epoch = 0;
+        runtime = null;
+        history = unknown = null;
+        recoveredBalance = -1;
     }
 
     public boolean hasMigrationWork() {
-        return tasks.stream().anyMatch(task -> !task.terminal());
+        return runtime != null && runtime.hasWork() || tasks.stream().anyMatch(task -> !task.terminal());
     }
 
     public CompoundTag migrationConfiguration() {
@@ -312,7 +359,10 @@ public final class DollWorkshopState extends RitualBehaviorState {
     }
 
     public CompoundTag migrationConfiguration(@Nullable SpiritPowerAccess sourceCore) {
+        if (unknown != null || runtime != null && !runtime.active()) throw new IllegalArgumentException("recovery");
         CompoundTag tag = new CompoundTag();
+        if (runtime != null) tag.put("History", runtime.history());
+        else if (history != null) tag.put("History", history.copy());
         tag.putString("Draft", draft);
         tag.putInt("Revision", revision);
         // Capture is pure. Interrupted execution records belong to the exported snapshot.
@@ -342,6 +392,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
 
     public void restoreMigrationConfiguration(CompoundTag tag) {
         clear();
+        if (tag.contains("History")) history = tag.getCompound("History").copy();
         draft = boundedString(tag.getString("Draft"), MAX_SOURCE_LENGTH);
         revision = Math.max(0, tag.getInt("Revision"));
         if (tag.contains("Library", CompoundTag.TAG_COMPOUND)) library.load(tag.getCompound("Library"));
@@ -370,11 +421,15 @@ public final class DollWorkshopState extends RitualBehaviorState {
 
     @Override
     public void save(CompoundTag parent) {
+        if (unknown != null) { parent.put(TAG_ROOT, unknown.copy()); return; }
         if (isEmpty()) {
             return;
         }
         CompoundTag tag = new CompoundTag();
         tag.putInt("Version", VERSION);
+        if (epoch > 0) tag.putLong("LedgerEpoch", epoch);
+        if (recoveredBalance >= 0) tag.putLong("RecoveredBalance", recoveredBalance);
+        if (history != null) tag.put("History", history.copy());
         tag.putInt("Revision", revision);
         tag.putString("Draft", draft);
         tag.putLong("NextTaskId", nextTaskId);
@@ -398,10 +453,16 @@ public final class DollWorkshopState extends RitualBehaviorState {
         }
         CompoundTag tag = parent.getCompound(TAG_ROOT);
         int version = tag.getInt("Version");
+        if (version > VERSION || version < 1 || tag.contains("Library") && tag.getCompound("Library").getInt("Version") != 3) {
+            unknown = tag.copy();
+            return;
+        }
+        epoch = tag.getLong("LedgerEpoch");
+        if (tag.contains("RecoveredBalance")) recoveredBalance = tag.getLong("RecoveredBalance");
+        if (tag.contains("History")) history = tag.getCompound("History").copy();
         if (tag.contains("Library", CompoundTag.TAG_COMPOUND)) library.load(tag.getCompound("Library"));
         else { pendingLegacy = tag.copy(); library.preserveLegacy(tag); }
         if (tag.contains("PendingLegacy", CompoundTag.TAG_COMPOUND)) pendingLegacy = tag.getCompound("PendingLegacy").copy();
-        if (version > VERSION || version < 1) return;
         revision = Math.max(0, tag.getInt("Revision"));
         draft = boundedString(tag.getString("Draft"), MAX_SOURCE_LENGTH);
         nextTaskId = Math.max(1L, tag.getLong("NextTaskId"));
@@ -713,7 +774,11 @@ public final class DollWorkshopState extends RitualBehaviorState {
         if (match == null) {
             return 0;
         }
-        return switch (match.level()) {
+        return budget(match.level());
+    }
+
+    static int budget(int tier) {
+        return switch (tier) {
             case 3 -> 256;
             case 4 -> 1024;
             case 5 -> 4096;

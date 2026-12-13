@@ -69,6 +69,22 @@ class DollTaskLibraryTest {
         assertEquals(before, library.save()); assertEquals(64, library.definitions().size());
     }
 
+    @Test void movementCompilationFollowsEdgesAndDoesNotReadAnUpdatedDraft() {
+        JsonObject root = JsonParser.parseString(graph()).getAsJsonObject();
+        JsonArray nodes = root.getAsJsonArray("nodes");
+        nodes.add(nodes.remove(0));
+        nodes.add(nodes.remove(0));
+        nodes.add(nodes.remove(0));
+        var library = new DollTaskLibrary();
+        var request = library.create(UUID.randomUUID(), 0, root.toString(), DIM::equals);
+        var plan = DollTaskGraph.compileMovement(library.find(request.taskId()).graph(), DIM::equals);
+        assertTrue(library.saveDraft(0, DollTaskGraph.blank(), DIM::equals).success());
+        assertEquals(java.util.List.of("move0", "move1"), plan.stream().map(DollTaskGraph.Move::nodeId).toList());
+        assertEquals(new net.minecraft.world.phys.Vec3(120.5, 64, -29.5), plan.getFirst().target().feet());
+        assertEquals(net.minecraft.core.Direction.NORTH, plan.getFirst().target().face());
+        assertEquals(plan, DollTaskGraph.compileMovement(library.find(request.taskId()).graph(), DIM::equals));
+    }
+
     @Test void otherWorkshopCannotResolveTaskAndCopyHasIndependentIdentity() {
         var a = new DollTaskLibrary(); var b = new DollTaskLibrary(); UUID first = a.create(UUID.randomUUID(), 0, graph(), d -> true).taskId();
         assertNotEquals(a.id(), b.id()); assertNull(b.find(first));
@@ -76,10 +92,11 @@ class DollTaskLibraryTest {
         assertNotEquals(first, second); assertEquals(1, a.find(first).version()); assertEquals(a.id(), a.find(second).workshopId());
     }
 
-    @Test void placeholderStartIsPureAndMigrationCaptureKeepsDefinitions() {
+    @Test void compilingSavedMovementAndMigrationCaptureKeepDefinitions() {
         DollWorkshopState state = new DollWorkshopState(); var library = state.library();
         UUID id = library.create(UUID.randomUUID(), 0, graph(), d -> true).taskId(); CompoundTag before = library.save();
-        assertEquals("execution_pending", library.execution(id).code()); assertEquals(before, library.save()); assertTrue(state.tasks().isEmpty());
+        assertEquals(2, DollTaskGraph.compileMovement(library.find(id).graph(), DIM::equals).size());
+        assertEquals(before, library.save()); assertTrue(state.tasks().isEmpty());
         CompoundTag captured = state.migrationConfiguration(); assertEquals(before, library.save());
         var restored = new DollWorkshopState(); restored.restoreMigrationConfiguration(captured);
         assertEquals(before, restored.library().save()); assertTrue(restored.tasks().isEmpty());

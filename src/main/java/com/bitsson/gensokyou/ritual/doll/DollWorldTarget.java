@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 
@@ -45,6 +47,18 @@ public record DollWorldTarget(ResourceLocation dimension, BlockPos pos, @Nullabl
     }
 
     public String coordinates() { return pos.getX() + ", " + pos.getY() + ", " + pos.getZ(); }
+
+    public Vec3 feet() {
+        return Vec3.atBottomCenterOf(pos);
+    }
+
+    /** Execution-only checks. Neither check resolves a chunk. */
+    public void validateMovement(ServerLevel level, String nodeId) {
+        if (!dimension.equals(level.dimension().location())) throw new IllegalArgumentException("target_cross_dimension:" + nodeId);
+        if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
+            throw new IllegalArgumentException("target_range:" + nodeId);
+        }
+    }
 
     private static int integer(JsonObject object, String key) {
         if (!object.get(key).isJsonPrimitive() || !object.get(key).getAsJsonPrimitive().isNumber())

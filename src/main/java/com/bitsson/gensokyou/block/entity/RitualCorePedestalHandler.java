@@ -23,7 +23,7 @@ public final class RitualCorePedestalHandler implements IItemHandler {
     @Override
     public ItemStack getStackInSlot(int slot) {
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        return pedestal == null ? ItemStack.EMPTY : pedestal.getHeld();
+        return pedestal == null || pedestal.locked() ? ItemStack.EMPTY : pedestal.getHeld().copy();
     }
 
     @Override
@@ -32,7 +32,7 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return ItemStack.EMPTY;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        if (pedestal == null || pedestal.isDollWorking() || !pedestal.getHeld().isEmpty()) {
+        if (pedestal == null || !pedestal.accepts(stack)) {
             return stack;
         }
         if (!simulate) {
@@ -47,14 +47,14 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return ItemStack.EMPTY;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        if (pedestal == null || pedestal.isDollWorking() || pedestal.getHeld().isEmpty()) {
+        if (pedestal == null || pedestal.locked() || pedestal.getHeld().isEmpty()) {
             return ItemStack.EMPTY;
         }
         ItemStack held = pedestal.getHeld();
-        int take = Math.min(amount, held.getCount());
+        int take = 1;
         if (!simulate) {
-            int remaining = held.getCount() - take;
-            pedestal.setHeld(remaining <= 0 ? ItemStack.EMPTY : held.copyWithCount(remaining));
+            if (held.getCount() == 1) pedestal.takeHeld();
+            else { held.shrink(1); pedestal.markHeldChanged(); }
         }
         return held.copyWithCount(take);
     }
@@ -70,6 +70,6 @@ public final class RitualCorePedestalHandler implements IItemHandler {
             return false;
         }
         RitualPedestalBlockEntity pedestal = core.pedestalAt(slot);
-        return pedestal != null && !pedestal.isDollWorking() && pedestal.getHeld().isEmpty();
+        return pedestal != null && pedestal.accepts(stack);
     }
 }

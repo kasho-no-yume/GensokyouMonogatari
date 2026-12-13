@@ -1,0 +1,387 @@
+package com.bitsson.gensokyou.ritual.doll;
+
+import com.bitsson.gensokyou.ritual.behavior.DollOrchestrationScaling;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.*;
+import java.util.function.Consumer;
+
+import static com.bitsson.gensokyou.ritual.doll.DollDeployment.Custody;
+import static com.bitsson.gensokyou.ritual.doll.DollDeployment.Location;
+import static com.bitsson.gensokyou.ritual.doll.DollExecution.Status;
+
+/** One active workshop. No world, player or block entity references survive a tick. */
+public final class DollWorkshop {
+    static final int VERSION = 1, MAX_RECEIPTS = 256;
+    final DollTaskLibrary library;
+    final UUID id;
+    final BlockPos anchor;
+    final int tier;
+    final String layout;
+    final long epoch;
+    final Map<UUID, DollExecution> jobs = new LinkedHashMap<>();
+    final Map<BlockPos, DollDeployment> dolls = new LinkedHashMap<>();
+    private final Map<UUID, Receipt> receipts = new LinkedHashMap<>();
+    private final Runnable dirty;
+    private long balance, credit, queueSequence;
+    long revision;
+    boolean retired, frozen;
+    private boolean reconcileHome;
+    UUID migration;
+
+    record Receipt(String code, UUID execution, long revision) { }
+
+    interface Environment {
+        boolean checkout(DollDeployment doll);
+        void checkin(DollDeployment doll);
+        boolean ready(long chunk);
+        /** Zero while queued, otherwise the number of server ticks since grant or last visit. */
+        int request(DollExecution job);
+        void release(DollExecution job);
+        void display(DollDeployment doll, boolean visible);
+    }
+
+    DollWorkshop(DollTaskLibrary library, BlockPos anchor, int tier, String layout, long epoch, long balance, Runnable dirty) {
+        this.library = library;
+        this.id = library.id();
+        this.anchor = anchor.immutable();
+        this.tier = tier;
+        this.layout = layout;
+        this.epoch = epoch;
+        this.balance = balance;
+        this.dirty = dirty;
+        library.onChange(dirty);
+        if (epoch < 1 || balance < 0 || tier < 3 || tier > 5) throw new IllegalArgumentException("Invalid workshop");
+    }
+
+    public boolean active() { return !retired && !frozen; }
+    public long balance() { return balance; }
+    public long reserved() { return jobs.values().stream().mapToLong(e -> e.reserved).sum(); }
+    public long settlement() { return Math.addExact(Math.addExact(balance, credit), reserved()); }
+    public long activeCount() { return jobs.values().stream().filter(e -> !e.status.terminal()).count(); }
+    boolean hasWork() { return activeCount() > 0 || dolls.values().stream().anyMatch(DollDeployment::locked); }
+
+    void homeAvailable() {
+        reconcileHome = dolls.values().stream().anyMatch(d -> d.location == Location.HOME_PENDING);
+        if (reconcileHome) dirty.run();
+    }
+
+    /** Migration also sees suspended work. Only runnable jobs belong in the dimension tick queue. */
+    boolean needsTick() {
+        if (frozen) return false;
+        if (retired) return !dolls.isEmpty();
+        if (reconcileHome) return true;
+        boolean available = false;
+        for (var d : dolls.values()) {
+            if (d.custody == Custody.CHECKOUT || d.custody == Custody.CHECKIN || d.location == Location.RETURNING) return true;
+            if (d.assignment == null && (d.custody == Custody.STAND || d.custody == Custody.REMOTE)) available = true;
+        }
+        for (var job : jobs.values()) {
+            if (!job.status.pausable()) continue;
+            if (job.status == Status.WAITING_POWER && balance < job.plan.size()) continue;
+            if (job.status == Status.QUEUED && !available && balance >= job.plan.size()) continue;
+            return true;
+        }
+        return false;
+    }
+
+    public long receive(long amount) {
+        if (!active() || amount <= 0) return 0;
+        long added = Math.clamp(DollOrchestrationScaling.capacity(tier) - balance, 0, amount);
+        if (added > 0) { balance += added; dirty.run(); }
+        return added;
+    }
+
+    public long extract(long amount) {
+        if (!active() || amount <= 0) return 0;
+        long taken = Math.min(amount, balance);
+        if (taken > 0) {
+            balance -= taken;
+            credit -= receive(credit);
+            dirty.run();
+        }
+        return taken;
+    }
+
+    private void refund(DollExecution e) {
+        credit += e.reserved;
+        e.reserved = 0;
+        e.paid = false;
+        credit -= receive(credit);
+    }
+
+    Receipt command(UUID actor, UUID request, String operation, UUID task, int version, long expected,
+                    Consumer<DollTaskGraph.Move> validate, Environment world) {
+        if (!active()) return new Receipt("recovery", null, revision);
+        var prior = receipts.get(request);
+        if (prior != null) return prior;
+        Receipt result;
+        try {
+            result = apply(actor, operation, task, version, expected, validate, world);
+        } catch (IllegalArgumentException rejected) {
+            result = new Receipt(rejected.getMessage(), null, revision);
+        }
+        if (receipts.size() >= MAX_RECEIPTS) receipts.remove(receipts.keySet().iterator().next());
+        receipts.put(request, result);
+        dirty.run();
+        return result;
+    }
+
+    private Receipt apply(UUID actor, String op, UUID task, int version, long expected,
+                          Consumer<DollTaskGraph.Move> validate, Environment world) {
+        if (op.equals("pause_all")) {
+            if (expected != revision || version != VERSION) throw new IllegalArgumentException("conflict");
+            for (var e : jobs.values()) if (e.status.pausable()) pause(e, world);
+            return new Receipt("paused", null, revision);
+        }
+        var definition = library.find(task);
+        if (definition == null) throw new IllegalArgumentException("task_missing");
+        if (definition.legacy()) throw new IllegalArgumentException("kind_unavailable");
+        var e = jobs.get(task);
+        if (version != definition.version() || expected != (e == null ? 0 : e.revision)) throw new IllegalArgumentException("conflict");
+        if (op.equals("start") && (e == null || e.status.terminal())) {
+            e = new DollExecution(UUID.randomUUID(), task, actor, version, definition.graph());
+            if (e.plan.size() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
+            e.plan.forEach(validate);
+            jobs.put(task, e);
+            e.order = ++queueSequence;
+        } else if (e == null || e.status.terminal()) throw new IllegalArgumentException("conflict");
+        else if (op.equals("pause") && e.status.pausable()) {
+            pause(e, world);
+            return new Receipt("paused", e.id, e.revision);
+        } else if (op.equals("continue") && e.status == Status.PAUSED) {
+            e.status = e.doll == null ? Status.QUEUED : Status.RUNNING;
+        } else if (op.equals("retry") && (e.status == Status.TIMEOUT || e.status == Status.FAILED)) {
+            validate.accept(e.current());
+            if (e.status == Status.FAILED) e.attempt++;
+            e.clearWait();
+            e.status = Status.RUNNING;
+        } else if (op.equals("stop")) {
+            world.release(e);
+            refund(e);
+            if (e.doll != null) {
+                var d = assigned(e);
+                world.display(d, false);
+                d.recall();
+                e.doll = null;
+            }
+            e.clearWait();
+            e.status = Status.STOPPED;
+        } else throw new IllegalArgumentException("conflict");
+        e.revision = ++revision;
+        return new Receipt("accepted", e.id, e.revision);
+    }
+
+    DollDeployment assigned(DollExecution e) {
+        return dolls.values().stream().filter(d -> d.id.equals(e.doll) && e.id.equals(d.assignment)).findFirst().orElseThrow();
+    }
+
+    private void pause(DollExecution e, Environment world) {
+        world.release(e);
+        if (e.doll != null) world.display(assigned(e), false);
+        e.clearWait();
+        e.status = Status.PAUSED;
+        e.revision = ++revision;
+    }
+
+    /** Allocate before advancing. A completed or zero-distance round always yields until the next tick. */
+    void tick(Environment world) {
+        if (!active() || !hasWork()) return;
+        reconcileHome = false;
+        var waiting = jobs.values().stream().filter(e -> e.status == Status.QUEUED || e.status == Status.WAITING_POWER)
+                .sorted(Comparator.comparingLong(e -> e.order)).toList();
+        if (!waiting.isEmpty()) {
+            var available = dolls.values().stream().filter(d -> d.assignment == null &&
+                    (d.custody == Custody.STAND || d.custody == Custody.REMOTE))
+                    .sorted(Comparator.comparing(d -> d.custody == Custody.STAND)).iterator();
+            for (DollExecution e : waiting) {
+                int price = e.plan.size();
+                if (balance < price) { e.status = Status.WAITING_POWER; continue; }
+                e.status = Status.QUEUED;
+                while (available.hasNext()) {
+                    DollDeployment d = available.next();
+                    if (d.custody == Custody.STAND && !world.checkout(d)) {
+                        if (d.custody == Custody.CHECKOUT) break;
+                        continue;
+                    }
+                    extract(price);
+                    e.reserved = price;
+                    e.doll = d.id;
+                    d.assignment = e.id;
+                    e.status = Status.RUNNING;
+                    break;
+                }
+            }
+        }
+        Map<UUID, DollExecution> byId = new HashMap<>();
+        for (var job : jobs.values()) if (job.doll != null) byId.put(job.id, job);
+        for (var d : dolls.values()) {
+            if (d.custody != Custody.REMOTE) continue;
+            if (d.assignment == null) {
+                if (d.location == Location.RETURNING) {
+                    d.trip = d.trip.advance();
+                    if (d.trip.remainingTicks() == 0) d.location = Location.HOME_PENDING;
+                }
+                world.display(d, d.location == Location.RETURNING && d.trip.phase() != DollJourney.Phase.SIMULATED);
+                if (d.location == Location.HOME_PENDING) world.checkin(d);
+            } else {
+                var e = byId.get(d.assignment);
+                if (e.status.pausable()) advance(e, d, world);
+            }
+        }
+        dirty.run();
+    }
+
+    private void advance(DollExecution e, DollDeployment d, Environment world) {
+        if (!e.paid) {
+            e.charge();
+            d.depart(e.current().target().feet());
+        }
+        if (e.status == Status.BACKOFF && --e.delay > 0) return;
+        long chunk = e.targetChunk();
+        var next = d.trip.advance();
+        boolean approach = next.approaching();
+        if (approach && !world.ready(chunk)) {
+            world.display(d, false);
+            int elapsed = world.request(e);
+            if (elapsed == 0) { e.status = Status.WAITING_QUOTA; return; }
+            e.status = Status.LOADING;
+            e.loadingTicks += elapsed;
+            if (e.loadingTicks >= DollTickets.TIMEOUT_TICKS) {
+                world.release(e);
+                e.loadingTicks = 0;
+                if (++e.retries > DollTickets.MAX_RETRIES) {
+                    e.status = Status.TIMEOUT;
+                    e.reason = "load_timeout";
+                    e.revision = ++revision;
+                } else {
+                    e.status = Status.BACKOFF;
+                    e.delay = 20 << e.retries;
+                }
+            }
+            return;
+        }
+        e.status = Status.RUNNING;
+        d.trip = next;
+        boolean arrived = next.remainingTicks() == 0;
+        d.location = arrived ? Location.HOVERING : next.phase() == DollJourney.Phase.SIMULATED ? Location.SIMULATED : Location.FLYING;
+        world.display(d, d.location != Location.SIMULATED);
+        if (!arrived) return;
+        world.release(e);
+        e.clearWait();
+        e.paid = false;
+        if (e.step + 1 < e.plan.size()) { e.step++; return; }
+        e.rounds++;
+        e.doll = null;
+        d.recall();
+        if (e.shift) {
+            e.step = 0;
+            e.order = ++queueSequence;
+            e.status = Status.QUEUED;
+        } else {
+            e.status = Status.COMPLETED;
+            e.revision = ++revision;
+        }
+    }
+
+    /** A transfer contains the definition library separately, and carries no live custody or tickets. */
+    CompoundTag history() {
+        CompoundTag n = new CompoundTag();
+        n.putLong("NextEpoch", epoch + 1);
+        n.putLong("Revision", revision + 1);
+        ListTag list = new ListTag();
+        for (var e : jobs.values()) {
+            var entry = e.save();
+            if (!e.status.terminal()) {
+                entry.putString("Status", Status.INTERRUPTED.name());
+                entry.putString("Reason", "migration_interrupted");
+                entry.putLong("Revision", revision + 1);
+                entry.remove("Doll");
+                entry.putInt("Reserved", 0);
+                entry.putBoolean("Paid", false);
+                for (String key : List.of("LoadingTicks", "Retries", "Delay")) entry.remove(key);
+            }
+            list.add(entry);
+        }
+        n.put("Jobs", list);
+        return n;
+    }
+
+    void readJobs(CompoundTag n) {
+        revision = n.getLong("Revision");
+        for (var value : n.getList("Jobs", Tag.TAG_COMPOUND)) {
+            var e = DollExecution.load((CompoundTag) value);
+            if (e.revision > revision || library.find(e.task) == null || jobs.put(e.task, e) != null)
+                throw new IllegalArgumentException("Invalid task identity");
+            queueSequence = Math.max(queueSequence, e.order);
+        }
+    }
+
+    CompoundTag save() {
+        var n = new CompoundTag();
+        n.putInt("Version", VERSION);
+        n.put("Library", library.save());
+        n.putLong("Anchor", anchor.asLong());
+        n.putInt("Tier", tier);
+        n.putString("Layout", layout);
+        n.putLong("Epoch", epoch);
+        n.putLong("Revision", revision);
+        n.putLong("Balance", balance);
+        n.putLong("Credit", credit);
+        n.putBoolean("Retired", retired);
+        n.putBoolean("Frozen", frozen);
+        if (migration != null) n.putUUID("Migration", migration);
+        ListTag executions = new ListTag(), deployments = new ListTag(), commands = new ListTag();
+        jobs.values().forEach(e -> executions.add(e.save()));
+        dolls.values().forEach(d -> deployments.add(d.save()));
+        receipts.forEach((request, result) -> {
+            var tag = new CompoundTag();
+            tag.putUUID("Request", request);
+            tag.putString("Code", result.code);
+            tag.putLong("Revision", result.revision);
+            if (result.execution != null) tag.putUUID("Execution", result.execution);
+            commands.add(tag);
+        });
+        n.put("Jobs", executions);
+        n.put("Dolls", deployments);
+        n.put("Receipts", commands);
+        return n;
+    }
+
+    static DollWorkshop load(CompoundTag n, Runnable dirty) {
+        var library = new DollTaskLibrary();
+        var source = n.getCompound("Library");
+        if (n.getInt("Version") != VERSION || source.getInt("Version") != 3 || !source.hasUUID("Id")
+                || !n.contains("Jobs", Tag.TAG_LIST) || !n.contains("Dolls", Tag.TAG_LIST)
+                || !n.contains("Balance", Tag.TAG_LONG)) throw new IllegalArgumentException("Unsupported workshop");
+        library.load(source);
+        if (!library.save().equals(source)) throw new IllegalArgumentException("Unknown library fields");
+        var w = new DollWorkshop(library, BlockPos.of(n.getLong("Anchor")), n.getInt("Tier"), n.getString("Layout"),
+                n.getLong("Epoch"), n.getLong("Balance"), dirty);
+        w.credit = n.getLong("Credit");
+        w.retired = n.getBoolean("Retired");
+        w.frozen = n.getBoolean("Frozen");
+        if (n.hasUUID("Migration")) w.migration = n.getUUID("Migration");
+        w.readJobs(n);
+        Set<UUID> ids = new HashSet<>();
+        for (var value : n.getList("Dolls", Tag.TAG_COMPOUND)) {
+            var d = DollDeployment.load((CompoundTag) value);
+            if (!d.workshop.equals(w.id) || d.epoch != w.epoch || !ids.add(d.id) || w.dolls.put(d.stand, d) != null
+                    || d.assignment != null && w.jobs.values().stream().noneMatch(e -> e.id.equals(d.assignment) && d.id.equals(e.doll)))
+                throw new IllegalArgumentException("Invalid deployment identity");
+        }
+        for (var job : w.jobs.values()) if (job.doll != null) w.assigned(job);
+        for (var value : n.getList("Receipts", Tag.TAG_COMPOUND)) {
+            CompoundTag tag = (CompoundTag) value;
+            w.receipts.put(tag.getUUID("Request"), new Receipt(tag.getString("Code"),
+                    tag.hasUUID("Execution") ? tag.getUUID("Execution") : null, tag.getLong("Revision")));
+        }
+        if (w.receipts.size() > MAX_RECEIPTS || w.jobs.size() > 64 || w.dolls.size() > 64 || w.credit < 0)
+            throw new IllegalArgumentException("Invalid workshop bounds");
+        return w;
+    }
+}

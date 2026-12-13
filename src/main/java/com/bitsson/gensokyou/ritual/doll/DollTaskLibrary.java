@@ -44,7 +44,7 @@ public final class DollTaskLibrary {
         DollTaskGraph.read(source, false, dimensions);
         if (libraryBytes() - DollTaskGraph.bytes(draft) + DollTaskGraph.bytes(source) > MAX_LIBRARY_BYTES)
             return new Result("library_full", draftRevision, null);
-        draft = source; draftRevision++; revision++;
+        draft = source; draftRevision++; revision++; changed.run();
         return new Result("saved", draftRevision, null);
     }
 
@@ -58,15 +58,13 @@ public final class DollTaskLibrary {
             return new Result("library_full", revision, null);
         DollTaskGraph graph = DollTaskGraph.read(source, true, dimensions);
         Definition definition = new Definition(UUID.randomUUID(), id, requestId, 1, graph.name().trim(),
-                graph.mode(), source, false, "execution_pending", 0, "", new CompoundTag());
-        definitions.add(definition); revision++;
+                graph.mode(), source, false, "", 0, "", new CompoundTag());
+        definitions.add(definition); revision++; changed.run();
         return new Result("created", revision, definition.id());
     }
 
-    /** Capability rejection is intentionally pure, including for direct protocol requests. */
-    public Result execution(UUID taskId) {
-        return new Result(find(taskId) == null ? "task_missing" : "execution_pending", revision, taskId);
-    }
+    private Runnable changed = () -> {};
+    void onChange(Runnable callback) { changed = callback; }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag(); tag.putInt("Version", 3); tag.putUUID("Id", id);

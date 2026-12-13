@@ -1,0 +1,175 @@
+package com.bitsson.gensokyou.testkit.scenario;
+
+import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
+import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
+import com.bitsson.gensokyou.item.DollInventory;
+import com.bitsson.gensokyou.registry.ModItems;
+import com.bitsson.gensokyou.ritual.doll.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ForcedChunksSavedData;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+import static com.bitsson.gensokyou.testkit.scenario.DollTerminalGameTests.*;
+
+/** Dev-only dedicated server. The save and resume checks run in separate JVMs against the same world. */
+@EventBusSubscriber(modid = Gensokyou.MODID)
+public final class DollRuntimeProbe {
+    private static final String PHASE = System.getProperty("gensokyou.dollProbe", "");
+    private static final BlockPos HOME = new BlockPos(8199, 220, 8199);
+    private static final ChunkPos TARGET = new ChunkPos(HOME.east(256));
+    private static ServerLevel level;
+    private static UUID workshop;
+    private static CompoundTag before;
+    private static int ticks, reloaded;
+    private static boolean restoredTicket;
+    private static Path checkpoint;
+
+    private DollRuntimeProbe() {}
+
+    @SubscribeEvent public static void onServerStarted(ServerStartedEvent event) throws Exception {
+        if (PHASE.isEmpty()) return;
+        level = event.getServer().overworld();
+        checkpoint = event.getServer().getWorldPath(LevelResource.ROOT).resolve("doll-checkpoint.dat");
+        if (PHASE.equals("stress")) return;
+        level.getServer().tickRateManager().setTickRate(PHASE.equals("resume") ? 20 : 60);
+        if (PHASE.equals("resume")) {
+            before = NbtIo.readCompressed(checkpoint, NbtAccounter.unlimitedHeap());
+            workshop = before.getCompound("Library").getUUID("Id");
+            check(snapshot().equals(before), "Disk restart changed the saved execution, elapsed time, balance or inventory");
+            check(!ticket() && !level.hasChunkAt(HOME), "Restored unverified ticket or workshop chunk");
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST) public static void tick(ServerTickEvent.Post event) throws Exception {
+        if (level == null) return;
+        try {
+            check(++ticks < 60000, "Dedicated probe timed out");
+            String result = switch (PHASE) {
+                case "save" -> save();
+                case "resume" -> resume();
+                case "stress" -> DollArrivalProbe.tick(level);
+                default -> throw new IllegalArgumentException(PHASE);
+            };
+            if (result == null) return;
+            Files.writeString(Path.of(PHASE + ".txt"), result + "\nPASS " + PHASE + " ticks=" + ticks + "\n");
+            Gensokyou.LOGGER.info("[DOLL-PROBE] PASS {} {}", PHASE, result);
+        } catch (Throwable failure) {
+            Gensokyou.LOGGER.error("[DOLL-PROBE] {} failed at tick {}", PHASE, ticks, failure);
+        }
+        level = null;
+        event.getServer().halt(false);
+    }
+
+    static void check(boolean condition, String message) {
+        if (!condition) throw new IllegalStateException(message);
+    }
+
+    static ItemStack filledDoll() {
+        var doll = ModItems.DOLL.get().catalogueSample();
+        var inventory = DollInventory.EMPTY;
+        for (int i = 0; i < DollInventory.SLOT_COUNT; i++) {
+            var contents = new ItemStack(Items.EMERALD, i + 1);
+            contents.set(DataComponents.CUSTOM_NAME, Component.literal("slot-" + i));
+            inventory = inventory.with(i, contents);
+        }
+        inventory.save(doll);
+        return doll;
+    }
+
+    private static CompoundTag snapshot() {
+        return DollJobLedger.get(level).save(new CompoundTag(), level.registryAccess()).getCompound("Workshops").getCompound(workshop.toString());
+    }
+
+    private static boolean ticket() {
+        var data = level.getDataStorage().get(ForcedChunksSavedData.factory(), ForcedChunksSavedData.FILE_ID);
+        return data != null && data.getEntityForcedChunks().getTickingChunks().values().stream().anyMatch(set -> set.contains(TARGET.toLong()));
+    }
+
+    private static String save() throws Exception {
+        if (ticks == 1) {
+            check(!Files.exists(checkpoint), "Use a fresh -PdollProbeWorld for the save phase");
+            var core = build(level, HOME, 3, Direction.NORTH);
+            var player = actor(level, HOME);
+            try {
+                for (int i = 0; i < 2; i++) ((RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(i))).setHeld(filledDoll());
+                core.receive(19);
+                check(DollTerminalSessions.open(player, core), "No workshop lease");
+                workshop = ((DollWorkshopState) core.behaviorState()).library().id();
+                start(core, player, to(level, HOME.east(256), false));
+                start(core, player, to(level, HOME.north(384), false));
+            } finally { cleanup(player); }
+        }
+        check(ticks < 1800, "No owned ticking ticket");
+        if (!ticket()) return null;
+        before = snapshot();
+        check(before.getLong("Balance") == 17 && DollTickets.heldCount(workshop) == 1, "Expected two charges and one live ticket");
+        check(!level.hasChunkAt(HOME), "Workshop remained loaded");
+        NbtIo.writeCompressed(before, checkpoint);
+        return "unloaded workshop=" + workshop + " target=" + TARGET + " held=1 balance=17";
+    }
+
+    private static String resume() {
+        check(ticks < 2600, "Remote jobs failed to return");
+        if (ticks % 50 == 1 && !restoredTicket || ticket() && ticks % 50 == 0) {
+            var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(TARGET.toLong());
+            Gensokyou.LOGGER.info("[DOLL-PROBE] tick={} held={} controller={} entities={} holder={} future={}", ticks,
+                    DollTickets.heldCount(workshop), ticket(), level.areEntitiesLoaded(TARGET.toLong()),
+                    holder == null ? null : holder.getTicketLevel(), holder == null ? null : holder.getEntityTickingChunkFuture().getNow(null));
+        }
+        restoredTicket |= ticket() && DollTickets.heldCount(workshop) == 1;
+        if (reloaded == 0) {
+            check(!level.hasChunkAt(HOME), "Return loaded the workshop");
+            if (ticks % 10 != 0) return null;
+            var current = snapshot();
+            var jobs = current.getList("Jobs", Tag.TAG_COMPOUND);
+            var dolls = current.getList("Dolls", Tag.TAG_COMPOUND);
+            if (restoredTicket && jobs.stream().allMatch(e -> ((CompoundTag)e).getString("Status").equals("COMPLETED")))
+                level.getServer().tickRateManager().setTickRate(80);
+            check(jobs.size() == 2 && dolls.size() == 2 && current.getLong("Balance") == 17, "Restart changed assignments or charge");
+            for (int i = 0; i < 2; i++) {
+                var job = jobs.getCompound(i);
+                check(job.getLong("Spent") == 1 && job.getUUID("Id").equals(before.getList("Jobs", 10).getCompound(i).getUUID("Id")), "Replayed execution");
+                if (!job.getString("Status").equals("COMPLETED") || !dolls.getCompound(i).getString("Location").equals("HOME_PENDING")) return null;
+            }
+            check(restoredTicket && !ticket() && DollTickets.heldCount(workshop) + DollTickets.queuedCount(workshop) == 0, "Ticket not restored and released");
+            reloaded = ticks;
+            var home = new ChunkPos(HOME);
+            level.setChunkForced(home.x, home.z, true);
+            return null;
+        }
+        var holder = level.getChunkSource().chunkMap.getVisibleChunkIfPresent(new ChunkPos(HOME).toLong());
+        var ready = holder == null ? null : holder.getEntityTickingChunkFuture().getNow(null);
+        if (ready == null || !ready.isSuccess()) return null;
+        var core = (RitualCoreBlockEntity) level.getBlockEntity(HOME);
+        if (core == null || core.activeMatch() == null || ((DollWorkshopState) core.behaviorState()).runtime() == null
+                || snapshot().getList("Dolls", Tag.TAG_COMPOUND).stream().anyMatch(d -> !((CompoundTag)d).getString("Custody").equals("STAND"))) return null;
+        check(core.getStored() == 17, "Restored core did not bind to the settled balance");
+        for (var value : before.getList("Dolls", Tag.TAG_COMPOUND)) {
+            var d = (CompoundTag) value;
+            var p = (RitualPedestalBlockEntity) level.getBlockEntity(BlockPos.of(d.getLong("Stand")));
+            var original = ItemStack.parse(level.registryAccess(), d.getCompound("Stack")).orElseThrow();
+            check(ItemStack.matches(original, p.takeHeld()) && p.takeHeld().isEmpty(), "Eleven-slot check-in missing or duplicated");
+        }
+        var home = new ChunkPos(HOME);
+        level.setChunkForced(home.x, home.z, false);
+        return "exact restart, restored target ticket, 2 completed offline, home pending=" + reloaded + ", checked in 2 x 11 slots, balance=17";
+    }
+}

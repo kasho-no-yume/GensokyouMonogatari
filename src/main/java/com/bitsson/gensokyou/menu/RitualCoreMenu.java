@@ -287,6 +287,10 @@ public class RitualCoreMenu extends AbstractContainerMenu {
                 || !stillValid(serverPlayer)) {
             return false;
         }
+        if ((id == BUTTON_START || id == BUTTON_STOP) && core.isPattern(RitualBehaviors.DOLL_ORCHESTRATION)) {
+            ModNetworking.sendRitualInfo(serverPlayer, serverLevel, pos, core, "gui.gensokyou.ritual.doll.task_control");
+            return false;
+        }
         switch (id) {
             case com.bitsson.gensokyou.ritual.migration.RitualMigration.BUTTON_MIGRATE -> {
                 com.bitsson.gensokyou.ritual.migration.RitualMigration.request(serverPlayer, pos);

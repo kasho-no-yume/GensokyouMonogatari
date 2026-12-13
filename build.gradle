@@ -97,7 +97,7 @@ neoForge {
             client()
             if (providers.gradleProperty('dollTerminalAcceptance').isPresent()) {
                 def phase = providers.gradleProperty('dollTerminalAcceptance').getOrElse('baseline')
-                gameDirectory = project.file("build/doll-terminal-acceptance-${phase == 'reload' ? 'state' : phase}")
+                gameDirectory = project.file("build/doll-terminal-acceptance-${phase in ['runtime', 'reload'] ? 'state' : phase}")
                 systemProperty 'gensokyou.dollTerminalAcceptance', phase
                 systemProperty 'neoforge.enabledGameTestNamespaces', ''
                 programArguments.addAll '--width', '1920', '--height', '1080'
@@ -108,7 +108,7 @@ neoForge {
                 if (phase == 'reload') {
                     def saves = project.file('build/doll-terminal-acceptance-state/saves').listFiles()
                     def saved = saves?.findAll { it.isDirectory() && it.name.startsWith('doll-terminal-') }?.max { it.lastModified() }
-                    if (saved == null) throw new GradleException('Run dollTerminalAcceptance=state before reload acceptance')
+                    if (saved == null) throw new GradleException('Run dollTerminalAcceptance=runtime before reload acceptance')
                     programArguments.addAll '--quickPlaySingleplayer', saved.name
                 }
             }
@@ -434,6 +434,15 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'gensokyou_doll_terminal'
             jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
         }
+        dollRuntimeProbe {
+            server()
+            def phase = providers.gradleProperty('dollProbe').getOrElse('save')
+            gameDirectory = project.file(phase == 'stress' ? 'build/doll-arrival-probe' : 'build/doll-runtime-probe')
+            programArguments.addAll '--nogui', phase == 'stress' ? '--port=25575' : '--port=25574', '--world=' + providers.gradleProperty('dollProbeWorld').getOrElse('flight')
+            systemProperty 'gensokyou.dollProbe', phase
+            systemProperty 'neoforge.enabledGameTestNamespaces', ''
+            jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
+        }
         dollTerminalGuest {
             client()
             gameDirectory = project.file('build/doll-terminal-acceptance-dual-guest')
@@ -649,7 +658,7 @@ tasks.named('check') {
 // Client process exit alone is not proof that an opt-in acceptance completed.
 if (providers.gradleProperty('dollTerminalAcceptance').isPresent()) {
     def acceptancePhase = providers.gradleProperty('dollTerminalAcceptance').get()
-    def acceptanceDirectory = layout.projectDirectory.dir("build/doll-terminal-acceptance-${acceptancePhase == 'reload' ? 'state' : acceptancePhase}").asFile
+    def acceptanceDirectory = layout.projectDirectory.dir("build/doll-terminal-acceptance-${acceptancePhase in ['runtime', 'reload'] ? 'state' : acceptancePhase}").asFile
     def acceptanceReport = acceptancePhase == 'dual-host'
             ? layout.projectDirectory.file('build/doll-terminal-dual/host.pass').asFile
             : new File(acceptanceDirectory, 'doll-terminal-report.json')
@@ -669,8 +678,19 @@ tasks.named('runDollTerminalGuest').configure {
 tasks.named('runDollTerminalGameTest').configure {
     def testLog = layout.projectDirectory.file('build/doll-terminal-gametest/logs/latest.log').asFile
     doLast {
-        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 13 required tests passed'))
+        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 25 required tests passed'))
             throw new GradleException("Doll terminal GameTests did not all run and pass: ${testLog}")
+    }
+}
+tasks.named('runDollRuntimeProbe').configure {
+    def phase = providers.gradleProperty('dollProbe').getOrElse('save')
+    def report = layout.projectDirectory.file(phase == 'stress' ? 'build/doll-arrival-probe/stress.txt' : "build/doll-runtime-probe/${phase}.txt").asFile
+    doFirst {
+        if (!(phase in ['save', 'resume', 'stress'])) throw new GradleException('Expected -PdollProbe=save, resume or stress')
+        if (report.exists()) report.delete()
+    }
+    doLast {
+        if (!report.exists() || !report.getText('UTF-8').contains('PASS')) throw new GradleException("Incomplete doll probe: ${report}")
     }
 }
 tasks.named('runDollTerminalReload').configure {

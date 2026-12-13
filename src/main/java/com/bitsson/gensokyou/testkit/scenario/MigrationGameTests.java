@@ -373,16 +373,24 @@ public final class MigrationGameTests {
         ((RitualPedestalBlockEntity) level.getBlockEntity(stand)).setHeld(doll);
         var state = (com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState();
         String draft = "{\"version\":1,\"name\":\"migration\",\"steps\":[{\"op\":\"wait\",\"ticks\":100}]}";
-        state.submit(player, core, 0, draft, true);
-        test.assertTrue(state.hasMigrationWork(), "queued work requires interruption");
+        var legacy = new CompoundTag();
+        legacy.putInt("Version", 1); legacy.putInt("Revision", 1); legacy.putString("Draft", draft);
+        var original = new CompoundTag();
+        original.putLong("Id", 1); original.putInt("ProgramRevision", 1); original.putString("Source", draft);
+        original.putInt("Budget", 256); original.putInt("TotalSteps", 1); original.putString("Status", "RUNNING");
+        original.putString("Dispatcher", player.getUUID().toString()); original.putLong("Stand", stand.asLong());
+        original.putString("Doll", com.bitsson.gensokyou.item.DollItem.uuid(doll).toString());
+        original.putLong("Seed", com.bitsson.gensokyou.item.DollItem.appearanceSeed(doll)); original.putBoolean("LeaseHeld", true);
+        var oldTasks = new net.minecraft.nbt.ListTag(); oldTasks.add(original); legacy.put("Tasks", oldTasks);
+        var saved = new CompoundTag(); saved.put("DollWorkshopState", legacy); state.load(saved);
         com.bitsson.gensokyou.ritual.doll.DollFlights.approach(level, anchor, stand,
                 com.bitsson.gensokyou.item.DollItem.uuid(doll), com.bitsson.gensokyou.item.DollItem.appearanceSeed(doll), stand.east());
         test.assertTrue(((RitualPedestalBlockEntity) level.getBlockEntity(stand)).isDollWorking(), "projection lease established");
-        player.containerMenu = new com.bitsson.gensokyou.menu.RitualCoreMenu(33, player.getInventory(), anchor);
-        RitualMigration.request(player, anchor);
-        RitualMigration.confirm(player, anchor, UUID.randomUUID(), false);
-        test.assertTrue(state.hasMigrationWork(), "cancel leaves tasks unchanged");
-        test.assertTrue(((RitualPedestalBlockEntity) level.getBlockEntity(stand)).isDollWorking(), "cancel leaves projection unchanged");
+        state.bindContext(core);
+        test.assertTrue(state.available() && !state.hasMigrationWork(), "v1 lease interrupted before scheduling");
+        test.assertTrue(state.library().compatibility().getList("Tasks", 10).getCompound(0).equals(original), "v1 original preserved");
+        test.assertFalse(RitualMigration.packingPlan(player, core).getBoolean("Risk"), "archived v1 work needs no interruption");
+        test.assertFalse(((RitualPedestalBlockEntity) level.getBlockEntity(stand)).isDollWorking(), "old lease remains revoked");
         var token = RitualMigration.pack(player, core, stage -> {});
         test.assertValueEqual(items(level, anchor, ModItems.DOLL.get()), 1, "exactly one real doll item drops");
         var dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(3), entity -> entity.getItem().is(ModItems.DOLL.get())).getFirst().getItem();
@@ -399,8 +407,8 @@ public final class MigrationGameTests {
         var retained = restoredState.library().definitions().getFirst();
         test.assertValueEqual(retained.original(), draft, "original v1 task source retained");
         test.assertValueEqual(retained.record().getString("Status"), "CANCELLED", "actual active execution is interrupted by migration");
-        test.assertValueEqual(retained.record().getString("Message"), "migration_interrupted", "interruption record explains the lifecycle");
-        test.assertFalse(restored.isEnabled(), "workshop stays stopped");
+        test.assertValueEqual(retained.record().getString("Message"), "legacy_interrupted", "interruption record explains the lifecycle");
+        test.assertTrue(restoredState.available() && !restored.isEnabled(), "workshop ready without toggle");
         test.succeed();
     }
 

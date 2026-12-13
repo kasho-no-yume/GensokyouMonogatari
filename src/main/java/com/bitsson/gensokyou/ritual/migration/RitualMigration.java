@@ -188,6 +188,7 @@ public final class RitualMigration {
         plan.put("Structure", structure);
         plan.put("Cells", configs);
         plan.put("SourceBefore", MigrationContents.snapshot(level, cells.keySet()));
+        if (core.behaviorState() instanceof DollWorkshopState doll && doll.available()) plan.put("DollBefore", doll.migrationSnapshot());
         plan.put("PackDrops", MigrationContents.writeDrops(drops, level));
         ListTag flights = new ListTag();
         if (core.behaviorState() instanceof CraftSession craft) for (int id : craft.flightIds()) {
@@ -208,6 +209,9 @@ public final class RitualMigration {
         identity.putBoolean("Enabled", core.isEnabled());
         identity.put("Work", core.migrationWorkIdentity());
         if (core.behaviorState() instanceof DollWorkshopState state) {
+            var workshop = plan.getCompound("DollBefore");
+            identity.putLong("Epoch", workshop.getLong("Epoch"));
+            identity.putLong("RunRevision", workshop.getLong("Revision"));
             ListTag tasks = new ListTag();
             for (var task : state.tasks()) {
                 CompoundTag entry = new CompoundTag();
@@ -235,6 +239,7 @@ public final class RitualMigration {
         try {
             CompoundTag before = record.data().getCompound("SourceBefore");
             closeMenus(level, positions(before));
+            DollJobLedger.freezeMigration(level, record);
             RitualBehaviors.get(core.activeMatch().patternId()).ifPresent(behavior -> behavior.cancelForMigration(level, core));
             core.stop();
             for (BlockPos pos : core.pedestalPositions()) DollFlights.release(level, pos);
@@ -261,6 +266,7 @@ public final class RitualMigration {
             publish(level, BlockPos.of(record.data().getLong("Source")), record.id(), "pack", drops);
             checkpoint.accept("pack_drops_spawned");
             persistWorld(level, after);
+            DollJobLedger.finishMigration(level, record, false);
             ledger.transition(level, record, MigrationLedger.Stage.SEALED);
             checkpoint.accept("sealed");
             notifyNeighbors(level, positions(before));
@@ -528,6 +534,7 @@ public final class RitualMigration {
             }
             phase = tracePhase("expand.ledgerAndPublish", phase);
             ledger.transition(level, record, MigrationLedger.Stage.COMPLETED);
+            if (core.behaviorState() instanceof DollWorkshopState doll) doll.bindContext(core);
             checkpoint.accept("completed");
             targets.keySet().forEach(level::invalidateCapabilities);
             tracePhase("expand.finish", phase);
@@ -559,6 +566,7 @@ public final class RitualMigration {
                 record.data().remove("UpgradeLayout");
                 record.data().remove("UnpackDrops");
             }
+            if (key.equals("SourceBefore")) DollJobLedger.finishMigration(level, record, true);
             ledger.transition(level, record, next);
             notifyNeighbors(level, positions(before));
         } catch (RuntimeException rollbackFailure) {

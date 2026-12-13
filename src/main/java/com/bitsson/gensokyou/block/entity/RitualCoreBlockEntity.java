@@ -228,7 +228,8 @@ public class RitualCoreBlockEntity extends BlockEntity
         CompoundTag tag = new CompoundTag();
         var state = behaviorState();
         if (!(state instanceof CraftSession) && !(state instanceof GraceSession) && !(state instanceof SummonSession)) {
-            tag.putLong(TAG_STORED, storedSpiritPower);
+            tag.putLong(TAG_STORED, state instanceof com.bitsson.gensokyou.ritual.doll.DollWorkshopState doll && doll.available()
+                    ? doll.runtime().settlement() : storedSpiritPower);
         }
         writeLinks(tag, TAG_RESO_IN, inLinks);
         writeLinks(tag, TAG_RESO_OUT, outLinks);
@@ -452,6 +453,9 @@ public class RitualCoreBlockEntity extends BlockEntity
     public boolean isPattern(ResourceLocation id) {
         return activeMatch != null && activeMatch.patternId().equals(id);
     }
+
+    /** Only read during the initial handoff to an external balance. */
+    public long unboundSpirit() { return storedSpiritPower; }
 
     public long getStored() {
         SpiritBank bank = bank();
@@ -1431,6 +1435,7 @@ public class RitualCoreBlockEntity extends BlockEntity
      * 任一步失败则整体不生效并向玩家回显原因。
      */
     public boolean start(ServerPlayer player) {
+        if (isPattern(RitualBehaviors.DOLL_ORCHESTRATION)) return false;
         if (!(level instanceof ServerLevel serverLevel) || activeMatch == null || enabled) {
             return false;
         }
@@ -1608,7 +1613,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (!(batteryStack.getItem() instanceof com.bitsson.gensokyou.spirit.SpiritCoreItem spiritCore)) {
             return 0L;
         }
-        long space = getCapacity() - storedSpiritPower;
+        long space = getCapacity() - getStored();
         long want = batteryToCacheFillBudget(cacheFillCarry, spiritCore.fillRatePerSecond(), space);
         if (want <= 0L) {
             return 0L;
@@ -1642,6 +1647,8 @@ public class RitualCoreBlockEntity extends BlockEntity
             return null;
         }
         if (!level.hasChunkAt(positions.get(slot))) return null;
+        if (isPattern(RitualBehaviors.DOLL_ORCHESTRATION)
+                && com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, positions.get(slot)) != this) return null;
         return level.getBlockEntity(positions.get(slot))
                 instanceof RitualPedestalBlockEntity pedestal ? pedestal : null;
     }
@@ -1659,6 +1666,10 @@ public class RitualCoreBlockEntity extends BlockEntity
         if (rescan) {
             com.bitsson.gensokyou.block.ChinkonPrototypeCompatibility.upgradePrototype(serverLevel, pos);
             core.activeMatch = com.bitsson.gensokyou.block.ModelRitualAssembly.match(serverLevel, pos);
+            if (core.activeMatch == null && core.existingBehaviorState(RitualBehaviors.DOLL_ORCHESTRATION) != null) {
+                com.bitsson.gensokyou.ritual.doll.DollJobLedger.validateLoss(serverLevel, core);
+            }
+            if (core.isPattern(RitualBehaviors.DOLL_ORCHESTRATION)) core.enabled = false;
             RitualCoreRegistry registry = RitualCoreRegistry.forLevel(serverLevel);
             if (core.activeMatch != null) {
                 registry.register(pos, core.activeMatch.patternId(), core.activeMatch.level());

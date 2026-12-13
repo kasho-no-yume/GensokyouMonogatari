@@ -50,7 +50,7 @@ public final class MigrationContents {
             add(drops, core.batteryStack());
             for (int i = 0; i < RitualCoreBlockEntity.MAX_EXTRA_SLOTS; i++) add(drops, core.extraSlot(i));
         } else if (be instanceof RitualPedestalBlockEntity pedestal) {
-            add(drops, pedestal.getHeld());
+            add(drops, com.bitsson.gensokyou.ritual.doll.DollJobLedger.contents(pedestal));
         } else if (be instanceof ModelRitualPartBlockEntity) {
             // Ownership is regenerated from the selected versioned layout at the destination.
         } else if (be instanceof CrystalBlockEntity crystal) {

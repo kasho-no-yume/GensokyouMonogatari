@@ -47,7 +47,7 @@ final class BuiltinModelRituals {
                 new ModelRitualDefinition.Roles(id("doll_orchestration"), id("doll_orchestration_part"),
                         id("doll_orchestration_tray"), id("doll_orchestration_pedestal")),
                 layouts, "BuiltinModelRituals/doll_orchestration",
-                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), true, tiers));
+                new com.bitsson.gensokyou.ritual.RitualRules.Settings(pattern, List.of(), false, tiers));
     }
 
     private static ModelRitualDefinition kamiNoMegumi() {

@@ -58,6 +58,7 @@ final class DollGraphEditor extends Screen {
     private ResourceLocation worldDimension;
     private java.util.function.Supplier<String> saveStatus;
     private boolean accessValid = true;
+    private int complexityLimit = 4096;
     private com.bitsson.gensokyou.ritual.doll.DollWorldTarget importedTarget;
     private List<String> editableKinds = com.bitsson.gensokyou.ritual.doll.DollTaskGraph.EDITABLE_KINDS;
 
@@ -67,7 +68,9 @@ final class DollGraphEditor extends Screen {
     }
     void live(ResourceLocation dimension, java.util.function.Supplier<String> status) { worldDimension = dimension; saveStatus = status; }
     void access(boolean valid) { accessValid = valid; }
-    void capabilities(com.google.gson.JsonArray kinds) {
+    void capabilities(com.google.gson.JsonObject summary) {
+        complexityLimit = summary.get("complexityLimit").getAsInt();
+        var kinds = summary.getAsJsonArray("editableKinds");
         List<String> next = kinds.asList().stream().map(com.google.gson.JsonElement::getAsString).filter(DollGraph.DEFINITIONS::containsKey).toList();
         if (!editableKinds.equals(next)) { editableKinds = next; build(); }
     }
@@ -614,19 +617,21 @@ final class DollGraphEditor extends Screen {
         centered(g, text("settings", "任务设置"), settings.x() + 28, settings.y() + unit(21, 12), settings.w() - 56, unit(18, 15), INK, 1.1f);
         clip(g, settingsClip); int x = settingsClip.x(), y = settingsClip.y() - settingsScroll, w = settingsClip.w();
         small(g, text("task_name", "任务命名"), x, y, w, 0xff806544, .9f); small(g, text("run_mode", "运行方式"), x, y + unit(51, 44), w, 0xff806544, .9f);
-        int allocation = y + unit(100, 87); g.fill(x, allocation, x + w, allocation + unit(22, 17), 0xfff0e5ce); centered(g, preview ? text("allocation", "启动时分派运行核心") : liveText("execution_pending"), x + 6, allocation, w - 12, unit(22, 17), 0xff806544, .85f);
+        int allocation = y + unit(100, 87); g.fill(x, allocation, x + w, allocation + unit(22, 17), 0xfff0e5ce); centered(g, text("allocation", "启动时分派人形"), x + 6, allocation, w - 12, unit(22, 17), 0xff806544, .85f);
         var check = graph.check();
+        int cost = preview ? check.cost() : cardCount();
         small(g, text("complexity", "复杂度上界"), x, y + unit(163, 137), w - 78, 0xff806544, .9f);
-        rightLabel(g, preview ? check.cost() + " / 4,096" : liveText("pending"), x + w - 78, y + unit(163, 137), 78, 0xff557746, .9f);
-        int meter = y + unit(180, 151); g.fill(x, meter, x + w, meter + 3, 0xffe5d9bf); g.fill(x, meter, x + Math.max(3, (int) (w * Math.min(1, check.cost() / 4096.0))), meter + 3, 0xff829e6c);
+        rightLabel(g, cost + " / " + complexityLimit, x + w - 78, y + unit(163, 137), 78, 0xff557746, .9f);
+        int meter = y + unit(180, 151); g.fill(x, meter, x + w, meter + 3, 0xffe5d9bf);
+        if (cost > 0) g.fill(x, meter, x + Math.max(3, w * Math.min(cost, complexityLimit) / complexityLimit), meter + 3, 0xff829e6c);
         small(g, text("power", "每轮最多耗灵"), x, y + unit(193, 155), w - 64, 0xff806544, .9f);
-        rightLabel(g, preview ? text("power_value", "%s 灵", check.cost() * 2) : liveText("pending"), x + w - 64, y + unit(193, 155), 64, INK, .9f);
+        rightLabel(g, text("power_value", "%s 灵", preview ? cost * 2 : cost), x + w - 64, y + unit(193, 155), 64, INK, .9f);
         g.disableScissor();
         drawScrollbar(g, x + w + 4, settingsClip.y(), 3, settingsClip.h(), settingsScroll, settingsContentHeight());
         int footer = settings.y() + settings.h() - unit(88, 73); g.fill(x, footer, x + w, footer + 1, 0xffcfb98f);
         small(g, readOnly ? text("viewing", "正在查看任务执行版本") : saveStatus == null ? text("saved", "本机草稿已保存") : saveStatus.get(), x, footer + unit(11, 10), w - 48, 0xff806544, .8f);
         rightLabel(g, check.issues().isEmpty() ? text("ready", "可创建") : text("incomplete", "待完善"), x + w - 44, footer + unit(11, 10), 44, check.issues().isEmpty() ? 0xff557746 : 0xffa35f42, .8f);
-        centered(g, preview ? text("create_note", "创建后在「任务」页启动") : liveText("create_note"), x, footer + unit(55, 57), w, 13, INK, .85f);
+        centered(g, text("create_note", "创建后在「任务」页启动"), x, footer + unit(55, 57), w, 13, INK, .85f);
     }
 
     private void drawInputSurface(GuiGraphics g, Surface surface) {
@@ -714,7 +719,7 @@ final class DollGraphEditor extends Screen {
         } else if (modalKind.equals("source") && node != null) { DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow(); label(g, display(node, field), x, y + 12, w, INK); label(g, text("disconnect_tip", "断开后恢复卡片保存的立即值。"), x, y + 43, w, MUTED); }
         else if (modalKind.equals("bindings")) { for (String binding : bindings()) { label(g, "◇  " + displayTarget(binding), x, y, w, INK); y += 28; if (y > modal.y() + modal.h() - 70) break; } }
         else if (modalKind.equals("estimate")) {
-            if (!preview) { label(g, liveText("work_cards", cardCount()), x, y, w, INK); label(g, liveText("execution_pending"), x, y + 30, w, MUTED); }
+            if (!preview) { label(g, liveText("work_cards", cardCount()), x, y, w, INK); label(g, liveText("estimate", cardCount()), x, y + 30, w, MUTED); }
             else { for (DollGraph.Node n : graph.nodes) if (!n.definition().endpoint() && !n.definition().value()) { label(g, title(n.kind) + "  " + (List.of("take", "put").contains(n.kind) ? n.value("count") + " × 2" : "1"), x, y, w, INK); y += 22; if (y > modal.y() + modal.h() - 88) break; } label(g, text("estimate_total", "含流程检查 3 点 · 共 %s 点 · 最多 %s 灵", graph.check().cost(), graph.check().cost() * 2), x, modal.y() + modal.h() - 68, w, MUTED); }
         }
         if (!message.isBlank()) label(g, message, x, modal.y() + modal.h() - 86, w, 0xffbd725f);

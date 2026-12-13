@@ -29,8 +29,12 @@ public class AliceDollEntity extends PathfinderMob implements GeoEntity {
     private static final String APPEARANCE_TAG = "DollAppearance";
     private static final EntityDataAccessor<Integer> DATA_APPEARANCE =
             SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Boolean> DATA_FLIGHT_ANIMATION =
-            SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.BOOLEAN);
+    public enum Presentation { SEATED, FLYING, HOVERING }
+    private static final EntityDataAccessor<Integer> POSE = SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> EPOCH = SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<net.minecraft.core.BlockPos> ANCHOR = SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.BLOCK_POS);
+    private static final EntityDataAccessor<org.joml.Vector3f> OFFSET = SynchedEntityData.defineId(AliceDollEntity.class, EntityDataSerializers.VECTOR3);
+    private static final RawAnimation HOVER = RawAnimation.begin().thenLoop("animation.alice_doll.hover");
     private static final RawAnimation IDLE_SIT =
             RawAnimation.begin().thenLoop("animation.alice_doll.idle_sit");
     private static final RawAnimation FLY =
@@ -55,7 +59,10 @@ public class AliceDollEntity extends PathfinderMob implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_APPEARANCE, 0);
-        builder.define(DATA_FLIGHT_ANIMATION, false);
+        builder.define(POSE, 0);
+        builder.define(EPOCH, 0L);
+        builder.define(ANCHOR, net.minecraft.core.BlockPos.ZERO);
+        builder.define(OFFSET, new org.joml.Vector3f());
     }
 
     /** The full seven-color and four-slot appearance currently used by this doll. */
@@ -70,14 +77,26 @@ public class AliceDollEntity extends PathfinderMob implements GeoEntity {
 
     /** Whether GeckoLib should play the in-flight animation for this projection. */
     public boolean isFlightAnimating() {
-        return this.entityData.get(DATA_FLIGHT_ANIMATION);
+        return entityData.get(POSE) == Presentation.FLYING.ordinal();
     }
 
     /** Set the synchronized presentation state; this does not affect AI or movement. */
     public void setFlightAnimating(boolean flying) {
-        if (this.isFlightAnimating() != flying) {
-            this.entityData.set(DATA_FLIGHT_ANIMATION, flying);
-        }
+        setPresentation(flying ? Presentation.FLYING : Presentation.SEATED);
+    }
+
+    public void setPresentation(Presentation pose) { entityData.set(POSE, pose.ordinal()); }
+
+    public void setThreadAnchor(net.minecraft.world.phys.Vec3 point, long epoch) {
+        var origin = net.minecraft.core.BlockPos.containing(point);
+        entityData.set(ANCHOR, origin);
+        entityData.set(OFFSET, point.subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(origin)).toVector3f());
+        entityData.set(EPOCH, epoch);
+    }
+
+    public net.minecraft.world.phys.Vec3 threadAnchor() {
+        return entityData.get(EPOCH) == 0 ? null : net.minecraft.world.phys.Vec3.atLowerCornerOf(entityData.get(ANCHOR))
+                .add(new net.minecraft.world.phys.Vec3(entityData.get(OFFSET)));
     }
 
     /** Projection entities are disposable; an ordinary summoned doll remains persistent. */
@@ -92,6 +111,7 @@ public class AliceDollEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public void tick() {
+        if (entityData.get(EPOCH) > 0) noPhysics = true;
         if (!this.level().isClientSide && isFlightProjection()
                 && this.level() instanceof ServerLevel serverLevel
                 && !DollFlights.hasActiveLease(serverLevel, this.getUUID())) {
@@ -124,7 +144,11 @@ public class AliceDollEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, "controller", 5,
-                state -> state.setAndContinue(this.isFlightAnimating() ? FLY : IDLE_SIT)));
+                state -> state.setAndContinue(switch (Presentation.values()[entityData.get(POSE)]) {
+                    case SEATED -> IDLE_SIT;
+                    case FLYING -> FLY;
+                    case HOVERING -> HOVER;
+                })));
     }
 
     public enum ColorVariant {

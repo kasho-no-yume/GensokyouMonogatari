@@ -37,10 +37,12 @@ public final class DollTerminalSessions {
     private static final class Viewer {
         final ServerPlayer player; final BlockPos pos; final ResourceLocation dimension; final UUID workshop, session = UUID.randomUUID();
         final Map<UUID, DollWorkshopStatePayload> receipts = new LinkedHashMap<>();
+        final DollWorkshop runtime;
         long heartbeat, sequence, rateTick; int requests;
         Viewer(ServerPlayer player, RitualCoreBlockEntity core) {
             this.player = player; pos = core.getBlockPos().immutable(); dimension = player.serverLevel().dimension().location();
             workshop = ((DollWorkshopState) core.behaviorState()).library().id(); heartbeat = player.serverLevel().getGameTime();
+            runtime = ((DollWorkshopState) core.behaviorState()).runtime();
         }
     }
     private DollTerminalSessions() { }
@@ -48,6 +50,7 @@ public final class DollTerminalSessions {
     public static boolean open(ServerPlayer player, RitualCoreBlockEntity core) {
         if (!accessible(player, core.getBlockPos(), player.serverLevel().dimension().location())) return false;
         DollWorkshopState state = (DollWorkshopState) core.behaviorState(); state.bindContext(core); core.markDirty();
+        if (!state.available()) return false;
         if (!VIEWERS.containsKey(player.getUUID()) && VIEWERS.size() >= 128) return false;
         Viewer viewer = new Viewer(player, core); VIEWERS.put(player.getUUID(), viewer);
         send(viewer, "open", NONE, "", summary(core), ItemStack.EMPTY);
@@ -76,7 +79,7 @@ public final class DollTerminalSessions {
                     if (task == null) { ack(viewer, command, "task_missing", new JsonObject()); return; }
                     JsonObject detail = new JsonObject(); detail.addProperty("id", task.id().toString()); detail.addProperty("version", task.version());
                     detail.addProperty("graph", task.graph()); detail.addProperty("legacy", task.legacy());
-                    detail.addProperty("reason", task.reason()); detail.addProperty("originalBytes", DollTaskGraph.bytes(task.original()));
+                    detail.addProperty("reason", task.legacy() ? task.reason() : ""); detail.addProperty("originalBytes", DollTaskGraph.bytes(task.original()));
                     // Oversized legacy originals are available in bounded pages rather than in every summary.
                     int offset = (int) Math.clamp(command.expected(), 0, task.original().length());
                     int end = Math.min(task.original().length(), offset + 1024);
@@ -90,7 +93,7 @@ public final class DollTerminalSessions {
                 case "doll" -> {
                     int slot = Integer.parseInt(command.data()); List<BlockPos> stands = logicalStands(core);
                     if (slot < 0 || slot >= stands.size() || !player.serverLevel().hasChunkAt(stands.get(slot))) throw new IllegalArgumentException("doll_missing");
-                    ItemStack doll = player.serverLevel().getBlockEntity(stands.get(slot)) instanceof RitualPedestalBlockEntity p ? p.getHeld().copy() : ItemStack.EMPTY;
+                    ItemStack doll = player.serverLevel().getBlockEntity(stands.get(slot)) instanceof RitualPedestalBlockEntity p ? DollJobLedger.contents(p) : ItemStack.EMPTY;
                     if (!(doll.getItem() instanceof DollItem) || !DollItem.uuid(doll).equals(command.task())) throw new IllegalArgumentException("doll_missing");
                     JsonObject detail = new JsonObject(); detail.addProperty("slot", slot); detail.addProperty("id", command.task().toString());
                     send(viewer, "doll", command.request(), "", detail, doll);
@@ -108,8 +111,20 @@ public final class DollTerminalSessions {
                     if (result.success()) { core.markDirty(); broadcast(core); }
                     else if (result.code().equals("conflict")) draft(viewer, library, NONE);
                 }
-                case "start", "continue", "retry" -> ack(viewer, command, library.execution(command.task()).code(), new JsonObject());
-                default -> ack(viewer, command, "execution_pending", new JsonObject());
+                case "start", "pause", "stop", "continue", "retry", "pause_all" -> {
+                    var world = player.serverLevel();
+                    var w = state.runtime();
+                    if (command.data().isEmpty() || command.request().equals(NONE)) throw new IllegalArgumentException("conflict");
+                    var result = w.command(player.getUUID(), command.request(), command.operation(), command.task(),
+                            Integer.parseInt(command.data()), command.expected(), move -> move.target().validateMovement(world, move.nodeId()),
+                            new DollJobLedger.World(world, w));
+                    JsonObject receipt = new JsonObject();
+                    receipt.addProperty("runRevision", result.revision());
+                    if (result.execution() != null) receipt.addProperty("execution", result.execution().toString());
+                    ack(viewer, command, result.code(), receipt);
+                    broadcast(core);
+                }
+                default -> ack(viewer, command, "command_invalid", new JsonObject());
             }
         } catch (RuntimeException error) {
             ack(viewer, command, bounded(error.getMessage() == null ? "command_invalid" : error.getMessage(), 160), new JsonObject());
@@ -133,7 +148,8 @@ public final class DollTerminalSessions {
         if (!accessible(viewer.player, viewer.pos, viewer.dimension)) return null;
         if (viewer.player.serverLevel().getGameTime() - viewer.heartbeat > TTL_TICKS) return null;
         var core = (RitualCoreBlockEntity) viewer.player.serverLevel().getBlockEntity(viewer.pos);
-        return ((DollWorkshopState) core.behaviorState()).library().id().equals(viewer.workshop) ? core : null;
+        var state = (DollWorkshopState) core.behaviorState();
+        return state.available() && state.runtime() == viewer.runtime && state.library().id().equals(viewer.workshop) ? core : null;
     }
     public static boolean accessible(ServerPlayer player, BlockPos pos, ResourceLocation dimension) {
         var level = player.serverLevel();
@@ -180,8 +196,13 @@ public final class DollTerminalSessions {
     public static JsonObject summary(RitualCoreBlockEntity core) {
         DollWorkshopState state = (DollWorkshopState) core.behaviorState(); var library = state.library();
         JsonObject root = new JsonObject(); root.addProperty("revision", library.revision()); root.addProperty("draftRevision", library.draftRevision());
-        root.addProperty("tier", core.activeMatch().level()); root.addProperty("enabled", core.isEnabled());
-        root.addProperty("stored", core.getStored()); root.addProperty("capacity", core.getCapacity()); root.addProperty("executionAvailable", false);
+        var w = state.runtime();
+        boolean ready = state.available();
+        root.addProperty("tier", core.activeMatch().level()); root.addProperty("enabled", ready);
+        root.addProperty("complexityLimit", DollWorkshopState.budget(core.activeMatch().level()));
+        root.addProperty("stored", ready ? w.balance() : 0); root.addProperty("capacity", core.getCapacity()); root.addProperty("executionAvailable", ready);
+        root.addProperty("runRevision", ready ? w.revision : 0);
+        root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
         JsonArray tasks = new JsonArray();
         for (var d : library.definitions().stream().limit(64).toList()) {
@@ -192,7 +213,31 @@ public final class DollTerminalSessions {
             t.addProperty("status", live == null ? d.legacy() ? record.getString("Status") : "UNSTARTED" : live.status().name());
             t.addProperty("spent", live == null ? record.getLong("CostSpent") : live.costSpent());
             t.addProperty("step", live == null ? record.getInt("Pc") : live.pc()); t.addProperty("total", live == null ? record.getInt("TotalSteps") : live.stepCount());
-            t.addProperty("reason", bounded(d.reason(), 64));
+            t.addProperty("reason", d.legacy() ? bounded(d.reason(), 64) : "");
+            if (!d.legacy()) {
+                var job = ready ? w.jobs.get(d.id()) : null;
+                t.addProperty("rev", job == null ? 0 : job.revision);
+                if (job == null) {
+                    try { t.addProperty("total", DollTaskGraph.read(d.graph(), true, dim -> true).workCards()); }
+                    catch (IllegalArgumentException invalid) { t.addProperty("reason", "graph_format"); }
+                } else {
+                    t.addProperty("execution", job.id.toString());
+                    t.addProperty("status", job.status.name());
+                    t.addProperty("reason", job.reason);
+                    t.addProperty("spent", job.spent);
+                    t.addProperty("reserved", job.reserved);
+                    t.addProperty("step", job.step + 1);
+                    t.addProperty("total", job.plan.size());
+                    t.addProperty("node", job.current().nodeId());
+                    t.addProperty("target", job.current().target().coordinates());
+                    t.addProperty("rounds", job.rounds);
+                    if (job.doll != null) {
+                        t.addProperty("doll", job.doll.toString());
+                        var doll = w.assigned(job);
+                        t.addProperty("eta", job.paid ? doll.trip.remainingTicks() : DollJourney.INITIAL.ticks(doll.position().distanceTo(job.current().target().feet())));
+                    }
+                }
+            }
             if (live != null && live.doll() != null && live.stand() != null && core.getLevel().hasChunkAt(live.stand())
                     && core.getLevel().getBlockEntity(live.stand()) instanceof RitualPedestalBlockEntity p && p.isDollWorking()
                     && !List.of(DollWorkshopState.TaskStatus.COMPLETED, DollWorkshopState.TaskStatus.FAILED, DollWorkshopState.TaskStatus.CANCELLED).contains(live.status()))
@@ -204,12 +249,13 @@ public final class DollTerminalSessions {
         for (int slot = 0; slot < Math.min(64, positions.size()); slot++) {
             JsonObject stand = new JsonObject(); stand.addProperty("slot", slot);
             BlockPos pos = positions.get(slot); boolean loaded = core.getLevel().hasChunkAt(pos); stand.addProperty("loaded", loaded);
-            if (loaded && core.getLevel().getBlockEntity(pos) instanceof RitualPedestalBlockEntity p && p.getHeld().getItem() instanceof DollItem) {
-                if (!p.getHeld().has(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get())) {
-                    var initialized = p.getHeld().copy(); DollItem.uuid(initialized); p.setHeld(initialized);
-                }
-                stand.addProperty("id", DollItem.uuid(p.getHeld()).toString()); stand.addProperty("seed", DollItem.appearanceSeed(p.getHeld()));
-                stand.addProperty("busy", p.isDollWorking());
+            var d = ready ? w.dolls.get(pos) : null;
+            if (d != null) {
+                stand.addProperty("id", d.id.toString()); stand.addProperty("seed", d.seed);
+                stand.addProperty("busy", d.assignment != null);
+                stand.addProperty("location", d.location.name());
+                stand.addProperty("custody", d.custody.name());
+                if (d.location == DollDeployment.Location.RETURNING) stand.addProperty("eta", d.trip.remainingTicks());
             }
             stands.add(stand);
         }

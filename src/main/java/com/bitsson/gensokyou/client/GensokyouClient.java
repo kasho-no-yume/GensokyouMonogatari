@@ -84,6 +84,8 @@ public final class GensokyouClient {
             net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         event.registerItem(com.bitsson.gensokyou.client.renderer.CoreOrbItemExtensions.INSTANCE,
                 com.bitsson.gensokyou.registry.ModItems.DANMAKU_WEAPON.get());
+        event.registerItem(com.bitsson.gensokyou.client.renderer.DollItemRenderer.EXTENSION,
+                com.bitsson.gensokyou.registry.ModItems.DOLL.get());
     }
 
     @SubscribeEvent

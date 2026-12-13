@@ -1,0 +1,199 @@
+package com.bitsson.gensokyou.ritual.doll;
+
+import com.bitsson.gensokyou.support.MinecraftTestBootstrap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
+
+import static com.bitsson.gensokyou.ritual.doll.DollExecution.Status;
+import static org.junit.jupiter.api.Assertions.*;
+
+class DollRuntimeTest {
+    @BeforeAll static void bootstrap() { MinecraftTestBootstrap.ensureStarted(); }
+    static final class Site implements DollWorkshop.Environment {
+        boolean ready = true, quota = true, home = true, held;
+        int releases;
+        @Override public boolean checkout(DollDeployment d) {
+            d.custody = DollDeployment.Custody.REMOTE;
+            d.inventory = new CompoundTag();
+            d.inventory.putString("component", "unchanged");
+            return true;
+        }
+        @Override public void checkin(DollDeployment d) {
+            if (!home) return;
+            assertEquals("unchanged", d.inventory.getString("component"));
+            d.custody = DollDeployment.Custody.STAND; d.inventory = null; d.location = DollDeployment.Location.SEATED;
+        }
+        @Override public boolean ready(long chunk) { return ready; }
+        @Override public int request(DollExecution job) { held = quota; return held ? 1 : 0; }
+        @Override public void release(DollExecution job) { if (held) releases++; held = false; }
+        @Override public void display(DollDeployment d, boolean visible) { }
+    }
+    private final Site world = new Site();
+    private final UUID actor = UUID.randomUUID();
+    private DollWorkshop w = new DollWorkshop(new DollTaskLibrary(), BlockPos.ZERO, 3, "T3", 3, 0, () -> {});
+    private UUID task(boolean shift) {
+        return w.library.create(UUID.randomUUID(), w.library.revision(),
+                DollTaskLibraryTest.graph().replace("shift", shift ? "shift" : "once"), dim -> true).taskId();
+    }
+    private DollDeployment deploy(Vec3 home) {
+        var d = new DollDeployment(UUID.randomUUID(), w.id, w.epoch, 42, BlockPos.ZERO, home, 17);
+        w.dolls.put(d.stand, d); return d;
+    }
+    private DollWorkshop.Receipt command(String op, UUID id, long revision) {
+        return w.command(actor, UUID.randomUUID(), op, id, 1, revision, move -> {}, world);
+    }
+    private void ticks(int n) { for (int i = 0; i < n; i++) w.tick(world); }
+    private void reload() {
+        CompoundTag n = w.save(); w = DollWorkshop.load(n, () -> {}); assertEquals(n, w.save());
+    }
+
+    @Test void dormantWorkRetainsMigrationStateAndWakesOnResourcesCommandsAndReformation() {
+        var task = task(false);
+        command("start", task, 0);
+        ticks(1);
+        assertTrue(w.hasWork()); assertFalse(w.needsTick());
+        w.receive(1); assertFalse(w.needsTick());
+        w.receive(1); assertTrue(w.needsTick());
+        ticks(1); assertFalse(w.needsTick());
+        deploy(Vec3.ZERO); assertTrue(w.needsTick());
+        ticks(3);
+        command("pause", task, w.revision); reload();
+        assertTrue(w.hasWork()); assertFalse(w.needsTick());
+        command("continue", task, w.revision); assertTrue(w.needsTick());
+        ticks(1);
+        command("stop", task, w.revision); assertTrue(w.needsTick());
+        world.home = false;
+        for (int i = 0; i < 10 && w.needsTick(); i++) ticks(1);
+        assertEquals(DollDeployment.Location.HOME_PENDING, w.dolls.get(BlockPos.ZERO).location);
+        reload(); assertTrue(w.hasWork()); assertFalse(w.needsTick());
+        world.home = true; w.homeAvailable(); assertTrue(w.needsTick());
+        ticks(1); assertFalse(w.hasWork()); assertFalse(w.needsTick());
+        assertEquals(1, w.balance());
+    }
+
+    @Test void receiptSurvivesRestartAndStaleConcurrentStartCannotDoubleReserve() {
+        UUID task = task(false), request = UUID.randomUUID();
+        var first = w.command(actor, request, "start", task, 1, 0, move -> {}, world);
+        w.receive(2); ticks(1);
+        assertEquals(Status.QUEUED, w.jobs.get(task).status);
+        assertEquals(2, w.balance());
+        deploy(Vec3.ZERO); ticks(25); reload();
+        assertEquals(first, w.command(actor, request, "start", task, 1, 0, move -> fail(), world));
+        assertEquals("conflict", w.command(UUID.randomUUID(), UUID.randomUUID(), "start", task, 1, 0, move -> fail(), world).code());
+        assertEquals(1, w.reserved()); assertEquals(1, w.jobs.get(task).spent); assertEquals(0, w.balance());
+        var paused = command("pause_all", task, w.revision);
+        var position = w.dolls.get(BlockPos.ZERO).position(); reload(); ticks(500);
+        assertEquals(position, w.dolls.get(BlockPos.ZERO).position());
+        assertEquals(Status.PAUSED, w.jobs.get(task).status);
+        command("continue", task, paused.revision()); ticks(1);
+        assertNotEquals(position, w.dolls.get(BlockPos.ZERO).position());
+        w.receive(1_000_000); var stopped = command("stop", task, w.revision);
+        assertEquals("conflict", command("stop", task, stopped.revision()).code());
+        assertEquals(1_000_001, w.settlement()); reload();
+        assertEquals(3, w.extract(3)); assertEquals(999_998, w.balance());
+        assertEquals(0, w.reserved()); assertEquals(1, w.jobs.get(task).spent);
+        assertNotEquals(first.execution(), command("start", task, w.revision).execution());
+    }
+
+    @Test void quotaDoesNotTimeOutAndRetryPreservesAttemptCostAndProgress() {
+        var task = task(false); deploy(new Vec3(120.5, 64, -29.5));
+        command("start", task, 0); ticks(1); assertEquals(Status.WAITING_POWER, w.jobs.get(task).status);
+        w.receive(2); world.ready = world.quota = false; ticks(DollTickets.TIMEOUT_TICKS + 1);
+        assertEquals(Status.WAITING_QUOTA, w.jobs.get(task).status); assertEquals(0, w.jobs.get(task).loadingTicks);
+        world.quota = true; ticks(4); reload(); ticks(DollTickets.TIMEOUT_TICKS - 5);
+        var e = w.jobs.get(task);
+        assertEquals(Status.LOADING, e.status); assertEquals(0, world.releases);
+        ticks(1); assertEquals(Status.BACKOFF, e.status); assertFalse(world.held);
+        ticks(39); assertEquals(Status.BACKOFF, e.status);
+        ticks(DollTickets.TIMEOUT_TICKS); assertEquals(Status.BACKOFF, e.status); assertEquals(2, world.releases);
+        ticks(79); assertEquals(Status.BACKOFF, e.status);
+        ticks(DollTickets.TIMEOUT_TICKS);
+        assertEquals(Status.TIMEOUT, e.status); assertEquals(3, world.releases); assertFalse(world.held);
+        command("retry", task, e.revision); world.ready = true; ticks(1);
+        assertEquals(1, e.attempt); assertEquals(1, e.spent); assertEquals(1, e.step);
+        world.home = false; ticks(1500);
+        assertEquals(Status.COMPLETED, e.status); assertEquals(2, e.spent);
+        var d = w.dolls.get(BlockPos.ZERO); assertNull(d.assignment); assertTrue(d.locked());
+        assertEquals(DollDeployment.Location.HOME_PENDING, d.location);
+        world.home = true; ticks(1); assertFalse(d.locked());
+    }
+
+    @Test void shiftYieldsToQueuedTaskAndReusesFlightInPlace() {
+        var d = deploy(Vec3.ZERO); var first = task(true); var second = task(false);
+        command("start", first, 0); command("start", second, 0); w.receive(4);
+        for (int i = 0; i < 1500 && w.jobs.get(first).rounds == 0; i++) ticks(1);
+        assertEquals(1, w.jobs.get(first).rounds); assertNull(d.assignment); assertTrue(d.locked());
+        Vec3 pos = d.position(); ticks(1);
+        assertEquals(w.jobs.get(second).id, d.assignment); assertEquals(pos, d.trip.origin());
+        ticks(1400); assertEquals(Status.COMPLETED, w.jobs.get(second).status);
+        assertEquals(Status.WAITING_POWER, w.jobs.get(first).status); assertEquals(0, w.settlement());
+    }
+
+    @Test void unknownFormatsAndIncompleteCustodyStayVerbatim() {
+        CompoundTag future = new CompoundTag(); future.putInt("Version", 82); future.putString("Extra", "keep");
+        assertEquals(future, DollJobLedger.load(future, null).save(new CompoundTag(), null));
+        CompoundTag raw = new CompoundTag(); raw.putInt("Version", 1);
+        var records = new CompoundTag(); records.put(w.id.toString(), future.copy()); raw.put("Workshops", records);
+        assertEquals(raw, DollJobLedger.load(raw, null).save(new CompoundTag(), null));
+        var d = deploy(Vec3.ZERO); world.checkout(d); d.custody = DollDeployment.Custody.CHECKOUT;
+        reload(); var missing = d.save(); missing.remove("Stack");
+        assertThrows(IllegalArgumentException.class, () -> DollDeployment.load(missing));
+        d.custody = DollDeployment.Custody.CHECKIN;
+        assertEquals(d.save(), DollDeployment.load(d.save()).save());
+    }
+
+    private static DollTickets.Demand demand(UUID workshop, long chunk) {
+        return new DollTickets.Demand(new DollTickets.Owner(null, workshop, 7), chunk, UUID.randomUUID());
+    }
+
+    @Test void ticketBudgetAlternatesWorkshopsAndCountsTimeFromGrant() {
+        var budget = new DollTickets.Budget();
+        var a = UUID.randomUUID(); var b = UUID.randomUUID();
+        var a1 = demand(a, 1); var a2 = demand(a, 2); var a3 = demand(a, 3);
+        var b1 = demand(b, 4); var b2 = demand(b, 5);
+        for (var d : List.of(a1, a2, a3, b1, b2)) assertEquals(0, budget.request(d));
+        assertEquals(List.of(a1), budget.allocate(t -> false));
+        assertEquals(0, budget.request(a2));
+        assertEquals(List.of(b1), budget.allocate(t -> false));
+        assertEquals(List.of(a2), budget.allocate(t -> false));
+        assertEquals(List.of(b2), budget.allocate(t -> false));
+        assertEquals(List.of(a3), budget.allocate(t -> false));
+        assertEquals(5, budget.request(a1)); // The dimension scheduler skipped four visits.
+        assertEquals(1, budget.request(a3)); // Four ticks in the queue did not count.
+        assertTrue(budget.allocate(t -> false).isEmpty());
+        assertEquals(1, budget.request(a1));
+    }
+
+    @Test void fullBudgetStillSharesTicketsAndReleasesOnlyTheLastEpochAndOwner() {
+        var budget = new DollTickets.Budget();
+        var a = UUID.randomUUID();
+        var first = demand(a, 0);
+        for (int i = 0; i < DollTickets.MAX_HELD; i++) {
+            var d = i == 0 ? first : demand(a, i);
+            budget.request(d);
+            assertEquals(List.of(d), budget.allocate(t -> false));
+        }
+        var blocked = demand(a, 100);
+        var newEpoch = new DollTickets.Demand(new DollTickets.Owner(null, a, 8), 0, UUID.randomUUID());
+        var other = demand(UUID.randomUUID(), 0);
+        var canceled = demand(UUID.randomUUID(), 101);
+        var ready = demand(UUID.randomUUID(), 102);
+        for (var d : List.of(blocked, newEpoch, other, canceled, ready)) budget.request(d);
+        assertFalse(budget.release(canceled));
+        assertEquals(List.of(other), budget.allocate(t -> t.chunk() == 102));
+        assertEquals(1, budget.request(newEpoch));
+        assertFalse(budget.release(first));
+        assertTrue(budget.release(newEpoch));
+        assertTrue(budget.allocate(t -> false).isEmpty());
+        assertTrue(budget.release(other));
+        assertEquals(List.of(blocked), budget.allocate(t -> false));
+        assertTrue(budget.release(blocked));
+        assertTrue(budget.allocate(t -> false).isEmpty());
+    }
+}

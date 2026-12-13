@@ -1,8 +1,10 @@
 package com.bitsson.gensokyou.item;
 
 import com.bitsson.gensokyou.registry.ModDataComponents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 import java.util.UUID;
 
@@ -12,12 +14,26 @@ public final class DollItem extends Item {
         super(properties.stacksTo(1));
     }
 
+    /** Creative catalogue entries are templates. Each stack acquired on the server gets its own identity. */
+    public ItemStack catalogueSample() {
+        return super.getDefaultInstance();
+    }
+
+    public static ItemStack creativeDeploymentCopy(ItemStack sample) {
+        if (!(sample.getItem() instanceof DollItem)) return sample.copyWithCount(1);
+        long seed = appearanceSeed(sample);
+        ItemStack copy = new ItemStack(sample.getItem());
+        copy.set(ModDataComponents.DOLL_IDENTITY.get(), new DollIdentity(UUID.randomUUID(), seed));
+        DollInventory.EMPTY.save(copy);
+        return copy;
+    }
+
     @Override
-    public ItemStack getDefaultInstance() {
-        ItemStack stack = super.getDefaultInstance();
-        identity(stack);
-        DollInventory.EMPTY.save(stack);
-        return stack;
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide) {
+            identity(stack);
+            if (!stack.has(ModDataComponents.DOLL_INVENTORY.get())) DollInventory.EMPTY.save(stack);
+        }
     }
 
     /** Returns the stable id, lazily initializing legacy/command-created dolls. */
@@ -67,6 +83,7 @@ public final class DollItem extends Item {
         if (identity == null) {
             identity = new DollIdentity(UUID.randomUUID(), java.util.concurrent.ThreadLocalRandom.current().nextLong());
             doll.set(ModDataComponents.DOLL_IDENTITY.get(), identity);
+            if (!doll.has(ModDataComponents.DOLL_INVENTORY.get())) DollInventory.EMPTY.save(doll);
         }
         return identity;
     }

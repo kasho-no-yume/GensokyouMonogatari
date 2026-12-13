@@ -6,6 +6,7 @@ import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.client.screen.DollEditorScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
+import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.google.gson.GsonBuilder;
@@ -40,6 +41,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -53,6 +55,7 @@ public final class DollTerminalAcceptance {
     private static final Map<String, Object> REPORT = new LinkedHashMap<>();
     private static CompletableFuture<Void> languageReload;
     private static boolean launched, done;
+    private static boolean runtimeCheckRequested, runtimeReloadCheckRequested, runtimeReloadCheckComplete;
     private static int stage, age;
     private static String expectedGraph;
     private static DollEditorScreen originalScreen;
@@ -91,7 +94,7 @@ public final class DollTerminalAcceptance {
                 mc.options.pauseOnLostFocus = false;
                 mc.options.guiScale().set(2);
                 mc.options.renderDistance().set(4);
-                mc.options.simulationDistance().set(4);
+                mc.options.simulationDistance().set(6);
                 mc.options.save();
                 mc.resizeDisplay();
                 var rules = new GameRules();
@@ -103,7 +106,12 @@ public final class DollTerminalAcceptance {
                                 .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
                 return;
             }
-            if (mc.player == null || mc.level == null || ++age < 50) return;
+            if (mc.player == null || mc.level == null) return;
+            if (PHASE.equals("visual") || PHASE.equals("hands")) {
+                if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
+                return;
+            }
+            if (++age < 50) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
@@ -132,6 +140,13 @@ public final class DollTerminalAcceptance {
                         for (int slot : new int[]{0, 3, 15}) {
                             var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(slot));
                             var doll = ModItems.DOLL.get().getDefaultInstance();
+                            if (slot == 0 && PHASE.equals("controls")) {
+                                long seed = 0;
+                                while (com.bitsson.gensokyou.entity.AliceDollEntity.Appearance.randomFor(new UUID(0, seed)).color()
+                                        != com.bitsson.gensokyou.entity.AliceDollEntity.ColorVariant.SILVER) seed++;
+                                doll.set(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get(),
+                                        new com.bitsson.gensokyou.item.DollIdentity(UUID.randomUUID(), seed));
+                            }
                             if (!PHASE.equals("baseline")) {
                                 var tool = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
                                 tool.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Actual inventory"));
@@ -166,7 +181,7 @@ public final class DollTerminalAcceptance {
                 }
                 case 7 -> openTarget(mc);
                 case 8 -> {
-                    enter(mc, graphScreen(mc), parameter(mc), "120, 64, -30");
+                    enter(mc, graphScreen(mc), parameter(mc), PHASE.equals("runtime") ? "10000, 64, -30" : "120, 64, -30");
                     clickGraph(mc, "apply"); expectedGraph = terminal(mc).graphSnapshot();
                     clickGraph(mc, "create");
                 }
@@ -246,7 +261,7 @@ public final class DollTerminalAcceptance {
                         var stand = (RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().get(3));
                         ItemStack doll = stand.getHeld().copy();
                         com.bitsson.gensokyou.item.DollInventory.load(doll).with(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 19)).save(doll);
-                        stand.setHeld(doll); core.receive(5);
+                        stand.takeHeld(); stand.setHeld(doll); core.receive(5);
                     });
                 }
                 case 22 -> {
@@ -259,14 +274,47 @@ public final class DollTerminalAcceptance {
                     mc.getSingleplayerServer().execute(() -> {
                         var world = mc.getSingleplayerServer().overworld(); var core = (RitualCoreBlockEntity) world.getBlockEntity(AT);
                         var dollItem = ModItems.DOLL.get().getDefaultInstance();
+                        if (PHASE.equals("controls")) {
+                            long seed = 0;
+                            while (com.bitsson.gensokyou.entity.AliceDollEntity.Appearance.randomFor(new UUID(0, seed)).color()
+                                    != com.bitsson.gensokyou.entity.AliceDollEntity.ColorVariant.VIOLET) seed++;
+                            dollItem.set(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get(),
+                                    new com.bitsson.gensokyou.item.DollIdentity(UUID.randomUUID(), seed));
+                        }
                         com.bitsson.gensokyou.item.DollInventory.EMPTY.with(0, new ItemStack(net.minecraft.world.item.Items.EMERALD, 5)).save(dollItem);
-                        ((RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().get(3))).setHeld(dollItem);
+                        var stand = (RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().get(3));
+                        stand.takeHeld(); stand.setHeld(dollItem);
                     });
                 }
                 case 23 -> {
                     var doll = (ItemStack) ((Map<?, ?>) field(terminal(mc), "dollDetails")).get(4);
                     require(doll != null && com.bitsson.gensokyou.item.DollInventory.load(doll).get(0).is(net.minecraft.world.item.Items.EMERALD), "Replacement doll retained stale inventory");
-                    REPORT.put("selectedDollInventoryAndReplacementRefresh", "PASS"); finish(mc);
+                    REPORT.put("selectedDollInventoryAndReplacementRefresh", "PASS");
+                    if (PHASE.equals("runtime") || PHASE.equals("controls")) startFirstTask(mc);
+                    else finish(mc);
+                }
+                case 24 -> {
+                    if (PHASE.equals("controls")) {
+                        capture(mc, "violet-replacement");
+                        require(terminal(mc) == originalScreen, "Run receipt reset the screen");
+                        var hits = (java.util.List<?>) field(terminal(mc), "coreHits");
+                        clickBox(mc, field(hits.stream().filter(v -> number(v, "number") == 1).findFirst().orElseThrow(), "box"));
+                        require(!((Map<?, ?>) field(terminal(mc), "dollDetails")).containsKey(1), "Unrequested inventory was fabricated");
+                    } else if (!runtimeCheckRequested) captureRuntimeCheckpoint(mc);
+                }
+                case 25 -> {
+                    var doll = (ItemStack) ((Map<?, ?>) field(terminal(mc), "dollDetails")).get(1);
+                    var stand = summary(mc).getAsJsonArray("stands").get(0).getAsJsonObject();
+                    require(doll != null && stand.get("custody").getAsString().equals("REMOTE")
+                            && DollItem.uuid(doll).toString().equals(stand.get("id").getAsString())
+                            && DollItem.getSlot(doll, 0).getCount() == 17 && DollItem.getSlot(doll, 10).getCount() == 7
+                            && DollItem.getSlot(doll, 9).getHoverName().getString().equals("Actual inventory"), "Lost remote component inventory");
+                    capture(mc, "silver-remote"); click(mc, "gui.gensokyou.doll_terminal.pause_all");
+                }
+                case 26 -> {
+                    require(summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject().get("status").getAsString().equals("PAUSED"), "Pause all button rejected");
+                    require(terminal(mc) == originalScreen && number(terminal(mc), "selectedDoll") == 1, "Pause reset selection");
+                    capture(mc, "paused"); REPORT.put("silverRemoteAndPauseAll", "PASS"); finish(mc);
                 }
                 default -> throw new IllegalStateException("Unknown acceptance stage");
             }
@@ -358,7 +406,14 @@ public final class DollTerminalAcceptance {
                 var root = JsonParser.parseString(terminal(mc).graphSnapshot()).getAsJsonObject();
                 var move = root.getAsJsonArray("nodes").asList().stream().map(v -> v.getAsJsonObject()).filter(n -> n.get("kind").getAsString().equals("move")).findFirst().orElseThrow();
                 var target = com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(move.getAsJsonObject("values").getAsJsonObject("target"));
-                require(target.pos().equals(new BlockPos(120, 64, -30)) && target.dimension().toString().equals("minecraft:overworld"), "Disk reload changed absolute target");
+                JsonObject checkpoint = runtimeCheckpoint(mc);
+                int expectedX = checkpoint == null ? 120 : 10_000;
+                require(target.pos().equals(new BlockPos(expectedX, 64, -30)) && target.dimension().toString().equals("minecraft:overworld"), "Disk reload changed absolute target");
+                if (checkpoint != null && !runtimeReloadCheckComplete) {
+                    if (!runtimeReloadCheckRequested) checkRuntimeReload(mc, checkpoint);
+                    stage = 2;
+                    return;
+                }
                 REPORT.put("actualWorldSaveReload", "PASS"); click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
             }
             case 3 -> { capture(mc, "disk-reload"); }
@@ -380,6 +435,98 @@ public final class DollTerminalAcceptance {
         terminal(mc).receive(new com.bitsson.gensokyou.network.DollWorkshopStatePayload(opened.dimension(), opened.pos(), opened.workshop(), opened.session(), sequence + 100,
                 "ack", UUID.randomUUID(), "created", receipt.toString(), ItemStack.EMPTY));
         require(summary(mc).equals(before) && (long) field(connection, "sequence") == sequence, "Delayed or unrelated payload overwrote the current view");
+    }
+
+    private static void startFirstTask(Minecraft mc) {
+        JsonObject task = summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject();
+        var opened = (com.bitsson.gensokyou.network.DollWorkshopStatePayload)
+                field(field(terminal(mc), "connection"), "opened");
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.bitsson.gensokyou.network.DollWorkshopSubmitPayload(opened.session(), opened.workshop(),
+                        UUID.randomUUID(), "start", UUID.fromString(task.get("id").getAsString()),
+                        task.get("rev").getAsLong(), Integer.toString(task.get("version").getAsInt())));
+    }
+
+    private static Path runtimeCheckpointPath(Minecraft mc) {
+        return mc.gameDirectory.toPath().resolve("doll-terminal-runtime-expected.json");
+    }
+
+    private static JsonObject runtimeCheckpoint(Minecraft mc) throws Exception {
+        Path path = runtimeCheckpointPath(mc);
+        return Files.exists(path) ? JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject() : null;
+    }
+
+    private static void captureRuntimeCheckpoint(Minecraft mc) {
+        runtimeCheckRequested = true;
+        mc.getSingleplayerServer().execute(() -> {
+            try {
+                var serverPlayer = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                var level = serverPlayer.serverLevel();
+                var core = (RitualCoreBlockEntity) level.getBlockEntity(AT);
+                var snapshot = com.bitsson.gensokyou.ritual.doll.DollTerminalSessions.summary(core);
+                JsonObject task = snapshot.getAsJsonArray("tasks").get(0).getAsJsonObject();
+                require(task.get("status").getAsString().equals("RUNNING") && task.get("spent").getAsLong() == 1,
+                        "Runtime checkpoint is not a paid in-flight execution: " + task);
+                require(snapshot.get("stored").getAsLong() == 123483L && snapshot.get("reserved").getAsLong() == 0,
+                        "Runtime checkpoint spirit balance is not settled at one spent node");
+                var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(0));
+                ItemStack doll = com.bitsson.gensokyou.ritual.doll.DollJobLedger.contents(stand);
+                var inventory = com.bitsson.gensokyou.item.DollInventory.load(doll);
+                require(stand.dollSeal() != null && stand.locked(), "Remote doll custody was not sealed before save");
+                require(inventory.get(0).is(net.minecraft.world.item.Items.DIAMOND) && inventory.get(0).getCount() == 17
+                                && inventory.get(9).is(net.minecraft.world.item.Items.DIAMOND_SWORD)
+                                && inventory.get(10).is(net.minecraft.world.item.Items.TORCH) && inventory.get(10).getCount() == 7,
+                        "Runtime checkpoint inventory components are incomplete");
+                JsonObject expected = new JsonObject();
+                expected.addProperty("task", task.get("id").getAsString());
+                expected.addProperty("execution", task.get("execution").getAsString());
+                expected.addProperty("spent", task.get("spent").getAsLong());
+                expected.addProperty("stored", snapshot.get("stored").getAsLong());
+                expected.addProperty("eta", task.get("eta").getAsLong());
+                expected.addProperty("doll", DollItem.uuid(doll).toString());
+                Files.writeString(runtimeCheckpointPath(mc), new GsonBuilder().setPrettyPrinting().create().toJson(expected), StandardCharsets.UTF_8);
+                mc.execute(() -> {
+                    try {
+                        REPORT.put("runtimeCheckpoint", "PASS"); capture(mc, "runtime-in-flight"); finish(mc);
+                    } catch (Exception error) { fail(mc, error); }
+                });
+            } catch (Throwable error) { mc.execute(() -> fail(mc, error)); }
+        });
+    }
+
+    private static void checkRuntimeReload(Minecraft mc, JsonObject expected) {
+        runtimeReloadCheckRequested = true;
+        mc.getSingleplayerServer().execute(() -> {
+            try {
+                var serverPlayer = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                var level = serverPlayer.serverLevel();
+                var core = (RitualCoreBlockEntity) level.getBlockEntity(AT);
+                var snapshot = com.bitsson.gensokyou.ritual.doll.DollTerminalSessions.summary(core);
+                JsonObject task = snapshot.getAsJsonArray("tasks").get(0).getAsJsonObject();
+                require(task.get("id").getAsString().equals(expected.get("task").getAsString())
+                                && task.get("execution").getAsString().equals(expected.get("execution").getAsString())
+                                && task.get("status").getAsString().equals("RUNNING")
+                                && task.get("spent").getAsLong() == expected.get("spent").getAsLong(),
+                        "Server restart changed the in-flight execution identity or cost");
+                require(snapshot.get("stored").getAsLong() == expected.get("stored").getAsLong()
+                                && task.get("eta").getAsLong() < expected.get("eta").getAsLong(),
+                        "Server restart changed the balance or failed to resume elapsed flight progress");
+                var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(0));
+                JsonObject standState = snapshot.getAsJsonArray("stands").get(0).getAsJsonObject();
+                ItemStack doll = com.bitsson.gensokyou.ritual.doll.DollJobLedger.contents(stand);
+                var inventory = com.bitsson.gensokyou.item.DollInventory.load(doll);
+                require(standState.get("custody").getAsString().equals("REMOTE") && stand.locked()
+                                && DollItem.uuid(doll).toString().equals(expected.get("doll").getAsString()),
+                        "Server restart changed doll identity or custody ownership");
+                require(inventory.get(0).is(net.minecraft.world.item.Items.DIAMOND) && inventory.get(0).getCount() == 17
+                                && inventory.get(9).is(net.minecraft.world.item.Items.DIAMOND_SWORD)
+                                && inventory.get(10).is(net.minecraft.world.item.Items.TORCH) && inventory.get(10).getCount() == 7,
+                        "Server restart changed the authoritative eleven-slot inventory");
+                mc.execute(() -> {
+                    runtimeReloadCheckComplete = true; REPORT.put("runtimeProgressInventoryBalanceResume", "PASS");
+                });
+            } catch (Throwable error) { mc.execute(() -> fail(mc, error)); }
+        });
     }
 
     private static void capture(Minecraft mc, String page) {

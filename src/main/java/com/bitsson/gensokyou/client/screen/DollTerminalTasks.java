@@ -14,7 +14,7 @@ final class DollTerminalTasks {
     record Task(int id, UUID serverId, int version, String name, boolean translatedName, boolean shift,
                 String source, String state, String detailKey, int core, int step, int total, long spent,
                 boolean legacy, List<Event> events) {
-        boolean occupiesCore() { return core > 0 && List.of("running", "waiting", "attention").contains(state); }
+        boolean occupiesCore() { return core > 0 && List.of("running", "waiting", "attention", "paused").contains(state); }
         boolean canStart() { return List.of("stopped", "completed", "cancelled").contains(state); }
         String primaryAction() {
             if (!translatedName && serverId != null) return "select";
@@ -22,7 +22,15 @@ final class DollTerminalTasks {
                 case "stopped", "completed", "cancelled" -> "start"; default -> "select"; };
         }
         List<String> actions() {
-            if (serverId != null) return legacy ? List.of("graph", "log") : List.of("start", "edit", "log");
+            if (serverId != null) {
+                if (legacy) return List.of("graph", "log");
+                return switch (state) {
+                    case "running", "waiting", "queued" -> List.of("pause", "stop", "log");
+                    case "attention" -> List.of("retry", "stop", "log");
+                    case "paused" -> List.of("continue", "stop", "log");
+                    default -> List.of("start", "edit", "log");
+                };
+            }
             if (List.of("running", "waiting", "attention").contains(state)) return List.of("pause", "stop", "log");
             return switch (state) { case "paused" -> List.of("continue", "stop", "log"); case "queued" -> List.of("stop", "log");
                 case "stopped", "cancelled" -> List.of("start", "edit", "log"); case "completed" -> List.of("start", "log"); default -> List.of("log"); };
@@ -48,14 +56,15 @@ final class DollTerminalTasks {
                 if (stand.has("id") && stand.get("id").getAsString().equals(t.get("doll").getAsString())) core = stand.get("slot").getAsInt() + 1;
             }
             String status = switch (t.get("status").getAsString()) {
-                case "RUNNING" -> "running"; case "WAITING" -> "waiting"; case "QUEUED" -> "queued";
-                case "WAITING_OWNER", "WAITING_POWER", "FAILED", "PAUSED_RECOVERY" -> "attention";
-                case "COMPLETED" -> "completed"; case "CANCELLED" -> "cancelled"; default -> "stopped";
+                case "RUNNING" -> "running"; case "WAITING", "WAITING_POWER", "LOADING", "WAITING_QUOTA", "BACKOFF" -> "waiting";
+                case "QUEUED" -> "queued"; case "PAUSED" -> "paused";
+                case "WAITING_OWNER", "FAILED", "TIMEOUT", "PAUSED_RECOVERY" -> "attention";
+                case "COMPLETED" -> "completed"; case "STOPPED", "CANCELLED", "INTERRUPTED" -> "cancelled"; default -> "stopped";
             };
             boolean legacy = t.get("legacy").getAsBoolean();
             next.add(new Task(handle, id, t.get("version").getAsInt(), t.get("name").getAsString(), false,
                     t.get("mode").getAsString().equals("shift"), graphs.getOrDefault(handle, ""), status,
-                    "gui.gensokyou.doll_terminal.live." + (legacy ? "legacy" : "execution_pending"), core,
+                    "gui.gensokyou.doll_terminal.live." + (legacy ? "legacy" : "run." + t.get("status").getAsString().toLowerCase(java.util.Locale.ROOT)), core,
                     t.get("step").getAsInt(), t.get("total").getAsInt(), t.get("spent").getAsLong(), legacy, List.of()));
         }
         tasks = List.copyOf(next);
@@ -75,7 +84,11 @@ final class DollTerminalTasks {
     int idleCount() { return Math.max(0, coreCount() - busyCount()); }
     int count(String filter) { return (int) all().stream().filter(t -> DollLocalTasks.matches(t.state(), filter)).count(); }
     void setDeployment(long mask) { if (rehearsal != null) rehearsal.setDeployment(mask); }
-    boolean canPauseAll() { return rehearsal != null && rehearsal.canPauseAll(); }
+    boolean canPauseAll() { return rehearsal != null ? rehearsal.canPauseAll() : tasks.stream().anyMatch(t -> t.actions().contains("pause")); }
+    JsonObject run(Task task) {
+        return summary.getAsJsonArray("tasks").asList().stream().map(e -> e.getAsJsonObject())
+                .filter(t -> t.get("id").getAsString().equals(task.serverId().toString())).findFirst().orElseThrow();
+    }
     int pauseAll() { return rehearsal == null ? 0 : rehearsal.pauseAll(); }
     Task create(String name, boolean shift, String source, int steps) {
         if (rehearsal == null) throw new IllegalStateException("Server acknowledgement required");

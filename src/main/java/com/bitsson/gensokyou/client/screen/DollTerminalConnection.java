@@ -40,7 +40,7 @@ final class DollTerminalConnection {
         var packet = new DollWorkshopSubmitPayload(opened.session(), opened.workshop(), request, operation, task, expected, data);
         PacketDistributor.sendToServer(packet);
         if (!java.util.List.of("heartbeat", "close", "draft", "task", "doll").contains(operation)) operations.put(request, operation);
-        if (operation.equals("save") || operation.equals("create")) pending.put(request, packet);
+        if (operations.containsKey(request)) pending.put(request, packet);
         return request;
     }
     void tick(String current, boolean stable) {
@@ -72,11 +72,13 @@ final class DollTerminalConnection {
             if (payload.code().equals("saved")) {
                 confirmed = sending; draftRevision = JsonParser.parseString(payload.json()).getAsJsonObject().get("revision").getAsLong(); notice = "saved";
             } else { conflict = payload.code().equals("conflict"); rejected = sending; notice = payload.code(); }
-        } else if (operation != null) notice = payload.code();
+        } else if (operation != null) notice = payload.code().equals("conflict") && !operation.equals("create")
+                ? "run_conflict" : payload.code();
     }
     String statusText() {
         String code = notice.contains(":") ? notice.substring(0, notice.indexOf(':')) : notice;
-        return Component.translatableWithFallback("gui.gensokyou.doll_terminal.live." + code, notice).getString();
+        return Component.translatableWithFallback("gui.gensokyou.doll_terminal.live." + code, notice).getString()
+                + (notice.contains(":") ? " · " + notice.substring(notice.indexOf(':') + 1) : "");
     }
     void close() { if (valid) send("close", DollWorkshopSubmitPayload.NONE, 0, ""); valid = false; }
     boolean awaiting(UUID request) { return operations.containsKey(request); }

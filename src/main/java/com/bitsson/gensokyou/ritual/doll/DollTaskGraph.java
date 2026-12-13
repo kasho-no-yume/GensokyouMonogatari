@@ -19,7 +19,7 @@ public final class DollTaskGraph {
     public static final int MAX_BYTES = 8128;
     public static final int MAX_NODES = 32;
     public static final List<String> EDITABLE_KINDS = List.of("move");
-    public static final boolean EXECUTION_AVAILABLE = false;
+    public static final boolean EXECUTION_AVAILABLE = true;
 
     public record Node(String id, String kind, double x, double y, JsonObject values) {
         public Node { values = values.deepCopy(); }
@@ -44,6 +44,30 @@ public final class DollTaskGraph {
     public List<Edge> edges() { return edges; }
     public List<DollWorldTarget> targets() { return targets; }
     public int workCards() { return (int) nodes.stream().filter(n -> n.kind().equals("move")).count(); }
+
+    public record Move(String nodeId, DollWorldTarget target) { }
+
+    /** Compile an immutable movement plan from the published document, in flow order. */
+    public static List<Move> compileMovement(String source, Predicate<ResourceLocation> dimensions) {
+        return read(source, true, dimensions).movement();
+    }
+
+    List<Move> movement() {
+        Map<String, Node> byId = new HashMap<>();
+        Map<String, String> next = new HashMap<>();
+        for (Node node : nodes) byId.put(node.id(), node);
+        for (Edge edge : edges) next.put(edge.from(), edge.to());
+
+        String start = nodes.stream().filter(node -> node.kind().equals("start")).findFirst().orElseThrow().id();
+        List<Move> plan = new ArrayList<>();
+        for (String id = next.get(start); id != null; id = next.get(id)) {
+            Node node = byId.get(id);
+            if (node.kind().equals("move")) {
+                plan.add(new Move(id, DollWorldTarget.read(node.values().getAsJsonObject("target"))));
+            }
+        }
+        return List.copyOf(plan);
+    }
 
     /** Drafts may be unfinished; publishing additionally requires one complete linear flow. */
     public static DollTaskGraph read(String source, boolean publish, Predicate<ResourceLocation> dimensions) {

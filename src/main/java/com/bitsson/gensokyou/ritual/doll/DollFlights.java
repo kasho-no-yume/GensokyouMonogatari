@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.registry.ModEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -34,6 +35,48 @@ public final class DollFlights {
     /** Calls are made from the server tick thread; weak keys avoid retaining unloaded dimensions. */
     private static final Map<ServerLevel, Map<UUID, Lease>> LEASES = new WeakHashMap<>();
     private static final Map<ServerLevel, Long> LAST_SWEEP = new WeakHashMap<>();
+    private static final Map<ServerLevel, java.util.Set<UUID>> ACTIVE = new WeakHashMap<>();
+
+    @SubscribeEvent public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        ACTIVE.clear(); LEASES.clear(); LAST_SWEEP.clear();
+    }
+
+    static void present(ServerLevel level, DollDeployment d, boolean visible) {
+        Vec3 point = d.position();
+        var active = ACTIVE.computeIfAbsent(level, ignored -> new java.util.HashSet<>());
+        var chunk = new ChunkPos(BlockPos.containing(point));
+        if (!visible || !DollTickets.ready(level, chunk.toLong())
+                || level.getChunkSource().chunkMap.getPlayers(chunk, false).stream().noneMatch(p -> p.distanceToSqr(point) < 96 * 96)) {
+            if (active.remove(d.projection)) {
+                Entity entity = level.getEntity(d.projection);
+                if (entity != null && isProjection(entity, d.projection)) entity.discard();
+            }
+            return;
+        }
+        Entity entity = level.getEntity(d.projection);
+        AliceDollEntity projection;
+        if (entity == null) {
+            projection = createProjection(level, BlockPos.containing(d.home), d.stand, d.seed, d.projection);
+            if (projection == null) return;
+            projection.setPos(point);
+            projection.setThreadAnchor(d.home, d.epoch);
+            active.add(d.projection);
+            if (!level.addFreshEntity(projection)) { active.remove(d.projection); return; }
+        } else if (entity instanceof AliceDollEntity found && isProjection(entity, d.projection)) {
+            projection = found;
+            active.add(d.projection);
+        } else return;
+        projection.noPhysics = true;
+        projection.setDeltaMovement(Vec3.ZERO);
+        projection.setPos(point);
+        Vec3 direction = d.trip.destination().subtract(d.trip.origin());
+        float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        projection.setYRot(yaw);
+        projection.setYBodyRot(yaw);
+        projection.setYHeadRot(yaw);
+        projection.setPresentation(d.location == DollDeployment.Location.HOVERING || d.trip.elapsedTicks() == 0
+                ? AliceDollEntity.Presentation.HOVERING : AliceDollEntity.Presentation.FLYING);
+    }
 
     private DollFlights() {
     }
@@ -60,6 +103,7 @@ public final class DollFlights {
 
     /** A projection's own tick uses this targeted check to retire unleased loaded orphans. */
     public static boolean hasActiveLease(ServerLevel level, UUID projectionId) {
+        if (ACTIVE.getOrDefault(level, java.util.Set.of()).contains(projectionId)) return true;
         Map<UUID, Lease> leases = LEASES.get(level);
         if (leases == null) {
             return false;
@@ -74,6 +118,8 @@ public final class DollFlights {
      */
     public static boolean approach(ServerLevel level, BlockPos core, BlockPos stand, UUID doll,
                                    long seed, BlockPos target) {
+        if (level.hasChunkAt(stand) && level.getBlockEntity(stand) instanceof RitualPedestalBlockEntity source
+                && (source.dollSeal() != null || DollJobLedger.workshop(source) != null)) return false;
         BlockPos stableCore = core.immutable();
         BlockPos stableStand = stand.immutable();
         if (!level.hasChunkAt(stableStand)
@@ -100,7 +146,7 @@ public final class DollFlights {
         } else if (existing != null) {
             // A deterministic UUID collision must never delete or take over an unrelated entity.
             leases.remove(projectionId);
-            pedestal.setDollWorking(false);
+            if (pedestal.dollSeal() == null) pedestal.setDollWorking(false);
             return false;
         } else {
             projection = createProjection(level, stableCore, stableStand, seed, projectionId);
@@ -166,7 +212,7 @@ public final class DollFlights {
         }
         if (level.hasChunkAt(stableStand)
                 && level.getBlockEntity(stableStand) instanceof RitualPedestalBlockEntity pedestal) {
-            pedestal.setDollWorking(false);
+            if (pedestal.dollSeal() == null) pedestal.setDollWorking(false);
         }
     }
 
@@ -245,7 +291,7 @@ public final class DollFlights {
     private static void unlockStand(ServerLevel level, BlockPos stand) {
         if (level.hasChunkAt(stand)
                 && level.getBlockEntity(stand) instanceof RitualPedestalBlockEntity pedestal) {
-            pedestal.setDollWorking(false);
+            if (pedestal.dollSeal() == null) pedestal.setDollWorking(false);
         }
     }
 

@@ -103,6 +103,19 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
             poseStack.translate(.5 + slot.x() / 16 - link.offset().getX() + movement.x / 16,
                     slot.y() / 16 - link.offset().getY() + movement.y / 16,
                     .5 + slot.z() / 16 - link.offset().getZ() + movement.z / 16);
+            if (blockEntity.dollSlot() && held.getItem() instanceof DollItem) {
+                // Unkeyed offerings normally spin. Seated dolls face the conductor at the rotated layout origin.
+                float seatedYaw = bone.tracks().containsKey("rotation") ? yaw - 90F * turns
+                        : (float) Math.toDegrees(Math.atan2(-slot.x(), -slot.z()));
+                poseStack.mulPose(Axis.YP.rotationDegrees(seatedYaw));
+                poseStack.translate(-.5, -SURFACE_Y, -.5);
+                if (dollWorking) {
+                    dollRenderCache.remove(blockEntity);
+                    renderSilk(poseStack, bufferSource, level.getGameTime() + partialTick, held);
+                } else renderDoll(blockEntity, held, level, partialTick, poseStack, bufferSource, packedLight);
+                poseStack.popPose();
+                return;
+            }
             poseStack.mulPose(Axis.YP.rotationDegrees(yaw - 90F * turns));
             poseStack.scale(.48f,.48f,.48f);
             Minecraft.getInstance().getItemRenderer().renderStatic(held, ItemDisplayContext.FIXED,
@@ -115,7 +128,7 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
         if (dollWorking) {
             ANIM.remove(pos);
             dollRenderCache.remove(blockEntity);
-            renderSilk(poseStack, bufferSource, time);
+            renderSilk(poseStack, bufferSource, time, held);
             return;
         }
 
@@ -201,9 +214,11 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
         AliceDollEntity projection = entry.entity();
         projection.tickCount = (int) (clientLevel.getGameTime() & 0x7FFFFFFFL);
         int light = LevelRenderer.getLightColor(clientLevel, pos.above());
-        Minecraft.getInstance().getEntityRenderDispatcher().render(projection,
-                0.5D, SURFACE_Y, 0.5D, projection.getYRot(), partialTick,
-                poseStack, buffers, light == 0 ? packedLight : light);
+        poseStack.pushPose();
+        poseStack.translate(.5, SURFACE_Y, .5);
+        Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(projection).render(projection,
+                projection.getYRot(), partialTick, poseStack, buffers, light == 0 ? packedLight : light);
+        poseStack.popPose();
     }
 
     /** 推进过渡进度并写入 pose，返回本帧游戏刻增量（clamp 防跳帧）；相位累积复用该增量。 */
@@ -216,27 +231,27 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
     }
 
     /** Client-local seven-color silk strands replace the pedestal item while its doll is away. */
-    private static void renderSilk(PoseStack poseStack, MultiBufferSource buffers, double time) {
-        int[][] colors = {
-                {255, 75, 92}, {255, 157, 69}, {255, 225, 86}, {100, 222, 128},
-                {84, 190, 255}, {116, 121, 255}, {218, 116, 255}
-        };
+    private static void renderSilk(PoseStack poseStack, MultiBufferSource buffers, double time, ItemStack held) {
+        var id = held.get(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get());
+        if (id == null) return;
+        int rgb = AliceDollGeoRenderer.silk(AliceDollEntity.Appearance.randomFor(new UUID(0, id.appearanceSeed())).color());
+        int[] color = {rgb >> 16, rgb >> 8 & 255, rgb & 255};
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         PoseStack.Pose pose = poseStack.last();
-        for (int strand = 0; strand < colors.length; strand++) {
-            double phase = time * 0.09D + strand * Math.PI * 2.0D / colors.length;
+        for (int strand = 0; strand < 2; strand++) {
+            double phase = time * 0.09D + strand * Math.PI;
             double radius = 0.09D + strand * 0.006D;
             double previousX = 0.5D + Math.cos(phase) * radius;
             double previousY = 1.02D;
             double previousZ = 0.5D + Math.sin(phase) * radius;
-            for (int segment = 1; segment <= 24; segment++) {
-                double t = segment / 24.0D;
+            for (int segment = 1; segment <= 10; segment++) {
+                double t = segment / 10.0D;
                 double angle = phase + t * Math.PI * 3.2D;
                 double x = 0.5D + Math.cos(angle) * radius;
                 double y = 1.02D + t * 0.72D;
                 double z = 0.5D + Math.sin(angle) * radius;
                 emitSilkSegment(lines, pose, previousX, previousY, previousZ, x, y, z,
-                        colors[strand]);
+                        color);
                 previousX = x;
                 previousY = y;
                 previousZ = z;

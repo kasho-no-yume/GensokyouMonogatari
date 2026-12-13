@@ -10,8 +10,10 @@ import com.bitsson.gensokyou.ritual.RitualScaling;
 import com.bitsson.gensokyou.ritual.behavior.SunakoScaling;
 import com.bitsson.gensokyou.ritual.BousenLanterns;
 import com.bitsson.gensokyou.ritual.behavior.BousenBehavior;
+import com.bitsson.gensokyou.ritual.behavior.DollOrchestrationScaling;
 import com.bitsson.gensokyou.ritual.behavior.ReiyokuBehavior;
 import com.bitsson.gensokyou.ritual.behavior.TsukumogamiBehavior;
+import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.HolderLookup;
@@ -289,6 +291,12 @@ public class RitualTierComponent implements ICustomComponent {
                 add(out, "输出上限", compact(GensokyouServerConfig.TSUKIKAGE_OUT_RATE_PER_SECOND.get()) + " /秒");
                 add(out, "缓存", compact(GensokyouServerConfig.TSUKIKAGE_BASE_CAPACITY.get() * pow(4, L)));
             }
+            case "doll_orchestration_circle" -> {
+                ModelRitualLayout.forPattern(id, L).ifPresent(layout -> out.add(Component.translatable(
+                        "gensokyou.book.ritual.doll.stands", layout.slotOrder().size())));
+                out.add(Component.translatable("gensokyou.book.ritual.doll.capacity", DollOrchestrationScaling.capacity(L)));
+                out.add(Component.translatable("gensokyou.book.ritual.doll.input", DollOrchestrationScaling.inRatePerSecond(L)));
+            }
             case "wujinzang_circle" -> {
                 add(out, "缓存", compact((long) GensokyouServerConfig.WUJINZANG_BASE_CAPACITY.get()
                         * pow(GensokyouServerConfig.WUJINZANG_MULT.get(), L)));
@@ -359,7 +367,7 @@ public class RitualTierComponent implements ICustomComponent {
 
     /** 忘川该阶蜡烛数（从已同步的 pattern 切片本地枚举，零世界访问）。 */
     private static int bousenCandleCount(ResourceLocation id, int level) {
-        return com.bitsson.gensokyou.ritual.model.ModelRitualLayout.forPattern(id, level)
+        return ModelRitualLayout.forPattern(id, level)
                 .map(layout -> BousenLanterns.offsets(layout).size())
                 .orElse(0);
     }

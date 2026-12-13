@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "gensokyou:item/summon_catalyst"
+  "parent": "minecraft:builtin/entity",
+  "gui_light": "front",
+  "textures": { "particle": "gensokyou:entity/doll/alice_doll_blue" },
+  "display": {
+    "thirdperson_righthand": { "rotation": [90, 180, 0], "translation": [0, 3, 1] },
+    "thirdperson_lefthand": { "rotation": [90, 180, 0], "translation": [0, 3, 1] },
+    "firstperson_righthand": { "rotation": [0, -30, 0], "translation": [1, 2, 0] },
+    "firstperson_lefthand": { "rotation": [0, -30, 0], "translation": [1, 2, 0] },
+    "ground": { "translation": [0, 3, 0], "scale": [0.65, 0.65, 0.65] }
   }
 }

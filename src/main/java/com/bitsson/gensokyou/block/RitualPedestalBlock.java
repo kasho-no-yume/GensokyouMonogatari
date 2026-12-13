@@ -88,7 +88,7 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
         }
         if (com.bitsson.gensokyou.block.ModelRitualAssembly.isPart(level.getBlockState(pos))
                 && com.bitsson.gensokyou.block.ModelRitualAssembly.core(level, pos) == null) return;
-        if (pedestal.isDollWorking()) {
+        if (level.isClientSide || pedestal.locked()) {
             return;
         }
         boolean wantTake = stack.isEmpty() || player.isShiftKeyDown();
@@ -100,11 +100,16 @@ public class RitualPedestalBlock extends Block implements EntityBlock {
             takeFor(player, level, pedestal);
             return;
         }
-        // 创造/无限材料模式：放置复制体不扣手上数量（与服务端背包同步语义一致）
-        ItemStack single = player.hasInfiniteMaterials()
-                ? stack.copyWithCount(1)
-                : stack.split(1);
+        boolean copy = player.hasInfiniteMaterials();
+        ItemStack single = copy && pedestal.dollSlot() ? com.bitsson.gensokyou.item.DollItem.creativeDeploymentCopy(stack)
+                : stack.copyWithCount(1);
+        if (!pedestal.accepts(single)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(stack.getItem() instanceof com.bitsson.gensokyou.item.DollItem
+                    ? "gui.gensokyou.ritual.doll.duplicate" : "gui.gensokyou.ritual.doll.pedestal_requires_doll"), true);
+            return;
+        }
         pedestal.setHeld(single);
+        if (!copy) stack.shrink(1);
     }
 
     private static void takeFor(Player player, Level level, RitualPedestalBlockEntity pedestal) {
