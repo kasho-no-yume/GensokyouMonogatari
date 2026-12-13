@@ -1,0 +1,1 @@
+{"version":1,"kind":"well","variant":"wood","block":"gensokyou:village_well","slots":[{"id":"left","use":"stand","offset":[-1,0,1],"lookAt":[0,0,-1]},{"id":"right","use":"stand","offset":[1,0,1],"lookAt":[0,0,-1]}]}

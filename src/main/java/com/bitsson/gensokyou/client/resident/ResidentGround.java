@@ -114,11 +114,13 @@ public final class ResidentGround implements ResidentWalker.Surface {
         return true;
     }
 
-    private static boolean isPaving(BlockState state) {
+    public static boolean isPaving(BlockState state) {
         // Lookup by registry id keeps this geometry adapter independent of mod-registration order in tests.
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (!id.getNamespace().equals("gensokyou")) return false;
         return switch (id.getPath()) {
+            case "village_trodden", "village_grass", "village_moss", "village_pebbles", "village_leaves",
+                    "village_field_path", "village_path" -> true;
             case "landmark_packed_earth", "landmark_brick", "landmark_wood", "landmark_tile", "landmark_tile_slab", "landmark_tile_stairs",
                     "landmark_wood_slab", "landmark_wood_stairs", "landmark_brick_slab", "landmark_brick_stairs" -> true;
             default -> false;

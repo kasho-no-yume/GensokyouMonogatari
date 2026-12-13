@@ -1,0 +1,1 @@
+{"version":1,"kind":"rest_tree","variant":"default","block":"gensokyou:village_rest_tree","slots":[{"id":"left","use":"stand","offset":[-1,0,1],"lookAt":[1,0,1]},{"id":"right","use":"stand","offset":[1,0,1],"lookAt":[-1,0,1]},{"id":"shade","use":"animal","offset":[2,0,-1]},{"id":"crown","use":"leaves","offset":[0,5,1]}]}

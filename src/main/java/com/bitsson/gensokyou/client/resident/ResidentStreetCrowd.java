@@ -17,6 +17,7 @@ public final class ResidentStreetCrowd {
     private ResidentRoute.Point lastViewer;
     private long tick,lastRefresh;
     private Work work;
+    private int lastProbes;
 
     public record Seed(String identity,double x,double z,int axis) {
         public static Seed at(double x,double z,int axis) {
@@ -34,7 +35,12 @@ public final class ResidentStreetCrowd {
     }
 
     public void update(ResidentRoute.Point viewer,Supplier<List<Seed>> interests,Streets surface) {
+        update(viewer, interests, surface, PROBES_PER_TICK);
+    }
+
+    public void update(ResidentRoute.Point viewer,Supplier<List<Seed>> interests,Streets surface,int probeBudget) {
         tick++;
+        lastProbes=0;
         slots.values().removeIf(s->s.route().distanceSquared(viewer)>ResidentSpawnVisibility.DESPAWN_RADIUS*ResidentSpawnVisibility.DESPAWN_RADIUS);
         if(lastViewer==null || horizontalDistanceSquared(lastViewer,viewer)>=8*8 || tick-lastRefresh>=40) {
             var unique=new LinkedHashMap<String,Seed>();
@@ -46,7 +52,8 @@ public final class ResidentStreetCrowd {
                     .limit(ResidentScene.MAX_RESIDENTS).forEach(pending::add);
             lastViewer=viewer; lastRefresh=tick;
         }
-        for(int probes=0;probes<PROBES_PER_TICK && slots.size()<MAX_CACHED;probes++) {
+        for(int probes=0;probes<Math.min(PROBES_PER_TICK,Math.max(0,probeBudget)) && slots.size()<MAX_CACHED;probes++) {
+            lastProbes=probes+1;
             if(work==null) {
                 if(pending.isEmpty()) break;
                 work=new Work(pending.remove());
@@ -65,8 +72,9 @@ public final class ResidentStreetCrowd {
                 .sorted(Comparator.comparingDouble((ResidentScene.Slot s)->s.route().distanceSquared(viewer)).thenComparing(ResidentScene.Slot::identity))
                 .limit(Math.max(0,budget)).toList();
     }
-    public void clear() {slots.clear();pending.clear();work=null;lastViewer=null;tick=0;lastRefresh=0;}
+    public void clear() {slots.clear();pending.clear();work=null;lastViewer=null;tick=0;lastRefresh=0;lastProbes=0;}
     public int size() {return slots.size();}
+    public int lastProbes() {return lastProbes;}
     private static double horizontalDistanceSquared(ResidentRoute.Point a,ResidentRoute.Point b) {
         double dx=a.x()-b.x(),dz=a.z()-b.z();return dx*dx+dz*dz;
     }

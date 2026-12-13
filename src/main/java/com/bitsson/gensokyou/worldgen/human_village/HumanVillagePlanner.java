@@ -16,7 +16,18 @@ public final class HumanVillagePlanner {
     private HumanVillagePlanner() {}
     public static HumanVillagePlan plan(long worldSeed) { return plan(worldSeed, new GensokyoLayout(worldSeed)); }
     public static HumanVillagePlan plan(long worldSeed, GensokyoLayout layout) {
-        var grid = new OccupancyGrid();
+        return plan(worldSeed,layout,(x,z) -> (int)Math.ceil(layout.surfaceHeight(x,z,0))-1);
+    }
+
+    public static HumanVillagePlan plan(long worldSeed, GensokyoLayout layout, java.util.function.IntBinaryOperator ground) {
+        var districts = new ArrayList<VillageDistrict>();
+        var field = new VillageSettlementField(layout);
+        var base = basePlan(worldSeed,layout,districts,new OccupancyGrid(),field);
+        return new VillageLandscapePlanner(base,districts,layout,field,ground).plan();
+    }
+
+    static HumanVillagePlan basePlan(long worldSeed, GensokyoLayout layout, List<VillageDistrict> districts,
+                                     OccupancyGrid grid, VillageSettlementField field) {
         for (int x = -350; x <= 10; x++) {
             for (int z = 125; z <= 190; z++) {
                 if (VillageRoadRouter.streamDistance(x, z) <= 5) grid.set(x, z, OccupancyGrid.STREAM);
@@ -53,8 +64,7 @@ public final class HumanVillagePlanner {
             addFixed(grid, buildings, landmark("hv_stall_" + stalls[(i+2)%4],DECOR_LANDMARK,sx,72,104,5,5,4,Rotation.CLOCKWISE_180,sx+2,72,103,true));
         }
 
-        var field = new VillageSettlementField(layout);
-        fillDistricts(grid, buildings, layout, field, worldSeed);
+        fillDistricts(grid, buildings, layout, field, worldSeed, districts);
         addDecor(grid, buildings, layout, random, "hv_well",5,6,5,3);
         addDecor(grid, buildings, layout, random, "hv_jizo",3,5,3,3);
         addDecor(grid, buildings, layout, random, "hv_rest_tree",7,9,7,2);
@@ -89,7 +99,7 @@ public final class HumanVillagePlanner {
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath("gensokyou",path); }
 
     private static void fillDistricts(OccupancyGrid grid, List<BuildingInstance> buildings, GensokyoLayout layout,
-                                      VillageSettlementField field, long seed) {
+                                      VillageSettlementField field, long seed, List<VillageDistrict> reservations) {
         var districts = new ArrayList<Candidate>();
         // Staggered, smoothly displaced groups. The gap between facing houses is the lane.
         for (int gz = -90; gz <= 90; gz++) for (int gx = -90; gx <= 90; gx++) {
@@ -107,6 +117,7 @@ public final class HumanVillagePlanner {
             int columns = t < .38 ? 3 : t < .72 ? 2 : 1;
             int gap = t < .38 ? 4 : t < .72 ? 6 : 10;
             int cx = c.x + random.nextInt(-3,4), cz = c.z + random.nextInt(-3,4);
+            var homes = new ArrayList<Integer>(2 * columns);
             // Reserve the common yard before inserting its facing rows. It opens at both ends.
             for(int along=-columns*7-3;along<=columns*7+3;along++) for(int across=-gap/2;across<gap/2;across++) {
                 int x=quarter?cx+across:cx+along,z=quarter?cz+along:cz+across;
@@ -129,10 +140,12 @@ public final class HumanVillagePlanner {
                 int y=(int)Math.ceil(h[2])-1;
                 var b=house(variant,x,y,z,rotation,random.nextInt(8),false,1,Math.max(1,y-(int)Math.floor(h[0])+2));
                 if (grid.get(b.doorWorldX(),b.doorWorldZ())==OccupancyGrid.BUILDING) continue;
+                homes.add(buildings.size());
                 buildings.add(b); grid.occupy(b);
                 // Reserve the doorstep; later groups cannot seal another household's entrance.
                 grid.set(b.doorWorldX(),b.doorWorldZ(),OccupancyGrid.MAIN_ROAD);
             }
+            reservations.add(new VillageDistrict(pack(c.x, c.z), cx, cz, quarter, gap, columns, t, homes));
         }
     }
     private static double[] heights(GensokyoLayout layout,int x,int z,int width,int depth) {

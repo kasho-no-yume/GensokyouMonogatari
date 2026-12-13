@@ -63,7 +63,7 @@ public final class LandmarkBlocks {
     private LandmarkBlocks() {}
 
     public static void register() {
-        // Class initialization attaches the prototype blocks to the existing deferred register.
+        VillageBlocks.register();
     }
 
     public static Block[] tintedBlocks() {
@@ -76,7 +76,7 @@ public final class LandmarkBlocks {
     }
 
     public static boolean contains(BlockState state) {
-        return state.is(PACKED_EARTH.get()) || state.is(BRICK.get()) || state.is(WOOD.get()) || state.is(TILE.get())
+        return VillageBlocks.contains(state) || state.is(PACKED_EARTH.get()) || state.is(BRICK.get()) || state.is(WOOD.get()) || state.is(TILE.get())
                 || state.is(SLAB.get()) || state.is(STAIR.get()) || state.is(DOOR.get())
                 || state.is(TRAPDOOR.get()) || state.is(FENCE.get()) || state.is(WALL.get())
                 || state.is(LAMP.get())
@@ -86,7 +86,7 @@ public final class LandmarkBlocks {
                 || state.is(CURTAIN.get()) || state.is(BOOKSHELF.get()) || state.is(LANTERN.get());
     }
 
-    private static BlockBehaviour.Properties solid(SoundType sound) {
+    static BlockBehaviour.Properties solid(SoundType sound) {
         return BlockBehaviour.Properties.of().strength(-1.0F, 3_600_000.0F)
                 .pushReaction(PushReaction.BLOCK).sound(sound).noLootTable();
     }

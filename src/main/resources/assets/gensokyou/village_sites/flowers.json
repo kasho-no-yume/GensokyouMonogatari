@@ -1,0 +1,1 @@
+{"version":1,"kind":"flowers","variant":"default","block":"gensokyou:village_flowers","slots":[{"id":"day","use":"butterfly","offset":[0,1,0],"radius":2},{"id":"night","use":"firefly","offset":[0,1,0],"radius":3}]}

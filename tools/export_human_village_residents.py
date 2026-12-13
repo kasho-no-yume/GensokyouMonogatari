@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "src/main/resources/assets/gensokyou/village_residents/human_village.json"
+STAGE = ROOT / "src/main/resources/data/gensokyou/village_landscape/stage.json"
 
 
 def stream_z(x: int) -> float:
@@ -85,8 +86,34 @@ def scene() -> dict:
     return {"dimension": "gensokyou:gensokyo", "origin": [-200, 73, 100], "residents": residents}
 
 
+def export_stage(data: dict) -> None:
+    """Sweep a 0.64-wide body along the whole route, including each segment's ends."""
+    ox, oy, oz = data["origin"]
+    cells = set()
+    for slot in data["residents"]:
+        points = slot["points"]
+        for a, b in zip(points, points[1:] + points[-1:]):
+            steps = max(1, math.ceil(math.dist(a, b) * 4))
+            for i in range(steps):
+                ends = [(ox + a[0] + (b[0]-a[0])*t/steps, oz + a[2] + (b[2]-a[2])*t/steps) for t in (i, i+1)]
+                xs, zs = zip(*ends)
+                for x in range(math.floor(min(xs)-.32), math.floor(max(xs)+.32)+1):
+                    for z in range(math.floor(min(zs)-.32), math.floor(max(zs)+.32)+1):
+                        cells.add((z, x))
+    rows = []
+    for z, x in sorted(cells):
+        if rows and rows[-1][0] == z and rows[-1][2] == x-1:
+            rows[-1][2] = x
+        else:
+            rows.append([z, x, x])
+    STAGE.parent.mkdir(parents=True, exist_ok=True)
+    STAGE.write_text(json.dumps(dict(slots=len(data['residents']), feet=oy-1, rows=rows)) + '\n', encoding='utf-8')
+    print(f"Stage covers {len(cells)} columns in {len(rows)} spans")
+
+
 if __name__ == "__main__":
     data = scene()
+    export_stage(data)
     entries = ",\n".join("    " + json.dumps(r, ensure_ascii=False) for r in data["residents"])
     TARGET.write_text('{\n  "dimension": "gensokyou:gensokyo",\n  "origin": [-200, 73, 100],\n  "residents": [\n' + entries + '\n  ]\n}\n', encoding="utf-8")
     print(f"Exported {len(data['residents'])} residents to {TARGET.relative_to(ROOT)}")

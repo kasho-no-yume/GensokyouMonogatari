@@ -26,6 +26,12 @@ public final class GensokyouClientConfig {
     public static final ModConfigSpec.ConfigValue<String> FX_QUALITY;
     /** 超出该距离（格）只绘制低 LOD 特效。 */
     public static final ModConfigSpec.DoubleValue FX_DRAW_DISTANCE;
+    /** Human village ambient animals, independently controllable from other effects. */
+    public static final ModConfigSpec.BooleanValue VILLAGE_ANIMALS_ENABLED;
+    /** Human village smoke, leaves and fireflies. */
+    public static final ModConfigSpec.BooleanValue VILLAGE_MICRO_MOTION_ENABLED;
+    /** Human village birdsong, insect calls and wind chimes. */
+    public static final ModConfigSpec.BooleanValue VILLAGE_AMBIENT_AUDIO_ENABLED;
 
     public static final ModConfigSpec SPEC;
 
@@ -49,6 +55,13 @@ public final class GensokyouClientConfig {
 
         FX_DRAW_DISTANCE = BUILDER.comment("Distance in blocks beyond which FX drop to low LOD.")
                 .defineInRange("fxDrawDistance", 64.0D, 8.0D, 256.0D);
+
+        VILLAGE_ANIMALS_ENABLED = BUILDER.comment("Show local human-village cats, sparrows and butterflies.")
+                .define("villageAnimalsEnabled", true);
+        VILLAGE_MICRO_MOTION_ENABLED = BUILDER.comment("Show local human-village fireflies, chimney smoke and falling leaves.")
+                .define("villageMicroMotionEnabled", true);
+        VILLAGE_AMBIENT_AUDIO_ENABLED = BUILDER.comment("Play local human-village birdsong, insect calls and wind chimes.")
+                .define("villageAmbientAudioEnabled", true);
 
         SPEC = BUILDER.build();
     }

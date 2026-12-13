@@ -38,12 +38,18 @@ public final class ClientResidents {
             clearWorld();
             lastLevel = mc.level;
         }
-        if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        if (mc.level == null || mc.player == null) return;
         var position=mc.player.position();
         var viewer=new ResidentRoute.Point(position.x,position.y,position.z);
         ResidentGround ground = ground(mc.level);
+        if (mc.isPaused()) {
+            ClientVillageAmbience.tick(mc.level, viewer, VillageSiteIndex.activeSources(), ground);
+            return;
+        }
         List<ResidentScene.Slot> candidates = new ArrayList<>();
         String dimension = mc.level.dimension().location().toString();
+        List<VillageSiteIndex.SiteSource> sites = VillageSiteIndex.tick(mc.level, viewer);
+        ClientVillageAmbience.tick(mc.level, viewer, sites, ground);
         if (preview.isEmpty()) {
             for (ResidentScene scene : scenes) {
                 if (scene.dimension().equals(dimension)) scene.residents().stream().map(VillageResidentAnchors::coreSlot)
@@ -61,14 +67,19 @@ public final class ClientResidents {
                         return ground.resolve(new ResidentRoute.Point(x,y,z),1.025f,true);
                     }
                     @Override public boolean clear(ResidentRoute.Point a,ResidentRoute.Point b) {return ground.clear(a,b,1.025f);}
-                });
+                }, 24);
                 candidates.addAll(VillageResidentAnchors.nearIndoors(viewer));
                 candidates.addAll(streetCrowd.near(viewer,ResidentScene.MAX_RESIDENTS-candidates.size()));
             }
         }
+        List<ResidentScene.Slot> siteSlots = VillageSiteResidents.update(mc.level, viewer, sites, ground,
+                VillageSiteResidents.MAX_PROBES_PER_TICK - streetCrowd.lastProbes());
+        if (preview.isEmpty()) candidates = VillageResidentAnchors.mergeSiteSlots(candidates, siteSlots, viewer);
         // Explicit local preview replaces the ordinary scene until cleared.
         candidates.addAll(preview);
-        if(preview.isEmpty()) population.tickAoi(candidates,viewer,ground);
+        if(preview.isEmpty()) population.tickAoi(candidates,viewer,ground,
+                sites.isEmpty() ? ResidentSpawnVisibility.SPAWN_RADIUS : ResidentSpawnVisibility.SITE_SPAWN_RADIUS,
+                sites.isEmpty() ? ResidentSpawnVisibility.DESPAWN_RADIUS : ResidentSpawnVisibility.SITE_DESPAWN_RADIUS);
         else population.tick(candidates,viewer,ground); // An explicit preview intentionally appears in front.
     }
 
@@ -132,10 +143,20 @@ public final class ClientResidents {
 
     public static void villageLayoutChanged() {
         population.clear(); streetCrowd.clear(); drawn=0;
+        VillageSiteIndex.clearWorld();
     }
+
+    static void siteResourcesReloaded() {
+        population.invalidateSiteSource("gensokyou:village_site/");
+        VillageSiteResidents.clear();
+    }
+
+    static void invalidateSiteSource(String sourcePrefix) { population.invalidateSiteSource(sourcePrefix); }
+    static void invalidateSiteResident(String identity) { population.invalidateSiteResident(identity); }
 
     private static void clearWorld() {
         clearPreview();
+        VillageSiteIndex.clearWorld();
         lastLevel = null;
     }
 
@@ -150,5 +171,15 @@ public final class ClientResidents {
     public static int activeCount() { return population.size(); }
     public static int drawnCount() { return drawn; }
     public static int previewCount() { return preview.size(); }
+    public static List<String> villageDebugStatus() {
+        return List.of(
+                "场所：已发现 " + VillageSiteIndex.discoveredCount() + "，资源错误 " + VillageSiteIndex.resourceErrorCount()
+                        + "，落点无效 " + VillageSiteResidents.rejectedLandings() + "，预算拒绝 "
+                        + (VillageSiteIndex.budgetRejected() + VillageSiteResidents.budgetRejected()),
+                "场所扫描：本 tick " + VillageSiteIndex.scannedPositions() + "/" + VillageSiteIndex.SCAN_POSITIONS_PER_TICK
+                        + "，居民缓存 " + VillageSiteResidents.cachedCount(),
+                ClientVillageAmbience.debugStatus(),
+                "回收总数：居民/场所 " + VillageSiteIndex.recycledCount() + "，环境 " + ClientVillageAmbience.recycledCount());
+    }
     static float opacity(ResidentWalker walker, float partial) { return population.opacity(walker, partial); }
 }

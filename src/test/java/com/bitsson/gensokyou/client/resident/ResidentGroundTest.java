@@ -25,6 +25,8 @@ class ResidentGroundTest {
         var expected = new ResidentRoute.Point(0.5, 72, 0.5);
         assertEquals(expected, ground.resolve(expected, 1, false));
         assertNull(ground.resolve(expected, 1, true));
+        world.blocks.put(new BlockPos(0, 71, 0), Blocks.GRASS_BLOCK.defaultBlockState());
+        assertNull(ground.resolve(expected, 1, true));
         world.blocks.put(new BlockPos(0, 71, 0), Blocks.STONE_SLAB.defaultBlockState());
         assertEquals(71.5, ground.resolve(expected, 1, false).y());
     }

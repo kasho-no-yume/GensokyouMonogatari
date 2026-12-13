@@ -42,7 +42,14 @@ class HumanVillageResidentsAlignmentTest {
         var scene=ResidentScene.parse("gensokyou:human_village",json);
         assertEquals(116,scene.residents().size());
         assertEquals(66,scene.residents().stream().filter(s->s.route().points().size()>1).count());
-        for(long seed:new long[]{0,42,-8712}) {
+        var stageData=JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/gensokyou/village_landscape/stage.json"))).getAsJsonObject();
+        var swept = new HashSet<Long>();
+        for (var entry : stageData.getAsJsonArray("rows")) {
+            var row=entry.getAsJsonArray();
+            for (int x=row.get(1).getAsInt();x<=row.get(2).getAsInt();x++) swept.add(pack(x,row.get(0).getAsInt()));
+        }
+        assertEquals(991,swept.size());
+        for(long seed:new long[]{0,1,42,-8712}) {
             var plan=VillageTestPlans.get(seed);var world=new TemplateWorld(plan);var ground=new ResidentGround(world);
             Set<Long> stage=new HashSet<>();
             List<String> failures=new ArrayList<>();
@@ -60,6 +67,8 @@ class HumanVillageResidentsAlignmentTest {
                         var expected=new ResidentRoute.Point(raw.x(),raw.y()-(plan.layoutVersion()>=2?1:0),raw.z());
                         int x=(int)Math.floor(expected.x()),z=(int)Math.floor(expected.z());
                         assertTrue(stage.contains(pack(x,z)),slot.identity()+" left fixed stage at "+expected);
+                        for (double dx : new double[]{-.31,.31}) for (double dz : new double[]{-.31,.31})
+                            assertTrue(swept.contains(pack((int)Math.floor(expected.x()+dx),(int)Math.floor(expected.z()+dz))),slot.identity());
                         // Vanilla counterparts preserve actual collision shapes; no mod registration is needed in JUnit.
                         var resolved=ground.resolve(expected,1.021f,false);
                         assertNotNull(resolved,slot.identity()+" is obstructed, unsupported or wet at "+expected);
@@ -102,8 +111,15 @@ class HumanVillageResidentsAlignmentTest {
     private static final class TemplateWorld implements ResidentGround.World,BlockGetter {
         private final Map<BlockPos,BlockState> blocks=new HashMap<>();
         TemplateWorld(HumanVillagePlan plan) throws Exception {
+            for (var p : plan.landscape().pieces()) {
+                if (p.x() < -409 || p.x() > 70 || p.z() < -112 || p.z() > 260) continue;
+                for (var c : LandscapeTemplate.get(p.key()).cells()) {
+                    var pos = new BlockPos(p.worldX(c.x(),c.z()),p.y()+c.y(),p.worldZ(c.x(),c.z()));
+                    if (c.solid() || c.y()>3 || c.y()==0) blocks.put(pos,Blocks.STONE.defaultBlockState());
+                }
+            }
             for(var c:plan.roadCells()) {
-                blocks.put(new BlockPos(c.x(),c.surfaceY(),c.z()),(c.type()==RoadType.EARTH?Blocks.DIRT:Blocks.STONE_BRICKS).defaultBlockState());
+                assertNull(blocks.put(new BlockPos(c.x(),c.surfaceY(),c.z()),(c.type()==RoadType.EARTH?Blocks.DIRT:Blocks.STONE_BRICKS).defaultBlockState()));
                 if(c.type()==RoadType.L4_BRIDGE && VillageRoadRouter.streamDistance(c.x(),c.z())<=1.2) {
                     blocks.remove(new BlockPos(c.x(),c.surfaceY(),c.z()));
                     blocks.put(new BlockPos(c.x(),c.surfaceY()+1,c.z()),Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.BOTTOM));

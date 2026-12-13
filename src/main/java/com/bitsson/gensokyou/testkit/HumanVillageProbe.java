@@ -154,6 +154,91 @@ public final class HumanVillageProbe {
         } finally {server.halt(false);}
     }
 
+    /** Small native sample for the landscape client, with production collision shapes and signed terrain noise. */
+    static void verifyLandscape(ServerLevel level, HumanVillageManager manager) {
+        var landscape = manager.plan().landscape();
+        var ground = ground(level);
+        int earth=0;
+        for (var off : new int[][]{{256,0},{0,256},{-256,0}}) {
+            var chunk = new ChunkPos((-200+off[0])>>4,(100+off[1])>>4);
+            prepare(level,manager,chunk);
+            for (int x=chunk.getMinBlockX();x<=chunk.getMaxBlockX();x++) for (int z=chunk.getMinBlockZ();z<=chunk.getMaxBlockZ();z++) {
+                int y=level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,x,z)-1;
+                if (level.getBlockState(new BlockPos(x,y,z)).is(LandmarkBlocks.PACKED_EARTH.get())) earth++;
+            }
+        }
+        System.out.println("VILLAGE_NATIVE earth="+earth+" chunks=3 seed="+level.getSeed());
+        check(earth>=192,"Village earth budget: "+earth);
+        var sites = new java.util.TreeMap<String,String>();
+        var wanted = java.util.Set.of("well","rest_tree","stall","field_path","flowers","chimney","chime");
+        var sorted = landscape.pieces().stream().sorted(java.util.Comparator.comparingDouble(p->Math.hypot(p.x()+200,p.z()-100))).toList();
+        for (var piece : sorted) {
+            if (sites.size()==wanted.size()) break;
+            var model = LandscapeTemplate.get(piece.key());
+            for (var c : model.cells()) {
+                if (!wanted.contains(c.part()) || sites.containsKey(c.part())) continue;
+                int x=piece.worldX(c.x(),c.z()), z=piece.worldZ(c.x(),c.z()), y=piece.y()+c.y();
+                for (int cx=(x-6)>>4;cx<=(x+6)>>4;cx++) for (int cz=(z-6)>>4;cz<=(z+6)>>4;cz++) prepare(level,manager,new ChunkPos(cx,cz));
+                var state=level.getBlockState(new BlockPos(x,y,z));
+                check(state.equals(com.bitsson.gensokyou.registry.VillageBlocks.state(c.part(),piece.rotation())),"Wrong marker "+piece);
+                sites.put(c.part(),x+","+y+","+z+" "+piece.rotation());
+                int[][] pads = switch(c.part()) {
+                    case "well", "rest_tree" -> new int[][]{{-1,0,1},{1,0,1}};
+                    case "stall" -> new int[][]{{0,0,1}};
+                    case "field_path" -> new int[][]{{0,1,0},{1,1,0},{2,1,0},{3,1,0},{4,1,0}};
+                    default -> new int[0][];
+                };
+                ResidentRoute.Point previous = null;
+                for (var pad : pads) {
+                    var at = new ResidentRoute.Point(piece.worldX(c.x()+pad[0],c.z()+pad[2])+.5, y+pad[1],piece.worldZ(c.x()+pad[0],c.z()+pad[2])+.5);
+                    var resolved=ground.resolve(at,1.025f,true);
+                    check(resolved!=null && resolved.y()==at.y(),"Invalid marker foot "+c.part()+" "+at);
+                    if (previous!=null) check(ground.clear(previous,resolved,1.025f),"Obstructed "+at);
+                    previous=resolved;
+                }
+            }
+        }
+        check(sites.keySet().equals(wanted),"Missing landscape marker: "+sites);
+        System.out.println("VILLAGE_NATIVE sites="+sites);
+        for (int x=-204;x<=-196;x++) for (int z=154;z<=175;z++) {
+            prepare(level,manager,new ChunkPos(x>>4,z>>4));
+            if (HumanVillageStreamPlacer.waterColumn(x,z)) for (int y=69;y<=70;y++)
+                check(level.getBlockState(new BlockPos(x,y,z)).is(Blocks.WATER),"Bridge obstruction "+x+","+z);
+        }
+        int samples=0;
+        try(var stream=HumanVillageProbe.class.getResourceAsStream("/assets/gensokyou/village_residents/human_village.json")) {
+            var scene=ResidentScene.parse("gensokyou:human_village",JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject());
+            var chunks = new LinkedHashSet<Long>();
+            for (var slot : scene.residents()) {
+                var points=slot.route().points();
+                ResidentRoute.Point previous=null;
+                for (int i=0;i<points.size();i++) {
+                    var a=points.get(i);var b=points.get(Math.min(i+1,points.size()-1));
+                    int steps=Math.max(1,(int)Math.ceil(a.distance(b)*4));
+                    for (int j=0;j<=steps;j++) {
+                        var raw=a.lerp(b,(double)j/steps);
+                        int x=(int)Math.floor(raw.x()), z=(int)Math.floor(raw.z());
+                        for (int cx=(x-1)>>4;cx<=(x+1)>>4;cx++) for (int cz=(z-1)>>4;cz<=(z+1)>>4;cz++)
+                            if (chunks.add(ChunkPos.asLong(cx,cz))) prepare(level,manager,new ChunkPos(cx,cz));
+                        var p=new ResidentRoute.Point(raw.x(),raw.y()-1,raw.z());
+                        var resolved=ground.resolve(p,1.021f,true);
+                        check(resolved!=null,slot.identity()+" has invalid native support at "+p);
+                        if (previous!=null) check(ground.clear(previous,resolved,1.021f),slot.identity()+" blocked at "+p);
+                        previous=resolved;samples++;
+                    }
+                }
+            }
+        } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+        System.out.println("VILLAGE_NATIVE PASS routeSamples="+samples+" markers="+sites.size()+" bridgeWater=true");
+    }
+
+    private static void prepare(ServerLevel level, HumanVillageManager manager, ChunkPos chunk) {
+        level.getChunk(chunk.x,chunk.z);
+        int loaded=level.getChunkSource().getLoadedChunksCount();
+        check(manager.ensureChunkPopulated(chunk),"Landscape chunk failed "+chunk);
+        check(loaded==level.getChunkSource().getLoadedChunksCount(),"Loaded neighbor of "+chunk);
+    }
+
     private static ResidentGround ground(ServerLevel level) {
         return new ResidentGround(new ResidentGround.World() {
             @Override public net.minecraft.world.level.BlockGetter blocks() {return level;}

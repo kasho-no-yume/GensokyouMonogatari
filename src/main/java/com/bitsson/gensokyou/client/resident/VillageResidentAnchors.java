@@ -122,6 +122,20 @@ public final class VillageResidentAnchors {
                 .limit(ResidentScene.MAX_RESIDENTS).toList();
     }
 
+    /** Merge landscape-backed anchors into the same nearby candidate pool as authored residents. */
+    public static List<ResidentScene.Slot> mergeSiteSlots(List<ResidentScene.Slot> residents,
+                                                           List<ResidentScene.Slot> sites,
+                                                           ResidentRoute.Point viewer) {
+        var merged = new LinkedHashMap<String, ResidentScene.Slot>();
+        for (var slot : residents) merged.putIfAbsent(slot.identity(), slot);
+        for (var slot : sites) merged.putIfAbsent(slot.identity(), slot);
+        return merged.values().stream()
+                .filter(slot -> slot.route().distanceSquared(viewer) <= ResidentScene.VIEW_DISTANCE * ResidentScene.VIEW_DISTANCE)
+                .sorted(java.util.Comparator.comparingDouble((ResidentScene.Slot slot) -> slot.route().distanceSquared(viewer))
+                        .thenComparing(ResidentScene.Slot::identity))
+                .limit(ResidentScene.MAX_RESIDENTS).toList();
+    }
+
     private static void addInterest(Map<String,ResidentStreetCrowd.Seed> result,double x,double z,int axis) {
         var seed=ResidentStreetCrowd.Seed.at(x,z,axis);result.putIfAbsent(seed.identity(),seed);
     }

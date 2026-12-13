@@ -34,6 +34,7 @@ public final class HumanVillageManager {
     private final ServerLevel level;
     private final HumanVillageSavedData data;
     private final HumanVillageLayoutSyncPayload payload;
+    private final LandscapeChunks landscape;
     private final Map<Long,List<RoadCell>> roadsByChunk=new HashMap<>();
     private final Map<Long,RoadCell> roads=new HashMap<>();
     private final Map<Long,List<Integer>> buildingsByChunk=new HashMap<>();
@@ -44,11 +45,16 @@ public final class HumanVillageManager {
         this.level=level;
         data=level.getDataStorage().computeIfAbsent(HumanVillageSavedData.FACTORY,HumanVillageSavedData.NAME);
         boolean first=data.plan()==null;
+        // Worldgen derives its geography seed from router noise, not directly from level.getSeed().
+        var randomState = level.getChunkSource().randomState();
+        var layout = first || data.plan().landscape().version() != 0
+                ? GensokyoLayoutDensity.layoutOf(randomState.sampler().continentalness()) : null;
         if(first) {
-            // Worldgen derives its geography seed from router noise, not directly from level.getSeed().
-            GensokyoLayout layout=GensokyoLayoutDensity.layoutOf(level.getChunkSource().randomState().sampler().continentalness());
-            data.setPlan(HumanVillagePlanner.plan(level.getSeed(),layout));
+            var density = randomState.router().finalDensity();
+            data.setPlan(HumanVillagePlanner.plan(level.getSeed(),layout,(x,z) -> (int)Math.ceil(density.compute(
+                    new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x,0,z)))-1));
         }
+        landscape = new LandscapeChunks(plan(),layout);
         payload=new HumanVillageLayoutSyncPayload(plan().layoutVersion(),plan().buildings().stream().map(HumanVillageLayoutSyncPayload.InstanceEntry::of).toList());
         for(int i=0;i<plan().buildings().size();i++) {
             var b=plan().buildings().get(i);
@@ -76,7 +82,7 @@ public final class HumanVillageManager {
                 && (cz<<4)<=OccupancyGrid.MAX_Z && (cz<<4)+15>=OccupancyGrid.MIN_Z;
     }
     private boolean usesChunk(ChunkPos chunk) {
-        return buildingsByChunk.containsKey(chunk.toLong()) || roadsByChunk.containsKey(chunk.toLong())
+        return landscape.uses(chunk) || buildingsByChunk.containsKey(chunk.toLong()) || roadsByChunk.containsKey(chunk.toLong())
                 || (chunk.x>=(-346>>4) && chunk.x<=(6>>4) && chunk.z>=(125>>4) && chunk.z<=(190>>4));
     }
     private List<Integer> buildingIds(ChunkPos chunk) { return buildingsByChunk.getOrDefault(chunk.toLong(),List.of()); }
@@ -98,6 +104,7 @@ public final class HumanVillageManager {
         if(level.getChunkSource().getChunkNow(chunk.x,chunk.z)==null) return false;
         if(!usesChunk(chunk)) return true;
         // Validate resources before touching terrain; a broken data pack remains retryable.
+        if (!landscape.preflight(chunk,level.getServer().getResourceManager())) return false;
         for(int id:buildingIds(chunk)) {
             var b=plan().buildings().get(id);
             var template=level.getStructureManager().get(b.templateId()).orElse(null);
@@ -120,6 +127,7 @@ public final class HumanVillageManager {
                         RandomSource.create(plan().worldSeed()^pack(b.minX(),b.minZ())),HumanVillageStreamPlacer.FLAGS)) return false;
             }
             placeRoadFurniture(chunk);
+            landscape.place(chunk,level);
             data.markChunk(chunk.toLong());
             for(int i:buildingIds(chunk)) {
                 var b=plan().buildings().get(i);boolean complete=true;

@@ -66,7 +66,8 @@ public final class HumanVillageSavedData extends SavedData {
             for(var b:buildings) for(int x=b.minX();x<=b.maxX();x++) for(int z=b.minZ();z<=b.maxZ();z++) protection.add(HumanVillagePlan.pack(x,z));
             for(var road:roads) protection.add(road.key());
         }
-        data.plan=new HumanVillagePlan(version,tag.getLong("worldSeed"),buildings,roads,protection);
+        data.plan=new HumanVillagePlan(version,tag.getLong("worldSeed"),buildings,roads,protection,
+                tag.contains("landscape") ? loadLandscape(tag.getCompound("landscape"), buildings.size()) : VillageLandscape.NONE);
         for(long p:tag.getLongArray("placedChunks")) data.placedChunks.add(p);
         for(int id:tag.getIntArray("placedBuildingIds")) if(id>=0 && id<buildings.size()) data.placedBuildingIds.add(id);
         if(tag.hasUUID("akyuuUuid")) data.akyuuUuid = tag.getUUID("akyuuUuid");
@@ -82,6 +83,7 @@ public final class HumanVillageSavedData extends SavedData {
         tag.putInt("version",plan==null?HumanVillagePlan.CURRENT_VERSION:plan.layoutVersion());tag.putBoolean("planned",plan!=null);
         if(plan==null) return tag;
         tag.putLong("worldSeed",plan.worldSeed());
+        if (plan.landscape().version() != 0) tag.put("landscape", saveLandscape(plan.landscape()));
         var list=new ListTag();
         for(var b:plan.buildings()) {
             var entry=new CompoundTag();entry.putString("id",b.templateId().toString());
@@ -102,5 +104,63 @@ public final class HumanVillageSavedData extends SavedData {
         });
         tag.put("landmarkNpcs", npcs);
         return tag;
+    }
+
+    /** Palette indices are local to this save. Every tree/field is stored once, irrespective of chunk count. */
+    private static CompoundTag saveLandscape(VillageLandscape landscape) {
+        var tag = new CompoundTag();
+        tag.putInt("version", landscape.version());
+        var districts = new ListTag();
+        for (var district : landscape.districts()) {
+            var d = district.lane();
+            var entry = new CompoundTag();
+            entry.putLong("id", d.id());
+            entry.putIntArray("lane", new int[]{d.x(),d.z(),d.quarter()?1:0,d.gap(),d.columns()});
+            entry.putDouble("outward", d.outward());
+            entry.putString("theme", district.theme().name());
+            entry.putIntArray("homes", d.homes());
+            districts.add(entry);
+        }
+        tag.put("districts", districts);
+        tag.putIntArray("empty", landscape.emptyYards().stream().mapToInt(Integer::intValue).sorted().toArray());
+        var keys = new java.util.LinkedHashMap<String,Integer>();
+        int[] pieces = new int[landscape.pieces().size()*7];
+        int i = 0;
+        for (var p : landscape.pieces()) {
+            pieces[i++] = keys.computeIfAbsent(p.key(), k -> keys.size());
+            pieces[i++] = p.x(); pieces[i++] = p.y(); pieces[i++] = p.z();
+            pieces[i++] = p.rotation().ordinal(); pieces[i++] = p.district(); pieces[i++] = p.owner();
+        }
+        var palette = new ListTag();
+        for (String key : keys.keySet()) palette.add(net.minecraft.nbt.StringTag.valueOf(key));
+        tag.put("palette", palette);
+        tag.putIntArray("pieces", pieces);
+        return tag;
+    }
+
+    private static VillageLandscape loadLandscape(CompoundTag tag, int buildingCount) {
+        if (tag.getInt("version") != VillageLandscape.VERSION) throw new IllegalStateException("Invalid landscape version");
+        var districts = new ArrayList<VillageLandscape.District>();
+        var empty = new HashSet<Integer>();
+        for (int id : tag.getIntArray("empty")) empty.add(id);
+        for (var item : tag.getList("districts", Tag.TAG_COMPOUND)) {
+            var entry = (CompoundTag)item;
+            var v = entry.getIntArray("lane");
+            var homes = java.util.Arrays.stream(entry.getIntArray("homes")).boxed().toList();
+            if (v.length != 5 || v[3]<4 || v[3]>10 || v[4]<1 || v[4]>3 || homes.stream().anyMatch(i -> i<0 || i>=buildingCount))
+                throw new IllegalStateException("Invalid landscape lane");
+            var lane = new VillageDistrict(entry.getLong("id"),v[0],v[1],v[2]!=0,v[3],v[4],entry.getDouble("outward"),homes);
+            districts.add(new VillageLandscape.District(lane, VillageLandscape.Theme.valueOf(entry.getString("theme"))));
+        }
+        var palette = tag.getList("palette", Tag.TAG_STRING);
+        var v = tag.getIntArray("pieces");
+        if (v.length % 7 != 0) throw new IllegalStateException("Truncated landscape pieces");
+        var pieces = new ArrayList<VillageLandscape.Piece>(v.length / 7);
+        for (int i = 0; i < v.length; i += 7) {
+            if (v[i]<0 || v[i]>=palette.size() || v[i+4]<0 || v[i+4]>3 || v[i+5]<0 || v[i+5]>=districts.size()
+                    || v[i+6]<-1 || v[i+6]>=buildingCount) throw new IllegalStateException("Invalid landscape piece");
+            pieces.add(new VillageLandscape.Piece(palette.getString(v[i]),v[i+1],v[i+2],v[i+3],Rotation.values()[v[i+4]],v[i+5],v[i+6]));
+        }
+        return new VillageLandscape(VillageLandscape.VERSION,districts,pieces,empty);
     }
 }

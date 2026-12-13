@@ -22,13 +22,19 @@ public final class ResidentPopulation {
     private int initialTicks;
 
     public void tickAoi(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface) {
-        if (lastViewer == null || lastViewer.distance(viewer) > ResidentSpawnVisibility.DESPAWN_RADIUS) {
+        tickAoi(candidates, viewer, surface, ResidentSpawnVisibility.SPAWN_RADIUS, ResidentSpawnVisibility.DESPAWN_RADIUS);
+    }
+
+    public void tickAoi(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
+                        double spawnRadius, double retirementRadius) {
+        if (lastViewer == null || lastViewer.distance(viewer) > retirementRadius) {
             initialViewer = viewer; initialTicks = 0;
         }
         lastViewer = viewer;
         boolean initial = initialTicks++ < 40 && initialViewer.distance(viewer) < 8;
-        update(candidates, viewer, surface, walker -> ResidentSpawnVisibility.mayAppear(walker.frame(1).position(), viewer,
-                initial || VillageResidentAnchors.isIndoor(walker.slot())), true);
+        update(candidates, viewer, surface, walker -> walker.frame(1).position().distance(viewer) <= spawnRadius
+                && (initial || walker.frame(1).position().distance(viewer) >= ResidentSpawnVisibility.INITIAL_RADIUS
+                || VillageResidentAnchors.isIndoor(walker.slot())), true, retirementRadius);
     }
 
     public void tick(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface) {
@@ -37,13 +43,18 @@ public final class ResidentPopulation {
 
     public void tick(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
                       Predicate<ResidentWalker> mayAppear) {
-        update(candidates, viewer, surface, mayAppear, false);
+        update(candidates, viewer, surface, mayAppear, false, ResidentScene.VIEW_DISTANCE);
     }
 
     private void update(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
                         Predicate<ResidentWalker> mayAppear, boolean aoi) {
+        update(candidates, viewer, surface, mayAppear, aoi,
+                aoi ? ResidentSpawnVisibility.DESPAWN_RADIUS : ResidentScene.VIEW_DISTANCE);
+    }
+
+    private void update(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
+                        Predicate<ResidentWalker> mayAppear, boolean aoi, double retirement) {
         tick++;
-        double retirement = aoi ? ResidentSpawnVisibility.DESPAWN_RADIUS : ResidentScene.VIEW_DISTANCE;
         retryAfter.entrySet().removeIf(e->e.getValue()<=tick);
         var renderable=new ArrayList<ResidentWalker>();
         for(Iterator<ResidentWalker> it=active.values().iterator();it.hasNext();) {
@@ -95,6 +106,23 @@ public final class ResidentPopulation {
 
     public List<ResidentWalker> visible() { return visible; }
     public int size() { return active.size(); }
+    public void invalidateSiteSource(String sourcePrefix) {
+        removeSiteResidents(identity -> identity.startsWith(sourcePrefix));
+    }
+    public void invalidateSiteResident(String identity) {
+        removeSiteResidents(identity::equals);
+    }
+    private void removeSiteResidents(Predicate<String> predicate) {
+        var removed = new java.util.HashSet<String>();
+        active.keySet().removeIf(identity -> {
+            boolean match = identity.startsWith("gensokyou:village_site/") && predicate.test(identity);
+            if (match) removed.add(identity);
+            return match;
+        });
+        removed.forEach(retryAfter::remove);
+        born.keySet().removeIf(walker -> removed.contains(walker.slot().identity()));
+        visible = visible.stream().filter(walker -> !removed.contains(walker.slot().identity())).toList();
+    }
     public float opacity(ResidentWalker walker, float partial) {
         return walker.slot().identity().startsWith("gensokyou:preview/") ? 1F
                 : Math.clamp((tick - born.getOrDefault(walker, tick) + partial) / 10F, 0F, 1F);

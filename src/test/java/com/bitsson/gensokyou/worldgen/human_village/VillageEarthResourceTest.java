@@ -9,6 +9,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VillageEarthResourceTest {
     private static final Path ROOT=Path.of("src/main/resources");
+    @Test void everyColoredPartHasItsOwnModelAndEverySiteHasFourFacings() throws Exception {
+        var root = ROOT.resolve("assets/gensokyou");
+        var parts = JsonParser.parseString(Files.readString(ROOT.resolve("data/gensokyou/village_landscape/v1/parts.json"))).getAsJsonObject();
+        for (var entry : parts.entrySet()) {
+            var key = entry.getKey();
+            var part = entry.getValue().getAsJsonObject();
+            var model = JsonParser.parseString(Files.readString(root.resolve("models/block/village/"+key+".json"))).getAsJsonObject();
+            assertFalse(model.toString().contains("tintindex"));
+            for (var texture : model.getAsJsonObject("textures").entrySet()) {
+                String name = texture.getValue().getAsString().replace("gensokyou:","");
+                var image = javax.imageio.ImageIO.read(root.resolve("textures/"+name+".png").toFile());
+                assertEquals(16,image.getWidth());
+                assertEquals(16,image.getHeight());
+                var color = new java.awt.Color(image.getRGB(8,8));
+                assertFalse(color.getRed()==color.getBlue() && color.getRed()==color.getGreen(),name);
+            }
+            var variants = JsonParser.parseString(Files.readString(root.resolve("blockstates/village_"+key+".json"))).getAsJsonObject().getAsJsonObject("variants");
+            if (part.get("facing").getAsBoolean()) {
+                int rotation=0;
+                for (String side : java.util.List.of("south","west","north","east")) {
+                    assertEquals(rotation,variants.getAsJsonObject("facing="+side).get("y").getAsInt());
+                    rotation+=90;
+                }
+            } else assertTrue(variants.has(""));
+        }
+    }
     @Test void finishedEarthUsesUntintedModelAndWorldgenSurfaceRule() throws Exception {
         var model=JsonParser.parseString(Files.readString(ROOT.resolve("assets/gensokyou/models/block/landmark_packed_earth.json"))).getAsJsonObject();
         assertEquals("minecraft:block/cube_bottom_top",model.get("parent").getAsString());

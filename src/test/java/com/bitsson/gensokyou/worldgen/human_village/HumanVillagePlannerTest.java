@@ -13,6 +13,51 @@ import static com.bitsson.gensokyou.worldgen.human_village.BuildingInstance.Buil
 import static org.junit.jupiter.api.Assertions.*;
 
 class HumanVillagePlannerTest {
+    @Test void actualHouseMembershipAndFullLaneReservations() {
+        var layout = new GensokyoLayout(0);
+        var districts = new java.util.ArrayList<VillageDistrict>();
+        var plan = HumanVillagePlanner.basePlan(0, layout, districts, new OccupancyGrid(), new VillageSettlementField(layout));
+        var space = new VillageClearance(plan, districts, layout);
+        var seen = new java.util.HashSet<Integer>();
+        var axes = new java.util.HashSet<String>();
+        assertTrue(districts.stream().anyMatch(d -> d.homes().isEmpty()));
+        assertTrue(districts.stream().anyMatch(d -> d.homes().size() == 1));
+        for (var d : districts) {
+            assertTrue(Math.abs(HumanVillagePlan.unpackX(d.id()) - d.x()) <= 3);
+            assertTrue(Math.abs(HumanVillagePlan.unpackZ(d.id()) - d.z()) <= 3);
+            for (int u = -d.end(); u <= d.end(); u++) for (int v = -d.gap()/2; v < d.gap()/2; v++)
+                assertFalse(space.open(d.worldX(u,v), d.worldZ(u,v)));
+            for (int i : d.homes()) {
+                axes.add(d.quarter() + "/" + d.gap());
+                var b = plan.buildings().get(i);
+                assertTrue(seen.add(i) && !b.fixed() && b.category() == RESIDENTIAL);
+                int u = d.along(b.doorWorldX(), b.doorWorldZ()), v = d.across(b.doorWorldX(), b.doorWorldZ());
+                assertTrue(Math.abs(u) < d.end() && Math.abs(v) <= d.gap()/2 + 2);
+                assertEquals(d.quarter() ? (v<0 ? "COUNTERCLOCKWISE_90" : "CLOCKWISE_90") : (v<0 ? "NONE" : "CLOCKWISE_180"), b.rotation().name());
+                for (; v != 0; v -= Integer.signum(v)) assertFalse(space.open(d.worldX(u,v), d.worldZ(u,v)));
+            }
+        }
+        assertEquals(6, axes.size());
+        assertEquals(plan.buildings().stream().filter(b -> !b.fixed() && b.category()==RESIDENTIAL).count(), seen.size());
+        for (var b : plan.buildings()) if (b.hasDoorAnchor()) assertTrue(space.fixed(b.doorWorldX(), b.doorWorldZ()));
+        for (var c : plan.roadCells()) assertTrue(space.fixed(c.x(),c.z()));
+        for (int x = 39; x <= 47; x++) assertTrue(space.fixed(x,100));
+        assertTrue(space.fixed(-176,151) && space.fixed(-200,160));
+    }
+    @Test void originalBuildingOrderEntrancesAndPaving() throws Exception {
+        var original = java.util.Map.of(
+                0L, "8e6fe9f0a6ede1f1b4fac8401a1732095d8ed90ff22dc273979bcebf94af48df",
+                1L, "257c49f6befc9280c7fa16bbf8d32881a90d1603123115171560e8ece9e0ef9c",
+                42L, "316a9ff3cf7a7652a18c48a5553c92eaa6c7a3c259abbe2c419533464d2f838b");
+        for (long seed : new long[]{0, 1, 42}) {
+            var plan = VillageTestPlans.get(seed);
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            for (var b : plan.buildings()) digest.update(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            for (var road : plan.roadCells()) digest.update(road.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String hash = java.util.HexFormat.of().formatHex(digest.digest());
+            assertEquals(original.get(seed), hash, "baseline seed " + seed);
+        }
+    }
     @Test void buildingsRespectBoundariesSeparationRiverAndRadialDensity() {
         for(long seed:VillageTestPlans.SEEDS) {
             var plan=VillageTestPlans.get(seed); var layout=new GensokyoLayout(seed); var bs=plan.buildings();

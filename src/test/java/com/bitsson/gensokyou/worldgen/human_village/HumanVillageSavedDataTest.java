@@ -6,6 +6,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HumanVillageSavedDataTest {
+    @Test void versionTwoWithoutLandscapeKeepsBothFinishedAndPendingChunks() {
+        var data = new HumanVillageSavedData();
+        var original = VillageTestPlans.get(1).withLandscape(VillageLandscape.NONE);
+        data.setPlan(original);
+        data.markChunk(ChunkPos.asLong(-1,0));
+        var tag = data.save(new CompoundTag(),null);
+        assertFalse(tag.contains("landscape"));
+        var restored = HumanVillageSavedData.load(tag,null);
+        assertEquals(original,restored.plan());
+        assertTrue(restored.hasChunk(ChunkPos.asLong(-1,0)));
+        assertFalse(restored.hasChunk(ChunkPos.asLong(0,0)));
+    }
     @Test void resolvedPlanAndProgressSurviveReloadExactly() {
         var data=new HumanVillageSavedData();
         data.setPlan(VillageTestPlans.get(42));

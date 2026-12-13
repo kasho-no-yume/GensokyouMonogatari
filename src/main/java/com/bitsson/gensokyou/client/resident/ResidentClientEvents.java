@@ -19,6 +19,7 @@ public final class ResidentClientEvents {
     @SubscribeEvent
     public static void reload(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ResidentResources());
+        event.registerReloadListener(new VillageSiteResources());
     }
 
     @SubscribeEvent
@@ -37,7 +38,13 @@ public final class ResidentClientEvents {
                     ctx.getSource().sendSuccess(() -> Component.translatable("msg.gensokyou.residents.status",
                             ClientResidents.activeCount(), ClientResidents.drawnCount(), ClientResidents.previewCount()), false);
                     return 1;
-                })));
+                }))
+                .then(Commands.literal("ambience").then(Commands.literal("status").executes(ctx -> {
+                    for (String line : ClientResidents.villageDebugStatus()) {
+                        ctx.getSource().sendSuccess(() -> Component.literal(line), false);
+                    }
+                    return 1;
+                }))));
     }
 
     private static int preview(CommandSourceStack source, int count) {

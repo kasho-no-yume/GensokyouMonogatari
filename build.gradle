@@ -95,6 +95,15 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('villageLandscapePreview').isPresent()) {
+                def phase = providers.gradleProperty('villageLandscapePreview').get()
+                if (!(phase in ['before', 'after', 'probe'])) throw new GradleException('Expected before, after or probe')
+                gameDirectory = project.file('build/village-landscape-client')
+                systemProperty 'gensokyou.villageLandscapePreview', phase
+                systemProperty 'gensokyou.villageLandscapeSeed', providers.gradleProperty('villageLandscapeSeed').getOrElse('42')
+                jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
+                programArguments.addAll '--width', '1440', '--height', '900'
+            }
             if (providers.gradleProperty('dollTerminalAcceptance').isPresent()) {
                 def phase = providers.gradleProperty('dollTerminalAcceptance').getOrElse('baseline')
                 gameDirectory = project.file("build/doll-terminal-acceptance-${phase in ['runtime', 'reload'] ? 'state' : phase}")

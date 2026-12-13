@@ -4,9 +4,15 @@ import java.util.List;
 import java.util.Set;
 
 public record HumanVillagePlan(int layoutVersion, long worldSeed, List<BuildingInstance> buildings,
-                                List<RoadCell> roadCells, Set<Long> protectedColumns) {
+                                List<RoadCell> roadCells, Set<Long> protectedColumns, VillageLandscape landscape) {
     public static final int CURRENT_VERSION = 2;
     public static final int MAX_BUILDINGS = 8192;
+    public HumanVillagePlan(int version, long seed, List<BuildingInstance> buildings, List<RoadCell> roads, Set<Long> protection) {
+        this(version, seed, buildings, roads, protection, VillageLandscape.NONE);
+    }
+    public HumanVillagePlan withLandscape(VillageLandscape value) {
+        return new HumanVillagePlan(layoutVersion, worldSeed, buildings, roadCells, protectedColumns, value);
+    }
     public HumanVillagePlan(long seed, List<BuildingInstance> buildings, List<RoadCell> roads, Set<Long> protection) {
         this(1, seed, buildings, roads, protection);
     }

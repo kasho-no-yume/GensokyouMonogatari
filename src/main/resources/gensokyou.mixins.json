@@ -6,6 +6,7 @@
   "mixins": ["BlockItemPlacementMixin"],
   "client": [
     "client.LevelRendererShakeMixin",
+    "client.VillageSiteBlockUpdateMixin",
     "client.RenderChunkRegionAccessor",
     "client.SoulBurnFireAnimationMixin",
     "client.SoulBurnFlameMixin"
