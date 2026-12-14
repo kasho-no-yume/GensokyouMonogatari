@@ -39,6 +39,20 @@ class DollTaskLibraryTest {
         return root.toString();
     }
 
+    @Test void updateCarriesBothVersionsOutsideTheFullGraphBudget() {
+        String graph = graph();
+        String padded = graph + " ".repeat(DollTaskGraph.MAX_BYTES - DollTaskGraph.bytes(graph));
+        var packet = new com.bitsson.gensokyou.network.DollWorkshopSubmitPayload(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), "update", UUID.randomUUID(), Long.MAX_VALUE, padded, Integer.MAX_VALUE);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var codec = com.bitsson.gensokyou.network.DollWorkshopSubmitPayload.STREAM_CODEC;
+        try {
+            codec.encode(buf, packet);
+            assertEquals(packet, codec.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally { buf.release(); }
+    }
+
     @Test void roundTripPreservesIdentityGraphLayoutTargetsModeAndRequestAssociation() {
         DollWorkshopState state = new DollWorkshopState(); var library = state.library(); String source = graph(); UUID request = UUID.randomUUID();
         assertTrue(library.saveDraft(0, source, DIM::equals).success());

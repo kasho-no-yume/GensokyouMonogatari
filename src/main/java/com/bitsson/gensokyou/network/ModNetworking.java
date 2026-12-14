@@ -69,6 +69,7 @@ public final class ModNetworking {
                 DollWorkshopSubmitPayload::handle);
         registrar.playToClient(DollWorkshopStatePayload.TYPE, DollWorkshopStatePayload.STREAM_CODEC,
                 ClientPayloadHandler::handleDollWorkshopState);
+        registrar.playToClient(DollFlightPayload.TYPE, DollFlightPayload.STREAM_CODEC, ClientPayloadHandler::handleDollFlight);
         registrar.playToClient(MigrationConflictPayload.TYPE, MigrationConflictPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleMigrationConflict);
         registrar.playToClient(MigrationPromptPayload.TYPE, MigrationPromptPayload.STREAM_CODEC,

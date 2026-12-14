@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="4320" viewBox="0 0 1920 4320" font-family="Microsoft YaHei, sans-serif" font-size="24" fill="#503c29">
+  <title>七色人形操演阵 · 任务管理评审稿 v2，四张 1920×1080 画板</title>
+  <defs>
+    <image id="cloth" width="640" height="156" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/header-cloth.png"/>
+    <image id="drape" width="538" height="130" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/header-drapery.png"/>
+    <image id="ribbon" width="380" height="82" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/button-primary.png"/>
+    <image id="directory" width="218" height="129" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/frame-directory.png"/>
+    <image id="detail" width="286" height="129" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/frame-detail.png"/>
+    <image id="library" width="218" height="133" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/frame-library.png"/>
+    <image id="settings" width="270" height="129" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/frame-settings.png"/>
+    <image id="green" width="160" height="54" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-button-start.png"/>
+    <image id="neutral" width="160" height="54" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-button.png"/>
+    <image id="purple" width="160" height="54" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-button-selected.png"/>
+    <image id="red" width="160" height="54" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-button-stop.png"/>
+    <image id="yellow" width="160" height="54" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-button-pause.png"/>
+    <image id="quill" width="35" height="35" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/tab-quill.png"/>
+    <image id="medal" width="32" height="43" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/medal-blue.png"/>
+    <g id="base">
+      <rect width="1920" height="1080" fill="#f7f0df"/>
+      <use xlink:href="#cloth"/><use xlink:href="#cloth" x="640"/><use xlink:href="#cloth" x="1280"/>
+      <use xlink:href="#drape" x="470" y="4"/><use xlink:href="#drape" x="925" y="4"/>
+      <image x="742" y="24" width="436" height="119" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stained-glass.png"/>
+      <image x="1434" y="15" width="470" height="129" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/global-state.png"/>
+      <path d="M1671 53V106" stroke="#bb9453" stroke-width="2"/>
+      <g font-size="22" fill="#ffedc3" font-weight="bold"><text x="1489" y="70">三阶 · 就绪</text><text x="1696" y="70">灵力缓存</text></g>
+      <g font-size="21" fill="#fff3dd"><text x="1489" y="104">人形  12 / 16</text><text x="1696" y="104">43 万 / 100 万</text></g>
+      <path d="M0 154H1920" stroke="#bb9453" stroke-width="4"/>
+    </g>
+    <g id="tabs-tasks">
+      <image x="10" y="20" width="245" height="136" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/tab-task.png"/>
+      <image x="253" y="59" width="241" height="96" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/tab-editor.png"/>
+      <use xlink:href="#medal" x="63" y="69"/><use xlink:href="#quill" x="307" y="91"/>
+      <text x="116" y="103" font-weight="bold" font-size="34">任务</text><text x="362" y="118" fill="#765836" font-size="29">操形</text>
+    </g>
+    <g id="tabs-editor">
+      <image x="10" y="59" width="245" height="96" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/tab-task.png"/>
+      <image x="253" y="20" width="241" height="136" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/tab-editor.png"/>
+      <use xlink:href="#medal" x="63" y="88"/><use xlink:href="#quill" x="306" y="72"/>
+      <text x="116" y="118" fill="#765836" font-size="29">任务</text><text x="362" y="103" font-weight="bold" font-size="34">操形</text>
+    </g>
+    <pattern id="dir-top" width="1" height="1" viewBox="0 0 218 79" preserveAspectRatio="none"><use xlink:href="#directory"/></pattern>
+    <pattern id="dir-mid" width="1" height="1" viewBox="0 79 218 24" preserveAspectRatio="none"><use xlink:href="#directory"/></pattern>
+    <pattern id="dir-end" width="1" height="1" viewBox="0 103 218 26" preserveAspectRatio="none"><use xlink:href="#directory"/></pattern>
+    <pattern id="detail-top" width="1" height="1" viewBox="0 0 286 81" preserveAspectRatio="none"><use xlink:href="#detail"/></pattern>
+    <pattern id="detail-mid" width="1" height="1" viewBox="0 81 286 24" preserveAspectRatio="none"><use xlink:href="#detail"/></pattern>
+    <pattern id="detail-end" width="1" height="1" viewBox="0 105 286 24" preserveAspectRatio="none"><use xlink:href="#detail"/></pattern>
+    <g id="task-frames">
+      <rect x="10" y="156" width="316" height="115" fill="url(#dir-top)"/>
+      <rect x="10" y="271" width="316" height="761" fill="url(#dir-mid)"/>
+      <rect x="10" y="1032" width="316" height="38" fill="url(#dir-end)"/>
+      <rect x="337" y="157" width="1098" height="912" fill="#faf6e9" stroke="#b99a63" stroke-width="2"/>
+      <rect x="1446" y="156" width="464" height="132" fill="url(#detail-top)"/>
+      <rect x="1446" y="288" width="464" height="743" fill="url(#detail-mid)"/>
+      <rect x="1446" y="1031" width="464" height="39" fill="url(#detail-end)"/>
+    </g>
+    <g id="filters">
+      <text x="168" y="199" text-anchor="middle" font-size="27" font-weight="bold">任务目录</text>
+      <use xlink:href="#green" transform="translate(50 248) scale(1.475 1.44)"/>
+      <text x="168" y="296" text-anchor="middle" font-weight="bold" fill="#305536" font-size="26">＋ 编排新任务</text>
+      <rect x="50" y="364" width="236" height="74" rx="4" fill="#ebe1f3"/>
+      <path d="M53 364V438" stroke="#795392" stroke-width="6"/>
+      <path d="M60 453H276 M60 545H276 M60 637H276 M60 729H276 M60 821H276 M60 913H276" stroke="#dcc9a6" stroke-width="2"/>
+      <g font-size="23"><text x="70" y="409" font-weight="bold" fill="#704084">全部任务</text><text x="70" y="501">需要处理</text><text x="70" y="593">运行中</text><text x="70" y="685">排队中</text><text x="70" y="777">已暂停</text><text x="70" y="869">未启动 / 已停止</text><text x="70" y="961">已完成</text></g>
+      <g font-size="26" font-weight="bold" text-anchor="end" fill="#755d44"><text x="266" y="410" fill="#704084">6</text><text x="266" y="502" fill="#9e382c">1</text><text x="266" y="594">1</text><text x="266" y="686">0</text><text x="266" y="778">1</text><text x="266" y="870">2</text><text x="266" y="962">1</text></g>
+    </g>
+    <g id="list-top">
+      <rect x="364" y="176" width="332" height="72" fill="#e5efdc"/><rect x="720" y="176" width="332" height="72" fill="#e0eef1"/><rect x="1076" y="176" width="332" height="72" fill="#f8e5da"/>
+      <path d="M367 176V248" stroke="#396c43" stroke-width="6"/><path d="M723 176V248" stroke="#365e76" stroke-width="6"/><path d="M1079 176V248" stroke="#963f36" stroke-width="6"/>
+      <g font-size="25"><text x="394" y="221" fill="#396c43">已指派人形</text><text x="750" y="221" fill="#365e76">空闲人形</text><text x="1106" y="221" fill="#963f36">需要处理</text></g>
+      <g font-size="39" font-weight="bold" text-anchor="end"><text x="668" y="226" fill="#396c43">3</text><text x="1024" y="226" fill="#365e76">9</text><text x="1380" y="226" fill="#963f36">1</text></g>
+      <text x="364" y="305" font-size="28" font-weight="bold">全部任务</text><text x="501" y="305" fill="#765d41" font-size="22">6 项</text>
+      <rect x="914" y="267" width="306" height="52" fill="#fffdf5" stroke="#c7b089" stroke-width="2"/>
+      <circle cx="941" cy="291" r="9" stroke="#836748" stroke-width="3" fill="none"/><path d="M948 298L957 307" stroke="#836748" stroke-width="3"/>
+      <text x="974" y="301" font-size="22" fill="#866e53">搜索任务</text>
+      <use xlink:href="#yellow" x="1248" y="266"/><text x="1328" y="301" text-anchor="middle" font-size="22">全部暂停</text>
+      <g font-size="21" fill="#796042"><text x="390" y="357">任务 / 进度</text><text x="801" y="357" text-anchor="middle">状态</text><text x="972" y="357" text-anchor="middle">人形</text><text x="1225" y="357" text-anchor="middle">操作</text></g>
+      <path d="M364 369H1408" stroke="#c6ad80" stroke-width="2"/>
+    </g>
+    <g id="manage">
+      <use xlink:href="#purple"/><text x="80" y="36" text-anchor="middle" fill="#563269" font-weight="bold">编辑任务</text>
+      <use xlink:href="#red" x="178"/><text x="258" y="36" text-anchor="middle" fill="#922e29">删除任务</text>
+    </g>
+    <g id="stop"><use xlink:href="#neutral"/><text x="80" y="36" text-anchor="middle">停止</text></g>
+    <g id="rows">
+      <rect x="364" y="374" width="1044" height="476" fill="#fffaf0"/>
+      <rect x="366" y="376" width="1040" height="74" fill="#f0e7f4" stroke="#9366a3" stroke-width="3"/>
+      <path d="M369 376V450" stroke="#825197" stroke-width="8"/>
+      <path d="M364 532H1408 M364 612H1408 M364 692H1408 M364 772H1408 M364 852H1408" stroke="#e0d1b8" stroke-width="2"/>
+      <g font-weight="bold" font-size="24"><text x="390" y="405" fill="#5d3871">东山巡线</text><text x="390" y="485">湖畔巡回</text><text x="390" y="565">南桥巡线</text><text x="390" y="645">高台往返</text><text x="390" y="725">西侧山门</text><text x="390" y="805">北山折返</text></g>
+      <g font-size="20" fill="#745b3d"><text x="390" y="435">一次 · 2 步</text><text x="390" y="515">轮班 · 第 2 / 3 步 · 约 14 秒抵达</text><text x="390" y="595" fill="#982d29">一次 · 第 1 步目标加载超时</text><text x="390" y="675">轮班 · 第 1 / 2 步</text><text x="390" y="755">一次 · 1 步</text><text x="390" y="835">一次 · 3 步</text></g>
+      <g text-anchor="middle" font-size="21" font-weight="bold">
+        <rect x="733" y="391" width="136" height="44" rx="22" fill="#e6dfd8"/><text x="801" y="421" fill="#664b3a">已停止</text>
+        <rect x="733" y="471" width="136" height="44" rx="22" fill="#d9edd9"/><text x="801" y="501" fill="#345f3b">运行中</text>
+        <rect x="733" y="551" width="136" height="44" rx="22" fill="#f7dbd4"/><text x="801" y="581" fill="#92322a">需要处理</text>
+        <rect x="733" y="631" width="136" height="44" rx="22" fill="#f5e6bf"/><text x="801" y="661" fill="#7e4d1f">已暂停</text>
+        <rect x="733" y="711" width="136" height="44" rx="22" fill="#deebf0"/><text x="801" y="741" fill="#365b73">未启动</text>
+        <rect x="733" y="791" width="136" height="44" rx="22" fill="#ece0f4"/><text x="801" y="821" fill="#6b477f">已完成</text>
+      </g>
+      <g fill="#6c5842" text-anchor="middle" font-size="23"><text x="972" y="421">—</text><text x="972" y="501">04</text><text x="972" y="581">07</text><text x="972" y="661">02</text><text x="972" y="741">—</text><text x="972" y="821">—</text></g>
+      <use xlink:href="#manage" x="1056" y="386"/>
+      <use xlink:href="#yellow" x="1056" y="466"/><text x="1136" y="502" text-anchor="middle">暂停</text><use xlink:href="#stop" x="1234" y="466"/>
+      <use xlink:href="#yellow" x="1056" y="546"/><text x="1136" y="582" text-anchor="middle">重试加载</text><use xlink:href="#stop" x="1234" y="546"/>
+      <use xlink:href="#green" x="1056" y="626"/><text x="1136" y="662" text-anchor="middle">继续</text><use xlink:href="#stop" x="1234" y="626"/>
+      <use xlink:href="#manage" x="1056" y="706"/><use xlink:href="#manage" x="1056" y="786"/>
+    </g>
+    <image id="idle" width="56" height="56" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-stand-idle.png"/>
+    <image id="busy" width="56" height="56" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/task-stand-busy.png"/>
+    <image id="pink-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-pink.png"/>
+    <image id="red-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-red.png"/>
+    <image id="blue-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-blue.png"/>
+    <image id="gold-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-gold.png"/>
+    <image id="green-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-green.png"/>
+    <image id="violet-doll" width="30" height="60" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/avatar-doll-violet.png"/>
+    <g id="tray">
+      <image x="356" y="858" width="1060" height="207" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/core-tray.png"/>
+      <text x="418" y="916" font-weight="bold" font-size="23">人形工位</text><text x="1175" y="916" font-size="22" fill="#775190">查看全部</text>
+      <g text-anchor="middle" font-size="22"><text x="1050" y="916" fill="#9b8a78">‹</text><text x="1100" y="916">1 / 2</text><text x="1150" y="916" fill="#775190">›</text></g>
+      <g transform="translate(417 933)" font-size="19" text-anchor="middle">
+        <use xlink:href="#idle"/><use xlink:href="#red-doll" x="13" y="-4"/><text x="28" y="80">01</text>
+        <use xlink:href="#busy" x="80"/><use xlink:href="#blue-doll" x="93" y="-4"/><text x="108" y="80" font-weight="bold" fill="#396c43">02</text>
+        <use xlink:href="#idle" x="160"/><use xlink:href="#green-doll" x="173" y="-4"/><text x="188" y="80">03</text>
+        <use xlink:href="#busy" x="240"/><use xlink:href="#gold-doll" x="253" y="-4"/><text x="268" y="80" font-weight="bold" fill="#396c43">04</text>
+        <use xlink:href="#idle" x="320"/><use xlink:href="#pink-doll" x="333" y="-4"/><text x="348" y="80">05</text>
+        <use xlink:href="#idle" x="400"/><use xlink:href="#violet-doll" x="413" y="-4"/><text x="428" y="80">06</text>
+        <use xlink:href="#busy" x="480"/><use xlink:href="#pink-doll" x="493" y="-4"/><text x="508" y="80" font-weight="bold" fill="#396c43">07</text>
+        <use xlink:href="#idle" x="560"/><use xlink:href="#red-doll" x="573" y="-4"/><text x="588" y="80">08</text>
+        <use xlink:href="#idle" x="640"/><use xlink:href="#blue-doll" x="653" y="-4"/><text x="668" y="80">09</text>
+        <use xlink:href="#idle" x="720"/><use xlink:href="#green-doll" x="733" y="-4"/><text x="748" y="80">10</text>
+        <use xlink:href="#idle" x="800"/><use xlink:href="#gold-doll" x="813" y="-4"/><text x="828" y="80">11</text>
+        <use xlink:href="#idle" x="880"/><use xlink:href="#violet-doll" x="893" y="-4"/><text x="908" y="80">12</text>
+      </g>
+    </g>
+    <g id="task-panel">
+      <text x="1678" y="201" text-anchor="middle" font-size="28" font-weight="bold">任务详情</text>
+      <text x="1500" y="297" font-weight="bold" font-size="33">东山巡线</text>
+      <rect x="1740" y="262" width="115" height="44" rx="22" fill="#eae0d1"/><text x="1797" y="292" text-anchor="middle" font-size="22">已停止</text>
+      <text x="1500" y="346" font-size="23" fill="#755d44">执行一次</text><text x="1854" y="346" text-anchor="end" font-size="23">每轮 2 灵力</text>
+      <path d="M1498 378H1856 M1498 637H1856 M1498 829H1856" stroke="#dbc59f" stroke-width="2"/>
+      <text x="1500" y="432" font-size="25" font-weight="bold">移动路线</text><text x="1854" y="432" text-anchor="end" font-size="22" fill="#785e42">2 步</text>
+      <path d="M1525 504V576" stroke="#b395bc" stroke-width="3"/>
+      <g fill="#efe4f4" stroke="#b395bc" stroke-width="2"><circle cx="1525" cy="501" r="23"/><circle cx="1525" cy="578" r="23"/></g>
+      <g font-size="20" text-anchor="middle" fill="#704887" font-weight="bold"><text x="1525" y="508">01</text><text x="1525" y="585">02</text></g>
+      <g font-family="Consolas, monospace" font-size="27"><text x="1571" y="510">120, 80, -30</text><text x="1571" y="587">1024, 96, -240</text></g>
+      <text x="1500" y="691" font-size="25" font-weight="bold">上次执行</text>
+      <text x="1500" y="745" font-size="23">在第 2 步停止</text><text x="1500" y="790" font-size="23">实耗 2 灵力</text>
+      <use xlink:href="#neutral" transform="translate(1498 854) scale(1.07 1.1)"/><use xlink:href="#neutral" transform="translate(1686 854) scale(1.07 1.1)"/>
+      <g text-anchor="middle" font-size="23"><text x="1584" y="892">查看编排</text><text x="1772" y="892">执行记录</text></g>
+      <use xlink:href="#ribbon" x="1488" y="934"/><text x="1678" y="986" font-weight="bold" text-anchor="middle" font-size="27">启动任务</text>
+    </g>
+    <pattern id="lib-top" width="1" height="1" viewBox="0 0 218 84" preserveAspectRatio="none"><use xlink:href="#library"/></pattern>
+    <pattern id="lib-mid" width="1" height="1" viewBox="0 84 218 24" preserveAspectRatio="none"><use xlink:href="#library"/></pattern>
+    <pattern id="lib-end" width="1" height="1" viewBox="0 108 218 25" preserveAspectRatio="none"><use xlink:href="#library"/></pattern>
+    <pattern id="set-top" width="1" height="1" viewBox="0 0 270 81" preserveAspectRatio="none"><use xlink:href="#settings"/></pattern>
+    <pattern id="set-mid" width="1" height="1" viewBox="0 81 270 24" preserveAspectRatio="none"><use xlink:href="#settings"/></pattern>
+    <pattern id="set-end" width="1" height="1" viewBox="0 105 270 24" preserveAspectRatio="none"><use xlink:href="#settings"/></pattern>
+    <image id="move" width="48" height="48" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/glyph-move.png"/>
+    <image id="card" width="224" height="184" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-action-rim.png"/>
+    <pattern id="card-top" width="1" height="1" viewBox="0 0 224 33" preserveAspectRatio="none"><use xlink:href="#card"/></pattern>
+    <pattern id="card-mid" width="1" height="1" viewBox="0 33 224 121" preserveAspectRatio="none"><use xlink:href="#card"/></pattern>
+    <pattern id="card-end" width="1" height="1" viewBox="0 154 224 30" preserveAspectRatio="none"><use xlink:href="#card"/></pattern>
+    <g id="flow-in"><path d="M0 -13L13 0L0 13L-13 0Z" fill="#fff8e6" stroke="#3385a5" stroke-width="4"/></g>
+    <g id="flow-out"><path d="M0 -13L13 0L0 13L-13 0Z" fill="#fff8e6" stroke="#9053aa" stroke-width="4"/></g>
+    <g id="param-in"><path d="M0 0L16 -11V-4H54V4H16V11Z" fill="#116e94" stroke="#fff8e6" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="param-out"><path d="M54 0L38 -11V-4H0V4H38V11Z" fill="#be4725" stroke="#fff8e6" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="move-card">
+      <rect width="412" height="61" fill="url(#card-top)"/><rect y="61" width="412" height="84" fill="url(#card-mid)"/><rect y="145" width="412" height="55" fill="url(#card-end)"/>
+      <use xlink:href="#move" transform="translate(67 46) scale(.78)"/>
+      <text x="119" y="76" font-size="27" font-weight="bold">移动到位置</text>
+      <rect x="52" y="99" width="318" height="57" rx="5" fill="#fffdf6" stroke="#cdb58c" stroke-width="2"/>
+      <use xlink:href="#param-in" transform="translate(359 128) scale(1.39 1.15)"/>
+      <use xlink:href="#flow-in" x="206" y="16"/><use xlink:href="#flow-out" x="206" y="188"/>
+    </g>
+    <g id="start">
+      <image width="156" height="116" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/start.png"/>
+      <text x="78" y="65" font-size="24" text-anchor="middle" font-weight="bold">开始</text><use xlink:href="#flow-out" x="78" y="109"/>
+    </g>
+    <g id="end">
+      <image width="260" height="94" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/end.png"/>
+      <text x="126" y="55" font-weight="bold" text-anchor="middle">本轮结束</text><use xlink:href="#flow-in" x="130" y="14"/>
+    </g>
+    <g id="palette">
+      <rect x="10" y="156" width="352" height="136" fill="url(#lib-top)"/><rect x="10" y="292" width="352" height="738" fill="url(#lib-mid)"/><rect x="10" y="1030" width="352" height="40" fill="url(#lib-end)"/>
+      <text x="186" y="213" text-anchor="middle" font-weight="bold" font-size="27">工作卡片</text>
+      <use xlink:href="#purple" transform="translate(56 261) scale(.78 1)"/><use xlink:href="#neutral" transform="translate(191 261) scale(.78 1)"/>
+      <g text-anchor="middle"><text x="118" y="296" fill="#563269" font-weight="bold">行为</text><text x="253" y="296">流程</text></g>
+      <rect x="57" y="335" width="258" height="50" fill="#fffdf5" stroke="#c7b089" stroke-width="2"/>
+      <circle cx="83" cy="358" r="9" stroke="#836748" stroke-width="3" fill="none"/><path d="M90 365L99 374" stroke="#836748" stroke-width="3"/>
+      <text x="117" y="368" font-size="22" fill="#866e53">搜索卡片</text>
+      <text x="60" y="438" font-size="22" font-weight="bold" fill="#795836">单步工作</text>
+      <rect x="56" y="459" width="260" height="91" rx="5" fill="#fffaf1" stroke="#c8ab7d" stroke-width="2"/>
+      <use xlink:href="#move" x="75" y="479"/><text x="141" y="513" font-size="24" font-weight="bold">移动到位置</text>
+      <path d="M58 874H314" stroke="#d8c4a0" stroke-width="2"/>
+      <use xlink:href="#flow-in" x="76" y="918"/><use xlink:href="#flow-out" x="296" y="918"/>
+      <text x="186" y="926" font-size="22" text-anchor="middle" fill="#745b40">流程 · 上入下出</text>
+      <use xlink:href="#param-in" x="59" y="981"/><use xlink:href="#param-out" x="202" y="981"/>
+      <g font-size="23" font-weight="bold"><text x="124" y="989" fill="#116e94">输入</text><text x="266" y="989" fill="#ab3c20">输出</text></g>
+    </g>
+    <image id="swag" width="102" height="37" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-swag.png"/>
+    <g id="stage">
+      <rect x="373" y="157" width="1094" height="912" fill="#fff9ea" stroke="#b99a63" stroke-width="2"/>
+      <image x="374" y="228" width="1092" height="790" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/canvas-paper.png"/>
+      <image x="395" y="545" width="350" height="438" opacity=".7" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/star-chart.png"/>
+      <image x="1174" y="660" width="267" height="335" opacity=".65" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/star-chart.png"/>
+      <g transform="translate(470 228)">
+        <use xlink:href="#swag"/><use xlink:href="#swag" x="100"/><use xlink:href="#swag" x="200"/><use xlink:href="#swag" x="300"/><use xlink:href="#swag" x="400"/><use xlink:href="#swag" x="500"/><use xlink:href="#swag" x="600"/><use xlink:href="#swag" x="700"/><use xlink:href="#swag" x="800"/>
+      </g>
+      <image x="374" y="228" width="100" height="184" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-left-top.png"/>
+      <image x="1366" y="228" width="100" height="184" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-right-top.png"/>
+      <image x="374" y="411" width="100" height="595" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-left-column.png"/>
+      <image x="1366" y="411" width="100" height="595" preserveAspectRatio="none" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-right-column.png"/>
+      <image x="374" y="1005" width="100" height="10" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-left-bottom.png"/>
+      <image x="1366" y="1005" width="100" height="10" xlink:href="../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/stage-right-bottom.png"/>
+      <rect x="374" y="1018" width="1092" height="50" fill="#f7efda"/>
+      <path d="M374 227H1466 M374 1018H1466 M461 1024V1062 M584 1024V1062 M763 1024V1062" stroke="#d4bd93" stroke-width="2"/>
+      <g font-size="21" text-anchor="middle"><text x="418" y="1051">全览</text><text x="522" y="1051">定位开始</text><text x="610" y="1052" font-size="27">−</text><text x="737" y="1052" font-size="25">＋</text><text x="871" y="1051" fill="#396c43" font-weight="bold">连接检查通过</text></g>
+      <use xlink:href="#neutral" transform="translate(1020 169) scale(.57 .9)"/><use xlink:href="#neutral" transform="translate(1121 169) scale(.57 .9)" opacity=".6"/>
+      <g text-anchor="middle" font-size="21"><text x="1066" y="201">撤销</text><text x="1167" y="201" fill="#8c7f6a">重做</text></g>
+    </g>
+    <g id="form">
+      <rect x="1478" y="156" width="432" height="130" fill="url(#set-top)"/><rect x="1478" y="286" width="432" height="746" fill="url(#set-mid)"/><rect x="1478" y="1032" width="432" height="38" fill="url(#set-end)"/>
+      <text x="1694" y="209" font-size="27" text-anchor="middle" font-weight="bold">任务设置</text>
+      <g font-size="23" fill="#745b40"><text x="1526" y="294">任务名称</text><text x="1526" y="422">运行方式</text></g>
+      <rect x="1526" y="312" width="336" height="58" fill="#fffdf7" stroke="#c7b089" stroke-width="2"/>
+      <use xlink:href="#purple" x="1526" y="441"/><use xlink:href="#neutral" x="1702" y="441"/>
+      <g font-size="23" text-anchor="middle"><text x="1606" y="477" fill="#563269" font-weight="bold">执行一次</text><text x="1782" y="477">轮班</text></g>
+      <path d="M1526 532H1862 M1526 815H1862" stroke="#d7c19c" stroke-width="2"/>
+      <text x="1526" y="590" font-size="26" font-weight="bold">运行预估</text>
+      <use xlink:href="#neutral" transform="translate(1718 557) scale(.9 .9)"/>
+      <text x="1790" y="589" font-size="21" text-anchor="middle">查看组成</text>
+      <g font-size="23" fill="#745b40"><text x="1526" y="656">工作步骤</text><text x="1526" y="716">复杂度上界</text><text x="1526" y="776">每轮最多耗灵</text></g>
+      <path d="M1526 679H1862 M1526 739H1862" stroke="#e6d9c0" stroke-width="1.5"/>
+      <use xlink:href="#ribbon" transform="translate(1516 876) scale(.937 1)"/>
+    </g>
+    <g id="editor-frame"><use xlink:href="#base"/><use xlink:href="#tabs-editor"/><use xlink:href="#palette"/><use xlink:href="#stage"/><use xlink:href="#form"/></g>
+  </defs>
+  <g id="tasks">
+    <use xlink:href="#base"/><use xlink:href="#tabs-tasks"/><use xlink:href="#task-frames"/>
+    <use xlink:href="#filters"/><use xlink:href="#list-top"/><use xlink:href="#rows"/><use xlink:href="#tray"/><use xlink:href="#task-panel"/>
+  </g>
+  <g id="edit" transform="translate(0 1080)">
+    <use xlink:href="#editor-frame"/>
+    <rect x="392" y="171" width="150" height="44" rx="4" fill="#eadff0"/><text x="467" y="201" text-anchor="middle" font-size="22" font-weight="bold" fill="#643776">编辑任务</text>
+    <text x="570" y="202" font-size="26" font-weight="bold">东山巡线</text>
+    <use xlink:href="#neutral" transform="translate(1286 169) scale(1 .9)"/><text x="1366" y="201" font-size="22" text-anchor="middle">另存为新任务</text>
+    <path d="M920 378V420 M920 585V665 M920 825V918" stroke="#9158a3" stroke-width="6"/>
+    <use xlink:href="#start" x="842" y="266"/>
+    <use xlink:href="#move-card" x="714" y="401"/>
+    <rect x="712" y="640" width="416" height="208" rx="21" stroke="#89539b" fill="none" stroke-width="4"/>
+    <use xlink:href="#move-card" x="714" y="644"/>
+    <g font-size="23" font-weight="bold" fill="#885c35"><text x="1036" y="476">01</text><text x="1036" y="719">02</text></g>
+    <g font-family="Consolas, monospace" font-size="27" font-weight="bold" text-anchor="middle"><text x="925" y="538">120, 80, -30</text><text x="925" y="781">1280, 96, -240</text></g>
+    <use xlink:href="#end" x="790" y="892"/>
+    <text x="672" y="1051" font-size="21" text-anchor="middle">92%</text><text x="1436" y="1051" text-anchor="end" font-size="21" fill="#844839">删除所选步骤</text>
+    <text x="1545" y="350" font-size="25">东山巡线</text>
+    <g text-anchor="end" font-weight="bold"><text x="1862" y="656">2 步</text><text x="1862" y="716" fill="#396c43">2 / 256</text><text x="1862" y="776">2 灵力</text></g>
+    <text x="1694" y="859" font-size="22" fill="#935024" text-anchor="middle">有未保存的更改</text>
+    <text x="1694" y="928" font-size="27" font-weight="bold" text-anchor="middle">保存更改并返回</text>
+    <rect x="1526" y="968" width="336" height="51" rx="4" stroke="#c3aa80" stroke-width="2" fill="#fffaf0"/><text x="1694" y="1002" font-size="23" text-anchor="middle">取消编辑</text>
+  </g>
+  <g id="create" transform="translate(0 2160)">
+    <use xlink:href="#editor-frame"/>
+    <rect x="392" y="171" width="150" height="44" rx="4" fill="#e0ecdb"/><text x="467" y="201" text-anchor="middle" font-size="22" font-weight="bold" fill="#396c43">新建任务</text>
+    <text x="570" y="202" font-size="26" font-weight="bold">溪谷瞭望</text>
+    <use xlink:href="#neutral" transform="translate(1246 169) scale(.57 .9)"/><use xlink:href="#neutral" transform="translate(1347 169) scale(.57 .9)"/>
+    <g font-size="21" text-anchor="middle"><text x="1292" y="201">新建</text><text x="1393" y="201">示例</text></g>
+    <path d="M920 422V535 M920 700V830" stroke="#9158a3" stroke-width="6"/>
+    <use xlink:href="#start" x="842" y="316"/>
+    <use xlink:href="#move-card" x="714" y="513"/>
+    <text x="1036" y="588" font-size="23" font-weight="bold" fill="#885c35">01</text>
+    <text x="925" y="650" font-size="27" font-family="Consolas, monospace" text-anchor="middle" font-weight="bold">-860, 104, 562</text>
+    <use xlink:href="#end" x="790" y="806"/>
+    <text x="672" y="1051" font-size="21" text-anchor="middle">92%</text>
+    <text x="1545" y="350" font-size="25">溪谷瞭望</text>
+    <g text-anchor="end" font-weight="bold"><text x="1862" y="656">1 步</text><text x="1862" y="716" fill="#396c43">1 / 256</text><text x="1862" y="776">1 灵力</text></g>
+    <text x="1694" y="859" font-size="22" fill="#396c43" text-anchor="middle">已自动保存到工房</text>
+    <text x="1694" y="928" font-size="27" font-weight="bold" text-anchor="middle">创建任务并返回</text>
+  </g>
+  <g id="delete" transform="translate(0 3240)">
+    <use xlink:href="#tasks"/>
+    <rect width="1920" height="1080" fill="#271524" opacity=".56"/>
+    <rect x="555" y="334" width="824" height="450" rx="18" fill="#200e19" opacity=".25"/>
+    <rect x="548" y="315" width="824" height="450" rx="18" fill="#fff9ec" stroke="#b89356" stroke-width="4"/>
+    <rect x="559" y="326" width="802" height="428" rx="11" fill="none" stroke="#dbbc85" stroke-width="2"/>
+    <path d="M610 420H1310 M610 617H1310" stroke="#decaab" stroke-width="2"/>
+    <text x="960" y="388" text-anchor="middle" font-weight="bold" font-size="33">删除任务「东山巡线」？</text>
+    <text x="960" y="502" text-anchor="middle" font-size="27">将从工房的共享任务列表中移除这条任务。</text>
+    <text x="960" y="562" text-anchor="middle" fill="#97342e" font-size="25">任务和最近一次执行记录将永久删除。</text>
+    <rect x="652" y="642" width="302" height="81" rx="4" fill="none" stroke="#805195" stroke-width="4"/>
+    <use xlink:href="#neutral" transform="translate(660 650) scale(1.79 1.2)"/><use xlink:href="#red" transform="translate(974 650) scale(1.79 1.2)"/>
+    <g text-anchor="middle" font-size="26" font-weight="bold"><text x="803" y="692">取消</text><text x="1117" y="692" fill="#902c26">确认删除</text></g>
+  </g>
+</svg>

@@ -314,7 +314,11 @@ public final class DollJobLedger extends SavedData {
         }
         @Override public int request(DollExecution e) { return DollTickets.request(demand(e)); }
         @Override public void release(DollExecution e) { DollTickets.release(demand(e)); }
-        @Override public void display(DollDeployment d, boolean visible) { DollFlights.present(level, d, visible); }
+        @Override public void display(DollDeployment d, boolean visible) {
+            if (visible) DollFlightObservers.track(level, d, false);
+            else DollFlightObservers.remove(level, d);
+        }
+        @Override public void hover(DollDeployment d) { DollFlightObservers.track(level, d, true); }
     }
 
     private void handoffs(World world) {
@@ -341,7 +345,9 @@ public final class DollJobLedger extends SavedData {
                 d.custody = Custody.REMOTE;
                 d.location = Location.HOME_PENDING;
                 d.trip = DollJourney.start(d.home, d.home, DollJourney.INITIAL);
+                world.hover(d);
             } else {
+                world.display(d, false);
                 d.inventory = null;
                 d.trip = null;
                 d.custody = Custody.STAND;
@@ -354,10 +360,25 @@ public final class DollJobLedger extends SavedData {
         if (transfer.keySet().stream().anyMatch(d -> d.location == Location.HOME_PENDING)) w.homeAvailable();
     }
 
+    private boolean restoredDisplays;
+    private static void restoreDisplays(ServerLevel level, DollWorkshop w) {
+        if (!w.active()) return;
+        for (var d : w.dolls.values()) {
+            if (d.trip == null || d.custody != Custody.REMOTE && d.custody != Custody.CHECKIN) continue;
+            boolean moving = d.location == Location.RETURNING || w.jobs.values().stream()
+                    .anyMatch(e -> e.id.equals(d.assignment) && e.status == DollExecution.Status.RUNNING && e.paid);
+            DollFlightObservers.track(level, d, !moving);
+        }
+    }
+
     public void tick(ServerLevel level) {
         int now = level.getServer().getTickCount();
         if (!durable || unknown != null || now == lastTick) return;
         lastTick = now;
+        if (!restoredDisplays) {
+            workshops.values().forEach(w -> restoreDisplays(level, w));
+            restoredDisplays = true;
+        }
         if (scheduled.isEmpty()) return;
         // Snapshot a bounded prefix. Dirty callbacks during processing only enqueue future work.
         int count = Math.min(MAX_WORKSHOPS_PER_TICK, scheduled.size());
@@ -441,6 +462,7 @@ public final class DollJobLedger extends SavedData {
         if (rollback) {
             UUID id = w.id;
             ledger.workshops.put(id, DollWorkshop.load(before, () -> ledger.changed(id)));
+            restoreDisplays(level, ledger.workshops.get(id));
         } else {
             w.dolls.clear();
             w.jobs.clear();

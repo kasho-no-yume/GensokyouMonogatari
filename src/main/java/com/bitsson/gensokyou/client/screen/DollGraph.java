@@ -95,6 +95,17 @@ final class DollGraph {
     private String importIssue = "";
 
     Node node(String id) { return nodes.stream().filter(n -> n.id.equals(id)).findFirst().orElse(null); }
+    List<String> steps() {
+        List<String> ordered = new ArrayList<>();
+        nodes.stream().filter(n -> n.kind.equals("start")).findFirst().ifPresent(n -> flowOrder(n.id, new HashSet<>(), ordered));
+        return ordered;
+    }
+    private void flowOrder(String id, Set<String> visited, List<String> ordered) {
+        if (!visited.add(id)) return;
+        Node current = node(id); if (current == null) return;
+        if (!current.definition().endpoint() && !current.definition().value()) ordered.add(id);
+        edges.stream().filter(e -> e.type().equals("flow") && e.from().equals(id)).forEach(e -> flowOrder(e.to(), visited, ordered));
+    }
     Node make(String kind, double x, double y, String id) {
         JsonObject values = new JsonObject();
         for (Field field : DEFINITIONS.get(kind).fields()) values.add(field.key(), field.initial().deepCopy());

@@ -98,7 +98,10 @@ public final class DollTickets {
 
     @SubscribeEvent public static void tick(ServerTickEvent.Post event) {
         if (!event.getServer().tickRateManager().runsNormally()) return;
-        for (ServerLevel level : event.getServer().getAllLevels()) DollJobLedger.get(level).tick(level);
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            DollJobLedger.get(level).tick(level);
+            DollFlightObservers.flush(level);
+        }
         allocate();
     }
 

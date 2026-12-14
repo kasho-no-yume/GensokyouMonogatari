@@ -41,12 +41,10 @@ public final class DollFlights {
         ACTIVE.clear(); LEASES.clear(); LAST_SWEEP.clear();
     }
 
-    static void present(ServerLevel level, DollDeployment d, boolean visible) {
+    static void present(ServerLevel level, DollDeployment d, boolean visible, boolean hovering) {
         Vec3 point = d.position();
         var active = ACTIVE.computeIfAbsent(level, ignored -> new java.util.HashSet<>());
-        var chunk = new ChunkPos(BlockPos.containing(point));
-        if (!visible || !DollTickets.ready(level, chunk.toLong())
-                || level.getChunkSource().chunkMap.getPlayers(chunk, false).stream().noneMatch(p -> p.distanceToSqr(point) < 96 * 96)) {
+        if (!visible) {
             if (active.remove(d.projection)) {
                 Entity entity = level.getEntity(d.projection);
                 if (entity != null && isProjection(entity, d.projection)) entity.discard();
@@ -74,7 +72,7 @@ public final class DollFlights {
         projection.setYRot(yaw);
         projection.setYBodyRot(yaw);
         projection.setYHeadRot(yaw);
-        projection.setPresentation(d.location == DollDeployment.Location.HOVERING || d.trip.elapsedTicks() == 0
+        projection.setPresentation(hovering
                 ? AliceDollEntity.Presentation.HOVERING : AliceDollEntity.Presentation.FLYING);
     }
 

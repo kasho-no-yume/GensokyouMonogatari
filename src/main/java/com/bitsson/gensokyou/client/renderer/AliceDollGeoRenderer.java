@@ -12,6 +12,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** Renderer for the roughly 1.5-block authored doll model. */
 public class AliceDollGeoRenderer extends GeoEntityRenderer<AliceDollEntity> {
+    /** Optional frame instrumentation, called after the body has actually been submitted. */
+    public static java.util.function.Consumer<AliceDollEntity> onBodyRendered;
     public AliceDollGeoRenderer(EntityRendererProvider.Context context) {
         super(context, new AliceDollGeoModel());
     }
@@ -29,7 +31,9 @@ public class AliceDollGeoRenderer extends GeoEntityRenderer<AliceDollEntity> {
     }
 
     @Override public void render(AliceDollEntity doll, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (doll.threadAnchor() != null && !ClientDollFlights.owns(doll)) return;
         super.render(doll, yaw, partial, pose, buffers, light);
+        if (onBodyRendered != null) onBodyRendered.accept(doll);
         Vec3 anchor = doll.threadAnchor();
         if (anchor == null) return;
         Vec3 origin = doll.getPosition(partial);

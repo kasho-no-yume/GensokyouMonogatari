@@ -6,6 +6,7 @@ import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.client.screen.DollEditorScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
+import com.bitsson.gensokyou.testkit.scenario.DollRelayAcceptance;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.ritual.doll.DollWorkshopState;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
@@ -49,6 +50,7 @@ public final class DollTerminalMultiplayerAcceptance {
     private static String firstWorkshop;
     private static DollEditorScreen guestScreen;
     private static int guestSelection;
+    private static String guestDraft;
     private DollTerminalMultiplayerAcceptance() { }
     private static Path directory(Minecraft mc) { return mc.gameDirectory.toPath().toAbsolutePath().normalize().getParent().resolve("doll-terminal-dual"); }
     private static boolean signal(Minecraft mc, String name) { return Files.exists(directory(mc).resolve(name)); }
@@ -60,7 +62,7 @@ public final class DollTerminalMultiplayerAcceptance {
         try {
             if (mc.getOverlay() != null || ++age < 30) return;
             age = 0;
-            if (++waits > 360) throw new IllegalStateException("Timed out at " + PHASE + " stage " + stage);
+            if (++waits > 80) throw new IllegalStateException("Timed out at " + PHASE + " stage " + stage);
             if (launched && !HOST && mc.screen instanceof DisconnectedScreen)
                 throw new IllegalStateException("Guest disconnected: " + mc.screen.getNarrationMessage().getString());
             if (!launched && (mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen)) {
@@ -69,9 +71,11 @@ public final class DollTerminalMultiplayerAcceptance {
                     if (!language.isDone()) return;
                 }
                 mc.options.pauseOnLostFocus = false; mc.options.guiScale().set(2); mc.resizeDisplay();
-                mc.options.renderDistance().set(4); mc.options.simulationDistance().set(4);
+                mc.options.renderDistance().set(16); mc.options.simulationDistance().set(4);
                 Files.createDirectories(directory(mc));
                 if (HOST) {
+                    for (String name : new String[]{"guest.edit", "guest.conflict", "guest.deleted", "guest.confirm", "host.ran", "host.flight", "guest.flight", "guest.end", "host.end"})
+                        Files.deleteIfExists(directory(mc).resolve(name));
                     for (String name : new String[]{"guest.started", "host.started", "guest.paused", "host.paused", "guest.synced"}) Files.deleteIfExists(directory(mc).resolve(name));
                     for (String name : new String[]{"host.ready", "guest.ready", "host.created", "guest.created", "host.external", "guest.external", "guest.isolate", "host.isolate", "guest.permission", "host.permission", "guest.reopen", "host.reopen", "guest.distance", "host.distance", "guest.done", "host.pass", "guest.pass"}) Files.deleteIfExists(directory(mc).resolve(name));
                     var rules = new GameRules(); rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
@@ -86,6 +90,15 @@ public final class DollTerminalMultiplayerAcceptance {
                 launched = true; waits = 0; return;
             }
             if (mc.player == null || mc.level == null) return;
+            if (stage == 22) {
+                String result = DollRelayAcceptance.check(mc, HOST);
+                if (result == null) return;
+                signal(mc, HOST ? "host.flight" : "guest.flight", result);
+                if (HOST && !signal(mc, "guest.done")) return;
+                if (HOST) require(result.split(" ")[0].equals(Files.readString(directory(mc).resolve("guest.flight")).split(" ")[0]), "Relay changed identity");
+                if (!HOST) signal(mc, "guest.done", "PASS");
+                finish(mc, HOST ? "host.pass" : "guest.pass"); return;
+            }
             mc.getToasts().clear(); int old = stage;
             if (HOST) host(mc); else guest(mc);
             if (old != stage) { waits = 0; Gensokyou.LOGGER.info("[DOLL-DUAL] {} stage={}", PHASE, stage); }
@@ -140,16 +153,40 @@ public final class DollTerminalMultiplayerAcceptance {
                     var world = mc.getSingleplayerServer().overworld(); var core = (RitualCoreBlockEntity) world.getBlockEntity(A); core.receive(777);
                     ((RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().get(0))).setHeld(ItemStack.EMPTY);
                     ((RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().get(3))).setHeld(ModItems.DOLL.get().getDefaultInstance());
-                }); signal(mc, "host.external", "changed"); stage = 9;
+                }); signal(mc, "host.external", "changed"); stage = 15;
+            }
+            case 15 -> {
+                if (!signal(mc, "guest.edit")) return;
+                ((net.minecraft.client.gui.components.EditBox) field(mc.screen, "taskSearch")).setValue("移动");
+                stage++;
+            }
+            case 16 -> { row(mc, "edit", 0); stage++; }
+            case 17 -> { rename(mc, "东山巡线"); stage++; }
+            case 18 -> { click(mc, "gui.gensokyou.doll_terminal.live.update_return", true); stage++; }
+            case 19 -> {
+                if (!signal(mc, "guest.conflict")) return;
+                require((int) field(mc.screen, "selectedTask") == 0 && field(mc.screen, "currentTaskQuery").equals(""), "Renamed task hidden");
+                screenshot(mc, "rename-filter"); row(mc, "delete", 0); stage++;
+            }
+            case 20 -> { point(mc, 550, 340); stage++; }
+            case 21 -> {
+                if (!signal(mc, "guest.confirm")) return;
+                var task = summary(mc).getAsJsonArray("tasks").get(1).getAsJsonObject();
+                var open = (com.bitsson.gensokyou.network.DollWorkshopStatePayload) field(field(mc.screen, "connection"), "opened");
+                for (var op : java.util.List.of("start", "stop")) net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.bitsson.gensokyou.network.DollWorkshopSubmitPayload(open.session(), open.workshop(), UUID.randomUUID(), op,
+                                UUID.fromString(task.get("id").getAsString()), op.equals("start") ? 3 : 4, "1"));
+                signal(mc, "host.ran", "sent"); stage = 9;
             }
             case 9 -> { if (!signal(mc, "guest.isolate")) return; mc.getSingleplayerServer().execute(() -> teleport(guestPlayer(mc), B)); signal(mc, "host.isolate", "B"); stage++; }
             case 10 -> { if (!signal(mc, "guest.permission")) return; mc.getSingleplayerServer().execute(() -> { var p = guestPlayer(mc); p.getAbilities().mayBuild = false; p.onUpdateAbilities(); }); signal(mc, "host.permission", "revoked"); stage++; }
             case 11 -> { if (!signal(mc, "guest.reopen")) return; mc.getSingleplayerServer().execute(() -> { var p = guestPlayer(mc); p.getAbilities().mayBuild = true; p.onUpdateAbilities(); teleport(p, A); }); signal(mc, "host.reopen", "A"); stage++; }
             case 12 -> { if (!signal(mc, "guest.distance")) return; mc.getSingleplayerServer().execute(() -> teleport(guestPlayer(mc), A.offset(30, 0, 0))); signal(mc, "host.distance", "far"); stage++; }
             case 13 -> {
-                if (!signal(mc, "guest.done") || mc.getSingleplayerServer().getPlayerList().getPlayerCount() != 1) return;
-                require(summary(mc).getAsJsonArray("tasks").size() == 3, "Offline viewer changed durable task library");
-                screenshot(mc, "host-synchronized"); finish(mc, "host.pass");
+                if (!signal(mc, "guest.end")) return;
+                require(summary(mc).getAsJsonArray("tasks").size() == 2, "Lost shared library");
+                screenshot(mc, "host-synchronized"); mc.screen.onClose();
+                DollRelayAcceptance.begin(mc, true); stage = 22;
             }
             default -> throw new IllegalStateException("host stage");
         }
@@ -183,7 +220,28 @@ public final class DollTerminalMultiplayerAcceptance {
                 signal(mc, "guest.synced", "PASS");
                 if (!signal(mc, "host.external") || summary(mc).get("stored").getAsLong() != 5777 - task.get("spent").getAsLong()) return;
                 var stands = summary(mc).getAsJsonArray("stands"); require(!stands.get(0).getAsJsonObject().has("id") && stands.get(3).getAsJsonObject().has("id"), "External deployment did not converge");
-                screenshot(mc, "guest-external-deployment-cache"); signal(mc, "guest.external", "PASS"); ((DollEditorScreen) mc.screen).onClose(); signal(mc, "guest.isolate", "ready"); stage++;
+                screenshot(mc, "guest-external-deployment-cache"); signal(mc, "guest.external", "PASS"); row(mc, "edit", 0); stage = 15;
+            }
+            case 15 -> {
+                rename(mc, "未提交的路线"); guestDraft = guestScreen.graphSnapshot();
+                signal(mc, "guest.edit", "ready"); stage++;
+            }
+            case 16 -> {
+                if (summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject().get("version").getAsInt() < 2) return;
+                require(guestScreen.graphSnapshot().equals(guestDraft) && (boolean) field(field(mc.screen, "graphEditor"), "stale"), "Concurrent edit overwrote input");
+                screenshot(mc, "edit-conflict"); signal(mc, "guest.conflict", "PASS"); stage++;
+            }
+            case 17 -> {
+                if (summary(mc).getAsJsonArray("tasks").size() != 2) return;
+                require(guestScreen.graphSnapshot().equals(guestDraft), "Delete overwrote input");
+                click(mc, "gui.gensokyou.doll_terminal.live.cancel_edit", true); point(mc, 550, 340);
+                signal(mc, "guest.deleted", "PASS"); stage++;
+            }
+            case 18 -> { row(mc, "delete", 2); signal(mc, "guest.confirm", "ready"); stage++; }
+            case 19 -> {
+                if (!signal(mc, "host.ran") || summary(mc).getAsJsonArray("tasks").get(1).getAsJsonObject().get("rev").getAsLong() < 5) return;
+                require(field(mc.screen, "prompt") == null, "Stale delete confirmation still active");
+                ((DollEditorScreen) mc.screen).onClose(); signal(mc, "guest.isolate", "ready"); stage = 7;
             }
             case 7 -> { if (!signal(mc, "host.isolate") || mc.player.distanceToSqr(80.5, -58, 2.5) > 16) return; open(mc, B); stage++; }
             case 8 -> { if (!(mc.screen instanceof RitualCoreScreen)) return; click(mc, "gui.gensokyou.doll_workshop.open", false); stage++; }
@@ -191,15 +249,30 @@ public final class DollTerminalMultiplayerAcceptance {
             case 10 -> { if (!signal(mc, "host.permission") || (boolean) field(field(mc.screen, "connection"), "valid")) return; screenshot(mc, "guest-permission-expired"); ((DollEditorScreen) mc.screen).onClose(); signal(mc, "guest.reopen", "ready"); stage++; }
             case 11 -> { if (!signal(mc, "host.reopen") || mc.player.distanceToSqr(.5, -58, 2.5) > 16) return; open(mc, A); stage++; }
             case 12 -> { if (!(mc.screen instanceof RitualCoreScreen)) return; click(mc, "gui.gensokyou.doll_workshop.open", false); stage++; }
-            case 13 -> { if (!(mc.screen instanceof DollEditorScreen terminal)) return; require(summary(mc).getAsJsonArray("tasks").size() == 3, "Reopen lost shared tasks"); guestScreen = terminal; signal(mc, "guest.distance", "ready"); stage++; }
+            case 13 -> { if (!(mc.screen instanceof DollEditorScreen terminal)) return; require(summary(mc).getAsJsonArray("tasks").size() == 2, "Reopen lost shared tasks"); guestScreen = terminal; signal(mc, "guest.distance", "ready"); stage++; }
             case 14 -> {
                 if (!signal(mc, "host.distance")) return;
                 require(mc.screen == guestScreen, "Distance expiry dismissed the standalone terminal: " + mc.screen);
                 if ((boolean) field(field(guestScreen, "connection"), "valid")) return;
-                screenshot(mc, "guest-distance-expired"); signal(mc, "guest.done", "PASS"); finish(mc, "guest.pass");
+                screenshot(mc, "guest-distance-expired"); mc.screen.onClose();
+                DollRelayAcceptance.begin(mc, false); signal(mc, "guest.end", "ready"); stage = 22;
             }
             default -> throw new IllegalStateException("guest stage");
         }
+    }
+    private static void point(Minecraft mc, double x, double y) {
+        var pos = ((DollEditorScreen) mc.screen).previewMousePoint(new DollEditorScreen.PreviewPoint(x, y));
+        require(mc.screen.mouseClicked(pos.x(), pos.y(), 0), "Task action miss");
+        mc.screen.mouseReleased(pos.x(), pos.y(), 0);
+    }
+    private static void row(Minecraft mc, String action, int handle) {
+        var hits = (java.util.List<?>) field(mc.screen, "taskHits");
+        var hit = hits.stream().filter(h -> field(h, "action").equals(action) && field(h, "taskId").equals(handle)).findFirst().orElseThrow();
+        var box = field(hit, "box"); point(mc, (int) field(box, "x") + 8, (int) field(box, "y") + 8);
+    }
+    private static void rename(Minecraft mc, String name) {
+        var editor = field(mc.screen, "graphEditor");
+        ((net.minecraft.client.gui.components.EditBox) field(editor, "nameEdit")).setValue(name);
     }
     private static ServerPlayer guestPlayer(Minecraft mc) { return mc.getSingleplayerServer().getPlayerList().getPlayers().stream().filter(p -> !p.getUUID().equals(mc.player.getUUID())).findFirst().orElseThrow(); }
     private static void command(Minecraft mc, String operation, long revision) {
@@ -236,7 +309,7 @@ public final class DollTerminalMultiplayerAcceptance {
     private static JsonObject summary(Minecraft mc) { return (JsonObject) field(field(mc.screen, "connection"), "summary"); }
     private static void screenshot(Minecraft mc, String name) { Screenshot.grab(mc.gameDirectory, "doll-dual-" + name + ".png", mc.getMainRenderTarget(), r -> {}); }
     private static void finish(Minecraft mc, String name) throws Exception {
-        signal(mc, name, "PASS actual TCP clients: shared create, competing starts, pause/stop, selection and badges, independent library, external cache/deployment, permission/distance expiry, offline viewer");
+        signal(mc, name, "PASS actual TCP clients: competing starts, pause/stop, edit conflict, rename filter, remote delete, stale confirmation, independent library, external deployment, permission/distance expiry, flight relay");
         done = true; Gensokyou.LOGGER.info("[DOLL-DUAL] PASS {}", PHASE); mc.stop();
     }
     private static void require(boolean value, String message) { if (!value) throw new IllegalStateException(message); }

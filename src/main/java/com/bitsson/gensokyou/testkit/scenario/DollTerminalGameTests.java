@@ -69,6 +69,9 @@ public final class DollTerminalGameTests {
         tests.add(test("paused_job_migration_rollback", DollTerminalGameTests::migration));
         tests.add(test("projected_wall_flight_and_real_revocation", DollTerminalGameTests::projection));
         tests.add(test("migration_publish_uncertain", DollTerminalGameTests::uncertainPublication));
+        // Only this batch's observer should be able to keep the projection alive.
+        tests.add(new TestFunction("dollObservers", "gensokyou_doll_terminal:rediscover_paused_flight",
+                "gensokyou_doll_terminal:test/migration", 300, 0, true, DollTerminalGameTests::rediscover));
         tests.add(new TestFunction("dollOwners", "gensokyou_doll_terminal:shared_ticket_owners",
                 "gensokyou_doll_terminal:test/migration", 1400, 0, true, DollTerminalGameTests::owners));
         // Reload of the dimension store must run in a separate batch from the live command scenarios.
@@ -385,6 +388,48 @@ public final class DollTerminalGameTests {
         });
     }
 
+    private static void rediscover(GameTestHelper h) {
+        var level = h.getLevel(); var core = build(h, 3); var at = core.getBlockPos();
+        var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst());
+        stand.setHeld(DollRuntimeProbe.filledDoll()); core.receive(2);
+        var owner = actor(level, at);
+        DollTerminalSessions.open(owner, core);
+        var task = start(core, owner, to(level, at.east(1024).above(30), false));
+        for (int i = 2; i < 40; i += 4) h.runAfterDelay(i, () -> owner.connection.chunkSender.onChunkBatchReceivedByClient(64));
+        h.runAfterDelay(40, () -> {
+            var flights = level.getEntitiesOfClass(com.bitsson.gensokyou.entity.AliceDollEntity.class, new AABB(at).inflate(48));
+            h.assertValueEqual(flights.size(), 1, "one projection in the simulated middle of a journey");
+            var body = flights.getFirst(); var id = body.getUUID(); var position = body.position();
+            var run = execution(core, 0);
+            DollTerminalSessions.command(owner, command(owner, "pause", task, run.get("rev").getAsLong(), "1", UUID.randomUUID()));
+            var paused = execution(core, 0);
+            h.assertValueEqual(paused.get("status").getAsString(), "PAUSED", "dormant job");
+            cleanup(owner);
+            h.runAfterDelay(24, () -> {
+                h.assertTrue(level.getEntity(id) == null && !DollFlights.hasActiveLease(level, id), "last observer left");
+                var visitor = actor(level, at);
+                for (int i = 2; i < 42; i += 4) h.runAfterDelay(i, () -> visitor.connection.chunkSender.onChunkBatchReceivedByClient(64));
+                h.runAfterDelay(43, () -> {
+                    var restored = level.getEntity(id);
+                    h.assertTrue(restored instanceof com.bitsson.gensokyou.entity.AliceDollEntity doll && !doll.isFlightAnimating()
+                            && position.equals(doll.position()) && body.appearance().equals(doll.appearance())
+                            && body.threadAnchor().equals(doll.threadAnchor()), "new viewer sees the same stationary doll without a terminal");
+                    h.assertValueEqual(execution(core, 0), paused, "watching did not resume or charge the job");
+                    visitor.teleportTo(level.getServer().getLevel(net.minecraft.world.level.Level.NETHER), 0, 80, 0, 0, 0);
+                    h.runAfterDelay(24, () -> {
+                        try {
+                            h.assertTrue(level.getEntity(id) == null && !DollFlights.hasActiveLease(level, id), "dimension change releases projection");
+                            h.assertTrue(stand.locked() && core.getStored() == 1 && DollTickets.heldCount(library(core).id()) == 0,
+                                    "paused custody, balance and tickets");
+                            DollJobLedger.revoke(level, at);
+                            h.succeed();
+                        } finally { cleanup(visitor); }
+                    });
+                });
+            });
+        });
+    }
+
     private static void uncertainPublication(GameTestHelper h) {
         var world = h.getLevel(); var core = build(h, 3); var at = core.getBlockPos(); var player = actor(world, at);
         var p = (RitualPedestalBlockEntity) world.getBlockEntity(core.pedestalPositions().getFirst());
@@ -589,9 +634,33 @@ public final class DollTerminalGameTests {
             DollTerminalSessions.command(a, command(a, "create", DollWorkshopSubmitPayload.NONE, 0, graph, create));
             h.assertValueEqual(library(core).definitions().getFirst().id(), task, "persistent create identity survives new lease and reload");
             h.assertValueEqual(library(core).definitions().size(), 1, "reload retry is idempotent");
+            DollTerminalSessions.open(b, core);
+            var edit = manage(a, "update", task, 1, 0, graph.replace("World target", "New route"));
+            var concurrent = manage(b, "update", task, 1, 0, graph);
+            DollTerminalSessions.command(a, edit); DollTerminalSessions.command(a, edit);
+            DollTerminalSessions.command(b, concurrent);
+            h.assertValueEqual(receipt(a, edit.request()).code(), "updated", "one replacement");
+            h.assertValueEqual(receipt(b, concurrent.request()).code(), "conflict", "reject concurrent update");
+            var stale = manage(b, "delete", task, 2, 0, "");
+            DollTerminalSessions.command(a, command(a, "start", task, 0, "2", UUID.randomUUID()));
+            DollTerminalSessions.command(a, command(a, "stop", task, 1, "2", UUID.randomUUID()));
+            DollTerminalSessions.command(b, stale);
+            h.assertValueEqual(receipt(b, stale.request()).code(), "conflict", "start then stop invalidates confirmation");
+            DollTerminalSessions.command(b, manage(b, "update", task, 2, 2, graph));
+            var summary = execution(core, 0);
+            h.assertTrue(summary.get("version").getAsInt() == 3 && summary.get("runVersion").getAsInt() == 2
+                    && summary.get("lastStatus").getAsString().equals("STOPPED") && summary.get("status").getAsString().equals("UNSTARTED"), "two versions");
+            var delete = manage(b, "delete", task, 3, 2, "");
+            DollTerminalSessions.command(b, delete); DollTerminalSessions.command(b, delete);
+            h.assertTrue(library(core).definitions().isEmpty() && library(core).draft().equals(graph), "delete preserves draft");
             h.succeed();
         } finally { cleanup(a, b); }
     }
+    private static DollWorkshopSubmitPayload manage(ServerPlayer player, String operation, UUID task, int version, long rev, String graph) {
+        var p = command(player, operation, task, rev, graph, UUID.randomUUID());
+        return new DollWorkshopSubmitPayload(p.session(), p.workshop(), p.request(), operation, task, rev, graph, version);
+    }
+
     private static void access(GameTestHelper h) {
         var core = build(h, 3); var player = actor(h.getLevel(), core.getBlockPos());
         try {
@@ -800,7 +869,10 @@ public final class DollTerminalGameTests {
             var destination = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END);
             BlockPos at = new BlockPos(core.getBlockPos().getX() + 30000, 160, core.getBlockPos().getZ() + 30000);
             var layout = ModelRitualLayout.forPattern(Gensokyou.id("doll_orchestration_circle"), 3).orElseThrow().facing(Direction.WEST);
-            layout.targets(at).keySet().forEach(destination::getChunkAt);
+            // matchLoaded checks the full rectangle including empty corners and placement clearance.
+            int radius = layout.radiusXZ();
+            net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(at.offset(-radius, 0, -radius)),
+                    new net.minecraft.world.level.ChunkPos(at.offset(radius, 0, radius))).forEach(c -> destination.getChunk(c.x, c.z));
             targetPlayer = actor(destination, at);
             destination.setBlock(at, ModBlocks.PACKED_RITUAL.get().defaultBlockState(), 2 | 16 | 32);
             var packed = (PackedRitualBlockEntity) destination.getBlockEntity(at); packed.setToken(token);

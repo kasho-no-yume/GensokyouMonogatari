@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /** Native two-page terminal for the existing v1 doll score. */
@@ -84,13 +85,26 @@ public final class DollEditorScreen extends Screen {
     private DollTerminalConnection connection;
     private final Map<Integer, ItemStack> dollDetails = new HashMap<>();
     private int selectedDoll;
-    private int pendingGraph = -1;
-    private boolean pendingGraphCopy;
+    private record Detail(DollTerminalTasks.Task task, UUID request, String action) {
+        boolean matches(DollTerminalTasks.Task current) {
+            return action.equals("graph") ? task.sameDefinition(current) : task.sameRevision(current);
+        }
+    }
+    private Detail pendingGraph;
+    private DollFlowPreview flowPreview;
+    private DollTerminalTasks.Task editing, deleting, viewingRecord;
+    private UUID submitting, committedTask;
+    private long committedRevision;
+    private int deleteIndex;
+    private boolean creatingAfterSave;
+    private String commitCode = "", editError = "";
+    private enum Prompt { DELETE, DISCARD, CLOSE, COPY, RELOAD }
+    private Prompt prompt;
+    private boolean confirmFocused;
+    private EditBox copyName;
     private boolean childScreen;
     private boolean closing;
-    private java.util.UUID requestedLog;
-    private java.util.UUID createdTask;
-    private final java.util.Set<java.util.UUID> requestedGraphs = new java.util.HashSet<>();
+    private final Map<Integer, Detail> requestedGraphs = new HashMap<>();
     private record TaskHit(Box box, Box region, int taskId, String action) { }
     private record CoreHit(Box box, int number) { }
     private final List<TaskHit> taskHits = new ArrayList<>();
@@ -154,17 +168,28 @@ public final class DollEditorScreen extends Screen {
         localTasks.apply(connection.summary);
         standCount = connection.summary.getAsJsonArray("stands").size();
         selectedTask = -1;
-        graphEditor.live(opened.dimension(), connection::statusText);
+        graphEditor.live(opened.dimension(), this::editorStatus, this::editorAction);
         graphEditor.capabilities(connection.summary);
     }
 
     public void receive(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
         if (connection == null || !connection.valid || !connection.matches(payload)) return;
-        boolean expectedReceipt = connection.awaiting(payload.request());
-        if (payload.kind().equals("ack") ? !expectedReceipt : payload.sequence() <= connection.sequence) return;
+        if (payload.kind().equals("update") && payload.sequence() <= connection.sequence) return;
+        var command = connection.pending(payload.request());
+        if (payload.kind().equals("ack") && command == null) {
+            if (pendingGraph != null && pendingGraph.request.equals(payload.request())) {
+                pendingGraph = null;
+                setTaskNotice(liveText("run_conflict"));
+            }
+            requestedGraphs.values().removeIf(d -> d.request.equals(payload.request()));
+            return;
+        }
         connection.receive(payload);
         if (!payload.code().isBlank() && !payload.kind().equals("ack")) { connection.notice = payload.code(); setTaskNotice(connection.statusText()); }
-        if (payload.kind().equals("invalid")) { graphEditor.access(false); setTaskNotice(connection.statusText()); return; }
+        if (payload.kind().equals("invalid")) {
+            committedTask = submitting = null; creatingAfterSave = false; prompt = null; flowPreview = null; pendingGraph = null; requestedGraphs.clear();
+            graphEditor.access(false); setTaskNotice(connection.statusText()); return;
+        }
         JsonObject data = JsonParser.parseString(payload.json()).getAsJsonObject();
         if (payload.kind().equals("update")) {
             if (!data.has("revision") || data.get("revision").getAsLong() < connection.summary.get("revision").getAsLong()) return;
@@ -177,17 +202,25 @@ public final class DollEditorScreen extends Screen {
             });
             if (selectedDoll > 0) requestDoll(selectedDoll);
             graphEditor.capabilities(data);
-            if (createdTask != null) {
-                var created = localTasks.all().stream().filter(task -> createdTask.equals(task.serverId())).findFirst().orElse(null);
-                if (created != null) { selectedTask = created.id(); createdTask = null; selectedDoll = 0; }
+            requestedGraphs.values().removeIf(d -> !d.matches(localTasks.find(d.task.id())));
+            if (flowPreview != null && !flowPreview.current(localTasks)) closeFlowPreview();
+            if (viewingRecord != null && !viewingRecord.sameRevision(localTasks.find(viewingRecord.id()))) exitEditor();
+            if (pendingGraph != null && !pendingGraph.matches(localTasks.find(pendingGraph.task.id()))) {
+                pendingGraph = null;
+                setTaskNotice(liveText("run_conflict"));
             }
-            if (data.get("draftRevision").getAsLong() > connection.draftRevision && !connection.conflict)
+            if (editing != null && !busy()) graphEditor.stale(!editing.sameRevision(localTasks.find(editing.id())));
+            if (deleting != null && !busy() && !deleting.sameRevision(localTasks.find(deleting.id()))) {
+                prompt = null; deleting = null; setTaskNotice(liveText("run_conflict"));
+            }
+            if (data.get("draftRevision").getAsLong() > connection.draftRevision && !connection.conflict && !connection.saving())
                 connection.send("draft", com.bitsson.gensokyou.network.DollWorkshopSubmitPayload.NONE, 0, "");
             updateTaskWidgets();
+            finishCommit();
         } else if (payload.kind().equals("draft") && data.has("graph")) {
             String graph = data.get("graph").getAsString(); long revision = data.get("revision").getAsLong();
-            if (revision < connection.draftRevision) return;
-            boolean clean = !connection.draftLoaded || !graphEditor.inputActive() && graphEditor.draftSnapshot().equals(connection.confirmed);
+            if (revision < connection.draftRevision || connection.saving() || connection.draftLoaded && revision == connection.draftRevision) return;
+            boolean clean = !connection.draftLoaded || (graphEditor.detached() || !graphEditor.inputActive()) && graphEditor.draftSnapshot().equals(connection.confirmed);
             if (!graph.isBlank() && clean && !connection.conflict) {
                 graphEditor.remoteDraft(graph); connection.confirmed = graphEditor.draftSnapshot(); connection.observed = connection.confirmed;
                 connection.draftRevision = revision; connection.notice = "saved";
@@ -196,29 +229,111 @@ public final class DollEditorScreen extends Screen {
             }
             connection.draftLoaded = true;
             if (data.has("reason") && !data.get("reason").getAsString().isBlank()) connection.notice = data.get("reason").getAsString();
-        } else if (payload.kind().equals("task") && data.has("id")) {
-            java.util.UUID id = java.util.UUID.fromString(data.get("id").getAsString());
-            var task = localTasks.all().stream().filter(value -> id.equals(value.serverId())).findFirst().orElse(null);
-            if (task == null || task.version() != data.get("version").getAsInt()) return;
-            String graph = data.get("graph").getAsString(); localTasks.graph(id, graph);
-            if (id.equals(requestedLog) && minecraft.screen instanceof DollLocalTaskDialog dialog) {
-                dialog.text(List.of(liveText("definition_version", data.get("version").getAsInt()),
-                        tr(task.detailKey(), task.detailKey()), localText("spirit_spent", task.spent()),
-                        data.get("message").getAsString(), data.get("original").getAsString()));
-            }
-            if (pendingGraph >= 0 && localTasks.find(pendingGraph) != null && localTasks.find(pendingGraph).serverId().equals(id)) {
-                int selected = pendingGraph; pendingGraph = -1;
-                if (graph.isBlank()) setTaskNotice(liveText(data.get("reason").getAsString()));
-                else openTaskGraph(selected, localTasks.find(selected).name(), pendingGraphCopy);
-            }
+        } else if ((payload.kind().equals("task") || payload.kind().equals("record")) && data.has("id")) {
+            var task = localTasks.find(selectedTask);
+            if (task == null || !task.serverId().toString().equals(data.get("id").getAsString())) return;
+            boolean record = payload.kind().equals("record");
+            Detail request = record ? pendingGraph : requestedGraphs.get(task.id());
+            if (request == null || !request.request.equals(payload.request()) || !request.matches(task)
+                    || data.get("version").getAsInt() != (record ? task.runVersion() : task.version())
+                    || record && data.get("rev").getAsLong() != task.revision()) return;
+            String graph = data.get("graph").getAsString();
+            if (!record) { requestedGraphs.remove(task.id()); localTasks.graph(task.serverId(), graph); }
+            if (pendingGraph == null || !pendingGraph.request.equals(payload.request()) || !pendingGraph.matches(task)) return;
+            String action = pendingGraph.action; pendingGraph = null;
+            if (graph.isBlank()) { setTaskNotice(liveText("legacy")); return; }
+            if (record) {
+                viewingRecord = task;
+                graphEditor.open(graph, task.name(), true);
+                graphEditor.executionStep(data.get("step").getAsInt());
+                graphEditor.recordSummary(liveText("record_summary", runLabel(data.get("status").getAsString()),
+                        data.get("step").getAsInt(), data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong()));
+                page = Page.EDITOR; overlay = Overlay.NONE; refreshWidgets();
+            } else openTaskGraph(selectedTask, task.name(), action.equals("edit"));
         } else if (payload.kind().equals("doll") && data.has("slot")) {
             int number = data.get("slot").getAsInt() + 1;
             var stand = localTasks.stand(number);
             if (stand != null && stand.has("id") && stand.get("id").getAsString().equals(data.get("id").getAsString())) dollDetails.put(number, payload.doll());
         } else if (payload.kind().equals("ack")) {
-            setTaskNotice(connection.statusText());
-            if (payload.code().equals("created") && expectedReceipt) { createdTask = java.util.UUID.fromString(data.get("task").getAsString()); page = Page.TASKS; taskFilter = 0; currentTaskQuery = ""; refreshWidgets(); }
+            String notice = connection.statusText();
+            int separator = payload.code().indexOf(':');
+            if (separator > 0) {
+                String node = payload.code().substring(separator + 1);
+                String source = switch (command.operation()) {
+                    case "save", "create", "update" -> command.data();
+                    case "start", "retry" -> {
+                        var task = localTasks.find(selectedTask);
+                        yield task != null && command.task().equals(task.serverId()) ? localTasks.graph(selectedTask) : "";
+                    }
+                    default -> "";
+                };
+                if (!source.isBlank()) {
+                    int index = DollGraph.read(source).steps().indexOf(node);
+                    if (index >= 0) notice = liveText("step_error", index + 1, notice);
+                }
+            }
+            setTaskNotice(notice);
+            if (payload.request().equals(submitting)) {
+                submitting = null;
+                if (List.of("created", "updated", "deleted").contains(payload.code())) {
+                    committedTask = UUID.fromString(data.get("task").getAsString());
+                    committedRevision = data.get("stateRevision").getAsLong(); commitCode = payload.code();
+                    finishCommit();
+                } else {
+                    prompt = null; deleting = null; editError = notice;
+                    if (editing != null) graphEditor.stale(!editing.sameRevision(localTasks.find(editing.id())));
+                }
+            }
         }
+    }
+
+    private boolean busy() { return submitting != null || committedTask != null || creatingAfterSave; }
+
+    private String editorStatus() {
+        if (!connection.valid) return liveText("access_expired");
+        if (busy()) return liveText("saving");
+        if (editing == null) return connection.draftLoaded && !connection.saving() && !connection.conflict
+                && graphEditor.draftSnapshot().equals(connection.confirmed) && !connection.notice.equals("library_full")
+                ? liveText("saved") : connection.statusText();
+        if (!editing.sameRevision(localTasks.find(editing.id()))) return liveText("run_conflict");
+        if (!editError.isEmpty()) return editError;
+        return graphEditor.changedOriginal() ? liveText("modified") : "";
+    }
+
+    private void finishCommit() {
+        if (committedTask == null || connection.summary.get("revision").getAsLong() < committedRevision) return;
+        var selected = localTasks.all().stream().filter(t -> committedTask.equals(t.serverId())).findFirst().orElse(null);
+        if (commitCode.equals("deleted")) {
+            var rows = filteredTasks();
+            selectedTask = rows.isEmpty() ? -1 : Integer.parseInt(rows.get(Math.clamp(deleteIndex, 0, rows.size() - 1)));
+        } else if (selected != null) {
+            selectedTask = selected.id();
+            if (!DollLocalTasks.matches(selected.state(), FILTERS[taskFilter])) taskFilter = 0;
+            if (!selected.name().toLowerCase(Locale.ROOT).contains(currentTaskQuery.strip().toLowerCase(Locale.ROOT))) currentTaskQuery = "";
+        }
+        selectedDoll = detailScroll = 0;
+        prompt = null; deleting = null; committedTask = null;
+        exitEditor();
+        setTaskNotice(commitCode.equals("updated") && selected != null ? liveText("saved_name", selected.name()) : liveText(commitCode));
+    }
+
+    private void exitEditor() {
+        graphEditor.leave();
+        if (graphEditor.detached()) graphEditor.returnDraft();
+        editing = viewingRecord = null; editError = ""; pendingGraph = null;
+        page = Page.TASKS; overlay = Overlay.NONE; refreshWidgets();
+    }
+
+    private Detail requestGraph(DollTerminalTasks.Task task) {
+        return requestedGraphs.computeIfAbsent(task.id(), ignored -> new Detail(task,
+                connection.send("task", task.serverId(), 0, "", task.version()), "graph"));
+    }
+
+    private void closeFlowPreview() {
+        if (flowPreview == null) return;
+        flowPreview = null;
+        setFocused(null);
+        setDragging(false);
     }
 
     private void updateTaskWidgets() {
@@ -229,12 +344,9 @@ public final class DollEditorScreen extends Screen {
             int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
             taskScroll = Math.clamp(previousScroll, 0, Math.max(0, filteredTasks().size() - shown));
         }
-        var selected = localTasks.find(selectedTask);
         for (var child : children()) if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
                 && widget.getMessage().getString().equals(tr("gui.gensokyou.doll_terminal.pause_all", "全部暂停")))
             widget.active = connection.valid && localTasks.canPauseAll();
-        if (selected != null && localTasks.graph(selected.id()).isBlank() && requestedGraphs.add(selected.serverId()))
-            connection.send("task", selected.serverId(), 0, "");
         for (var child : List.copyOf(children())) if (child instanceof TaskDetailButton) removeWidget(child);
         buildTaskDetailWidgets(true);
     }
@@ -243,9 +355,112 @@ public final class DollEditorScreen extends Screen {
         return Component.translatable("gui.gensokyou.doll_terminal.live." + code, args).getString();
     }
 
+    private static String runLabel(String status) { return liveText("run." + status.toLowerCase(Locale.ROOT)); }
+
+    private void editorAction(String action) {
+        if (busy()) return;
+        switch (action) {
+            case "copy" -> {
+                copyName = new DollTerminalEditBox(font, 315, 266, 330, 20, Component.literal(liveText("copy")), 1.1f);
+                copyName.setBordered(false); copyName.setTextColor(INK); copyName.setTextShadow(false);
+                copyName.setMaxLength(32); copyName.setValue(graphEditor.taskName()); copyName.setFocused(true);
+                copyName.setHighlightPos(0); ask(Prompt.COPY);
+            }
+            case "reload" -> ask(Prompt.RELOAD);
+            case "return" -> changePage(Page.TASKS);
+            case "create" -> {
+                if (!connection.valid || !connection.draftLoaded || connection.conflict) return;
+                creatingAfterSave = true;
+                advanceDraft();
+            }
+        }
+    }
+
+    private void advanceDraft() {
+        if (!creatingAfterSave || connection.saving()) return;
+        var source = graphEditor.draftSnapshot();
+        if (!source.equals(connection.confirmed)) {
+            connection.save(source);
+            if (!connection.saving()) creatingAfterSave = false;
+            return;
+        }
+        if (connection.summary.get("draftRevision").getAsLong() < connection.draftRevision) return;
+        creatingAfterSave = false;
+        submitNew(source);
+    }
+
+    private void submitNew(String source) {
+        submitting = connection.send("create", com.bitsson.gensokyou.network.DollWorkshopSubmitPayload.NONE,
+                connection.summary.get("revision").getAsLong(), source);
+    }
+
+    private void ask(Prompt kind) { prompt = kind; confirmFocused = false; }
+
+    private void answer(boolean confirm) {
+        if (busy()) return;
+        var kind = prompt;
+        if (confirm && kind == Prompt.COPY && copyName.getValue().isBlank()) return;
+        prompt = null;
+        if (!confirm) { deleting = null; return; }
+        switch (kind) {
+            case DELETE -> {
+                if (connection.valid && deleting.sameRevision(localTasks.find(deleting.id()))) {
+                    prompt = kind;
+                    submitting = connection.send("delete", deleting.serverId(), deleting.revision(), "", deleting.version());
+                } else { deleting = null; setTaskNotice(liveText("run_conflict")); }
+            }
+            case DISCARD -> exitEditor();
+            case CLOSE -> { exitEditor(); onClose(); }
+            case RELOAD -> {
+                var latest = localTasks.find(editing.id());
+                exitEditor();
+                if (latest != null) openTaskGraph(latest.id(), latest.name(), latest.manageable());
+            }
+            case COPY -> {
+                var source = JsonParser.parseString(graphEditor.snapshot()).getAsJsonObject();
+                source.addProperty("name", copyName.getValue().strip());
+                if (connection.valid) submitNew(source.toString());
+            }
+        }
+    }
+
+    private static final Box CANCEL = new Box(330, 325, 143, 32), CONFIRM = new Box(487, 325, 143, 32);
+    private void drawPrompt(GuiGraphics g, int mouseX, int mouseY, float tick) {
+        g.pose().pushPose(); g.pose().translate(0, 0, 450);
+        g.fill(0, 0, outerW, outerH, 0x91302430);
+        g.fill(274, 157, 686, 382, SURFACE); g.renderOutline(274, 157, 412, 225, GOLD);
+        g.renderOutline(279, 162, 402, 215, GOLD);
+        g.fill(305, 209, 655, 210, 0xffddc9a5); g.fill(305, 308, 655, 309, 0xffddc9a5);
+        String title, secondary = "cancel", primary;
+        if (prompt == Prompt.DELETE) {
+            title = liveText("remove_name", deleting.name()); primary = "remove_confirm";
+            centered(g, liveText("remove_shared"), 292, 240, 376, INK, false, 1.2f);
+            centered(g, liveText(deleting.runVersion() > 0 ? "remove_record" : "remove_only"), 292, 270, 376, 0xffaa3322, false, 1.12f);
+        } else if (prompt == Prompt.COPY) {
+            title = liveText("copy"); primary = "create_copy";
+            centered(g, liveText("copy_name"), 300, 233, 360, MUTED, false, 1.1f);
+            g.renderOutline(309, 260, 342, 28, GOLD); copyName.render(g, mouseX, mouseY, tick);
+        } else {
+            boolean reload = prompt == Prompt.RELOAD;
+            title = liveText(reload ? "run_conflict" : "modified"); secondary = "continue_edit";
+            primary = reload ? "reload" : "discard";
+            centered(g, liveText(reload ? "reload_hint" : "discard_hint"), 294, 252, 372, INK, false, 1.1f);
+        }
+        centered(g, title, 290, 181, 380, INK, true, 1.35f);
+        drawTaskAction(g, CANCEL, liveText(secondary), "task-button");
+        drawTaskAction(g, CONFIRM, liveText(busy() ? "saving" : primary), prompt == Prompt.COPY ? "task-button-start" : "task-button-stop");
+        var focus = confirmFocused ? CONFIRM : CANCEL;
+        g.renderOutline(focus.x() - 3, focus.y() - 3, focus.w() + 6, focus.h() + 6, VIOLET);
+        g.pose().popPose();
+    }
+
     private void createGraphTask(String name, boolean shift) {
         if (connection != null) {
-            connection.create(graphEditor.snapshot());
+            if (busy() || !connection.valid) return;
+            if (editing != null) {
+                if (!editing.sameRevision(localTasks.find(editing.id()))) { editorAction("reload"); return; }
+                submitting = connection.send("update", editing.serverId(), editing.revision(), graphEditor.snapshot(), editing.version());
+            } else editorAction("create");
             return;
         }
         String snapshot = graphEditor.snapshot();
@@ -256,17 +471,26 @@ public final class DollEditorScreen extends Screen {
     /** Immutable serialized snapshot, suitable for a local task's execution version. */
     public String graphSnapshot() { return graphEditor.snapshot(); }
 
-    /** Task-page bridge: review the captured execution graph, or compose an independent copy. */
-    public void openTaskGraph(int id, String name, boolean copy) {
+    /** The live definition opens over the list for viewing, or in the editor for updates. */
+    public void openTaskGraph(int id, String name, boolean edit) {
         if (connection != null) {
             var task = localTasks.find(id); if (task == null) return;
-            if (copy && task.legacy()) { setTaskNotice(liveText("legacy")); return; }
+            if (edit && !task.manageable()) { setTaskNotice(liveText("run_conflict")); return; }
+            selectedTask = id; selectedDoll = 0;
             String source = localTasks.graph(id);
             if (source.isBlank()) {
-                pendingGraph = id; pendingGraphCopy = copy;
-                connection.send("task", task.serverId(), 0, ""); setTaskNotice(liveText("loading")); return;
+                pendingGraph = new Detail(task, requestGraph(task).request, edit ? "edit" : "graph");
+                setTaskNotice(liveText("loading")); return;
             }
-            graphEditor.open(source, name, !copy);
+            pendingGraph = null;
+            if (!edit) {
+                flowPreview = new DollFlowPreview(task, source);
+                setFocused(null);
+                setDragging(false);
+                return;
+            }
+            editing = task; editError = "";
+            graphEditor.open(source, name, false);
             page = Page.EDITOR; overlay = Overlay.NONE; refreshWidgets(); return;
         }
         String snapshot = taskGraphs.computeIfAbsent(id, ignored -> {
@@ -276,8 +500,8 @@ public final class DollEditorScreen extends Screen {
             } catch (RuntimeException ignoredSource) { }
             return DollGraph.example().json();
         });
-        graphEditor.open(snapshot, name, !copy);
-        if (!copy) graphEditor.executionStep(localTaskStep(id));
+        graphEditor.open(snapshot, name, !edit);
+        if (!edit) graphEditor.executionStep(localTaskStep(id));
         page = Page.EDITOR;
         overlay = Overlay.NONE;
         pagePanels.put(Page.EDITOR, Overlay.NONE);
@@ -285,7 +509,8 @@ public final class DollEditorScreen extends Screen {
     }
 
     public void newGraphDraft() {
-        graphEditor.newDraft();
+        if (connection == null) graphEditor.newDraft();
+        pendingGraph = null;
         page = Page.EDITOR;
         overlay = Overlay.NONE;
         pagePanels.put(Page.EDITOR, Overlay.NONE);
@@ -474,6 +699,7 @@ public final class DollEditorScreen extends Screen {
     @Override public void tick() {
         if (connection != null) {
             connection.tick(graphEditor.draftSnapshot(), graphEditor.stable());
+            advanceDraft();
             graphEditor.access(connection.valid);
             if (closing) {
                 connection.save(graphEditor.draftSnapshot());
@@ -699,8 +925,8 @@ public final class DollEditorScreen extends Screen {
         DollTerminalTasks.Task task = localTasks.find(selectedTask);
         if (task != null && selectedDoll == 0) {
             List<String> actions = task.actions();
-            int pad = desktop ? 24 : 12, gap = desktop ? 5 : 4;
-            int h = desktop ? 24 : 21;
+            int pad = desktop ? 24 : 12, gap = desktop ? 10 : 4;
+            int h = desktop ? 32 : 21;
             int top = taskActionsTop(box, task);
             for (int i = 0; i < actions.size(); i++) {
                 String action = actions.get(i);
@@ -712,7 +938,8 @@ public final class DollEditorScreen extends Screen {
                     var button = addRenderableWidget(new TaskDetailButton(new Box(x, y, w, h),
                             taskActionLabel(task, action, true), taskActionArt(action),
                             () -> actionOnLocalTask(task.id(), action)));
-                    button.active = connection == null || connection.valid && connection.summary.get("executionAvailable").getAsBoolean();
+                    button.active = connection == null || connection.valid && connection.summary.get("executionAvailable").getAsBoolean()
+                            && (!action.equals("log") || task.legacy() || task.runVersion() > 0);
                 }
                 else addButton(taskActionLabel(task, action, true), x, y, w, h, ButtonStyle.TASK,
                             taskActionArt(action), () -> actionOnLocalTask(task.id(), action), true, null);
@@ -724,8 +951,8 @@ public final class DollEditorScreen extends Screen {
     private int taskActionsTop(Box box, DollTerminalTasks.Task task) {
         int count = task == null ? 0 : task.actions().size();
         int rows = (count + 1) / 2;
-        int height = desktopLayout ? 24 : 21, gap = desktopLayout ? 5 : 4;
-        return box.y() + box.h() - (desktopLayout ? 12 : 8)
+        int height = desktopLayout ? 32 : 21, gap = desktopLayout ? 10 : 4;
+        return box.y() + box.h() - (desktopLayout ? 26 : 8)
                 - rows * height - Math.max(0, rows - 1) * gap;
     }
 
@@ -751,6 +978,12 @@ public final class DollEditorScreen extends Screen {
             detailScroll = 0;
         }
         int index = results.indexOf(Integer.toString(selectedTask));
+        if (connection != null) {
+            if (pendingGraph != null && pendingGraph.task.id() != selectedTask) pendingGraph = null;
+            requestedGraphs.keySet().removeIf(id -> id != selectedTask);
+            var selected = localTasks.find(selectedTask);
+            if (selected != null && localTasks.graph(selectedTask).isBlank()) requestGraph(selected);
+        }
         int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
         taskScroll = Math.clamp(taskScroll, Math.max(0, index - shown + 1), Math.max(0, index));
     }
@@ -793,7 +1026,12 @@ public final class DollEditorScreen extends Screen {
 
 
     private void changePage(Page next) {
-        if (page == next) return;
+        if (page == next || busy()) return;
+        pendingGraph = null;
+        if (connection != null && page == Page.EDITOR && graphEditor.detached()) {
+            if (graphEditor.changedOriginal()) ask(Prompt.DISCARD); else exitEditor();
+            return;
+        }
         if (connection != null && page == Page.EDITOR) connection.save(graphEditor.draftSnapshot());
         if (page == Page.EDITOR) graphEditor.leave();
         pagePanels.put(page, overlay);
@@ -875,6 +1113,7 @@ public final class DollEditorScreen extends Screen {
     }
 
     private String taskActionLabel(DollTerminalTasks.Task task, String action, boolean detail) {
+        if (connection != null && List.of("edit", "delete", "log", "graph", "start").contains(action)) return liveText(action);
         if (action.equals("select")) return localText(task.state().equals("attention") ? "action.handle" : "action.view");
         if (action.equals("log")) return tr("gui.gensokyou.doll_terminal.run_log", "查看本轮记录");
         if (action.equals("stop")) return tr("gui.gensokyou.doll_terminal.stop", "停止");
@@ -885,9 +1124,10 @@ public final class DollEditorScreen extends Screen {
 
     private static String taskActionArt(String action) {
         return switch (action) {
-            case "start" -> "task-button-start";
+            case "start" -> "button-primary";
             case "pause", "retry" -> "task-button-pause";
-            case "stop" -> "task-button-stop";
+            case "stop", "delete" -> "task-button-stop";
+            case "edit" -> "task-button-selected";
             case "continue" -> "task-button-selected";
             default -> "task-button";
         };
@@ -895,9 +1135,14 @@ public final class DollEditorScreen extends Screen {
 
     private void actionOnLocalTask(int id, String action) {
         DollTerminalTasks.Task task = localTasks.find(id);
-        if (task == null) return;
+        if (task == null || busy() || connection != null && !connection.valid) return;
+        pendingGraph = null;
         selectedTask = id;
         selectedDoll = 0;
+        if (action.equals("delete") && task.manageable()) {
+            deleting = task; deleteIndex = filteredTasks().indexOf(Integer.toString(id));
+            updateTaskWidgets(); ask(Prompt.DELETE); return;
+        }
         if (action.equals("edit") || action.equals("graph")) {
             openTaskGraph(task.id(), taskName(task), action.equals("edit"));
             return;
@@ -915,8 +1160,11 @@ public final class DollEditorScreen extends Screen {
             if (connection != null) {
                 lines.clear(); lines.add(taskName(task)); lines.add(tr(task.detailKey(), task.detailKey()));
                 lines.add(localText("spirit_spent", task.spent()));
-                requestedLog = task.serverId();
-                connection.send("task", task.serverId(), 0, "");
+                if (!task.legacy()) {
+                    if (task.runVersion() > 0) pendingGraph = new Detail(task, connection.send("record", task.serverId(),
+                            task.revision(), "", task.runVersion()), "record");
+                    return;
+                }
             }
             showDialog(new DollLocalTaskDialog(this, localText("log_title"), lines));
             return;
@@ -940,6 +1188,7 @@ public final class DollEditorScreen extends Screen {
         for (TaskHit hit : taskHits) if (hit.box().contains(mouseX, mouseY)) {
             if (!fullLayout && overlay == Overlay.DETAIL && hit.region() != taskDetailScrollBox) continue;
             if (hit.action().equals("select")) {
+                pendingGraph = null;
                 selectedDoll = 0;
                 selectedTask = hit.taskId();
                 detailScroll = 0;
@@ -1369,9 +1618,9 @@ public final class DollEditorScreen extends Screen {
                     selectedRow ? GOLD : 0xffe7d9bd);
             g.fill(listBox.x()+2, y+1, listBox.x()+6, y+rowH-3, taskTone(task.state()).ink());
             if (selectedRow) g.renderOutline(listBox.x()+1,y,listBox.w()-5,rowH-3,VIOLET);
-            int actionW = desktopLayout ? 62 : 39;
-            int badgeW = desktopLayout ? 86 : 52;
-            int coreW = desktopLayout || listBox.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
+            int actionW = connection != null ? 169 : desktopLayout ? 62 : 39;
+            int badgeW = connection != null ? 74 : desktopLayout ? 86 : 52;
+            int coreW = connection != null ? 51 : desktopLayout || listBox.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
             int right = listBox.x() + listBox.w() - (desktopLayout ? 10 : 4);
             int actionX = right - actionW;
             int coreX = actionX - coreW - (desktopLayout ? 10 : 3);
@@ -1381,23 +1630,35 @@ public final class DollEditorScreen extends Screen {
             int titleY = y + 5, detailY = y + 22;
             drawTaskText(g, taskName(task), textX, titleY, textW, INK, true, 1.25f);
             String mode = localText(task.shift() ? "mode.shift_short" : "mode.once_short");
-            drawTaskText(g, mode + " · " + tr(task.detailKey(), task.detailKey()), textX, detailY, textW, MUTED, false, 1.12f);
+            String progress = tr(task.detailKey(), task.detailKey());
+            if (connection != null && !task.legacy()) {
+                var run = localTasks.run(task);
+                if (task.manageable()) progress = liveText("steps", task.total());
+                else if (task.state().equals("paused") || task.state().equals("running")) {
+                    progress = liveText("actual_progress", task.step(), task.total());
+                    if (task.state().equals("running") && run.has("eta")) progress += " · " + liveText("seconds", (run.get("eta").getAsLong() + 19) / 20);
+                }
+            }
+            drawTaskText(g, mode + " · " + progress, textX, detailY, textW, MUTED, false, 1.02f);
             Box stateBox = new Box(badgeX, y + 7, badgeW, 24);
             drawTaskBadge(g, task.state(), stateBox);
-            if (coreW > 0) drawTaskText(g, task.core() == 0
+            if (connection != null) centered(g, task.core() == 0 ? "—" : String.format(Locale.ROOT, "%02d", task.core()), coreX, y + 14, coreW, MUTED, false, 1.1f);
+            else if (coreW > 0) drawTaskText(g, task.core() == 0
                             ? tr("gui.gensokyou.doll_terminal.unassigned", "待分派")
                             : tr("gui.gensokyou.doll_terminal.core_number", "核心 %s").formatted(task.core()),
                     coreX, y + 14, coreW, MUTED, false, 1.1f);
-            String action = task.primaryAction();
-            Box actionBox = new Box(actionX, y + 6, actionW, desktopLayout ? 26 : 20);
-            drawTaskAction(g, actionBox, taskActionLabel(task, action, false), taskActionArt(action));
-            addTaskHit(actionBox, listBox, task.id(), action);
+            for (String action : task.rowActions()) {
+                Box actionBox = new Box(actionX, y + 6, connection == null ? actionW : 80, desktopLayout ? 27 : 20);
+                drawTaskAction(g, actionBox, taskActionLabel(task, action, false), taskActionArt(action));
+                addTaskHit(actionBox, listBox, task.id(), action);
+                actionX += 89;
+            }
             addTaskHit(new Box(listBox.x(), y, listBox.w(), rowH - 3), listBox, task.id(), "select");
         }
         if (filtered.isEmpty()) {
             boolean emptyLibrary = connection != null && localTasks.all().isEmpty();
             centered(g, emptyLibrary ? tr("gui.gensokyou.doll_terminal.empty_tasks", "尚未创建任务") : localText("empty_filter"), listBox.x() + 12, listBox.y() + listBox.h()/2 - 16, listBox.w() - 24, INK, true, 1.2f);
-            centered(g, emptyLibrary ? tr("gui.gensokyou.doll_terminal.empty_tasks_hint", "在操形页保存并管理草稿") : localText("empty_hint"), listBox.x() + 12, listBox.y() + listBox.h()/2 + 6, listBox.w() - 24, MUTED, false, 1f);
+            centered(g, emptyLibrary ? tr("gui.gensokyou.doll_terminal.empty_tasks_hint", "在「操形」页编排并创建任务") : localText("empty_hint"), listBox.x() + 12, listBox.y() + listBox.h()/2 + 6, listBox.w() - 24, MUTED, false, 1f);
         }
         g.disableScissor();
         drawTaskScrollMarker(g, listBox, taskScroll, Math.max(0, filtered.size() - visible));
@@ -1600,6 +1861,7 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void selectDoll(int number) {
+        pendingGraph = null;
         selectedDoll = number; detailScroll = 0;
         requestDoll(number);
         updateTaskWidgets();
@@ -1639,42 +1901,59 @@ public final class DollEditorScreen extends Screen {
         lines.add(taskName(task));
         lines.add(localText(task.shift() ? "mode.shift" : "mode.once") + " · " + tr(task.detailKey(), task.detailKey()));
         JsonObject run = localTasks.run(task);
-        if (run.has("node")) {
-            lines.add(liveText("actual_progress", task.step(), task.total()) + " · " + run.get("node").getAsString());
+        if (run.has("target") && !task.manageable()) {
+            lines.add(liveText("actual_progress", task.step(), task.total()));
+            if (task.core() > 0) lines.add(liveText("stand", task.core()));
             lines.add(run.get("target").getAsString());
-            if (run.has("eta")) lines.add(liveText("eta", (run.get("eta").getAsLong() + 19) / 20));
+            if (run.has("eta") && task.state().equals("running")) lines.add(liveText("eta", (run.get("eta").getAsLong() + 19) / 20));
+            lines.add(liveText("cost", task.total(), run.get("reserved").getAsInt(), task.spent()));
+        } else if (!task.legacy()) {
+            lines.add(liveText("estimate", task.total()));
         }
-        if (!task.legacy()) lines.add(liveText("cost", task.total(), run.has("reserved") ? run.get("reserved").getAsInt() : 0, task.spent()));
-        if (run.has("execution")) lines.add(liveText("execution", run.get("execution").getAsString(), run.get("rounds").getAsLong()));
-        lines.add(liveText("definition_version", task.version()));
-        lines.add(task.serverId().toString());
         String graph = localTasks.graph(task.id());
         if (!graph.isBlank()) {
             try {
-                var root = JsonParser.parseString(graph).getAsJsonObject();
-                for (var n : root.getAsJsonArray("nodes")) {
-                    var node = n.getAsJsonObject();
-                    if (node.getAsJsonObject("values").get("target") instanceof JsonObject address) {
-                        var target = com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(address);
-                        lines.add(node.get("id").getAsString() + " · " + target.dimension()); lines.add(target.coordinates());
-                    }
+                lines.add(liveText("route", task.total()));
+                int index = 0;
+                for (var move : com.bitsson.gensokyou.ritual.doll.DollTaskGraph.compileMovement(graph, dim -> true)) {
+                    var target = move.target();
+                    lines.add(String.format(Locale.ROOT, "%02d   %s", ++index, target.coordinates()));
+                    if (!target.dimension().equals(connection.opened.dimension())) lines.add(liveText("other_target", index, DollGraphEditor.dimensionName(target.dimension())));
                 }
             } catch (RuntimeException ignored) { lines.add(liveText("legacy")); }
         }
+        if (task.manageable() && task.runVersion() > 0) {
+            boolean prior = run.has("lastStatus");
+            lines.add(liveText("last_run"));
+            lines.add(liveText("result", runLabel(run.get(prior ? "lastStatus" : "status").getAsString()),
+                    run.get(prior ? "lastStep" : "step").getAsInt(), run.get(prior ? "lastSpent" : "spent").getAsLong()));
+        }
         if (task.legacy()) lines.add(liveText("actual_progress", task.step(), task.total()));
-        int bottom = taskActionsTop(box, task) - 38;
-        drawRealLines(g, lines, x, top, w, bottom);
-        Box graphLink = new Box(x, bottom + 5, w, 24);
-        drawTaskAction(g, graphLink, localText("action.graph"), "task-button"); addTaskHit(graphLink, box, task.id(), "graph");
+        drawRealLines(g, lines, x, top, w, taskActionsTop(box, task) - 10);
     }
 
     private void drawRealLines(GuiGraphics g, List<String> lines, int x, int top, int w, int bottom) {
         taskDetailScrollBox = new Box(x, top, w, Math.max(1, bottom - top));
-        taskDetailContentHeight = lines.stream().mapToInt(line -> drawTaskDetailParagraph(null, line, 0, 0, w, INK, false, .95f) + 9).sum();
+        taskDetailContentHeight = realParagraphs(null, lines, x, 0, w);
         detailScroll = Math.clamp(detailScroll, 0, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
         int y = top - detailScroll; clip(g, taskDetailScrollBox);
-        for (String line : lines) y += drawTaskDetailParagraph(g, line, x, y, w, INK, false, .95f) + 9;
+        realParagraphs(g, lines, x, y, w);
         g.disableScissor(); drawTaskScrollMarker(g, taskDetailScrollBox, detailScroll, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
+    }
+
+    private int realParagraphs(GuiGraphics g, List<String> lines, int x, int y, int width) {
+        int start = y;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            boolean section = selectedDoll == 0 && (line.equals(liveText("last_run")) || i == 3 && localTasks.find(selectedTask).manageable());
+            if (section) {
+                y += 5;
+                if (g != null) g.fill(x, y, x + width, y + 1, 0xffd8c4a0);
+                y += 14;
+            }
+            y += drawTaskDetailParagraph(g, line, x, y, width, INK, i == 0 || section, i == 0 ? 1.55f : section ? 1.3f : 1.16f) + 12;
+        }
+        return y - start;
     }
 
     private void drawDollDetail(GuiGraphics g, Box box) {
@@ -1685,7 +1964,6 @@ public final class DollEditorScreen extends Screen {
             lines.add(stand == null || !stand.get("loaded").getAsBoolean() ? liveText("loading") : localText("empty_slot"));
             drawRealLines(g, lines, x, top, w, box.y() + box.h() - 10); return;
         }
-        lines.add(stand.get("id").getAsString());
         var appearance = dollAppearance(selectedDoll);
         if (appearance != null) {
             lines.add(liveText("color." + appearance.color().textureName()));
@@ -1721,7 +1999,11 @@ public final class DollEditorScreen extends Screen {
     private void showDialog(DollLocalTaskDialog dialog) { childScreen = true; minecraft.setScreen(dialog); }
 
     @Override public void onClose() {
+        if (flowPreview != null) { closeFlowPreview(); return; }
         if (connection == null) { super.onClose(); return; }
+        if (busy()) return;
+        if (prompt != null) { answer(false); return; }
+        if (graphEditor.changedOriginal()) { ask(Prompt.CLOSE); return; }
         closing = true; connection.save(graphEditor.draftSnapshot());
         if (connection.canClose(graphEditor.draftSnapshot())) { connection.close(); super.onClose(); }
     }
@@ -1802,19 +2084,22 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void drawTaskAction(GuiGraphics g, Box box, String text, String sprite) {
-        if (desktopLayout) desktopArt.sliced(g, sprite, box.x(), box.y(), box.w(), box.h());
+        if (desktopLayout && sprite.equals("button-primary")) desktopArt.draw(g, sprite, box.x(), box.y(), box.w(), box.h());
+        else if (desktopLayout) desktopArt.sliced(g, sprite, box.x(), box.y(), box.w(), box.h());
         else drawNine(g, sprite, box.x(), box.y(), box.w(), box.h(), 12, 8);
         if (box.contains(pointerX,pointerY)) g.renderOutline(box.x(), box.y(), box.w(), box.h(), GOLD);
-        centered(g, text, box.x()+8, box.y()+(box.h()-10)/2, box.w()-16, INK, false, 1.1f);
+        boolean primary = sprite.equals("button-primary");
+        centered(g, text, box.x()+5, box.y()+(box.h()-11)/2, box.w()-10, sprite.equals("task-button-stop") ? 0xff8d3227 : INK,
+                primary || sprite.equals("task-button-selected"), Math.min(primary ? 1.4f : 1.19f, (box.w()-12f) / Math.max(1, font.width(text))));
     }
 
     private void drawTaskTableHeading(GuiGraphics g, Box list) {
         int y = list.y() - 15;
         int x = list.x() + (desktopLayout ? 16 : 7);
         drawTaskText(g, localText("table.task"), x, y, Math.max(30, list.w() / 2), MUTED, false, 1.15f);
-        int actionW = desktopLayout ? 62 : 39;
-        int coreW = desktopLayout || list.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
-        int badgeW = desktopLayout ? 86 : 52;
+        int actionW = connection != null ? 169 : desktopLayout ? 62 : 39;
+        int coreW = connection != null ? 51 : desktopLayout || list.w() >= 330 ? desktopLayout ? 65 : 54 : 0;
+        int badgeW = connection != null ? 74 : desktopLayout ? 86 : 52;
         int right = list.x() + list.w() - (desktopLayout ? 10 : 4);
         centered(g, localText("table.action"), right - actionW, y, actionW, MUTED, false, 1.1f);
         if (coreW > 0) drawTaskText(g, localText("table.core"), right - actionW - coreW - (desktopLayout ? 10 : 3),
@@ -1835,6 +2120,7 @@ public final class DollEditorScreen extends Screen {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             drawTaskAction(graphics, new Box(getX(), getY(), getWidth(), getHeight()), getMessage().getString(), sprite);
+            if (!active) graphics.fill(getX(), getY(), getX()+getWidth(), getY()+getHeight(), 0x80eee6d3);
             if (isFocused() && !isHovered()) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), GOLD);
         }
     }
@@ -1911,6 +2197,7 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void drawTerminal(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (flowPreview != null) mouseX = mouseY = -100;
         if (desktopLayout) drawDesktop(graphics, mouseX, mouseY);
         else {
             drawHeader(graphics);
@@ -1931,6 +2218,8 @@ public final class DollEditorScreen extends Screen {
             renderable.render(graphics, acceptsMouse ? mouseX : -100, acceptsMouse ? mouseY : -100, partialTick);
             if (bounds != null) graphics.disableScissor();
         }
+        if (flowPreview != null) { flowPreview.render(graphics, font, desktopArt); return; }
+        if (prompt != null) { drawPrompt(graphics, mouseX, mouseY, partialTick); return; }
         if (connection != null && mouseX >= outerW - 116 && mouseY >= 30 && mouseY < 65) {
             graphics.renderTooltip(font, Component.literal(connection.summary.get("stored").getAsLong() + " / " + connection.summary.get("capacity").getAsLong()), mouseX, mouseY);
         }
@@ -1968,6 +2257,14 @@ public final class DollEditorScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         mouseX = viewport.x(mouseX);
         mouseY = viewport.y(mouseY);
+        if (flowPreview != null) { flowPreview.press(mouseX, mouseY, button); return true; }
+        if (busy()) return true;
+        if (prompt != null) {
+            if (button == 0 && CANCEL.contains(mouseX, mouseY)) answer(false);
+            else if (button == 0 && CONFIRM.contains(mouseX, mouseY)) answer(true);
+            else if (prompt == Prompt.COPY) copyName.mouseClicked(mouseX, mouseY, button);
+            return true;
+        }
         if (page == Page.EDITOR && graphEditor.modalOpen()) return graphEditor.mouseClicked(mouseX, mouseY, button);
         for (var child : List.copyOf(children())) {
             if (child instanceof AbstractWidget widget) {
@@ -1976,8 +2273,10 @@ public final class DollEditorScreen extends Screen {
             }
             if (child.mouseClicked(mouseX, mouseY, button)) {
                 // A click may replace every widget. Only focus a surviving child.
-                if (children().contains(child)) setFocused(child);
-                if (button == 0) setDragging(true);
+                if (flowPreview == null && children().contains(child)) {
+                    setFocused(child);
+                    if (button == 0) setDragging(true);
+                }
                 return true;
             }
         }
@@ -1988,6 +2287,8 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (flowPreview != null) { flowPreview.drag(button, viewport.dx(dragX), viewport.dy(dragY)); return true; }
+        if (busy() || prompt != null) return true;
         mouseX = viewport.x(mouseX);
         mouseY = viewport.y(mouseY);
         dragX = viewport.dx(dragX);
@@ -1998,6 +2299,8 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (flowPreview != null) { flowPreview.release(button); return true; }
+        if (busy() || prompt != null) return true;
         mouseX = viewport.x(mouseX);
         mouseY = viewport.y(mouseY);
         if (page == Page.EDITOR) return graphEditor.mouseReleased(mouseX, mouseY, button);
@@ -2006,6 +2309,8 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (flowPreview != null) { flowPreview.scroll(viewport.x(mouseX), viewport.y(mouseY), deltaY); return true; }
+        if (busy() || prompt != null) return true;
         mouseX = viewport.x(mouseX);
         mouseY = viewport.y(mouseY);
         if (page == Page.EDITOR) return graphEditor.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
@@ -2015,6 +2320,18 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (flowPreview != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) closeFlowPreview();
+            return true;
+        }
+        if (busy()) return true;
+        if (prompt != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) answer(false);
+            else if (keyCode == GLFW.GLFW_KEY_TAB) confirmFocused = !confirmFocused;
+            else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) answer(confirmFocused);
+            else if (prompt == Prompt.COPY) copyName.keyPressed(keyCode, scanCode, modifiers);
+            return true;
+        }
         if (page == Page.EDITOR && graphEditor.keyPressed(keyCode, scanCode, modifiers)) return true;
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && overlay != Overlay.NONE) {
             overlay = Overlay.NONE;
@@ -2035,11 +2352,14 @@ public final class DollEditorScreen extends Screen {
 
     @Override
     public boolean charTyped(char character, int modifiers) {
+        if (flowPreview != null) return true;
+        if (prompt != null || busy()) { if (prompt == Prompt.COPY) copyName.charTyped(character, modifiers); return true; }
         return page == Page.EDITOR ? graphEditor.charTyped(character, modifiers) : super.charTyped(character, modifiers);
     }
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (flowPreview != null) return true;
         return page == Page.EDITOR ? graphEditor.keyReleased(keyCode, scanCode, modifiers) : super.keyReleased(keyCode, scanCode, modifiers);
     }
 

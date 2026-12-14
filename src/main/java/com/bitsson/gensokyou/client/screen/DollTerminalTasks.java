@@ -13,7 +13,22 @@ final class DollTerminalTasks {
     record Event(String key, List<String> arguments) { }
     record Task(int id, UUID serverId, int version, String name, boolean translatedName, boolean shift,
                 String source, String state, String detailKey, int core, int step, int total, long spent,
-                boolean legacy, List<Event> events) {
+                boolean legacy, List<Event> events, boolean manageable, int runVersion, long revision) {
+        boolean sameDefinition(Task other) {
+            return other != null && serverId.equals(other.serverId) && version == other.version;
+        }
+        boolean sameRevision(Task other) { return sameDefinition(other) && revision == other.revision; }
+        List<String> rowActions() {
+            if (serverId == null) return List.of(primaryAction());
+            if (legacy) return List.of("graph");
+            if (manageable) return List.of("edit", "delete");
+            return switch (state) {
+                case "running", "waiting", "queued" -> List.of("pause", "stop");
+                case "attention" -> List.of("retry", "stop");
+                case "paused" -> List.of("continue", "stop");
+                default -> List.of();
+            };
+        }
         boolean occupiesCore() { return core > 0 && List.of("running", "waiting", "attention", "paused").contains(state); }
         boolean canStart() { return List.of("stopped", "completed", "cancelled").contains(state); }
         String primaryAction() {
@@ -24,12 +39,10 @@ final class DollTerminalTasks {
         List<String> actions() {
             if (serverId != null) {
                 if (legacy) return List.of("graph", "log");
-                return switch (state) {
-                    case "running", "waiting", "queued" -> List.of("pause", "stop", "log");
-                    case "attention" -> List.of("retry", "stop", "log");
-                    case "paused" -> List.of("continue", "stop", "log");
-                    default -> List.of("start", "edit", "log");
-                };
+                if (manageable) return List.of("graph", "log", "start");
+                var actions = new ArrayList<>(List.of("graph", "log"));
+                actions.addAll(rowActions());
+                return actions;
             }
             if (List.of("running", "waiting", "attention").contains(state)) return List.of("pause", "stop", "log");
             return switch (state) { case "paused" -> List.of("continue", "stop", "log"); case "queued" -> List.of("stop", "log");
@@ -38,6 +51,7 @@ final class DollTerminalTasks {
     }
     private final DollLocalTasks rehearsal;
     private final Map<UUID, Integer> handles = new HashMap<>();
+    private int nextHandle;
     private final Map<Integer, String> graphs = new HashMap<>();
     private List<Task> tasks = List.of();
     private JsonObject summary = new JsonObject();
@@ -47,7 +61,7 @@ final class DollTerminalTasks {
         this.summary = summary.deepCopy(); List<Task> next = new ArrayList<>();
         for (var value : summary.getAsJsonArray("tasks")) {
             var t = value.getAsJsonObject(); UUID id = UUID.fromString(t.get("id").getAsString());
-            int handle = handles.computeIfAbsent(id, ignored -> handles.size());
+            int handle = handles.computeIfAbsent(id, ignored -> nextHandle++);
             Task previous = find(handle);
             if (previous != null && previous.version() != t.get("version").getAsInt()) graphs.remove(handle);
             int core = 0;
@@ -65,9 +79,13 @@ final class DollTerminalTasks {
             next.add(new Task(handle, id, t.get("version").getAsInt(), t.get("name").getAsString(), false,
                     t.get("mode").getAsString().equals("shift"), graphs.getOrDefault(handle, ""), status,
                     "gui.gensokyou.doll_terminal.live." + (legacy ? "legacy" : "run." + t.get("status").getAsString().toLowerCase(java.util.Locale.ROOT)), core,
-                    t.get("step").getAsInt(), t.get("total").getAsInt(), t.get("spent").getAsLong(), legacy, List.of()));
+                    t.get("step").getAsInt(), t.get("total").getAsInt(), t.get("spent").getAsLong(), legacy, List.of(),
+                    t.has("manageable") && t.get("manageable").getAsBoolean(), t.has("runVersion") ? t.get("runVersion").getAsInt() : 0,
+                    t.has("rev") ? t.get("rev").getAsLong() : 0));
         }
         tasks = List.copyOf(next);
+        handles.values().removeIf(h -> find(h) == null);
+        graphs.keySet().retainAll(handles.values());
     }
     void graph(UUID id, String source) { Integer handle = handles.get(id); if (handle != null) graphs.put(handle, source); }
     String graph(int handle) { return rehearsal != null ? find(handle).source() : graphs.getOrDefault(handle, ""); }
@@ -97,6 +115,6 @@ final class DollTerminalTasks {
     boolean act(Task task, String action) { return rehearsal != null && rehearsal.act(rehearsal.find(task.id()), action); }
     private static Task view(DollLocalTasks.Task t) {
         return new Task(t.id(), null, 1, t.name(), t.translatedName(), t.shift(), t.source(), t.state(), t.detailKey(),
-                t.core(), t.step(), t.total(), t.spent(), false, t.events().stream().map(e -> new Event(e.key(), e.arguments())).toList());
+                t.core(), t.step(), t.total(), t.spent(), false, t.events().stream().map(e -> new Event(e.key(), e.arguments())).toList(), false, 0, 0);
     }
 }

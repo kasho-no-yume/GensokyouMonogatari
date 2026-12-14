@@ -74,9 +74,27 @@ public final class DollTerminalSessions {
         try {
             switch (command.operation()) {
                 case "draft" -> draft(viewer, library, command.request());
+                case "record" -> {
+                    var job = state.runtime().jobs.get(command.task());
+                    if (job == null || command.expected() != job.revision || command.definitionVersion() != job.version)
+                        throw new IllegalArgumentException("conflict");
+                    var detail = new JsonObject();
+                    detail.addProperty("id", job.task.toString());
+                    detail.addProperty("version", job.version);
+                    detail.addProperty("rev", job.revision);
+                    detail.addProperty("graph", job.graph);
+                    detail.addProperty("step", job.step + 1);
+                    detail.addProperty("total", job.plan.size());
+                    detail.addProperty("status", job.status.name());
+                    detail.addProperty("spent", job.spent);
+                    detail.addProperty("rounds", job.rounds);
+                    send(viewer, "record", command.request(), "", detail, ItemStack.EMPTY);
+                }
                 case "task" -> {
                     var task = library.find(command.task());
                     if (task == null) { ack(viewer, command, "task_missing", new JsonObject()); return; }
+                    if (command.definitionVersion() != 0 && command.definitionVersion() != task.version())
+                        throw new IllegalArgumentException("conflict");
                     JsonObject detail = new JsonObject(); detail.addProperty("id", task.id().toString()); detail.addProperty("version", task.version());
                     detail.addProperty("graph", task.graph()); detail.addProperty("legacy", task.legacy());
                     detail.addProperty("reason", task.legacy() ? task.reason() : ""); detail.addProperty("originalBytes", DollTaskGraph.bytes(task.original()));
@@ -98,18 +116,22 @@ public final class DollTerminalSessions {
                     JsonObject detail = new JsonObject(); detail.addProperty("slot", slot); detail.addProperty("id", command.task().toString());
                     send(viewer, "doll", command.request(), "", detail, doll);
                 }
-                case "save", "create" -> {
+                case "save", "create", "update", "delete" -> {
+                    if (command.request().equals(NONE)) throw new IllegalArgumentException("command_invalid");
                     var dimensions = (java.util.function.Predicate<ResourceLocation>) dim -> player.server.getLevel(
                             net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim)) != null;
-                    DollTaskLibrary.Result result = command.operation().equals("save")
-                            ? library.saveDraft(command.expected(), command.data(), dimensions)
-                            : library.create(command.request(), command.expected(), command.data(), dimensions);
+                    DollTaskLibrary.Result result = switch (command.operation()) {
+                        case "save" -> library.saveDraft(command.expected(), command.data(), dimensions);
+                        case "create" -> library.create(command.request(), command.expected(), command.data(), dimensions);
+                        default -> state.runtime().manage(command.request(), command.operation(), command.task(),
+                                command.definitionVersion(), command.expected(), command.data(), dimensions);
+                    };
                     JsonObject receipt = new JsonObject(); receipt.addProperty("revision", result.revision());
                     receipt.addProperty("stateRevision", library.revision());
                     if (result.taskId() != null) receipt.addProperty("task", result.taskId().toString());
                     ack(viewer, command, result.code(), receipt);
                     if (result.success()) { core.markDirty(); broadcast(core); }
-                    else if (result.code().equals("conflict")) draft(viewer, library, NONE);
+                    else if (result.code().equals("conflict") && command.operation().equals("save")) draft(viewer, library, NONE);
                 }
                 case "start", "pause", "stop", "continue", "retry", "pause_all" -> {
                     var world = player.serverLevel();
@@ -217,7 +239,14 @@ public final class DollTerminalSessions {
             if (!d.legacy()) {
                 var job = ready ? w.jobs.get(d.id()) : null;
                 t.addProperty("rev", job == null ? 0 : job.revision);
-                if (job == null) {
+                t.addProperty("manageable", ready && w.managementBlock(d).isEmpty());
+                if (job != null) t.addProperty("runVersion", job.version);
+                if (job == null || job.version != d.version()) {
+                    if (job != null) {
+                        t.addProperty("lastStatus", job.status.name());
+                        t.addProperty("lastStep", job.step + 1);
+                        t.addProperty("lastSpent", job.spent);
+                    }
                     try { t.addProperty("total", DollTaskGraph.read(d.graph(), true, dim -> true).workCards()); }
                     catch (IllegalArgumentException invalid) { t.addProperty("reason", "graph_format"); }
                 } else {
@@ -228,7 +257,6 @@ public final class DollTerminalSessions {
                     t.addProperty("reserved", job.reserved);
                     t.addProperty("step", job.step + 1);
                     t.addProperty("total", job.plan.size());
-                    t.addProperty("node", job.current().nodeId());
                     t.addProperty("target", job.current().target().coordinates());
                     t.addProperty("rounds", job.rounds);
                     if (job.doll != null) {

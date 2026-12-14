@@ -124,6 +124,10 @@ public final class ClientPayloadHandler {
         context.enqueueWork(() -> ClientRitualState.update(payload));
     }
 
+    public static void handleDollFlight(com.bitsson.gensokyou.network.DollFlightPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> com.bitsson.gensokyou.client.renderer.ClientDollFlights.receive(payload));
+    }
+
     /** Opens the editor only for the matching nearby core in the currently loaded client world. */
     public static void handleDollWorkshopState(
             com.bitsson.gensokyou.network.DollWorkshopStatePayload payload, IPayloadContext context) {

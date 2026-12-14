@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class DollRuntimeTest {
     @BeforeAll static void bootstrap() { MinecraftTestBootstrap.ensureStarted(); }
     static final class Site implements DollWorkshop.Environment {
-        boolean ready = true, quota = true, home = true, held;
+        boolean ready = true, quota = true, home = true, held, hovering;
+        Vec3 shown;
         int releases;
         @Override public boolean checkout(DollDeployment d) {
             d.custody = DollDeployment.Custody.REMOTE;
@@ -32,7 +33,8 @@ class DollRuntimeTest {
         @Override public boolean ready(long chunk) { return ready; }
         @Override public int request(DollExecution job) { held = quota; return held ? 1 : 0; }
         @Override public void release(DollExecution job) { if (held) releases++; held = false; }
-        @Override public void display(DollDeployment d, boolean visible) { }
+        @Override public void display(DollDeployment d, boolean visible) { shown = visible ? d.position() : null; hovering = false; }
+        @Override public void hover(DollDeployment d) { shown = d.position(); hovering = true; }
     }
     private final Site world = new Site();
     private final UUID actor = UUID.randomUUID();
@@ -51,6 +53,88 @@ class DollRuntimeTest {
     private void ticks(int n) { for (int i = 0; i < n; i++) w.tick(world); }
     private void reload() {
         CompoundTag n = w.save(); w = DollWorkshop.load(n, () -> {}); assertEquals(n, w.save());
+    }
+
+    private DollTaskLibrary.Result manage(String operation, UUID task, long expected) {
+        return w.manage(UUID.randomUUID(), operation, task, 1, expected,
+                operation.equals("delete") ? "" : DollTaskLibraryTest.graph(), dim -> true);
+    }
+
+    @Test void directManagementChecksSettlementAndBothRevisions() {
+        var id = task(false);
+        command("start", id, 0);
+        var e = w.jobs.get(id);
+        for (var status : Status.values()) {
+            e.status = status;
+            assertEquals(status.terminal(), w.managementBlock(w.library.find(id)).isEmpty());
+            if (status.terminal()) continue;
+            var before = w.save();
+            for (String op : List.of("delete", "update")) assertFalse(manage(op, id, e.revision).success());
+            assertEquals(before, w.save());
+        }
+        e.reserved = 1;
+        assertFalse(manage("delete", id, e.revision).success());
+        e.reserved = 0;
+        e.status = Status.QUEUED;
+        command("stop", id, e.revision);
+        assertEquals("conflict", manage("update", id, 0).code());
+        assertEquals("conflict", manage("delete", id, 0).code());
+        w.frozen = true;
+        assertEquals("recovery", manage("delete", id, e.revision).code());
+        w.frozen = false;
+        w.library.importDefinition(9, 1, "", "", "legacy", "", new CompoundTag());
+        assertEquals("kind_unavailable", manage("update", w.library.definitions().getLast().id(), 0).code());
+    }
+
+    @Test void replaceAtCapacityKeepsPreviousExecutionAndReplaysCommitAcrossReload() {
+        var id = task(false);
+        var before = w.library.find(id);
+        command("start", id, 0); command("stop", id, w.revision);
+        var previous = w.jobs.get(id).save();
+        var source = DollTaskLibraryTest.graph().replace("120", "1280");
+        for (int i = 1; i < 64; i++) task(false);
+        reload();
+        assertFalse(w.library.save().contains("Commits"));
+        assertThrows(IllegalArgumentException.class, () -> w.manage(UUID.randomUUID(), "update", id, 1, w.revision,
+                DollTaskGraph.blank(), dim -> true));
+        UUID request = UUID.randomUUID();
+        var result = w.manage(request, "update", id, 1, w.revision, source, dim -> true);
+        assertEquals("updated", result.code());
+        reload();
+        assertEquals(result, w.manage(request, "update", id, 1, w.revision, source, dim -> fail()));
+        assertEquals(65, w.library.revision()); assertEquals(0, w.library.draftRevision());
+        assertEquals(previous, w.jobs.get(id).save());
+        var after = w.library.definitions().getFirst();
+        assertEquals(id, after.id()); assertEquals(2, after.version()); assertEquals(before.requestId(), after.requestId());
+        assertEquals("conflict", manage("delete", id, w.revision).code());
+        w.command(actor, UUID.randomUUID(), "start", id, 2, w.revision, move -> {}, world);
+        assertEquals(source, w.jobs.get(id).graph); assertTrue(w.jobs.get(id).shift);
+    }
+
+    @Test void deletingOneOfTwoNamesPreservesIndependentReturnAndSurvivesMigrationAndRollback() {
+        var id = task(false); var other = task(false);
+        UUID create = w.library.find(id).requestId(), request = UUID.randomUUID();
+        deploy(Vec3.ZERO); w.receive(2); command("start", id, 0); ticks(15); command("stop", id, w.revision);
+        command("start", other, 0); command("stop", other, w.revision);
+        long expected = w.jobs.get(id).revision;
+        var doll = w.dolls.get(BlockPos.ZERO).save();
+        var result = w.manage(request, "delete", id, 1, expected, "", dim -> fail());
+        assertEquals("deleted", result.code());
+        reload();
+        assertEquals(doll, w.dolls.get(BlockPos.ZERO).save()); assertEquals(1, w.settlement());
+        assertEquals(result, w.manage(request, "delete", id, 1, expected, "", dim -> fail()));
+        ticks(30);
+        assertFalse(w.dolls.get(BlockPos.ZERO).locked());
+        var rollback = w.save();
+        var copy = new DollTaskLibrary(); copy.load(w.library.save());
+        var migrated = new DollWorkshop(copy, BlockPos.ZERO, 4, "T4", 4, 1, () -> {});
+        migrated.readJobs(w.history());
+        for (var loaded : List.of(migrated, DollWorkshop.load(rollback, () -> {}))) {
+            assertEquals(id, loaded.library.create(create, 0, "", dim -> fail()).taskId());
+            assertNull(loaded.library.find(id)); assertNull(loaded.jobs.get(id));
+            assertEquals(w.jobs.get(other).save(), loaded.jobs.get(other).save());
+            assertEquals(1, loaded.library.definitions().size());
+        }
     }
 
     @Test void dormantWorkRetainsMigrationStateAndWakesOnResourcesCommandsAndReformation() {
@@ -90,10 +174,15 @@ class DollRuntimeTest {
         var paused = command("pause_all", task, w.revision);
         var position = w.dolls.get(BlockPos.ZERO).position(); reload(); ticks(500);
         assertEquals(position, w.dolls.get(BlockPos.ZERO).position());
+        assertTrue(world.hovering); assertEquals(position, world.shown);
         assertEquals(Status.PAUSED, w.jobs.get(task).status);
         command("continue", task, paused.revision()); ticks(1);
         assertNotEquals(position, w.dolls.get(BlockPos.ZERO).position());
+        assertFalse(world.hovering); assertEquals(w.dolls.get(BlockPos.ZERO).position(), world.shown);
+        var turn = world.shown;
         w.receive(1_000_000); var stopped = command("stop", task, w.revision);
+        assertEquals(turn, world.shown); assertEquals(turn, w.dolls.get(BlockPos.ZERO).trip.origin());
+        assertFalse(world.hovering);
         assertEquals("conflict", command("stop", task, stopped.revision()).code());
         assertEquals(1_000_001, w.settlement()); reload();
         assertEquals(3, w.extract(3)); assertEquals(999_998, w.balance());
@@ -106,15 +195,19 @@ class DollRuntimeTest {
         command("start", task, 0); ticks(1); assertEquals(Status.WAITING_POWER, w.jobs.get(task).status);
         w.receive(2); world.ready = world.quota = false; ticks(DollTickets.TIMEOUT_TICKS + 1);
         assertEquals(Status.WAITING_QUOTA, w.jobs.get(task).status); assertEquals(0, w.jobs.get(task).loadingTicks);
+        assertTrue(world.hovering); var waitingAt = world.shown;
         world.quota = true; ticks(4); reload(); ticks(DollTickets.TIMEOUT_TICKS - 5);
         var e = w.jobs.get(task);
         assertEquals(Status.LOADING, e.status); assertEquals(0, world.releases);
+        assertTrue(world.hovering); assertEquals(waitingAt, world.shown);
         ticks(1); assertEquals(Status.BACKOFF, e.status); assertFalse(world.held);
         ticks(39); assertEquals(Status.BACKOFF, e.status);
+        assertTrue(world.hovering); assertEquals(waitingAt, world.shown);
         ticks(DollTickets.TIMEOUT_TICKS); assertEquals(Status.BACKOFF, e.status); assertEquals(2, world.releases);
         ticks(79); assertEquals(Status.BACKOFF, e.status);
         ticks(DollTickets.TIMEOUT_TICKS);
         assertEquals(Status.TIMEOUT, e.status); assertEquals(3, world.releases); assertFalse(world.held);
+        assertTrue(world.hovering); assertEquals(waitingAt, world.shown);
         command("retry", task, e.revision); world.ready = true; ticks(1);
         assertEquals(1, e.attempt); assertEquals(1, e.spent); assertEquals(1, e.step);
         world.home = false; ticks(1500);

@@ -1,0 +1,102 @@
+package com.bitsson.gensokyou.client.screen;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** One definition snapshot and a private camera. The task list stays mounted underneath. */
+final class DollFlowPreview {
+    private static final int X = 112, Y = 32;
+    private static final int W = DollTerminalViewport.WIDTH - 2 * X, H = DollTerminalViewport.HEIGHT - 2 * Y;
+    private final DollTerminalTasks.Task task;
+    private final DollGraph graph;
+    private final List<String> order;
+    private final List<List<DollGraph.Point>> paths = new ArrayList<>();
+    private final double minZoom;
+    private double zoom, cameraX, cameraY;
+    private int dragButton = -1;
+
+    DollFlowPreview(DollTerminalTasks.Task task, String source) {
+        this.task = task;
+        graph = DollGraph.read(source);
+        order = graph.steps();
+        double left = Double.POSITIVE_INFINITY, top = left, right = -left, bottom = right;
+        for (var node : graph.nodes) {
+            left = Math.min(left, node.x); top = Math.min(top, node.y);
+            right = Math.max(right, node.x + node.definition().width());
+            bottom = Math.max(bottom, node.y + node.definition().height());
+        }
+        for (var edge : graph.edges) {
+            if (!edge.type().equals("flow")) continue;
+            var from = graph.port(edge.from(), edge.output(), true);
+            var to = graph.port(edge.to(), edge.input(), false);
+            if (from == null || to == null) continue;
+            var path = DollGraphEditor.flowRoute(from, to);
+            paths.add(path);
+            for (var point : path) {
+                top = Math.min(top, point.y()); bottom = Math.max(bottom, point.y());
+            }
+        }
+        zoom = Math.min(1.4, Math.min((W - 36) / (right - left), (H - 36) / (bottom - top)));
+        minZoom = Math.min(.12, zoom);
+        cameraX = X + (W - (right + left) * zoom) / 2;
+        cameraY = Y + (H - (bottom + top) * zoom) / 2;
+    }
+
+    boolean current(DollTerminalTasks tasks) {
+        return task.sameDefinition(tasks.find(task.id()));
+    }
+
+    private static boolean inside(double x, double y) { return x >= X && x < X + W && y >= Y && y < Y + H; }
+    void press(double x, double y, int button) {
+        if ((button == 0 || button == 2) && inside(x, y)) dragButton = button;
+    }
+    void drag(int button, double dx, double dy) {
+        if (button == dragButton) { cameraX += dx; cameraY += dy; }
+    }
+    void release(int button) { if (button == dragButton) dragButton = -1; }
+    void scroll(double x, double y, double delta) {
+        if (!inside(x, y)) return;
+        double next = Math.clamp(zoom * Math.exp(delta * .12), minZoom, 2.5);
+        cameraX = x - (x - cameraX) * next / zoom;
+        cameraY = y - (y - cameraY) * next / zoom;
+        zoom = next;
+    }
+
+    void render(GuiGraphics g, Font font, DollTerminalArt art) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xa0312230);
+        g.fill(X + 3, Y + 4, X + W + 3, Y + H + 4, 0x70362a25);
+        g.fill(X, Y, X + W, Y + H, 0xfffffaf0);
+        art.draw(g, "canvas-paper", X, Y, W, H);
+        g.renderOutline(X, Y, W, H, 0xffc7a465);
+        g.renderOutline(X + 4, Y + 4, W - 8, H - 8, 0xffdfc797);
+        g.enableScissor(X + 5, Y + 5, X + W - 5, Y + H - 5);
+        g.pose().translate(cameraX, cameraY, 0);
+        g.pose().scale((float) zoom, (float) zoom, 1);
+        for (var path : paths) DollGraphEditor.paintWire(g, path, "flow", zoom, false, false);
+        for (var node : graph.nodes) {
+            var def = node.definition();
+            int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) def.height();
+            String name = DollGraphEditor.title(node.kind);
+            if (def.endpoint()) {
+                art.draw(g, node.kind, x, y, w, h);
+                g.drawString(font, name, x + (w - font.width(name)) / 2 - 3, y + h / 2 - 7, 0xff654325, false);
+            } else {
+                art.sliced(g, "card-action-rim", x, y, w, h);
+                int step = order.indexOf(node.id) + 1;
+                if (step > 0) name = String.format(Locale.ROOT, "%02d  %s", step, name);
+                String value = node.value("target");
+                int mid = y + h / 2 - font.lineHeight / 2;
+                g.drawString(font, name, x + (w - font.width(name)) / 2, value.isEmpty() ? mid : mid - 13, 0xff654325, false);
+                g.drawString(font, value, x + (w - font.width(value)) / 2, mid + 11, 0xff80613d, false);
+            }
+        }
+        g.disableScissor();
+        g.pose().popPose();
+    }
+}

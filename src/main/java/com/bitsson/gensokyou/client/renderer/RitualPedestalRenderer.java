@@ -109,7 +109,8 @@ public class RitualPedestalRenderer implements BlockEntityRenderer<RitualPedesta
                         : (float) Math.toDegrees(Math.atan2(-slot.x(), -slot.z()));
                 poseStack.mulPose(Axis.YP.rotationDegrees(seatedYaw));
                 poseStack.translate(-.5, -SURFACE_Y, -.5);
-                if (dollWorking) {
+                var identity = held.get(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get());
+                if (dollWorking || identity != null && ClientDollFlights.away(identity.id())) {
                     dollRenderCache.remove(blockEntity);
                     renderSilk(poseStack, bufferSource, level.getGameTime() + partialTick, held);
                 } else renderDoll(blockEntity, held, level, partialTick, poseStack, bufferSource, packedLight);

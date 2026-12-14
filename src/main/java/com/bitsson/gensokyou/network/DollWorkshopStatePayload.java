@@ -26,7 +26,7 @@ public record DollWorkshopStatePayload(ResourceLocation dimension, BlockPos pos,
 
     public DollWorkshopStatePayload {
         pos = pos.immutable(); doll = doll.copy();
-        if (!List.of("open", "update", "ack", "draft", "task", "doll", "invalid").contains(kind)
+        if (!List.of("open", "update", "ack", "draft", "task", "record", "doll", "invalid").contains(kind)
                 || DollTaskGraph.bytes(json) > MAX_JSON_BYTES || dimension.toString().length() > 128
                 || code.length() > 160) throw new IllegalArgumentException("packet_size");
     }

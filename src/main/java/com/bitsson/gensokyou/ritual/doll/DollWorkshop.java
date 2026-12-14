@@ -5,10 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import static com.bitsson.gensokyou.ritual.doll.DollDeployment.Custody;
 import static com.bitsson.gensokyou.ritual.doll.DollDeployment.Location;
@@ -43,6 +45,7 @@ public final class DollWorkshop {
         int request(DollExecution job);
         void release(DollExecution job);
         void display(DollDeployment doll, boolean visible);
+        default void hover(DollDeployment doll) { display(doll, true); }
     }
 
     DollWorkshop(DollTaskLibrary library, BlockPos anchor, int tier, String layout, long epoch, long balance, Runnable dirty) {
@@ -114,6 +117,36 @@ public final class DollWorkshop {
         credit -= receive(credit);
     }
 
+    String managementBlock(DollTaskLibrary.Definition definition) {
+        if (!active()) return "recovery";
+        if (definition == null || !definition.workshopId().equals(id)) return "task_missing";
+        if (definition.legacy()) return "kind_unavailable";
+        var e = jobs.get(definition.id());
+        if (e == null) return "";
+        if (!e.status.terminal()) return "run." + e.status.name().toLowerCase(Locale.ROOT);
+        if (e.doll != null || e.reserved != 0 || e.paid || dolls.values().stream().anyMatch(d -> e.id.equals(d.assignment)))
+            return "recovery";
+        return "";
+    }
+
+    DollTaskLibrary.Result manage(UUID request, String operation, UUID task, int version, long expected,
+                                  String data, Predicate<ResourceLocation> dimensions) {
+        if (!active()) return new DollTaskLibrary.Result("recovery", library.revision(), null);
+        if ((!operation.equals("update") && !operation.equals("delete")) || request.equals(new UUID(0, 0))
+                || receipts.containsKey(request) || operation.equals("delete") && !data.isEmpty())
+            return new DollTaskLibrary.Result("command_invalid", library.revision(), null);
+        var replay = library.replay(request, operation, task);
+        if (replay != null) return replay;
+        var definition = library.find(task);
+        var job = jobs.get(task);
+        var reason = managementBlock(definition);
+        if (!reason.isEmpty()) return new DollTaskLibrary.Result(reason, library.revision(), null);
+        if (version != definition.version() || expected != (job == null ? 0 : job.revision))
+            return new DollTaskLibrary.Result("conflict", library.revision(), null);
+        return library.replace(request, definition, operation.equals("delete") ? null : Objects.requireNonNull(data),
+                dimensions, () -> jobs.remove(task));
+    }
+
     Receipt command(UUID actor, UUID request, String operation, UUID task, int version, long expected,
                     Consumer<DollTaskGraph.Move> validate, Environment world) {
         if (!active()) return new Receipt("recovery", null, revision);
@@ -165,8 +198,8 @@ public final class DollWorkshop {
             refund(e);
             if (e.doll != null) {
                 var d = assigned(e);
-                world.display(d, false);
                 d.recall();
+                world.display(d, true);
                 e.doll = null;
             }
             e.clearWait();
@@ -182,7 +215,7 @@ public final class DollWorkshop {
 
     private void pause(DollExecution e, Environment world) {
         world.release(e);
-        if (e.doll != null) world.display(assigned(e), false);
+        if (e.doll != null) world.hover(assigned(e));
         e.clearWait();
         e.status = Status.PAUSED;
         e.revision = ++revision;
@@ -226,8 +259,8 @@ public final class DollWorkshop {
                     d.trip = d.trip.advance();
                     if (d.trip.remainingTicks() == 0) d.location = Location.HOME_PENDING;
                 }
-                world.display(d, d.location == Location.RETURNING && d.trip.phase() != DollJourney.Phase.SIMULATED);
-                if (d.location == Location.HOME_PENDING) world.checkin(d);
+                if (d.location == Location.HOME_PENDING) { world.hover(d); world.checkin(d); }
+                else world.display(d, true);
             } else {
                 var e = byId.get(d.assignment);
                 if (e.status.pausable()) advance(e, d, world);
@@ -246,7 +279,7 @@ public final class DollWorkshop {
         var next = d.trip.advance();
         boolean approach = next.approaching();
         if (approach && !world.ready(chunk)) {
-            world.display(d, false);
+            world.hover(d);
             int elapsed = world.request(e);
             if (elapsed == 0) { e.status = Status.WAITING_QUOTA; return; }
             e.status = Status.LOADING;
@@ -269,7 +302,7 @@ public final class DollWorkshop {
         d.trip = next;
         boolean arrived = next.remainingTicks() == 0;
         d.location = arrived ? Location.HOVERING : next.phase() == DollJourney.Phase.SIMULATED ? Location.SIMULATED : Location.FLYING;
-        world.display(d, d.location != Location.SIMULATED);
+        if (arrived) world.hover(d); else world.display(d, true);
         if (!arrived) return;
         world.release(e);
         e.clearWait();

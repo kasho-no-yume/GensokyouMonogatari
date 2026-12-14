@@ -7,7 +7,9 @@ import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.client.screen.DollEditorScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
 import com.bitsson.gensokyou.item.DollItem;
+import com.bitsson.gensokyou.network.DollWorkshopStatePayload;
 import com.bitsson.gensokyou.registry.ModItems;
+import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -16,6 +18,7 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -38,6 +41,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -60,11 +64,23 @@ public final class DollTerminalAcceptance {
     private static String expectedGraph;
     private static DollEditorScreen originalScreen;
     private static double cameraX, cameraY, cameraZoom;
-    private static net.minecraft.client.gui.components.EditBox pendingInput;
+    private static EditBox pendingInput;
+    private static DollEditorScreen.PreviewPoint hoverPoint;
+    private static volatile DollWorkshopStatePayload delayedUpdateAck;
     private static net.minecraft.client.gui.components.EditBox retainedSearch;
     private static Map<String, Object> retainedView;
+    private static int windowCase, saveY;
+    private static final int[][] WINDOWS = {{1920,1080,2}, {1920,1080,0}, {1280,720,2}, {1280,800,0}, {2560,1080,2}};
 
     private DollTerminalAcceptance() { }
+
+    @SubscribeEvent
+    public static void renderHover(ScreenEvent.Render.Pre event) {
+        if (hoverPoint == null || !(event.getScreen() instanceof DollEditorScreen screen)) return;
+        var point = screen.previewMousePoint(hoverPoint);
+        event.setCanceled(true);
+        screen.render(event.getGuiGraphics(), (int) Math.round(point.x()), (int) Math.round(point.y()), event.getPartialTick());
+    }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -93,8 +109,8 @@ public final class DollTerminalAcceptance {
                 launched = true;
                 mc.options.pauseOnLostFocus = false;
                 mc.options.guiScale().set(2);
-                mc.options.renderDistance().set(4);
-                mc.options.simulationDistance().set(6);
+                mc.options.renderDistance().set(PHASE.equals("flight") ? 16 : 4);
+                mc.options.simulationDistance().set(5);
                 mc.options.save();
                 mc.resizeDisplay();
                 var rules = new GameRules();
@@ -107,11 +123,15 @@ public final class DollTerminalAcceptance {
                 return;
             }
             if (mc.player == null || mc.level == null) return;
+            if (PHASE.equals("flight")) {
+                if (com.bitsson.gensokyou.testkit.scenario.DollFlightAcceptance.tick(mc, REPORT)) finish(mc);
+                return;
+            }
             if (PHASE.equals("visual") || PHASE.equals("hands")) {
                 if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
                 return;
             }
-            if (++age < 50) return;
+            if (++age < (stage >= 50 ? 21 : 50)) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
@@ -179,9 +199,142 @@ public final class DollTerminalAcceptance {
                     require(JsonParser.parseString(terminal(mc).graphSnapshot()).getAsJsonObject().getAsJsonArray("nodes").size() == 2, "Default draft is not blank");
                     clickGraph(mc, "example");
                 }
-                case 7 -> openTarget(mc);
+                case 7 -> {
+                    if (PHASE.equals("layout")) {
+                        capture(mc, "v2-create");
+                        saveY = graphControl(mc, "graph.create").getY();
+                        clickGraph(mc, "node.move");
+                        expectedGraph = terminal(mc).graphSnapshot();
+                        click(mc, "gui.gensokyou.doll_terminal.tab.tasks"); stage = 70;
+                    }
+                    else openTarget(mc);
+                }
+                case 70 -> {
+                    require(field(field(mc.screen, "connection"), "confirmed").equals(expectedGraph), "Tab switch lost incomplete graph");
+                    click(mc, "gui.gensokyou.doll_terminal.tab.editor");
+                    require(terminal(mc).graphSnapshot().equals(expectedGraph), "Failed to resume unfinished graph");
+                    clickGraphLive(mc, "undo");
+                    click(mc, "gui.gensokyou.doll_terminal.tab.tasks"); stage = 50;
+                }
+                case 50 -> {
+                    require(summary(mc).getAsJsonArray("tasks").isEmpty(), "Autosave created a task");
+                    mc.getSingleplayerServer().execute(() -> {
+                        var world = mc.getSingleplayerServer().overworld();
+                        var core = (RitualCoreBlockEntity) world.getBlockEntity(AT);
+                        var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                        var root = JsonParser.parseString(library.draft()).getAsJsonObject();
+                        var nodes = root.getAsJsonArray("nodes");
+                        var first = nodes.get(2).getAsJsonObject(); first.addProperty("y", 150);
+                        var second = first.deepCopy(); second.addProperty("id", "other"); second.addProperty("y", 286);
+                        nodes.get(1).getAsJsonObject().addProperty("y", 427);
+                        nodes.set(2, second); nodes.add(first);
+                        var edges = root.getAsJsonArray("edges");
+                        var tail = edges.get(1).deepCopy().getAsJsonObject(); tail.addProperty("id", "last");
+                        tail.getAsJsonArray("from").set(0, new com.google.gson.JsonPrimitive("other"));
+                        edges.get(1).getAsJsonObject().getAsJsonArray("to").set(0, new com.google.gson.JsonPrimitive("other")); edges.add(tail);
+                        root.addProperty("name", "东山巡线");
+                        library.create(UUID.randomUUID(), library.revision(), root.toString(), d -> true);
+                        var relocated = JsonParser.parseString(library.draft()).getAsJsonObject();
+                        relocated.getAsJsonArray("nodes").get(2).getAsJsonObject().getAsJsonObject("values").add("target",
+                                new com.bitsson.gensokyou.ritual.doll.DollWorldTarget(net.minecraft.world.level.Level.NETHER.location(),
+                                        new BlockPos(57, 64, -16), Direction.UP).json());
+                        library.create(UUID.randomUUID(), library.revision(), relocated.toString(), d -> true);
+                    });
+                }
+                case 51 -> {
+                    if (summary(mc).getAsJsonArray("tasks").size() != 2) { stage--; return; }
+                    int[] test = WINDOWS[windowCase];
+                    mc.options.guiScale().set(test[2]); mc.getWindow().setWindowed(test[0], test[1]); mc.resizeDisplay();
+                }
+                case 52 -> {
+                    int[] test = WINDOWS[windowCase];
+                    require(mc.getWindow().getWidth() == test[0] && mc.getWindow().getHeight() == test[1], "Framebuffer mismatch " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight());
+                    capture(mc, "list-" + windowCase); click(mc, "gui.gensokyou.doll_terminal.live.graph"); stage = 60;
+                }
+                case 60 -> {
+                    verifyFlowPreview(mc, "preview-" + windowCase, 2);
+                    taskAction(mc, "edit"); stage = 53;
+                }
+                case 53 -> {
+                    require(graphControl(mc, "live.return").getY() == saveY, "Save moved");
+                    clickGraph(mc, "flows"); clickGraph(mc, "actions"); openTarget(mc);
+                    String before = terminal(mc).graphSnapshot();
+                    coordinates(mc, "-29999980", "-", "-29999980"); clickGraph(mc, "apply");
+                    require(terminal(mc).graphSnapshot().equals(before), "Incomplete coordinate accepted");
+                    require(axis(mc, 1).isFocused(), "Apply stole focus from Y");
+                    enter(mc, terminal(mc), axis(mc, 1), "2048"); clickGraph(mc, "apply");
+                    require(terminal(mc).graphSnapshot().equals(before), "Out-of-range coordinate accepted");
+                    enter(mc, terminal(mc), axis(mc, 1), "104");
+                    terminal(mc).keyPressed(GLFW.GLFW_KEY_TAB, 0, 0);
+                    require(axis(mc, 2).isFocused(), "Tab did not move from Y to Z");
+                    clickGraph(mc, "apply");
+                    var plan = com.bitsson.gensokyou.ritual.doll.DollTaskGraph.compileMovement(terminal(mc).graphSnapshot(), d -> true);
+                    require(plan.size() == 2 && plan.getFirst().target().pos().equals(AT) && plan.getLast().target().pos().equals(new BlockPos(-29999980, 104, -29999980)),
+                            "Duplicate destinations edited together or in array order");
+                    require(graphControl(mc, "live.update_return").getY() == saveY, "Multi-step changes moved save action");
+                    hoverPoint = movePoint(mc, 112, 103);
+                }
+                case 54 -> {
+                    capture(mc, "port-out-" + windowCase);
+                    hoverPoint = movePoint(mc, 112, 15); stage = 61;
+                }
+                case 61 -> {
+                    capture(mc, "port-in-" + windowCase);
+                    hoverPoint = movePoint(mc, 220, 67);
+                }
+                case 62 -> {
+                    capture(mc, "parameter-in-" + windowCase);
+                    hoverPoint = null;
+                }
+                case 63 -> {
+                    capture(mc, "edit-" + windowCase); openTarget(mc);
+                    require(axis(mc, 0).getValue().equals("-29999980") && axis(mc, 2).getValue().equals("-29999980"), "Long negative axes truncated");
+                    stage = 55;
+                }
+                case 55 -> {
+                    capture(mc, "axes-" + windowCase);
+                    terminal(mc).keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                    var p = terminal(mc).previewMousePoint(new DollEditorScreen.PreviewPoint(455, 310));
+                    terminal(mc).mouseScrolled(p.x(), p.y(), 0, -2);
+                    clickGraphLive(mc, "cancel_edit"); clickPoint(mc, 540, 340);
+                    stage = 64;
+                }
+                case 64 -> { taskAction(mc, "edit", 1); }
+                case 65 -> {
+                    require(graphControl(mc, "live.return").getY() == saveY, "Single-step save moved");
+                    openTarget(mc);
+                }
+                case 66 -> {
+                    capture(mc, "relocated-" + windowCase);
+                    String before = terminal(mc).graphSnapshot();
+                    coordinates(mc, "1280", "96", "-240");
+                    terminal(mc).keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                    require(before.contains("minecraft:the_nether") && before.equals(terminal(mc).graphSnapshot()), "Cancel changed dimension");
+                    openTarget(mc); clickGraph(mc, "apply");
+                    require(!terminal(mc).graphSnapshot().contains("minecraft:the_nether"), "Explicit apply retained stale dimension");
+                    clickGraphLive(mc, "cancel_edit"); clickPoint(mc, 540, 340); stage = 56;
+                }
+                case 56 -> { taskAction(mc, "delete"); }
+                case 57 -> {
+                    capture(mc, "delete-" + windowCase); terminal(mc).keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                    require(field(mc.screen, "prompt") == null, "Escape failed");
+                    if (++windowCase < WINDOWS.length) stage = 51;
+                    else {
+                        var hits = (java.util.List<?>) field(terminal(mc), "taskHits");
+                        var last = hits.stream().filter(h -> field(h, "action").equals("delete")).toList().getLast();
+                        clickBox(mc, field(last, "box")); clickPoint(mc, 550, 340); clickPoint(mc, 550, 340);
+                    }
+                }
+                case 58 -> {
+                    require(summary(mc).getAsJsonArray("tasks").size() == 1 && number(mc.screen, "selectedTask") == 0, "Last deletion lost previous selection");
+                    taskAction(mc, "delete"); clickPoint(mc, 550, 340);
+                }
+                case 59 -> {
+                    require(summary(mc).getAsJsonArray("tasks").isEmpty() && number(mc.screen, "selectedTask") == -1, "Deleted row remained selected");
+                    capture(mc, "empty"); REPORT.put("layoutAndDelete", "PASS"); finish(mc);
+                }
                 case 8 -> {
-                    enter(mc, graphScreen(mc), parameter(mc), PHASE.equals("runtime") ? "10000, 64, -30" : "120, 64, -30");
+                    coordinates(mc, PHASE.equals("runtime") ? "10000" : "120", "64", "-30");
                     clickGraph(mc, "apply"); expectedGraph = terminal(mc).graphSnapshot();
                     clickGraph(mc, "create");
                 }
@@ -201,14 +354,47 @@ public final class DollTerminalAcceptance {
                     require(terminal(mc).graphSnapshot().equals(expectedGraph), "Reopen lost confirmed graph/coordinates");
                     click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
                 }
-                case 13 -> taskAction(mc, "graph");
+                case 13 -> { capture(mc, "v2-list"); click(mc, "gui.gensokyou.doll_terminal.live.graph"); }
                 case 14 -> {
-                    require(terminal(mc).graphSnapshot().equals(expectedGraph), "Saved task graph differs from immutable definition");
-                    capture(mc, "view-graph"); clickGraph(mc, "edit_copy");
+                    verifyFlowPreview(mc, "view-graph", 1);
+                    require(terminal(mc).graphSnapshot().equals(expectedGraph), "Viewing the task changed the work in progress");
                 }
-                case 15 -> { clickGraph(mc, "create"); }
+                case 15 -> { taskAction(mc, "edit"); stage = 40; }
+                case 40 -> {
+                    require(terminal(mc).graphSnapshot().equals(expectedGraph), "Original opened with a different name or graph");
+                    openTarget(mc);
+                    if (PHASE.equals("runtime")) coordinates(mc, "10001", "64", "-30");
+                    else coordinates(mc, "1280", "96", "-240");
+                    clickGraph(mc, "apply");
+                }
+                case 41 -> {
+                    capture(mc, "v2-edit");
+                    if (PHASE.equals("controls")) holdUpdateReceipt(mc);
+                    clickGraphLive(mc, "update_return");
+                }
+                case 42 -> {
+                    var tasks = summary(mc).getAsJsonArray("tasks");
+                    require(tasks.size() == 1 && tasks.get(0).getAsJsonObject().get("version").getAsInt() == 2, "Update lost task identity");
+                    if (PHASE.equals("controls")) {
+                        mc.getConnection().getConnection().channel().pipeline().remove("doll-delay-update");
+                        require(delayedUpdateAck != null && field(mc.screen, "page").toString().equals("EDITOR"), "Snapshot alone completed edit");
+                        terminal(mc).receive(delayedUpdateAck);
+                        require(field(mc.screen, "page").toString().equals("TASKS") && number(mc.screen, "selectedTask") == 0,
+                                "Receipt following snapshot lost selection");
+                        REPORT.put("snapshotBeforeReceipt", "PASS");
+                    }
+                    require(terminal(mc).graphSnapshot().equals(expectedGraph), "Edit polluted shared draft");
+                    taskAction(mc, "delete");
+                }
+                case 43 -> {
+                    capture(mc, "v2-delete");
+                    terminal(mc).keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+                    require(field(terminal(mc), "prompt") == null && field(terminal(mc), "submitting") == null, "Cancel must have default focus");
+                    taskAction(mc, "edit");
+                }
+                case 44 -> { clickGraphLive(mc, "copy"); clickPoint(mc, 555, 340); stage = 16; }
                 case 16 -> {
-                    require(summary(mc).getAsJsonArray("tasks").size() == 2, "Edit-copy did not create independent definition");
+                    require(summary(mc).getAsJsonArray("tasks").size() == 2, "Save as did not create independent definition");
                     click(mc, "gui.gensokyou.doll_terminal.tab.editor");
                     originalScreen = terminal(mc);
                     var editor = graphScreen(mc);
@@ -217,7 +403,7 @@ public final class DollTerminalAcceptance {
                     var point = originalScreen.previewMousePoint(new DollEditorScreen.PreviewPoint(px, py));
                     originalScreen.mouseScrolled(point.x(), point.y(), 0, 1);
                     cameraX = (double) field(editor, "cameraX"); cameraY = (double) field(editor, "cameraY"); cameraZoom = (double) field(editor, "zoom");
-                    openTarget(mc); pendingInput = parameter(mc); enter(mc, editor, pendingInput, "121, 64, -31");
+                    openTarget(mc); coordinates(mc, "121", "64", "-31"); pendingInput = axis(mc, 2);
                     mc.getSingleplayerServer().execute(() -> ((RitualCoreBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(AT)).receive(23));
                 }
                 case 17 -> {
@@ -225,7 +411,8 @@ public final class DollTerminalAcceptance {
                     var editor = graphScreen(mc);
                     require((double) field(editor, "cameraX") == cameraX && (double) field(editor, "cameraY") == cameraY
                             && (double) field(editor, "zoom") == cameraZoom, "Refresh reset canvas camera");
-                    require(pendingInput == parameter(mc) && pendingInput.getValue().equals("121, 64, -31") && pendingInput.isFocused(), "Refresh overwrote modal input/focus");
+                    require(pendingInput == axis(mc, 2) && pendingInput.getValue().equals("-31") && pendingInput.isFocused()
+                            && axis(mc, 0).getValue().equals("121") && axis(mc, 1).getValue().equals("64"), "Refresh overwrote modal input/focus");
                     capture(mc, "input-refresh"); editor.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
                     click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
                 }
@@ -314,7 +501,43 @@ public final class DollTerminalAcceptance {
                 case 26 -> {
                     require(summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject().get("status").getAsString().equals("PAUSED"), "Pause all button rejected");
                     require(terminal(mc) == originalScreen && number(terminal(mc), "selectedDoll") == 1, "Pause reset selection");
-                    capture(mc, "paused"); REPORT.put("silverRemoteAndPauseAll", "PASS"); finish(mc);
+                    capture(mc, "paused"); REPORT.put("silverRemoteAndPauseAll", "PASS");
+                    var all = terminal(mc).children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                            .filter(w -> w.getMessage().getString().startsWith(Component.translatable("gui.gensokyou.doll_terminal.filter.all").getString() + "  "))
+                            .findFirst().orElseThrow();
+                    clickPoint(mc, all.getX() + 3, all.getY() + 3);
+                }
+                case 27 -> taskAction(mc, "stop");
+                case 28 -> taskAction(mc, "edit");
+                case 29 -> {
+                    openTarget(mc); coordinates(mc, "1234", "96", "-240"); clickGraph(mc, "apply");
+                    clickGraphLive(mc, "update_return");
+                }
+                case 30 -> {
+                    var task = summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject();
+                    require(task.get("version").getAsInt() == 3 && task.get("runVersion").getAsInt() == 2
+                            && task.get("status").getAsString().equals("UNSTARTED") && task.get("lastSpent").getAsInt() == 1,
+                            "Missing previous run or current definition");
+                    capture(mc, "updated-with-record");
+                    click(mc, "gui.gensokyou.doll_terminal.live.graph");
+                }
+                case 31 -> {
+                    var preview = field(mc.screen, "flowPreview");
+                    var current = (String) field(field(preview, "task"), "name");
+                    var source = (String) ((Map<?, ?>) field(field(mc.screen, "localTasks"), "graphs")).get(0);
+                    require(!current.isBlank() && DollTaskGraph.compileMovement(source, d -> true).getFirst().target().pos().getX() == 1234,
+                            "Preview cached an old definition");
+                    terminal(mc).receive(delayedUpdateAck);
+                    require(field(mc.screen, "flowPreview") == preview, "Repeated old receipt dismissed newer view");
+                    verifyFlowPreview(mc, "updated-preview", 1);
+                    click(mc, "gui.gensokyou.doll_terminal.live.log");
+                }
+                case 32 -> {
+                    require((boolean) field(graphScreen(mc), "readOnly")
+                            && DollTaskGraph.compileMovement(terminal(mc).graphSnapshot(), d -> true).getFirst().target().pos().getX() == 1280,
+                            "Run record followed the edited definition");
+                    capture(mc, "previous-run"); clickGraphLive(mc, "return");
+                    REPORT.put("definitionAndRunVersions", "PASS"); finish(mc);
                 }
                 default -> throw new IllegalStateException("Unknown acceptance stage");
             }
@@ -349,10 +572,17 @@ public final class DollTerminalAcceptance {
     }
     private static int number(Object value, String name) { return ((Number) field(value, name)).intValue(); }
     private static void clickGraph(Minecraft mc, String key) {
-        String label = Component.translatable("gui.gensokyou.doll_terminal.graph." + key).getString();
-        var widget = graphScreen(mc).children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                .filter(w -> w.visible && w.active && w.getMessage().getString().equals(label)).findFirst().orElseThrow(() -> new IllegalStateException("Graph control missing: " + key));
+        clickGraphKey(mc, "graph." + key);
+    }
+    private static void clickGraphLive(Minecraft mc, String key) { clickGraphKey(mc, "live." + key); }
+    private static void clickGraphKey(Minecraft mc, String key) {
+        var widget = graphControl(mc, key);
         clickPoint(mc, widget.getX() + widget.getWidth() / 2.0, widget.getY() + widget.getHeight() / 2.0);
+    }
+    private static AbstractWidget graphControl(Minecraft mc, String key) {
+        String label = Component.translatable("gui.gensokyou.doll_terminal." + key).getString();
+        return graphScreen(mc).children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(w -> w.visible && w.active && w.getMessage().getString().equals(label)).findFirst().orElseThrow(() -> new IllegalStateException("Graph control missing: " + key));
     }
     private static void clickPoint(Minecraft mc, double x, double y) {
         var point = terminal(mc).previewMousePoint(new DollEditorScreen.PreviewPoint(x, y));
@@ -361,15 +591,54 @@ public final class DollTerminalAcceptance {
     }
     private static void clickBox(Minecraft mc, Object box) { clickPoint(mc, number(box, "x") + number(box, "w") / 2.0, number(box, "y") + number(box, "h") / 2.0); }
     private static void openTarget(Minecraft mc) {
+        var point = movePoint(mc, 110, 67);
+        clickPoint(mc, point.x(), point.y());
+    }
+    private static DollEditorScreen.PreviewPoint movePoint(Minecraft mc, int offsetX, int offsetY) {
         var root = JsonParser.parseString(terminal(mc).graphSnapshot()).getAsJsonObject();
         var move = root.getAsJsonArray("nodes").asList().stream().map(v -> v.getAsJsonObject()).filter(n -> n.get("kind").getAsString().equals("move")).findFirst().orElseThrow();
         var editor = graphScreen(mc); var viewport = field(editor, "viewport"); double zoom = (double) field(editor, "zoom");
-        double x = number(viewport, "x") + (double) field(editor, "cameraX") + (move.get("x").getAsDouble() + 110) * zoom;
-        double y = number(viewport, "y") + (double) field(editor, "cameraY") + (move.get("y").getAsDouble() + 67) * zoom;
-        clickPoint(mc, x, y);
+        double x = number(viewport, "x") + (double) field(editor, "cameraX") + (move.get("x").getAsDouble() + offsetX) * zoom;
+        double y = number(viewport, "y") + (double) field(editor, "cameraY") + (move.get("y").getAsDouble() + offsetY) * zoom;
+        return new DollEditorScreen.PreviewPoint(x, y);
     }
-    private static net.minecraft.client.gui.components.EditBox parameter(Minecraft mc) {
-        return (net.minecraft.client.gui.components.EditBox) field(graphScreen(mc), "parameterEdit");
+    private static EditBox axis(Minecraft mc, int index) {
+        var fields = (java.util.List<?>) field(graphScreen(mc), "parameterEdits");
+        require(fields.size() == 3, "Expected separate X/Y/Z fields");
+        return (EditBox) fields.get(index);
+    }
+    private static void coordinates(Minecraft mc, String x, String y, String z) {
+        enter(mc, terminal(mc), axis(mc, 0), x);
+        enter(mc, terminal(mc), axis(mc, 1), y);
+        enter(mc, terminal(mc), axis(mc, 2), z);
+    }
+    private static void verifyFlowPreview(Minecraft mc, String shot, int steps) {
+        var screen = terminal(mc);
+        var preview = field(screen, "flowPreview");
+        require(preview != null && field(screen, "page").toString().equals("TASKS"), "View left the task list");
+        require(((java.util.List<?>) field(preview, "paths")).size() == steps + 1, "Wrong task flow");
+        capture(mc, shot);
+        int selected = number(screen, "selectedTask"), scroll = number(screen, "taskScroll");
+        double editZoom = (double) field(graphScreen(mc), "zoom"), zoom = (double) field(preview, "zoom");
+        var start = screen.previewMousePoint(new DollEditorScreen.PreviewPoint(480, 270));
+        var end = screen.previewMousePoint(new DollEditorScreen.PreviewPoint(510, 290));
+        screen.mouseScrolled(start.x(), start.y(), 0, 2);
+        require((double) field(preview, "zoom") > zoom, "Preview zoom did not change");
+        double x = (double) field(preview, "cameraX"), y = (double) field(preview, "cameraY");
+        screen.mouseClicked(start.x(), start.y(), 0);
+        screen.mouseDragged(end.x(), end.y(), 0, end.x() - start.x(), end.y() - start.y());
+        screen.mouseReleased(end.x(), end.y(), 0);
+        require(Math.abs((double) field(preview, "cameraX") - x - 30) < .01
+                && Math.abs((double) field(preview, "cameraY") - y - 20) < .01, "Preview pan lost viewport transform");
+        taskAction(mc, "delete");
+        click(mc, "gui.gensokyou.doll_terminal.tab.editor");
+        screen.keyPressed(GLFW.GLFW_KEY_DOWN, 0, 0); screen.charTyped('x', 0);
+        require(field(screen, "prompt") == null && field(screen, "flowPreview") == preview, "Preview click-through");
+        screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+        require(mc.screen == screen && field(screen, "flowPreview") == null && field(screen, "page").toString().equals("TASKS")
+                && number(screen, "selectedTask") == selected && number(screen, "taskScroll") == scroll
+                && (double) field(graphScreen(mc), "zoom") == editZoom, "Closing preview changed terminal state");
+        REPORT.put("flowPreviewIsolation", "PASS");
     }
     private static void enter(Minecraft mc, net.minecraft.client.gui.screens.Screen editor, net.minecraft.client.gui.components.EditBox input, String text) {
         require(input != null, "Parameter field missing"); clickPoint(mc, input.getX() + 3, input.getY() + 3);
@@ -380,8 +649,11 @@ public final class DollTerminalAcceptance {
         require(input.getValue().equals(text), "Actual parameter input failed");
     }
     private static void taskAction(Minecraft mc, String action) {
+        taskAction(mc, action, 0);
+    }
+    private static void taskAction(Minecraft mc, String action, int index) {
         var hits = (java.util.List<?>) field(terminal(mc), "taskHits");
-        Object hit = hits.stream().filter(v -> field(v, "action").equals(action)).findFirst().orElseThrow(); clickBox(mc, field(hit, "box"));
+        Object hit = hits.stream().filter(v -> field(v, "action").equals(action)).skip(index).findFirst().orElseThrow(); clickBox(mc, field(hit, "box"));
     }
     private static void openCore(Minecraft mc) {
         mc.getSingleplayerServer().execute(() -> {
@@ -420,6 +692,21 @@ public final class DollTerminalAcceptance {
             case 4 -> finish(mc);
             default -> throw new IllegalStateException("reload stage");
         }
+    }
+
+    // Hold only this test world's update receipt. Let the real broadcast reach the terminal first.
+    private static void holdUpdateReceipt(Minecraft mc) {
+        mc.getConnection().getConnection().channel().pipeline().addBefore("packet_handler", "doll-delay-update",
+                new io.netty.channel.ChannelInboundHandlerAdapter() {
+                    @Override public void channelRead(io.netty.channel.ChannelHandlerContext context, Object message) throws Exception {
+                        if (message instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket packet
+                                && packet.payload() instanceof DollWorkshopStatePayload data && data.kind().equals("ack") && data.code().equals("updated")) {
+                            delayedUpdateAck = data;
+                            return;
+                        }
+                        super.channelRead(context, message);
+                    }
+                });
     }
 
     private static void delayedResponses(Minecraft mc) {

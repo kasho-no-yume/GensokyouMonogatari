@@ -20,10 +20,8 @@ final class DollTerminalConnection {
     boolean valid = true, conflict, draftLoaded;
     private long changedAt, lastHeartbeat;
     private UUID saving;
-    private final Map<UUID, String> operations = new HashMap<>();
     private final Map<UUID, DollWorkshopSubmitPayload> pending = new HashMap<>();
     private long lastRetry;
-    private String queuedCreate;
     private String rejected = "";
 
     DollTerminalConnection(DollWorkshopStatePayload opened) {
@@ -35,56 +33,53 @@ final class DollTerminalConnection {
                 && payload.workshop().equals(opened.workshop()) && payload.session().equals(opened.session());
     }
     UUID send(String operation, UUID task, long expected, String data) {
+        return send(operation, task, expected, data, 0);
+    }
+    UUID send(String operation, UUID task, long expected, String data, int version) {
         UUID request = UUID.randomUUID();
         if (!valid) return request;
-        var packet = new DollWorkshopSubmitPayload(opened.session(), opened.workshop(), request, operation, task, expected, data);
+        var packet = new DollWorkshopSubmitPayload(opened.session(), opened.workshop(), request, operation, task, expected, data, version);
         PacketDistributor.sendToServer(packet);
-        if (!java.util.List.of("heartbeat", "close", "draft", "task", "doll").contains(operation)) operations.put(request, operation);
-        if (operations.containsKey(request)) pending.put(request, packet);
+        if (!java.util.List.of("heartbeat", "close", "draft", "task", "record", "doll").contains(operation)) pending.put(request, packet);
         return request;
     }
     void tick(String current, boolean stable) {
         long now = System.currentTimeMillis();
-        if (!observed.equals(current)) { observed = current; changedAt = now; if (!conflict) notice = "unsaved"; }
+        if (!observed.equals(current)) {
+            observed = current; changedAt = now;
+            if (draftLoaded && !conflict && !saving()) notice = current.equals(confirmed) ? "saved" : "unsaved";
+        }
         if (valid && now - lastHeartbeat >= 1000) { send("heartbeat", DollWorkshopSubmitPayload.NONE, 0, ""); lastHeartbeat = now; }
         if (valid && draftLoaded && stable && !conflict && saving == null && !current.equals(confirmed) && !current.equals(rejected) && now - changedAt >= 500) save(current);
-        if (valid && queuedCreate != null && saving == null) {
-            send("create", DollWorkshopSubmitPayload.NONE, summary.get("revision").getAsLong(), queuedCreate);
-            queuedCreate = null; notice = "saving";
-        }
         if (valid && now - lastRetry >= 2000) { pending.values().forEach(PacketDistributor::sendToServer); lastRetry = now; }
     }
     void save(String source) {
         if (!valid || !draftLoaded || conflict || saving != null || source.equals(confirmed) || source.equals(rejected)) return;
-        sending = source; notice = "saving";
+        observed = sending = source; notice = "saving";
         saving = send("save", DollWorkshopSubmitPayload.NONE, draftRevision, source);
     }
     void receive(DollWorkshopStatePayload payload) {
-        sequence = Math.max(sequence, payload.sequence());
-        if (payload.kind().equals("invalid")) { valid = false; notice = "access_expired"; pending.clear(); return; }
+        if (payload.kind().equals("update")) sequence = payload.sequence();
+        if (payload.kind().equals("invalid")) { valid = false; notice = "access_expired"; pending.clear(); saving = null; return; }
         if (!payload.kind().equals("ack")) return;
-        pending.remove(payload.request()); String operation = operations.remove(payload.request());
+        var command = pending.remove(payload.request());
         JsonObject receipt = JsonParser.parseString(payload.json()).getAsJsonObject();
-        if (receipt.has("stateRevision") && receipt.get("stateRevision").getAsLong() > summary.get("revision").getAsLong())
-            summary.addProperty("revision", receipt.get("stateRevision").getAsLong());
         if (payload.request().equals(saving)) {
             saving = null;
             if (payload.code().equals("saved")) {
-                confirmed = sending; draftRevision = JsonParser.parseString(payload.json()).getAsJsonObject().get("revision").getAsLong(); notice = "saved";
+                confirmed = sending; draftRevision = receipt.get("revision").getAsLong();
+                notice = observed.equals(confirmed) ? "saved" : "unsaved";
             } else { conflict = payload.code().equals("conflict"); rejected = sending; notice = payload.code(); }
-        } else if (operation != null) notice = payload.code().equals("conflict") && !operation.equals("create")
+        } else if (command != null) notice = payload.code().equals("conflict") && !command.operation().equals("create")
                 ? "run_conflict" : payload.code();
     }
     String statusText() {
         String code = notice.contains(":") ? notice.substring(0, notice.indexOf(':')) : notice;
-        return Component.translatableWithFallback("gui.gensokyou.doll_terminal.live." + code, notice).getString()
-                + (notice.contains(":") ? " · " + notice.substring(notice.indexOf(':') + 1) : "");
+        return Component.translatableWithFallback("gui.gensokyou.doll_terminal.live." + code,
+                Component.translatable("gui.gensokyou.doll_terminal.live.command_invalid").getString()).getString();
     }
     void close() { if (valid) send("close", DollWorkshopSubmitPayload.NONE, 0, ""); valid = false; }
-    boolean awaiting(UUID request) { return operations.containsKey(request); }
+    DollWorkshopSubmitPayload pending(UUID request) { return pending.get(request); }
     boolean canClose(String source) { return !valid || conflict || saving == null && (source.equals(confirmed) || source.equals(rejected)); }
-    void create(String source) {
-        if (!valid || queuedCreate != null || pending.values().stream().anyMatch(p -> p.operation().equals("create"))) return;
-        queuedCreate = source; save(source); notice = "saving";
-    }
+    boolean saving() { return saving != null; }
 }
