@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.client.screen.DollEditorScreen;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
 import com.bitsson.gensokyou.testkit.scenario.DollRelayAcceptance;
+import com.bitsson.gensokyou.testkit.scenario.DollTerminalGameTests;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.ritual.doll.DollWorkshopState;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
@@ -71,7 +72,7 @@ public final class DollTerminalMultiplayerAcceptance {
                     if (!language.isDone()) return;
                 }
                 mc.options.pauseOnLostFocus = false; mc.options.guiScale().set(2); mc.resizeDisplay();
-                mc.options.renderDistance().set(16); mc.options.simulationDistance().set(4);
+                mc.options.renderDistance().set(16); mc.options.simulationDistance().set(5);
                 Files.createDirectories(directory(mc));
                 if (HOST) {
                     for (String name : new String[]{"guest.edit", "guest.conflict", "guest.deleted", "guest.confirm", "host.ran", "host.flight", "guest.flight", "guest.end", "host.end"})
@@ -129,8 +130,9 @@ public final class DollTerminalMultiplayerAcceptance {
                         var world = mc.getSingleplayerServer().overworld();
                         var core = (RitualCoreBlockEntity) world.getBlockEntity(A);
                         var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                        // Match the relay route so the stopped doll can check in within the UI test deadline.
                         if (library.definitions().size() == 2) library.create(UUID.randomUUID(), library.revision(),
-                                com.bitsson.gensokyou.testkit.scenario.DollTerminalGameTests.graph(world.dimension().location()), dim -> true);
+                                DollTerminalGameTests.to(world, A.east(1040).above(30), true), dim -> true);
                     });
                     return;
                 }

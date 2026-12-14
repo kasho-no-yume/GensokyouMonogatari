@@ -1383,7 +1383,7 @@
   "gensokyou.book.entry.ritual.shujou_yoroku_circle.text": "有博物之士将见过的众生逐一刻录成典，名录写至尽头，余录竟自行生出。$(br2)将$(l:gensokyou:codex_of_beings)众生典籍$(/l)放上祭品台、献祭灵力，便可取回典中已录生灵的馈赠。",
   "gensokyou.book.entry.ritual.chinkon_hanshou_circle.text": "名录写到尽头，也记不下神与妖。$(br2)于是有人取强敌遗下的信物为凭依，将那份魂魄寄入空白的典籍，再筑镇魂之阵，以链为缚、以冷焰为灯，层层镇住。$(br2)残魂磨尽时，星屑自空中散落；那些本该随主人同去的信物，亦回转人间。",
   "gensokyou.book.entry.ritual.doll_orchestration_circle.text": "每台放一只人形，供灵后点核心的「编排任务」。连起开始、移动与结束，点移动卡分别填入同维度的 X、Y、Z。工房会自动保存编排。$(br2)创建后在任务页启动。「查看编排」可拖动、缩放，按 Esc 收起。未启动或已结束的任务可编辑或另存。删除会一并清除最近执行记录。",
-  "gensokyou.book.entry.ritual.doll_orchestration_circle.travel": "人形穿墙直飞，在视距内可一路跟随。暂停和等待时原地悬停。离线后仍可用缓存灵力派工。接近目标时按需加载，超时可免费重试。$(br2)轮班每轮重新排队。每轮预留全部灵力，每步开始时消耗 1 点。停止会退回未用预留。返航途中可接新单，归台后可取回人形与随身物品。迁移会在原址归还人形。",
+  "gensokyou.book.entry.ritual.doll_orchestration_circle.travel": "人形穿墙直飞，飞出视野后仍能沿同色提线辨认方向。暂停和等待时原地悬停。离线后工房用缓存灵力派工。接近目标时按需加载，超时可免费重试。$(br2)轮班每轮重新排队。每轮预留全部灵力，每步开始时消耗 1 点。停止会退回未用预留。返航途中可接新单，归台后可取回人形与随身物品。迁移会在原址归还人形。",
   "gensokyou.book.ritual.doll.stands": "人形工位 %s 个",
   "gensokyou.book.ritual.doll.capacity": "灵力缓存 %s 点",
   "gensokyou.book.ritual.doll.input": "每秒最多接收 %s 点灵力",

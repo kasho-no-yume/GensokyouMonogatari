@@ -156,7 +156,7 @@
   "gui.gensokyou.doll_terminal.live.headwear.twin_bows": "Twin bows",
   "gui.gensokyou.doll_terminal.graph.move_example_name": "Movement target example",
   "gensokyou.book.entry.ritual.doll_orchestration_circle.text": "Seat a doll, supply spirit and open Compose. Link Start, Move and End. Enter X, Y and Z on Move. Plans autosave. Create, then start.$(br2)Pan or zoom in View plan. Esc closes it. Edit idle tasks or save a copy. Delete also clears the last run.",
-  "gensokyou.book.entry.ritual.doll_orchestration_circle.travel": "Follow dolls in sight, even far from home. They hover when paused or waiting. Retry timeouts for free.$(br2)Each round reserves one spirit per move. Stop refunds unused spirit and sends dolls home. Returning dolls can take new jobs.",
+  "gensokyou.book.entry.ritual.doll_orchestration_circle.travel": "Follow a doll's colored thread even when it flies out of sight. Dolls hover while paused or waiting. Retry timeouts for free.$(br2)Each round reserves one spirit per move. Stop refunds unused spirit and sends dolls home. Returning dolls can take new jobs.",
   "gensokyou.book.ritual.doll.stands": "%s doll stands",
   "gensokyou.book.ritual.doll.capacity": "Capacity of %s spirit",
   "gensokyou.book.ritual.doll.input": "Up to %s spirit per second",

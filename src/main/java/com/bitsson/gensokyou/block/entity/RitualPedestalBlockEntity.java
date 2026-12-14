@@ -76,8 +76,16 @@ public class RitualPedestalBlockEntity extends BlockEntity {
     public void finishCustody() {
         seal = null;
         sealEpoch = 0;
-        setDollWorking(false);
+        dollWorking = false;
         setChanged();
+        // The queued chunk broadcast runs next tick. Publish the seat before the flight's final sample.
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            var watchers = server.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(worldPosition), false);
+            if (!watchers.isEmpty()) {
+                var packet = getUpdatePacket();
+                for (var player : watchers) player.connection.send(packet);
+            }
+        }
     }
     public boolean locked() { return dollWorking || DollJobLedger.locked(this); }
     public boolean accepts(ItemStack stack) {

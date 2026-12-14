@@ -33,13 +33,19 @@ import static com.bitsson.gensokyou.testkit.scenario.DollTerminalGameTests.*;
 @EventBusSubscriber(modid = Gensokyou.MODID, value = Dist.CLIENT)
 public final class DollFlightAcceptance {
     private static final boolean ENABLED = "flight".equals(System.getProperty("gensokyou.dollTerminalAcceptance"));
-    private static final int[] COUNTS = {1, 0, 1, 16, 32, 64};
+    private static final int[] COUNTS = {1, 0, 1, 16, 32, 64, 1};
+    private static final int SILK = COUNTS.length - 1;
     private static final List<Long> TICKS = new ArrayList<>(), FRAMES = new ArrayList<>();
     private static final Map<String, Object> RESULTS = new LinkedHashMap<>();
     private static volatile boolean initialized, finished, sampling;
     private static volatile Throwable error;
     private static volatile int phase, elapsed;
     private static int age, submitted, bodies, missing, duplicates, peak, maxDrawn, farFrames, returns, followFrames;
+    private static int threads, offscreen, homeOnly, middleOnly, reentry, cleared, threadErrors;
+    private static int movingFrames, stationaryFrames, reversedFrames;
+    private static double x, lastX, motionTime;
+    private static boolean threadOnly;
+    private static final List<Double> SPEEDS = new ArrayList<>();
     private static long started, lastFrame, bytes;
     private static BlockPos base, target;
     private static RitualCoreBlockEntity core;
@@ -57,6 +63,7 @@ public final class DollFlightAcceptance {
             mc.options.framerateLimit().set(60); mc.getWindow().setFramerateLimit(60);
             mc.options.fov().set(86);
             AliceDollGeoRenderer.onBodyRendered = DollFlightAcceptance::body;
+            ClientDollFlights.onThreadRendered = (silk, only) -> { threads++; threadOnly = only; };
             id = mc.player.getUUID(); initialized = true;
         }
         mc.player.setYRot(0); mc.player.yRotO = 0;
@@ -68,7 +75,14 @@ public final class DollFlightAcceptance {
         report.put("followFrames", followFrames); report.put("missing", missing); report.put("duplicates", duplicates);
         report.put("farFrames", farFrames); report.put("returnFrames", returns); report.put("coreUnloaded", unloaded);
         report.put("view", mc.options.getEffectiveRenderDistance()); report.put("simulation", 4);
-        if (missing != 0 || duplicates != 0 || farFrames == 0 || returns == 0 || !unloaded || !tick13)
+        report.put("silkFrames", Map.of("offscreen", offscreen, "homeOnly", homeOnly, "middleOnly", middleOnly,
+                "reentry", reentry, "cleared", cleared, "errors", threadErrors));
+        SPEEDS.sort(Double::compare);
+        report.put("motion", Map.of("samples", movingFrames, "stationary", stationaryFrames, "reversed", reversedFrames,
+                "p05", SPEEDS.get(SPEEDS.size() / 20), "median", SPEEDS.get(SPEEDS.size() / 2), "p95", SPEEDS.get(SPEEDS.size() * 19 / 20)));
+        if (missing != 0 || duplicates != 0 || farFrames == 0 || returns == 0 || !unloaded || !tick13
+                || offscreen == 0 || homeOnly == 0 || middleOnly == 0 || reentry == 0 || cleared == 0 || threadErrors != 0
+                || movingFrames == 0 || reversedFrames != 0)
             throw new IllegalStateException("Incomplete flight " + report + " tick13=" + tick13);
         return true;
     }
@@ -80,6 +94,7 @@ public final class DollFlightAcceptance {
     private static void body(AliceDollEntity doll) {
         if (phase == 0 && doll.threadAnchor() == null && doll.position().distanceToSqr(Vec3.atCenterOf(base)) < 256) bodies++;
         if (doll.threadAnchor() == null) return;
+        x = doll.getX();
         bodies++;
         if (!DRAWN.add(doll.getUUID())) duplicates++;
         if (phase == 0 && doll.distanceToSqr(Minecraft.getInstance().player) >= 180 * 180) farFrames++;
@@ -88,6 +103,7 @@ public final class DollFlightAcceptance {
     @SubscribeEvent public static void frame(RenderLevelStageEvent event) {
         if (!ENABLED || event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         long now = System.nanoTime();
+        if (phase == SILK) checkSilk();
         if (sampling) {
             if (lastFrame != 0) synchronized (FRAMES) { FRAMES.add(now - lastFrame); }
             lastFrame = now;
@@ -96,6 +112,14 @@ public final class DollFlightAcceptance {
                 followFrames++;
                 if (elapsed == 13) tick13 = true;
                 if (returning) returns++;
+                double frame = event.getRenderTick() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
+                if (elapsed > 40 && elapsed < 1300 && motionTime > 0 && frame > motionTime && bodies == 1) {
+                    double speed = (x - lastX) * (returning ? -1 : 1) / (frame - motionTime);
+                    SPEEDS.add(speed); movingFrames++;
+                    if (speed == 0) stationaryFrames++;
+                    if (speed < 0) reversedFrames++;
+                }
+                lastX = x; motionTime = frame;
                 if (bodies == 0 || bodies > 1) {
                     if (missing + duplicates < 8) Gensokyou.LOGGER.warn("[DOLL-FLIGHT] frame elapsed={} returning={} bodies={} tracked={} camera={}",
                             elapsed, returning, bodies, ClientDollFlights.visibleCount(), event.getCamera().getPosition());
@@ -104,7 +128,26 @@ public final class DollFlightAcceptance {
                 if (returning && returns == 100) shot(Minecraft.getInstance(), "return");
             }
         } else lastFrame = 0;
-        DRAWN.clear(); bodies = 0;
+        DRAWN.clear(); bodies = threads = 0; threadOnly = false;
+    }
+
+    private static void checkSilk() {
+        var mc = Minecraft.getInstance();
+        if (elapsed >= 70 && elapsed < 260) {
+            if (threads != 1 || bodies != 0) threadErrors++;
+            if (threadOnly) {
+                if (++homeOnly == 30) shot(mc, "thread-home");
+            } else offscreen++;
+        } else if (elapsed >= 395 && elapsed < 440) {
+            if (threads != 1 || !threadOnly || bodies != 0) threadErrors++;
+            if (++middleOnly == 30) shot(mc, "thread-middle");
+        } else if (elapsed >= 486 && elapsed < 510) {
+            if (threads != 1 || threadOnly || bodies != 1) threadErrors++;
+            if (++reentry == 30) shot(mc, "thread-reentry");
+        } else if (elapsed >= 535) {
+            if (threads != 0 || bodies != 0 || ClientDollFlights.visibleCount() != 0) threadErrors++;
+            cleared++;
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void before(ServerTickEvent.Pre event) {
@@ -126,7 +169,7 @@ public final class DollFlightAcceptance {
         if (++age > 3900) throw new IllegalStateException("Flight timeout " + phase);
         if (age == 1) {
             base = new BlockPos(1024, 88, 1024 + 1024 * phase);
-            target = base.east(1040).above(30);
+            target = base.east(phase == SILK ? 10000 : 1040).above(30);
             p.getAbilities().flying = true; p.onUpdateAbilities(); p.setNoGravity(true);
             p.teleportTo(base.getX() + .5, base.getY() + 1, base.getZ() + 2.5);
             level.setDayTime(6000);
@@ -169,6 +212,15 @@ public final class DollFlightAcceptance {
                 }
                 if (!level.hasChunkAt(base)) unloaded = true;
             } else if (returning) returned = true;
+        } else if (phase == SILK) {
+            elapsed = age - 146;
+            if (elapsed == 0) p.teleportTo(base.getX() + 12, base.getY() + 2, base.getZ() - 16);
+            if (elapsed == 350) p.teleportTo(base.getX() + 360, base.getY() + 2, base.getZ() - 16);
+            if (elapsed == 450) p.teleportTo(base.getX() + 1010, base.getY() + 4, base.getZ() - 70);
+            if (elapsed == 520) DollJobLedger.revoke(level, base);
+            if (!DollTickets.heldChunks(level).isEmpty()) throw new IllegalStateException("Thread forced path chunks");
+            if (elapsed == 555) finished = true;
+            return;
         } else {
             elapsed = age - 146;
             if (count == 0 && elapsed == 4) p.teleportTo(base.getX(), base.getY()+2, base.getZ()-480);
@@ -195,8 +247,8 @@ public final class DollFlightAcceptance {
         RESULTS.put(phase == 0 ? "roundTrip" : "visible" + count, row);
         if (maxDrawn != count || count == 0 && !row.get("bytes").equals(0L)) throw new IllegalStateException("Visibility count " + row);
         if (phase != 0) DollJobLedger.revoke(level, base);
-        age = submitted = peak = maxDrawn = 0;
-        if (++phase == COUNTS.length) finished = true;
+        age = submitted = peak = maxDrawn = elapsed = 0;
+        phase++;
     }
 
     private static double p95(List<Long> samples) {

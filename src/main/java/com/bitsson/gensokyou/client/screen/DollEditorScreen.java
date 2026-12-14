@@ -90,7 +90,7 @@ public final class DollEditorScreen extends Screen {
             return action.equals("graph") ? task.sameDefinition(current) : task.sameRevision(current);
         }
     }
-    private Detail pendingGraph;
+    private Detail requestedGraph, pendingGraph;
     private DollFlowPreview flowPreview;
     private DollTerminalTasks.Task editing, deleting, viewingRecord;
     private UUID submitting, committedTask;
@@ -104,7 +104,6 @@ public final class DollEditorScreen extends Screen {
     private EditBox copyName;
     private boolean childScreen;
     private boolean closing;
-    private final Map<Integer, Detail> requestedGraphs = new HashMap<>();
     private record TaskHit(Box box, Box region, int taskId, String action) { }
     private record CoreHit(Box box, int number) { }
     private final List<TaskHit> taskHits = new ArrayList<>();
@@ -174,26 +173,27 @@ public final class DollEditorScreen extends Screen {
 
     public void receive(com.bitsson.gensokyou.network.DollWorkshopStatePayload payload) {
         if (connection == null || !connection.valid || !connection.matches(payload)) return;
-        if (payload.kind().equals("update") && payload.sequence() <= connection.sequence) return;
         var command = connection.pending(payload.request());
-        if (payload.kind().equals("ack") && command == null) {
+        if (payload.kind().equals("ack") && command == null
+                || !payload.code().isBlank() && (payload.kind().equals("task") || payload.kind().equals("record"))) {
+            // Read failures and duplicate receipts can arrive after a new selection or definition.
+            if (requestedGraph != null && requestedGraph.request.equals(payload.request())) requestedGraph = null;
             if (pendingGraph != null && pendingGraph.request.equals(payload.request())) {
                 pendingGraph = null;
-                setTaskNotice(liveText("run_conflict"));
+                setTaskNotice(liveText(payload.code().equals("detail_size") ? "detail_size" : "run_conflict"));
             }
-            requestedGraphs.values().removeIf(d -> d.request.equals(payload.request()));
             return;
         }
+        JsonObject data = JsonParser.parseString(payload.json()).getAsJsonObject();
+        if (payload.kind().equals("update") && !connection.applySummary(payload.sequence(), data)) return;
         connection.receive(payload);
         if (!payload.code().isBlank() && !payload.kind().equals("ack")) { connection.notice = payload.code(); setTaskNotice(connection.statusText()); }
         if (payload.kind().equals("invalid")) {
-            committedTask = submitting = null; creatingAfterSave = false; prompt = null; flowPreview = null; pendingGraph = null; requestedGraphs.clear();
+            committedTask = submitting = null; creatingAfterSave = false; prompt = null; flowPreview = null; pendingGraph = requestedGraph = null;
             graphEditor.access(false); setTaskNotice(connection.statusText()); return;
         }
-        JsonObject data = JsonParser.parseString(payload.json()).getAsJsonObject();
         if (payload.kind().equals("update")) {
-            if (!data.has("revision") || data.get("revision").getAsLong() < connection.summary.get("revision").getAsLong()) return;
-            connection.summary = data; localTasks.apply(data); standCount = data.getAsJsonArray("stands").size();
+            localTasks.apply(data); standCount = data.getAsJsonArray("stands").size();
             dollDetails.entrySet().removeIf(entry -> {
                 var stand = localTasks.stand(entry.getKey());
                 var identity = entry.getValue().get(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get());
@@ -202,7 +202,7 @@ public final class DollEditorScreen extends Screen {
             });
             if (selectedDoll > 0) requestDoll(selectedDoll);
             graphEditor.capabilities(data);
-            requestedGraphs.values().removeIf(d -> !d.matches(localTasks.find(d.task.id())));
+            if (requestedGraph != null && !requestedGraph.matches(localTasks.find(selectedTask))) requestedGraph = null;
             if (flowPreview != null && !flowPreview.current(localTasks)) closeFlowPreview();
             if (viewingRecord != null && !viewingRecord.sameRevision(localTasks.find(viewingRecord.id()))) exitEditor();
             if (pendingGraph != null && !pendingGraph.matches(localTasks.find(pendingGraph.task.id()))) {
@@ -233,12 +233,13 @@ public final class DollEditorScreen extends Screen {
             var task = localTasks.find(selectedTask);
             if (task == null || !task.serverId().toString().equals(data.get("id").getAsString())) return;
             boolean record = payload.kind().equals("record");
-            Detail request = record ? pendingGraph : requestedGraphs.get(task.id());
+            Detail request = record ? pendingGraph : requestedGraph;
             if (request == null || !request.request.equals(payload.request()) || !request.matches(task)
+                    || record != request.action.equals("record")
                     || data.get("version").getAsInt() != (record ? task.runVersion() : task.version())
                     || record && data.get("rev").getAsLong() != task.revision()) return;
             String graph = data.get("graph").getAsString();
-            if (!record) { requestedGraphs.remove(task.id()); localTasks.graph(task.serverId(), graph); }
+            if (!record) { requestedGraph = null; localTasks.graph(task.serverId(), graph); }
             if (pendingGraph == null || !pendingGraph.request.equals(payload.request()) || !pendingGraph.matches(task)) return;
             String action = pendingGraph.action; pendingGraph = null;
             if (graph.isBlank()) { setTaskNotice(liveText("legacy")); return; }
@@ -325,8 +326,10 @@ public final class DollEditorScreen extends Screen {
     }
 
     private Detail requestGraph(DollTerminalTasks.Task task) {
-        return requestedGraphs.computeIfAbsent(task.id(), ignored -> new Detail(task,
-                connection.send("task", task.serverId(), 0, "", task.version()), "graph"));
+        if (requestedGraph == null || !requestedGraph.matches(task)) {
+            requestedGraph = new Detail(task, connection.send("task", task.serverId(), 0, "", task.version()), "graph");
+        }
+        return requestedGraph;
     }
 
     private void closeFlowPreview() {
@@ -980,7 +983,7 @@ public final class DollEditorScreen extends Screen {
         int index = results.indexOf(Integer.toString(selectedTask));
         if (connection != null) {
             if (pendingGraph != null && pendingGraph.task.id() != selectedTask) pendingGraph = null;
-            requestedGraphs.keySet().removeIf(id -> id != selectedTask);
+            if (requestedGraph != null && requestedGraph.task.id() != selectedTask) requestedGraph = null;
             var selected = localTasks.find(selectedTask);
             if (selected != null && localTasks.graph(selectedTask).isBlank()) requestGraph(selected);
         }

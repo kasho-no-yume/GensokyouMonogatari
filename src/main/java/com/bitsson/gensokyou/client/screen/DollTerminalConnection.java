@@ -58,8 +58,14 @@ final class DollTerminalConnection {
         observed = sending = source; notice = "saving";
         saving = send("save", DollWorkshopSubmitPayload.NONE, draftRevision, source);
     }
+    boolean applySummary(long nextSequence, JsonObject next) {
+        if (nextSequence <= sequence || !next.has("revision")
+                || next.get("revision").getAsLong() < summary.get("revision").getAsLong()) return false;
+        sequence = nextSequence;
+        summary = next;
+        return true;
+    }
     void receive(DollWorkshopStatePayload payload) {
-        if (payload.kind().equals("update")) sequence = payload.sequence();
         if (payload.kind().equals("invalid")) { valid = false; notice = "access_expired"; pending.clear(); saving = null; return; }
         if (!payload.kind().equals("ack")) return;
         var command = pending.remove(payload.request());

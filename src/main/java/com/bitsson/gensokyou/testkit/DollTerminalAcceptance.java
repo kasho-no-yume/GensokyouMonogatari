@@ -381,11 +381,22 @@ public final class DollTerminalAcceptance {
                         terminal(mc).receive(delayedUpdateAck);
                         require(field(mc.screen, "page").toString().equals("TASKS") && number(mc.screen, "selectedTask") == 0,
                                 "Receipt following snapshot lost selection");
+                        var requested = field(mc.screen, "requestedGraph");
+                        var stale = new JsonObject();
+                        stale.addProperty("id", tasks.get(0).getAsJsonObject().get("id").getAsString());
+                        stale.addProperty("version", 1); stale.addProperty("graph", expectedGraph);
+                        terminal(mc).receive(new DollWorkshopStatePayload(delayedUpdateAck.dimension(), AT, delayedUpdateAck.workshop(),
+                                delayedUpdateAck.session(), delayedUpdateAck.sequence(), "task", (UUID) field(requested, "request"),
+                                "", stale.toString(), ItemStack.EMPTY));
+                        require(field(mc.screen, "requestedGraph") == requested && ((Map<?, ?>) field(field(mc.screen, "localTasks"), "graphs")).isEmpty(),
+                                "Stale detail consumed the new request");
                         REPORT.put("snapshotBeforeReceipt", "PASS");
                     }
                     require(terminal(mc).graphSnapshot().equals(expectedGraph), "Edit polluted shared draft");
-                    taskAction(mc, "delete");
+                    stage = 45;
                 }
+                // Row hit boxes are populated by the first list render after the delayed receipt.
+                case 45 -> { taskAction(mc, "delete"); stage = 43; }
                 case 43 -> {
                     capture(mc, "v2-delete");
                     terminal(mc).keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
@@ -717,6 +728,9 @@ public final class DollTerminalAcceptance {
         terminal(mc).receive(new com.bitsson.gensokyou.network.DollWorkshopStatePayload(opened.dimension(), opened.pos(), opened.workshop(), opened.session(), sequence - 1,
                 "update", UUID.randomUUID(), "", stale.toString(), ItemStack.EMPTY));
         terminal(mc).receive(new com.bitsson.gensokyou.network.DollWorkshopStatePayload(opened.dimension(), opened.pos(), UUID.randomUUID(), opened.session(), sequence + 100,
+                "update", UUID.randomUUID(), "", stale.toString(), ItemStack.EMPTY));
+        stale.addProperty("revision", before.get("revision").getAsLong() - 1);
+        terminal(mc).receive(new DollWorkshopStatePayload(opened.dimension(), opened.pos(), opened.workshop(), opened.session(), sequence + 100,
                 "update", UUID.randomUUID(), "", stale.toString(), ItemStack.EMPTY));
         var receipt = new JsonObject(); receipt.addProperty("stateRevision", Long.MAX_VALUE);
         terminal(mc).receive(new com.bitsson.gensokyou.network.DollWorkshopStatePayload(opened.dimension(), opened.pos(), opened.workshop(), opened.session(), sequence + 100,

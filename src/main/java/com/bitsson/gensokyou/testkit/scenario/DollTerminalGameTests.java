@@ -149,7 +149,7 @@ public final class DollTerminalGameTests {
         return DollTerminalSessions.summary(core).getAsJsonArray("tasks").get(index).getAsJsonObject();
     }
 
-    static String to(ServerLevel level, BlockPos target, boolean shift) {
+    public static String to(ServerLevel level, BlockPos target, boolean shift) {
         var graph = JsonParser.parseString(graph(level.dimension().location())).getAsJsonObject();
         graph.addProperty("mode", shift ? "shift" : "once");
         graph.getAsJsonArray("nodes").get(2).getAsJsonObject().getAsJsonObject("values").add("target",
@@ -490,6 +490,8 @@ public final class DollTerminalGameTests {
                         || !world.getForcedChunks().contains(chunk.toLong()) || vault.forceChunk(world, owner, chunk.x, chunk.z, true, true))
                     throw new IllegalStateException("release disturbed /forceload or vault ownership");
             } finally {
+                // Both paused dolls would otherwise be rediscovered inside the next batch's wall fixture.
+                DollJobLedger.revoke(world, a.getBlockPos());
                 vault.forceChunk(world, owner, chunk.x, chunk.z, false, true);
                 world.setChunkForced(chunk.x, chunk.z, false);
                 cleanup(actorA, actorB);

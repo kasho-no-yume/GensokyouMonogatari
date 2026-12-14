@@ -3,11 +3,18 @@ package com.bitsson.gensokyou.client.renderer;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.entity.AliceDollEntity;
 import com.bitsson.gensokyou.network.DollFlightPayload;
+import com.bitsson.gensokyou.network.DollFlightPayload.View;
 import com.bitsson.gensokyou.registry.ModEntityTypes;
+import com.bitsson.gensokyou.ritual.doll.DollThread;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.core.BlockPos;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,29 +34,34 @@ public final class ClientDollFlights {
     private static final Map<UUID, UUID> AWAY = new HashMap<>();
     private static long sequence;
     private static AliceDollEntity rendering;
+    /** Test-kit hook after a visible section of silk has been submitted. */
+    public static java.util.function.BiConsumer<DollThread, Boolean> onThreadRendered;
 
     private static final class Flight {
-        final AliceDollEntity model;
+        AliceDollEntity model;
         final DollFlightPayload.Identity identity;
-        Vec3 from, to;
-        long tick;
-        int elapsed;
-        Flight(ClientLevel level, DollFlightPayload.Sample sample) {
-            identity = sample.identity();
-            model = ModEntityTypes.ALICE_DOLL.get().create(level);
-            model.setUUID(sample.projection());
-            model.setNoAi(true); model.setNoGravity(true); model.noPhysics = true;
-            model.setAppearance(AliceDollEntity.Appearance.randomFor(new UUID(0L, identity.seed())));
-            model.setThreadAnchor(identity.home(), identity.epoch());
+        final AliceDollEntity.Appearance appearance;
+        final DollFlightMotion motion = new DollFlightMotion();
+
+        Flight(DollFlightPayload.Identity identity) {
+            this.identity = identity;
+            appearance = AliceDollEntity.Appearance.randomFor(new UUID(0L, identity.seed()));
         }
 
-        void accept(DollFlightPayload.Sample sample, long time) {
-            // Interpolate only between committed positions. A suspended or skipped ledger tick has no extrapolation.
-            from = to == null || sample.hovering() ? sample.position() : to;
-            to = sample.position(); tick = time; elapsed = sample.elapsed();
-            model.setPresentation(sample.hovering() ? AliceDollEntity.Presentation.HOVERING : AliceDollEntity.Presentation.FLYING);
-            model.setYRot(sample.yaw()); model.yRotO = sample.yaw();
-            model.yBodyRotO = model.yBodyRot = model.yHeadRotO = model.yHeadRot = sample.yaw();
+        AliceDollEntity body(ClientLevel level, Vec3 point, int tick) {
+            if (model == null) {
+                model = ModEntityTypes.ALICE_DOLL.get().create(level);
+                model.setUUID(motion.latest().projection());
+                model.setNoAi(true); model.setNoGravity(true); model.noPhysics = true;
+                model.setAppearance(appearance);
+                model.setThreadAnchor(identity.home(), identity.epoch());
+            }
+            model.setPresentation(motion.hovering() ? AliceDollEntity.Presentation.HOVERING : AliceDollEntity.Presentation.FLYING);
+            model.setYRot(motion.yaw()); model.yRotO = motion.yaw();
+            model.yBodyRotO = model.yBodyRot = model.yHeadRotO = model.yHeadRot = motion.yaw();
+            model.setPos(point); model.xo = point.x; model.yo = point.y; model.zo = point.z;
+            model.tickCount = tick;
+            return model;
         }
     }
 
@@ -64,7 +76,7 @@ public final class ClientDollFlights {
         sequence = payload.sequence();
         for (var sample : payload.samples()) {
             var key = sample.projection();
-            if (sample.position() == null) {
+            if (sample.view() == View.REMOVE) {
                 Flight old = FLIGHTS.remove(key);
                 if (old != null) AWAY.remove(old.identity.doll(), key);
                 continue;
@@ -75,10 +87,13 @@ public final class ClientDollFlights {
                 if (old != null && old.identity.workshop().equals(id.workshop()) && old.identity.epoch() > id.epoch()) continue;
                 var previous = AWAY.put(id.doll(), key);
                 if (previous != null && !previous.equals(key)) FLIGHTS.remove(previous);
-                FLIGHTS.computeIfAbsent(key, ignored -> new Flight(level, sample));
+                FLIGHTS.computeIfAbsent(key, ignored -> new Flight(id));
             }
             var flight = FLIGHTS.get(key);
-            if (flight != null) flight.accept(sample, level.getGameTime());
+            if (flight != null) {
+                flight.motion.accept(payload.serverTick(), sample);
+                if (sample.view() == View.THREAD) flight.model = null;
+            }
         }
     }
 
@@ -90,14 +105,30 @@ public final class ClientDollFlights {
         var partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
-        long tick = mc.level.getGameTime();
-        for (var flight : FLIGHTS.values()) {
-            var model = flight.model;
-            var point = flight.from.lerp(flight.to, Math.clamp(tick - flight.tick + partial, 0, 1));
-            if (!mc.level.hasChunkAt(BlockPos.containing(point))) point = flight.to;
-            if (!mc.level.hasChunkAt(BlockPos.containing(point))) continue;
-            model.setPos(point); model.xo = point.x; model.yo = point.y; model.zo = point.z;
-            model.tickCount = (int) (tick & Integer.MAX_VALUE);
+        // ClientLevel game time is reset by vanilla time sync. Renderer ticks continue monotonically.
+        int tick = event.getRenderTick();
+        double frame = tick + (double) partial;
+        double radius = mc.options.getEffectiveRenderDistance() * 16.0;
+        var flights = FLIGHTS.values().iterator();
+        while (flights.hasNext()) {
+            var flight = flights.next();
+            var sample = flight.motion.latest();
+            Vec3 point = flight.motion.position(frame);
+            // Pedestals render after this pass. Release the seat in the very frame that reaches the locator.
+            if (sample.view() == View.LANDING && flight.motion.hovering()) {
+                AWAY.remove(flight.identity.doll(), sample.projection());
+                flights.remove();
+                continue;
+            }
+            boolean threadOnly = sample.view() == View.THREAD;
+            if (!threadOnly && !loaded(mc.level, point)) point = sample.position();
+            var silk = DollThread.between(flight.identity.home(), point).clip(camera, radius);
+            if (silk != null && event.getFrustum().isVisible(new AABB(silk.start(), silk.end()).inflate(.16))) {
+                drawThread(silk, camera, frame, pose, buffers, AliceDollGeoRenderer.silk(flight.appearance.color()));
+                if (onThreadRendered != null) onThreadRendered.accept(silk, threadOnly);
+            }
+            if (threadOnly || !loaded(mc.level, point)) continue;
+            var model = flight.body(mc.level, point, tick);
             if (!event.getFrustum().isVisible(model.getBoundingBox().inflate(1))) continue;
             pose.pushPose();
             try {
@@ -107,6 +138,32 @@ public final class ClientDollFlights {
                 mc.getEntityRenderDispatcher().getRenderer(model).render(model, model.getYRot(), partial, pose, buffers, light);
             } finally { rendering = null; pose.popPose(); }
         }
+    }
+
+    private static boolean loaded(ClientLevel level, Vec3 point) {
+        return level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(point.x), SectionPos.blockToSectionCoord(point.z));
+    }
+
+    private static void drawThread(DollThread silk, Vec3 camera, double frame, PoseStack pose, MultiBufferSource buffers, int rgb) {
+        var lines = buffers.getBuffer(RenderType.lines());
+        var start = silk.start().subtract(camera);
+        var end = silk.end().subtract(camera);
+        int count = Math.clamp((int) Math.ceil(start.distanceTo(end)), 2, 16);
+        Vec3 last = start;
+        for (int i = 1; i <= count; i++) {
+            double t = i / (double) count;
+            double wave = Math.sin(Math.PI * t) * (.11 + .04 * Math.sin(frame * .15 + 12 * t));
+            Vec3 point = start.lerp(end, t).subtract(0, wave, 0);
+            Vec3 normal = point.subtract(last).normalize();
+            vertex(lines, pose.last(), last, normal, rgb);
+            vertex(lines, pose.last(), point, normal, rgb);
+            last = point;
+        }
+    }
+
+    private static void vertex(VertexConsumer lines, PoseStack.Pose pose, Vec3 point, Vec3 normal, int rgb) {
+        lines.addVertex(pose.pose(), (float) point.x, (float) point.y, (float) point.z)
+                .setColor(0xCF000000 | rgb).setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 
     private static void clear() { FLIGHTS.clear(); AWAY.clear(); sequence = 0; }

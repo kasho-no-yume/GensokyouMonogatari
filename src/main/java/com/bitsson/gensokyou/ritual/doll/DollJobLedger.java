@@ -347,7 +347,6 @@ public final class DollJobLedger extends SavedData {
                 d.trip = DollJourney.start(d.home, d.home, DollJourney.INITIAL);
                 world.hover(d);
             } else {
-                world.display(d, false);
                 d.inventory = null;
                 d.trip = null;
                 d.custody = Custody.STAND;
@@ -355,7 +354,11 @@ public final class DollJobLedger extends SavedData {
             }
         }
         flush(level);
-        transfer.forEach((d, p) -> { if (!d.locked()) p.finishCustody(); });
+        transfer.forEach((d, p) -> {
+            if (d.locked()) return;
+            p.finishCustody();
+            DollFlightObservers.finish(level, d, !w.retired);
+        });
         // An interrupted checkout can finish after its job was stopped. Reconcile that doll next tick.
         if (transfer.keySet().stream().anyMatch(d -> d.location == Location.HOME_PENDING)) w.homeAvailable();
     }
