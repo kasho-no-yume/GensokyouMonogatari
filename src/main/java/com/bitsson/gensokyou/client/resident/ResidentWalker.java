@@ -15,7 +15,7 @@ public final class ResidentWalker {
     public ResidentWalker(ResidentScene.Slot slot) {
         this.slot = slot;
         appearance = ResidentAppearance.of(slot.identity());
-        streetPedestrian=slot.identity().startsWith("gensokyou:street/");
+        streetPedestrian=slot.site() || slot.identity().startsWith("gensokyou:street/");
         time = appearance.phaseTicks();
     }
 

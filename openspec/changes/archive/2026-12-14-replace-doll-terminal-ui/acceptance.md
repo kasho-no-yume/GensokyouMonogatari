@@ -1,5 +1,11 @@
 # Acceptance record
 
+## 归档说明（2026-12-14）
+
+本记录保留双页签设计和本地演练的验收过程。正式入口与共享草稿见[真实仪式接入验收](../2026-12-12-bind-doll-terminal-to-ritual-state/acceptance.md)，任务执行与暂停见[运行验收](../2026-12-13-enable-doll-runtime-and-remote-movement/acceptance.md)。[终端主规格](../../../specs/doll-terminal-ui/spec.md)将固定样本和本地演练限定在开发预览。截图随本地归档保存。
+
+归档复查通过 `*Doll*Test` 共 49 项测试，日志为 `build/agent-logs/20261214-091354-test.log`。
+
 ## 固定布局：1920×1080 全屏、GUI 缩放 2
 
 当前验收图：[自动缩放操形页](screenshots/fullscreen-auto-editor.png) · [自动缩放任务页](screenshots/fullscreen-auto-tasks.png)。1920×1080 自动（逻辑 480×270）、缩放 2（逻辑 960×540），以及 1280×800 缩放 3（逻辑 427×267）均跑通完整输入探针；各捕获 2 张，零业务提交。自动与缩放 2 的两页全帧逐像素对照分别有 99.73%、99.91% 的像素完全相同。日志时间戳：161656、161823、161948。以下缩放 1 与小窗口折叠截图属更改前记录。

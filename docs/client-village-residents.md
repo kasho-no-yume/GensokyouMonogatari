@@ -58,6 +58,10 @@
 
 自动化回归由 `HumanVillageResidentsAlignmentTest` 检查核心模板/路线，`VillageResidentAnchorsTest` 检查旋转、核心兴趣点与屋顶排除，`ResidentStreetCrowdTest` 检查局部路线/预算/回收，`ResidentPopulationTest` 检查无效点回填、96 人上限与状态复用，`ResidentSpawnVisibilityTest` 检查视野外入场。2026-11-26 用户确认当前版本实机验证完成、没有问题并批准归档，见[最终验收](../openspec/changes/archive/2026-11-26-rework-human-village/acceptance.md)。本机未运行当前修订的编译/自动化测试，未提供量化人数或帧耗记录；原生完整村庄探针仅在明确要求时经项目 wrapper 启动。
 
+人间之里 `assets/gensokyou/village_sites/` 的七类本地景观标记（井、休憩树、摊位、田埂、花丛、烟口和风铃）加入同一居民调度。客户端只扫描已加载区段及 `human_village` 生物群系，每 tick 最多检查 4096 个方块位置，索引半径 72 格且最多保留 256 个场所；不主动请求区块。场所驻足、行走与街巷候选共享 96 名居民、512 个候选及 384 条附近路线预算。旋转偏移只应用一次，区块卸载或标记改变时逐来源清理。
+
+猫、麻雀、蝴蝶、夜萤、烟、落叶和定位环境声均为客户端本地表现。动物、微动态、环境音在客户端配置中独立开关；全村活跃上限分别为 12 个动物、48 个微动态和 4 路声音，效果限于 48 格。`/gs_residents ambience status` 显示扫描与路线待办、无效落点、预算拒绝、当前绘制、活动声源和回收数。回归由 `VillageSiteCatalogTest`、`VillageSiteScanTest`、`VillageSiteTest` 和 `VillageAmbienceTest` 覆盖资源局部错误、四向落点、阻挡退避、区块队列、预算、昼夜、回收与音频调度。
+
 ## 实机验收
 
 - 预览不同居民，检查三种衣形、四种头部样式、配件与配色，离开再返回时外观稳定。
@@ -71,6 +75,22 @@
 - 盯住街道/广场等待补人，检查没有人物当面或从屏幕边缘突然出现；转身后再看回来，已有行人应继续动作。测试快速转头、第三人称、FOV 调整、重连/F3+T，以及预览仍可在面前显示。
 
 ## 开发工具
+
+### 隔离客户端复测
+
+`runVillageLifeProfile` 的游戏目录是 `build/village-life-profile/`。以下三条命令各自创建种子 42 的单人世界，完成后自动退出。省略 `-PvillageLifeRun` 可手动游玩和记录。
+
+```powershell
+.\tools\gradle_task.ps1 runVillageLifeProfile -PvillageLifeRun=views
+.\tools\gradle_task.ps1 runVillageLifeProfile -PvillageLifeRun=lifecycle
+.\tools\gradle_task.ps1 runVillageLifeProfile -PvillageLifeRun=walk
+```
+
+- `views` 在[同一街角](../design/human_village_life/corner.jpg)切换正午、黄昏和夜间，另拍[四类居民活动](../design/human_village_life/residents.jpg)和[环境特写](../design/human_village_life/ambience.jpg)。原图位于 `screenshots/life-*.png`，日志中的 `LIFE_STATUS` 给出脚底位置、朝向和计数，`LIFE_SOUND` 记录引擎实际播放的声音。
+- `lifecycle` 在扫描中和风铃播放中分别触发卸载、资源重载、切维度和断线。核对 `LIFE_CLEAR`、`LIFE_READY after=8` 和 `LIFE_COMPLETE lifecycle`。
+- `walk` 先全关再全开，每轮预热后沿同一路线移动 60 秒。将日志中 `[village-life-probe] writing` 输出的 CSV 路径传给 `python tools/analyze_village_life_profile.py <CSV路径>`，汇总帧时、活跃峰值和离场缓存，核对两轮位置与加载区块数。
+
+### OpenSpec
 
 本次使用 OpenSpec 2.2.0；当前容器中安装在用户工具目录，仓库提供 `bash tools/openspec_task.sh` 入口：
 

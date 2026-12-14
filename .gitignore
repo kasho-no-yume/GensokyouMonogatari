@@ -113,4 +113,4 @@ tools/gensokyou_dev.bat
 /run_kg.log
 
 # Doll terminal UI review captures (regenerate via dollEditorPreview gradle properties)
-openspec/changes/replace-doll-terminal-ui/screenshots/
+openspec/changes/archive/2026-12-14-replace-doll-terminal-ui/screenshots/

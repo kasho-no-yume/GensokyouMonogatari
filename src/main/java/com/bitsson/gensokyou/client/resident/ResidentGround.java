@@ -93,7 +93,7 @@ public final class ResidentGround implements ResidentWalker.Surface {
                 p.x() + radius, p.y() + 2.32 * scale, p.z() + radius);
     }
 
-    private boolean dryClear(AABB body) {
+    boolean dryClear(AABB body) {
         int minX = (int) Math.floor(body.minX), maxX = (int) Math.floor(body.maxX);
         int minZ = (int) Math.floor(body.minZ), maxZ = (int) Math.floor(body.maxZ);
         int minY = (int) Math.floor(body.minY), maxY = (int) Math.floor(body.maxY);

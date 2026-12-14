@@ -15,7 +15,9 @@ import java.util.List;
  */
 public final class SoundIds {
 
-    /** 全部自制声音事件（注册名，同时是事件 id 的 path）。 */
+    public static final List<String> VILLAGE_NAMES = List.of("village/bird", "village/insect", "village/chime");
+
+    /** 战斗声音事件（注册名，同时是事件 id 的 path）。 */
     public static final List<String> NAMES = List.of(
             "shot_normal",
             "shot_fast",

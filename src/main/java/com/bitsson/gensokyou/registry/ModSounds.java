@@ -33,13 +33,11 @@ public final class ModSounds {
 
     static {
         Map<String, DeferredHolder<SoundEvent, SoundEvent>> holders = new LinkedHashMap<>();
-        for (String name : SoundIds.NAMES) {
-            holders.put(name, SOUNDS.register(name,
-                    () -> SoundEvent.createVariableRangeEvent(Gensokyou.id(name))));
-        }
-        for (String name : SoundIds.MUSIC_NAMES) {
-            holders.put(name, SOUNDS.register(name,
-                    () -> SoundEvent.createVariableRangeEvent(Gensokyou.id(name))));
+        for (var names : java.util.List.of(SoundIds.NAMES, SoundIds.MUSIC_NAMES, SoundIds.VILLAGE_NAMES)) {
+            for (String name : names) {
+                holders.put(name, SOUNDS.register(name,
+                        () -> SoundEvent.createVariableRangeEvent(Gensokyou.id(name))));
+            }
         }
         ALL = Collections.unmodifiableMap(holders);
     }

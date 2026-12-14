@@ -15,6 +15,6 @@ public abstract class VillageSiteBlockUpdateMixin {
     @Inject(method = "sendBlockUpdated", at = @At("TAIL"))
     private void gensokyou$siteBlockChanged(BlockPos pos, BlockState oldState, BlockState newState, int flags,
                                             CallbackInfo callback) {
-        VillageSiteIndex.blockChanged((ClientLevel) (Object) this, pos);
+        VillageSiteIndex.blockChanged((ClientLevel) (Object) this, pos, oldState, newState);
     }
 }

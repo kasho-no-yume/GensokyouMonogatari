@@ -68,6 +68,11 @@ class AudioCatalogTest {
             assertTrue(en.contains(cue.subtitleKey()),
                     "en_us 缺少字幕键: " + cue.subtitleKey());
         }
+        for (String name : SoundIds.VILLAGE_NAMES) {
+            String key = "subtitles.gensokyou." + name.replace('/', '.');
+            assertTrue(zh.contains(key), "zh_cn 缺少字幕键: " + key);
+            assertTrue(en.contains(key), "en_us 缺少字幕键: " + key);
+        }
     }
 
     private static Set<String> langKeys(String fileName) throws IOException {

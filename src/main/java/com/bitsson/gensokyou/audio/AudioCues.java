@@ -90,12 +90,15 @@ public final class AudioCues {
         for (AudioCue cue : ALL) {
             String key = cue.eventId().getPath();
             declared.add(key);
-            validateEntry(cue, key, json.get(key), problems);
+            validateEntry(cue.subtitleKey(), key, json.get(key), problems);
+        }
+        for (String key : SoundIds.VILLAGE_NAMES) {
+            validateEntry("subtitles.gensokyou." + key.replace('/', '.'), key, json.get(key), problems);
         }
 
         Set<String> music = new LinkedHashSet<>(SoundIds.MUSIC_NAMES);
         for (String key : json.keySet()) {
-            if (!declared.contains(key) && !music.contains(key)) {
+            if (!declared.contains(key) && !music.contains(key) && !SoundIds.VILLAGE_NAMES.contains(key)) {
                 problems.add("sounds.json 存在孤儿条目（注册表未声明）: " + key);
             }
         }
@@ -116,7 +119,7 @@ public final class AudioCues {
         return problems;
     }
 
-    private static void validateEntry(AudioCue cue, String key, JsonElement element,
+    private static void validateEntry(String subtitleKey, String key, JsonElement element,
                                       List<String> problems) {
         if (element == null || !element.isJsonObject()) {
             problems.add("缺少 sounds.json 条目: " + key);
@@ -130,9 +133,9 @@ public final class AudioCues {
         JsonElement subtitle = element.getAsJsonObject().get("subtitle");
         if (subtitle == null || subtitle.isJsonNull() || subtitle.getAsString().isBlank()) {
             problems.add("sounds.json 条目缺少 subtitle: " + key);
-        } else if (!subtitle.getAsString().equals(cue.subtitleKey())) {
+        } else if (!subtitle.getAsString().equals(subtitleKey)) {
             problems.add("subtitle 与注册表不一致: " + key + " -> " + subtitle.getAsString()
-                    + "（期望 " + cue.subtitleKey() + "）");
+                    + "（期望 " + subtitleKey + "）");
         }
         JsonArray variants = sounds.getAsJsonArray();
         for (JsonElement variant : variants) {
@@ -153,7 +156,7 @@ public final class AudioCues {
             }
             String path = SOUND_ROOT + location.getPath() + ".ogg";
             if (AudioCues.class.getResource(path) == null) {
-                problems.add("缺少音频文件（cue " + cue.eventId() + "）: " + path);
+                problems.add("缺少音频文件（cue " + key + "）: " + path);
             }
         }
     }

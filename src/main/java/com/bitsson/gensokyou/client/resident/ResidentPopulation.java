@@ -22,19 +22,15 @@ public final class ResidentPopulation {
     private int initialTicks;
 
     public void tickAoi(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface) {
-        tickAoi(candidates, viewer, surface, ResidentSpawnVisibility.SPAWN_RADIUS, ResidentSpawnVisibility.DESPAWN_RADIUS);
-    }
-
-    public void tickAoi(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
-                        double spawnRadius, double retirementRadius) {
-        if (lastViewer == null || lastViewer.distance(viewer) > retirementRadius) {
+        if (lastViewer == null || lastViewer.distance(viewer) > ResidentSpawnVisibility.DESPAWN_RADIUS) {
             initialViewer = viewer; initialTicks = 0;
         }
         lastViewer = viewer;
         boolean initial = initialTicks++ < 40 && initialViewer.distance(viewer) < 8;
-        update(candidates, viewer, surface, walker -> walker.frame(1).position().distance(viewer) <= spawnRadius
-                && (initial || walker.frame(1).position().distance(viewer) >= ResidentSpawnVisibility.INITIAL_RADIUS
-                || VillageResidentAnchors.isIndoor(walker.slot())), true, retirementRadius);
+        update(candidates, viewer, surface, walker -> walker.slot().site()
+                ? walker.frame(1).position().distance(viewer) <= ResidentSpawnVisibility.SITE_SPAWN_RADIUS
+                : ResidentSpawnVisibility.mayAppear(walker.frame(1).position(), viewer,
+                        initial || VillageResidentAnchors.isIndoor(walker.slot())), true);
     }
 
     public void tick(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface) {
@@ -43,22 +39,17 @@ public final class ResidentPopulation {
 
     public void tick(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
                       Predicate<ResidentWalker> mayAppear) {
-        update(candidates, viewer, surface, mayAppear, false, ResidentScene.VIEW_DISTANCE);
+        update(candidates, viewer, surface, mayAppear, false);
     }
 
     private void update(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
                         Predicate<ResidentWalker> mayAppear, boolean aoi) {
-        update(candidates, viewer, surface, mayAppear, aoi,
-                aoi ? ResidentSpawnVisibility.DESPAWN_RADIUS : ResidentScene.VIEW_DISTANCE);
-    }
-
-    private void update(List<ResidentScene.Slot> candidates, ResidentRoute.Point viewer, ResidentWalker.Surface surface,
-                        Predicate<ResidentWalker> mayAppear, boolean aoi, double retirement) {
         tick++;
         retryAfter.entrySet().removeIf(e->e.getValue()<=tick);
         var renderable=new ArrayList<ResidentWalker>();
         for(Iterator<ResidentWalker> it=active.values().iterator();it.hasNext();) {
             var walker=it.next();
+            double retirement = !aoi || walker.slot().site() ? ResidentScene.VIEW_DISTANCE : ResidentSpawnVisibility.DESPAWN_RADIUS;
             var old=walker.frame(1);
             if(old==null || old.position().distance(viewer)>retirement) {it.remove();born.remove(walker);continue;}
             walker.tick(surface);
@@ -79,8 +70,9 @@ public final class ResidentPopulation {
             if(frame==null || frame.position().distance(viewer)>ResidentScene.VIEW_DISTANCE) {
                 retryAfter.put(slot.identity(),tick+40); continue;
             }
-            if(slot.identity().startsWith("gensokyou:street/") && (frame.position().distance(viewer)<8
-                    || renderable.stream().anyMatch(other->other.frame(1).position().distance(frame.position())<1.2))) {
+            boolean street = slot.identity().startsWith("gensokyou:street/");
+            if (street && frame.position().distance(viewer)<8 || (street || slot.site())
+                    && renderable.stream().anyMatch(other->other.frame(1).position().distance(frame.position())<1.2)) {
                 retryAfter.put(slot.identity(),tick+20); continue;
             }
             // Inspect the actual resolved initial frame, including the route's randomized phase.
@@ -112,6 +104,17 @@ public final class ResidentPopulation {
     public void invalidateSiteResident(String identity) {
         removeSiteResidents(identity::equals);
     }
+    void unloadSiteChunk(long chunk) {
+        var removed = new java.util.HashSet<String>();
+        for (var walker : visible) {
+            if (!walker.slot().site()) continue;
+            var p = walker.frame(1).position();
+            if (net.minecraft.world.level.ChunkPos.asLong(walker.slot().marker()) == chunk ||
+                    net.minecraft.world.level.ChunkPos.asLong((int)Math.floor(p.x()) >> 4, (int)Math.floor(p.z()) >> 4) == chunk)
+                removed.add(walker.slot().identity());
+        }
+        if (!removed.isEmpty()) removeSiteResidents(removed::contains);
+    }
     private void removeSiteResidents(Predicate<String> predicate) {
         var removed = new java.util.HashSet<String>();
         active.keySet().removeIf(identity -> {
@@ -119,7 +122,8 @@ public final class ResidentPopulation {
             if (match) removed.add(identity);
             return match;
         });
-        removed.forEach(retryAfter::remove);
+        retryAfter.keySet().removeIf(predicate);
+        if (removed.isEmpty()) return;
         born.keySet().removeIf(walker -> removed.contains(walker.slot().identity()));
         visible = visible.stream().filter(walker -> !removed.contains(walker.slot().identity())).toList();
     }

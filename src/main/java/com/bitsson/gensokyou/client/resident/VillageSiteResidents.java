@@ -1,7 +1,7 @@
 package com.bitsson.gensokyou.client.resident;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -20,29 +20,30 @@ public final class VillageSiteResidents {
     private static final Map<String, ResidentScene.Slot> resolved = new LinkedHashMap<>();
     private static final Map<String, SiteWork> workById = new HashMap<>();
     private static final ArrayDeque<SiteWork> pending = new ArrayDeque<>();
-    private static int rejected;
-    private static int budgetRejected;
+    private static final Map<String, Long> retry = new HashMap<>();
+    private static long tick;
+    private static int rejected, budgetRejected, probes;
 
     private VillageSiteResidents() {}
 
-    public static List<ResidentScene.Slot> update(ClientLevel level, ResidentRoute.Point viewer,
-                                                   List<VillageSiteIndex.SiteSource> sources,
-                                                   ResidentGround ground, int probeBudget) {
+    static List<ResidentScene.Slot> update(ResidentRoute.Point viewer, List<VillageSiteIndex.SiteSource> sources,
+                                           ResidentWalker.Surface ground) {
+        tick++;
+        budgetRejected = 0;
         Set<String> desired = new HashSet<>();
-        List<SiteWork> created = new ArrayList<>();
+        // Sources arrive nearest first. Leave at least half the route cache available for streets.
         for (var source : sources) for (var slot : source.definition().slots()) {
             if (!slot.use().equals("stand") && !slot.use().equals("walk")) continue;
             String id = VillageSiteIndex.residentIdentity(source, slot);
-            desired.add(id);
+            if (desired.size() >= ResidentStreetCrowd.MAX_CACHED / 2) { budgetRejected++; continue; }
+            if (!desired.add(id) || retry.getOrDefault(id,0L) > tick) continue;
             if (!resolved.containsKey(id) && !workById.containsKey(id)) {
                 SiteWork work = slot.use().equals("stand") ? new StandWork(source, slot, id) : new WalkWork(source, slot, id);
                 workById.put(id, work);
-                created.add(work);
+                pending.addLast(work);
             }
         }
-        created.sort(Comparator.comparingDouble((SiteWork work) -> distanceSquared(work.source.position(), viewer))
-                .thenComparing(work -> work.identity));
-        pending.addAll(created);
+        retry.entrySet().removeIf(e -> e.getValue() <= tick || !desired.contains(e.getKey()));
         resolved.keySet().removeIf(id -> !desired.contains(id));
         for (Iterator<SiteWork> iterator = pending.iterator(); iterator.hasNext();) {
             SiteWork work = iterator.next();
@@ -52,15 +53,14 @@ public final class VillageSiteResidents {
             }
         }
 
-        rejected = 0;
-        int probes = 0, maximum = Math.max(0, Math.min(MAX_PROBES_PER_TICK, probeBudget));
-        while (probes < maximum && !pending.isEmpty()) {
+        probes = 0;
+        while (probes < MAX_PROBES_PER_TICK && !pending.isEmpty()) {
             SiteWork work = pending.removeFirst();
             boolean used = work.step(ground);
             if (used) probes++;
             if (work.done) {
                 workById.remove(work.identity);
-                if (work.result == null) rejected++;
+                if (work.result == null) { rejected++; retry.put(work.identity,tick+20); }
                 else if (desired.contains(work.identity)) resolved.put(work.identity, work.result);
             } else if (used) pending.addLast(work);
             else {
@@ -69,47 +69,42 @@ public final class VillageSiteResidents {
                 rejected++;
             }
         }
-        budgetRejected = pending.size();
-        return resolved.values().stream().filter(slot -> desired.contains(slot.identity()))
+        return resolved.values().stream()
                 .filter(slot -> slot.route().distanceSquared(viewer) <= 72 * 72)
-                .filter(slot -> loaded(level, slot))
                 .sorted(Comparator.comparingDouble((ResidentScene.Slot slot) -> slot.route().distanceSquared(viewer))
                         .thenComparing(ResidentScene.Slot::identity))
                 .limit(ResidentScene.MAX_RESIDENTS).toList();
     }
 
-    public static void blockChanged(BlockPos pos, VillageSiteIndex.SiteSource updated) {
-        for (var entry : List.copyOf(resolved.entrySet())) {
-            if (entry.getValue().route().points().stream().anyMatch(point -> intersects(point, pos))) {
-                resolved.remove(entry.getKey());
-                ClientResidents.invalidateSiteResident(entry.getKey());
-            }
-        }
+    static void blockChanged(BlockPos pos) {
+        // Rebuild the candidate, but let an admitted walker stop at a new obstacle and resume in place.
+        resolved.values().removeIf(slot -> intersects(slot.route().points(), pos));
         for (Iterator<SiteWork> iterator = pending.iterator(); iterator.hasNext();) {
             SiteWork work = iterator.next();
-            if (work.expectedBounds().stream().anyMatch(point -> intersects(point, pos))) {
+            if (intersects(work.bounds, pos)) {
                 iterator.remove();
                 workById.remove(work.identity);
             }
         }
-        if (updated != null) {
-            for (var slot : updated.definition().slots()) {
-                if (!slot.use().equals("stand") && !slot.use().equals("walk")) continue;
-                String id = VillageSiteIndex.residentIdentity(updated, slot);
-                if (resolved.remove(id) != null) ClientResidents.invalidateSiteResident(id);
-                SiteWork work = slot.use().equals("stand") ? new StandWork(updated, slot, id) : new WalkWork(updated, slot, id);
-                if (workById.putIfAbsent(id, work) == null) pending.addLast(work);
-            }
-        }
+    }
+
+    static void unload(long chunk) {
+        resolved.values().removeIf(slot -> ChunkPos.asLong(slot.marker()) == chunk || touchesChunk(slot.route().points(),chunk));
+        pending.removeIf(work -> {
+            if (work.source.chunkKey() != chunk && !touchesChunk(work.bounds,chunk)) return false;
+            workById.remove(work.identity);
+            return true;
+        });
+    }
+
+    private static boolean touchesChunk(List<ResidentRoute.Point> points, long chunk) {
+        return points.stream().anyMatch(p -> ChunkPos.asLong((int)Math.floor(p.x()) >> 4, (int)Math.floor(p.z()) >> 4) == chunk);
     }
 
     public static void forgetSource(String prefix) {
-        for (String id : List.copyOf(resolved.keySet())) {
-            if (id.startsWith(prefix)) {
-                resolved.remove(id);
-                ClientResidents.invalidateSiteResident(id);
-            }
-        }
+        resolved.keySet().removeIf(id -> id.startsWith(prefix));
+        retry.keySet().removeIf(id -> id.startsWith(prefix));
+        budgetRejected = 0;
         pending.removeIf(work -> {
             if (!work.identity.startsWith(prefix)) return false;
             workById.remove(work.identity);
@@ -118,24 +113,24 @@ public final class VillageSiteResidents {
     }
 
     public static int rejectedLandings() { return rejected; }
-    public static int budgetRejected() { return budgetRejected; }
-    public static int cachedCount() { return resolved.size(); }
-    public static void clear() { resolved.clear(); workById.clear(); pending.clear(); rejected = 0; budgetRejected = 0; }
+    public static int budgetRejected() { return budgetRejected + (int) pending.stream().filter(w -> w.done).count(); }
+    public static int cachedCount() { return resolved.size() + pending.size(); }
+    static int lastProbes() { return probes; }
+    static int pendingCount() { return pending.size(); }
+    public static void clear() {
+        resolved.clear(); workById.clear(); pending.clear(); retry.clear();
+        tick = probes = rejected = budgetRejected = 0;
+    }
 
-    private static boolean loaded(ClientLevel level, ResidentScene.Slot slot) {
-        for (var point : slot.route().points()) {
-            int x = (int) Math.floor(point.x()), z = (int) Math.floor(point.z());
-            if (!level.hasChunk(x >> 4, z >> 4)) return false;
+    private static boolean intersects(List<ResidentRoute.Point> points, BlockPos pos) {
+        var a = points.getFirst();
+        for (var b : points) {
+            if (pos.getX()+1 > Math.min(a.x(),b.x())-.31 && pos.getX() < Math.max(a.x(),b.x())+.31
+                    && pos.getZ()+1 > Math.min(a.z(),b.z())-.31 && pos.getZ() < Math.max(a.z(),b.z())+.31
+                    && pos.getY()+1 >= Math.min(a.y(),b.y())-2 && pos.getY() < Math.max(a.y(),b.y())+2.4) return true;
+            a = b;
         }
-        return true;
-    }
-    private static double distanceSquared(BlockPos pos, ResidentRoute.Point viewer) {
-        double dx = pos.getX() + .5 - viewer.x(), dy = pos.getY() + .5 - viewer.y(), dz = pos.getZ() + .5 - viewer.z();
-        return dx * dx + dy * dy + dz * dz;
-    }
-    private static boolean intersects(ResidentRoute.Point point, BlockPos pos) {
-        return Math.abs(point.x() - (pos.getX() + .5)) <= 2.5 && Math.abs(point.y() - (pos.getY() + .5)) <= 3
-                && Math.abs(point.z() - (pos.getZ() + .5)) <= 2.5;
+        return false;
     }
 
     private abstract static class SiteWork {
@@ -148,8 +143,7 @@ public final class VillageSiteResidents {
         SiteWork(VillageSiteIndex.SiteSource source, VillageSiteDefinition.Slot definition, String identity) {
             this.source = source; this.definition = definition; this.identity = identity;
         }
-        abstract boolean step(ResidentGround ground);
-        List<ResidentRoute.Point> expectedBounds() { return bounds; }
+        abstract boolean step(ResidentWalker.Surface ground);
         void finish(ResidentScene.Slot slot) { result = slot; done = true; }
     }
 
@@ -171,12 +165,12 @@ public final class VillageSiteResidents {
             }
             bounds.addAll(options);
         }
-        @Override boolean step(ResidentGround ground) {
+        @Override boolean step(ResidentWalker.Surface ground) {
             if (option >= options.size()) { finish(null); return false; }
             ResidentRoute.Point p = ground.resolve(options.get(option++), 1.0f, true);
             if (p != null) {
                 float yaw = (float) -Math.toDegrees(Math.atan2(lookAt.x() - p.x(), lookAt.z() - p.z()));
-                finish(new ResidentScene.Slot(identity, new ResidentRoute(List.of(p)), yaw, true));
+                finish(new ResidentScene.Slot(identity, new ResidentRoute(List.of(p)), yaw, true, source.position()));
             } else if (option == options.size()) finish(null);
             return true;
         }
@@ -202,7 +196,7 @@ public final class VillageSiteResidents {
                 step = 1;
             }
         }
-        @Override boolean step(ResidentGround ground) {
+        @Override boolean step(ResidentWalker.Surface ground) {
             if (controls.size() < 2 || path.isEmpty()) { finish(null); return false; }
             if (!originResolved) {
                 previous = ground.resolve(controls.getFirst(), 1.0f, true);
@@ -215,31 +209,19 @@ public final class VillageSiteResidents {
             if (next == null || Math.abs(next.y() - previous.y()) > .6 || !ground.clear(previous, next, 1.0f)) {
                 finish(asSlot()); return true;
             }
+            if (length + previous.distance(next) > 16) { finish(asSlot()); return true; }
             length += previous.distance(next);
             previous = next;
-            append(path, next);
+            ResidentStreetCrowd.Work.append(path, next);
             if (length >= 16) { finish(asSlot()); return true; }
             if (++step > steps) { segment++; prepareSegment(); }
             return true;
         }
         ResidentScene.Slot asSlot() {
             if (length < 4 || path.size() < 2 || path.size() > ResidentRoute.MAX_POINTS) return null;
-            try { return new ResidentScene.Slot(identity, new ResidentRoute(path), 0, true); }
+            try { return new ResidentScene.Slot(identity, new ResidentRoute(path), 0, true, source.position()); }
             catch (IllegalArgumentException ignored) { return null; }
         }
     }
 
-    private static void append(List<ResidentRoute.Point> path, ResidentRoute.Point point) {
-        if (path.getLast().distance(point) < .05) return;
-        if (path.size() >= 2) {
-            ResidentRoute.Point a = path.get(path.size() - 2), b = path.getLast();
-            double ux = b.x() - a.x(), uy = b.y() - a.y(), uz = b.z() - a.z();
-            double vx = point.x() - b.x(), vy = point.y() - b.y(), vz = point.z() - b.z();
-            if (Math.abs(ux * vy - uy * vx) < 1e-8 && Math.abs(ux * vz - uz * vx) < 1e-8
-                    && Math.abs(uy * vz - uz * vy) < 1e-8 && ux * vx + uy * vy + uz * vz > 0) {
-                path.set(path.size() - 1, point); return;
-            }
-        }
-        path.add(point);
-    }
 }

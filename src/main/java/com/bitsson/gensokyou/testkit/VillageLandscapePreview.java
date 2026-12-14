@@ -76,24 +76,28 @@ public final class VillageLandscapePreview {
         if (PHASE.equals("after")) HumanVillageProbe.verifyLandscape(level,HumanVillageManager.get(level));
     }
 
+    static void startWorld(Minecraft mc, String label, long seed) {
+        mc.options.pauseOnLostFocus=false;
+        mc.options.renderDistance().set(9);
+        mc.options.simulationDistance().set(6);
+        mc.options.fov().set(70);
+        var rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false,null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false,null);
+        mc.createWorldOpenFlows().createFreshLevel("village-"+UUID.randomUUID(),new LevelSettings("Village "+label,
+                GameType.CREATIVE,false,Difficulty.PEACEFUL,true,rules,WorldDataConfiguration.DEFAULT),
+                new WorldOptions(seed,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
+                        .value().createWorldDimensions(),mc.screen);
+    }
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         if (PHASE.isEmpty() || done || capturing) return;
         var mc = Minecraft.getInstance();
         if (mc.getOverlay()!=null) return;
         if (!launched && (mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen)) {
             launched=true;
-            mc.options.pauseOnLostFocus=false;
-            mc.options.renderDistance().set(9);
-            mc.options.simulationDistance().set(6);
-            mc.options.fov().set(70);
-            var rules = new GameRules();
-            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
-            rules.getRule(GameRules.RULE_DAYLIGHT).set(false,null);
-            rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false,null);
-            mc.createWorldOpenFlows().createFreshLevel("village-"+UUID.randomUUID(),new LevelSettings("Village "+PHASE,
-                    GameType.CREATIVE,false,Difficulty.PEACEFUL,true,rules,WorldDataConfiguration.DEFAULT),
-                    new WorldOptions(SEED,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
-                            .value().createWorldDimensions(),mc.screen);
+            startWorld(mc, PHASE, SEED);
             return;
         }
         var server=mc.getSingleplayerServer();

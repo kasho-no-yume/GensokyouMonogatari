@@ -1,7 +1,7 @@
 # 模型仪式逐阶覆盖台账
 
 以当前版本化模型布局为准；运行登记集合另由 `ModelRitualCompatibilityTest` 校验。
-共 **28 类 / 93 阶**：**68** 条正式灵仪工坊配方（61 条低阶、7 条高阶选材待复核）、**24** 个生存阶级待独立配方设计、**1** 个创造专用阶级。
+共 **28 类 / 93 阶**：**71** 条正式灵仪工坊配方（61 条低阶、10 条高阶选材待复核）、**21** 个生存阶级待独立配方设计、**1** 个创造专用阶级。
 
 模型接线、行为和迁移证据见逐行交付入口及本次归档收尾记录；2026-12-06 用户授权将实机、第三方兼容和性能验收任务按授权结项，本轮未补跑这些验收。历史日志、截图及各接入记录保留实际执行范围。配方规范见[仪式物品合成配方制定规范](ritual-crafting-guidelines.md)；其余高阶配方按后续材料政策独立制定。
 
@@ -22,9 +22,9 @@
 | `chinkon_hanshou_circle` | 3 | `gensokyou:chinkon_monument_t3` | 4 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/chinkon-monument/runtime.md) |
 | `chinkon_hanshou_circle` | 4 | `gensokyou:chinkon_monument_t4` | 4 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/chinkon-monument/runtime.md) |
 | `chinkon_hanshou_circle` | 5 | `gensokyou:chinkon_monument_t5` | 4 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/chinkon-monument/runtime.md) |
-| `doll_orchestration_circle` | 3 | `gensokyou:doll_orchestration_t3` | 16 | 待独立配方设计 | [接入记录](../design/doll-orchestration/integration-status.md) |
-| `doll_orchestration_circle` | 4 | `gensokyou:doll_orchestration_t4` | 32 | 待独立配方设计 | [接入记录](../design/doll-orchestration/integration-status.md) |
-| `doll_orchestration_circle` | 5 | `gensokyou:doll_orchestration_t5` | 64 | 待独立配方设计 | [接入记录](../design/doll-orchestration/integration-status.md) |
+| `doll_orchestration_circle` | 3 | `gensokyou:doll_orchestration_t3` | 16 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/doll-orchestration/integration-status.md) |
+| `doll_orchestration_circle` | 4 | `gensokyou:doll_orchestration_t4` | 32 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/doll-orchestration/integration-status.md) |
+| `doll_orchestration_circle` | 5 | `gensokyou:doll_orchestration_t5` | 64 | 灵仪工坊配方（高阶选材待复核） | [接入记录](../design/doll-orchestration/integration-status.md) |
 | `haniyasu_circle` | 0 | `gensokyou:haniyasu_kiln` | 4 | 灵仪工坊正式配方 | [接入记录](../design/haniyasu-kiln/integration-status.md) |
 | `haniyasu_circle` | 1 | `gensokyou:haniyasu_kiln_t1` | 8 | 灵仪工坊正式配方 | [接入记录](../design/haniyasu-kiln/integration-status.md) |
 | `haniyasu_circle` | 2 | `gensokyou:haniyasu_kiln_t2` | 12 | 灵仪工坊正式配方 | [接入记录](../design/haniyasu-kiln/integration-status.md) |

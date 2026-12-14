@@ -88,6 +88,7 @@ public record VillageSiteDefinition(int version, String kind, String variant, Re
                 throw new IllegalArgumentException("stand slot needs a distinct lookAt: " + id);
             }
             if (use.equals("walk")) {
+                if (points.isEmpty()) throw new IllegalArgumentException("walk needs at least two points: " + id);
                 double length = 0;
                 for (int i = 1; i < points.size(); i++) {
                     var a = points.get(i - 1);

@@ -1,5 +1,7 @@
 # 人间之里景观验收
 
+2026-12-14 归档复查通过 `human_village.*` 和 `ResidentGroundTest` 共 32 项测试，日志为 `build/agent-logs/20261214-091354-test.log`。景观覆盖与分区放置见[景观主规格](../../../specs/human-village-landscape/spec.md)，村土与通行检查见[村庄主规格](../../../specs/human-village-rework/spec.md)。
+
 ## 1. 原布局
 
 在 `36e4da19` 的原规划器上用 `./tools/gradle_task.ps1 test --tests '*HumanVillagePlannerTest.originalBuildingOrderEntrancesAndPaving'` 采集。JUnit 使用 `plan(seed)`，摘要按顺序覆盖全部建筑记录（含入口）、路格和高度。首次耗时包括类加载。
@@ -22,13 +24,13 @@
 
 `./tools/gradle_task.ps1 test --tests '*LandscapeChunksTest'` 三项通过。夹具用 4 格巷、树干 X=-3 的休憩树与顺时针旋转的 12×18 田块，检查 X=0 只含冠叶的切片、缺模板和尺寸不符、顺排、逆排、乱序、重复及中途 NBT 往返。全彩模板及方块几何分别在 `data/gensokyou/village_landscape/v1/{templates,parts}.json`。
 
-`python tools/gen_tex.py tools/textures/village_landscape.py --write-assets` 写入 `assets/gensokyou/textures/block/village/`。`python tools/export_village_landscape.py` 导出模板、碰撞、朝向、场所和 [正面与俯视图](../../../design/human_village_landscape/trees.png)。`VillageEarthResourceTest` 核对全彩 16×16 模型和旋转。`ResidentGroundTest` 覆盖普通草地拒绝、浅台阶与真实身高净空。`python tools/lang_audit.py` 通过。
+`python tools/gen_tex.py tools/textures/village_landscape.py --write-assets` 写入 `assets/gensokyou/textures/block/village/`。`python tools/export_village_landscape.py` 导出模板、碰撞、朝向、场所和 [正面与俯视图](../../../../design/human_village_landscape/trees.png)。`VillageEarthResourceTest` 核对全彩 16×16 模型和旋转。`ResidentGroundTest` 覆盖普通草地拒绝、浅台阶与真实身高净空。`python tools/lang_audit.py` 通过。
 
 ## 3. 街区、家庭和场所
 
-`python tools/village_landscape_report.py` 读取测试导出的 `build/village-landscape/districts-*.csv` 与 `coverage-*.txt`。组团图中横竖线为巷轴，圆为 200 格边界。水边主题只对实际溪段、距中心线 28 格内的组团开放，柳树和岸草单独沿河布置。见 [种子 0](../../../design/human_village_landscape/districts-0.png)、[种子 1](../../../design/human_village_landscape/districts-1.png)、[种子 42](../../../design/human_village_landscape/districts-42.png)。
+`python tools/village_landscape_report.py` 读取测试导出的 `build/village-landscape/districts-*.csv` 与 `coverage-*.txt`。组团图中横竖线为巷轴，圆为 200 格边界。水边主题只对实际溪段、距中心线 28 格内的组团开放，柳树和岸草单独沿河布置。见 [种子 0](../../../../design/human_village_landscape/districts-0.png)、[种子 1](../../../../design/human_village_landscape/districts-1.png)、[种子 42](../../../../design/human_village_landscape/districts-42.png)。
 
-公共节点、院落和田园样件见 [街角](../../../design/human_village_landscape/street.png)、[家庭](../../../design/human_village_landscape/yards.png)、[菜园与稻田](../../../design/human_village_landscape/farm.png)。[实例明细](../../../design/human_village_landscape/instances.csv) 逐模板列出最终保留数。每个模板的局部原点在地面，宽深含屋挑或冠幅，+Z 临街，局部 Y=0 为同高换材，Y=1 落地，`solid` 记录平面阻挡。每个构件精确碰撞使用 `parts.json` 的局部盒和 `collision`。
+公共节点、院落和田园样件见 [街角](../../../../design/human_village_landscape/street.png)、[家庭](../../../../design/human_village_landscape/yards.png)、[菜园与稻田](../../../../design/human_village_landscape/farm.png)。[实例明细](../../../../design/human_village_landscape/instances.csv) 逐模板列出最终保留数。每个模板的局部原点在地面，宽深含屋挑或冠幅，+Z 临街，局部 Y=0 为同高换材，Y=1 落地，`solid` 记录平面阻挡。每个构件精确碰撞使用 `parts.json` 的局部盒和 `collision`。
 
 `VillageLandscapeTest.allSevenFamiliesFitNarrowLanesAndCanMoveBehindTheHouse` 逐类检查 4 格窄巷内的通行带、后院落位和主动空院。`resolvedCoverageAndLandscapeBudgetsBySeed` 复核相邻家庭组合、全部旋转包围盒和户主。空院先按 7% 抽取，给每个种子 5% 的验收线留出波动余量。三个基线种子实际使用 55 件模板，`sign` 作为备用样件保留。
 
@@ -46,7 +48,7 @@
 |chimney|-206,76,222|west|棚顶出烟|
 |chime|-208,74,223|west|檐下声源|
 
-`VillageLandscapeTest.siteOffsetsFollowVisibleComponentsInAllOrientations` 逐个验证 [四向夹具](../../../design/human_village_landscape/rotation-fixtures.json)。井沿在 `(15,72,-1)` 时右脚格依南、西、北、东为 `(16,72,0)`、`(14,72,0)`、`(14,72,-2)`、`(16,72,-2)`。
+`VillageLandscapeTest.siteOffsetsFollowVisibleComponentsInAllOrientations` 逐个验证 [四向夹具](../../../../design/human_village_landscape/rotation-fixtures.json)。井沿在 `(15,72,-1)` 时右脚格依南、西、北、东为 `(16,72,0)`、`(14,72,0)`、`(14,72,-2)`、`(16,72,-2)`。
 
 ## 4. 回归与代价
 
@@ -76,16 +78,16 @@
 
 ### 实机前后对照
 
-[同机位总览](../../../design/human_village_landscape/views/comparison.jpg) 从左到右为广场至水车、外围窄巷、田园宽巷。前两行为航拍前后，后两行为人眼高度前后。种子 42，晴天 4500 tick，视距 9 区块，模拟距离 6 区块，1440×900。坐标为脚格，水平各加 0.5。两轮分别用完整计划的原建筑与铺装、带景观的同一布局创建隔离新世界。
+[同机位总览](../../../../design/human_village_landscape/views/comparison.jpg) 从左到右为广场至水车、外围窄巷、田园宽巷。前两行为航拍前后，后两行为人眼高度前后。种子 42，晴天 4500 tick，视距 9 区块，模拟距离 6 区块，1440×900。坐标为脚格，水平各加 0.5。两轮分别用完整计划的原建筑与铺装、带景观的同一布局创建隔离新世界。
 
 |样区|脚格 X,Y,Z|偏航 / 俯仰 / FOV|前|后|
 |---|---|---|---|---|
-|广场至水车 · 航拍|-207,127,132|-90 / 76 / 52|[前](../../../design/human_village_landscape/views/42-before-river-air.jpg)|[后](../../../design/human_village_landscape/views/42-after-river-air.jpg)|
-|桥上看水车|-200,73,163|-85 / 5 / 70|[前](../../../design/human_village_landscape/views/42-before-river-walk.jpg)|[后](../../../design/human_village_landscape/views/42-after-river-walk.jpg)|
-|4 格窄巷 · 航拍|-419,114,137|-64 / 68 / 52|[前](../../../design/human_village_landscape/views/42-before-lane-air.jpg)|[后](../../../design/human_village_landscape/views/42-after-lane-air.jpg)|
-|4 格窄巷 · 步行|-424,77,135|-84 / 3 / 70|[前](../../../design/human_village_landscape/views/42-before-lane-walk.jpg)|[后](../../../design/human_village_landscape/views/42-after-lane-walk.jpg)|
-|10 格宽巷 · 航拍|-745,114,-207|-116 / 72 / 48|[前](../../../design/human_village_landscape/views/42-before-farm-air.jpg)|[后](../../../design/human_village_landscape/views/42-after-farm-air.jpg)|
-|10 格宽巷 · 步行|-739,77,-201|-133 / 10 / 70|[前](../../../design/human_village_landscape/views/42-before-farm-walk.jpg)|[后](../../../design/human_village_landscape/views/42-after-farm-walk.jpg)|
+|广场至水车 · 航拍|-207,127,132|-90 / 76 / 52|[前](../../../../design/human_village_landscape/views/42-before-river-air.jpg)|[后](../../../../design/human_village_landscape/views/42-after-river-air.jpg)|
+|桥上看水车|-200,73,163|-85 / 5 / 70|[前](../../../../design/human_village_landscape/views/42-before-river-walk.jpg)|[后](../../../../design/human_village_landscape/views/42-after-river-walk.jpg)|
+|4 格窄巷 · 航拍|-419,114,137|-64 / 68 / 52|[前](../../../../design/human_village_landscape/views/42-before-lane-air.jpg)|[后](../../../../design/human_village_landscape/views/42-after-lane-air.jpg)|
+|4 格窄巷 · 步行|-424,77,135|-84 / 3 / 70|[前](../../../../design/human_village_landscape/views/42-before-lane-walk.jpg)|[后](../../../../design/human_village_landscape/views/42-after-lane-walk.jpg)|
+|10 格宽巷 · 航拍|-745,114,-207|-116 / 72 / 48|[前](../../../../design/human_village_landscape/views/42-before-farm-air.jpg)|[后](../../../../design/human_village_landscape/views/42-after-farm-air.jpg)|
+|10 格宽巷 · 步行|-739,77,-201|-133 / 10 / 70|[前](../../../../design/human_village_landscape/views/42-before-farm-walk.jpg)|[后](../../../../design/human_village_landscape/views/42-after-farm-walk.jpg)|
 
 复跑 `./tools/gradle_task.ps1 runClient -PvillageLandscapePreview=before` 和 `./tools/gradle_task.ps1 runClient -PvillageLandscapePreview=after`。原图保存在 `build/village-landscape-client/screenshots/`，仓库中保留同分辨率 JPEG。检查日志中的 `VILLAGE_PREVIEW PASS` 和景观轮次的 `VILLAGE_NATIVE PASS`。
 

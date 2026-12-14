@@ -42,15 +42,16 @@ public final class ClientResidents {
         var position=mc.player.position();
         var viewer=new ResidentRoute.Point(position.x,position.y,position.z);
         ResidentGround ground = ground(mc.level);
-        if (mc.isPaused()) {
-            ClientVillageAmbience.tick(mc.level, viewer, VillageSiteIndex.activeSources(), ground);
-            return;
-        }
+        if (mc.isPaused()) return;
         List<ResidentScene.Slot> candidates = new ArrayList<>();
         String dimension = mc.level.dimension().location().toString();
         List<VillageSiteIndex.SiteSource> sites = VillageSiteIndex.tick(mc.level, viewer);
         ClientVillageAmbience.tick(mc.level, viewer, sites, ground);
-        if (preview.isEmpty()) {
+        if (!preview.isEmpty()) {
+            population.tick(preview, viewer, ground);
+            return;
+        }
+        var siteSlots = VillageSiteResidents.update(viewer, sites, ground);
             for (ResidentScene scene : scenes) {
                 if (scene.dimension().equals(dimension)) scene.residents().stream().map(VillageResidentAnchors::coreSlot)
                         .filter(s->s.route().distanceSquared(viewer)<=ResidentScene.VIEW_DISTANCE*ResidentScene.VIEW_DISTANCE).forEach(candidates::add);
@@ -67,20 +68,12 @@ public final class ClientResidents {
                         return ground.resolve(new ResidentRoute.Point(x,y,z),1.025f,true);
                     }
                     @Override public boolean clear(ResidentRoute.Point a,ResidentRoute.Point b) {return ground.clear(a,b,1.025f);}
-                }, 24);
+                }, ResidentStreetCrowd.PROBES_PER_TICK - VillageSiteResidents.lastProbes(),
+                        ResidentStreetCrowd.MAX_CACHED - VillageSiteResidents.cachedCount());
                 candidates.addAll(VillageResidentAnchors.nearIndoors(viewer));
                 candidates.addAll(streetCrowd.near(viewer,ResidentScene.MAX_RESIDENTS-candidates.size()));
             }
-        }
-        List<ResidentScene.Slot> siteSlots = VillageSiteResidents.update(mc.level, viewer, sites, ground,
-                VillageSiteResidents.MAX_PROBES_PER_TICK - streetCrowd.lastProbes());
-        if (preview.isEmpty()) candidates = VillageResidentAnchors.mergeSiteSlots(candidates, siteSlots, viewer);
-        // Explicit local preview replaces the ordinary scene until cleared.
-        candidates.addAll(preview);
-        if(preview.isEmpty()) population.tickAoi(candidates,viewer,ground,
-                sites.isEmpty() ? ResidentSpawnVisibility.SPAWN_RADIUS : ResidentSpawnVisibility.SITE_SPAWN_RADIUS,
-                sites.isEmpty() ? ResidentSpawnVisibility.DESPAWN_RADIUS : ResidentSpawnVisibility.SITE_DESPAWN_RADIUS);
-        else population.tick(candidates,viewer,ground); // An explicit preview intentionally appears in front.
+        population.tickAoi(VillageResidentAnchors.mergeSiteSlots(candidates, siteSlots, viewer), viewer, ground);
     }
 
     private static List<ResidentStreetCrowd.Seed> streetInterests(ResidentRoute.Point viewer,List<ResidentScene.Slot> authored) {
@@ -152,7 +145,7 @@ public final class ClientResidents {
     }
 
     static void invalidateSiteSource(String sourcePrefix) { population.invalidateSiteSource(sourcePrefix); }
-    static void invalidateSiteResident(String identity) { population.invalidateSiteResident(identity); }
+    static void unloadSiteChunk(long key) { population.unloadSiteChunk(key); }
 
     private static void clearWorld() {
         clearPreview();
@@ -171,15 +164,33 @@ public final class ClientResidents {
     public static int activeCount() { return population.size(); }
     public static int drawnCount() { return drawn; }
     public static int previewCount() { return preview.size(); }
+    public static int routeCacheCount() { return streetCrowd.size() + VillageSiteResidents.cachedCount(); }
     public static List<String> villageDebugStatus() {
-        return List.of(
-                "场所：已发现 " + VillageSiteIndex.discoveredCount() + "，资源错误 " + VillageSiteIndex.resourceErrorCount()
-                        + "，落点无效 " + VillageSiteResidents.rejectedLandings() + "，预算拒绝 "
-                        + (VillageSiteIndex.budgetRejected() + VillageSiteResidents.budgetRejected()),
-                "场所扫描：本 tick " + VillageSiteIndex.scannedPositions() + "/" + VillageSiteIndex.SCAN_POSITIONS_PER_TICK
-                        + "，居民缓存 " + VillageSiteResidents.cachedCount(),
-                ClientVillageAmbience.debugStatus(),
-                "回收总数：居民/场所 " + VillageSiteIndex.recycledCount() + "，环境 " + ClientVillageAmbience.recycledCount());
+        var status = new ArrayList<String>();
+        status.add("场所：已发现 " + VillageSiteIndex.discoveredCount() + "，资源错误 " + VillageSiteIndex.resourceErrorCount()
+                + "，落点无效 " + VillageSiteResidents.rejectedLandings() + "，扫描候选截取 " + VillageSiteIndex.budgetRejected());
+        status.add("场所扫描：本 tick " + VillageSiteIndex.scannedPositions() + "/" + VillageSiteIndex.SCAN_POSITIONS_PER_TICK
+                + "，待扫描 " + VillageSiteIndex.pendingCount() + "，居民路线缓存 " + routeCacheCount()
+                + "，场所预算拒绝 " + VillageSiteResidents.budgetRejected() + "/" + VillageSiteIndex.budgetRejected());
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.level() instanceof ClientLevel current) {
+            var p = player.position();
+            status.add(String.format(java.util.Locale.ROOT, "观察点：%s %.2f,%.2f,%.2f，日时 %d",
+                    current.dimension().location(),p.x,p.y,p.z,current.getDayTime()));
+        }
+        status.addAll(VillageSiteIndex.nearbySourceStatus(8));
+        if (player != null) for (var walker : visible()) {
+            if (!walker.slot().site()) continue;
+            var frame = walker.frame(1);
+            if (frame == null) continue;
+            var pos = frame.position();
+            if (player.distanceToSqr(pos.x(), pos.y(), pos.z()) > 12 * 12) continue;
+            status.add(String.format(java.util.Locale.ROOT, "附近居民：%s @ %.2f,%.2f,%.2f yaw=%.1f %s",
+                    walker.slot().identity(), pos.x(), pos.y(), pos.z(), frame.yaw(), frame.walking() ? "行走" : "驻足"));
+        }
+        status.add(ClientVillageAmbience.debugStatus());
+        status.add("回收总数：居民/场所 " + VillageSiteIndex.recycledCount() + "，环境 " + ClientVillageAmbience.recycledCount());
+        return List.copyOf(status);
     }
     static float opacity(ResidentWalker walker, float partial) { return population.opacity(walker, partial); }
 }

@@ -70,7 +70,12 @@ public record ResidentScene(String dimension, List<Slot> residents) {
                 .limit(MAX_RESIDENTS).toList();
     }
 
-    public record Slot(String identity, ResidentRoute route, float facing, boolean protectedGround) {
+    public record Slot(String identity, ResidentRoute route, float facing, boolean protectedGround,
+                       net.minecraft.core.BlockPos marker) {
+        public Slot(String identity, ResidentRoute route, float facing, boolean protectedGround) {
+            this(identity, route, facing, protectedGround, null);
+        }
+        public boolean site() { return marker != null; }
         public Slot {
             if (identity.isBlank() || route == null || !Float.isFinite(facing)) {
                 throw new IllegalArgumentException("invalid resident slot");

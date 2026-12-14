@@ -340,6 +340,18 @@ neoForge {
             gameDirectory = project.file('run')
             systemProperty 'gensokyou.frameProbe', 'true'
         }
+        villageLifeProfile {
+            client()
+            gameDirectory = project.file('build/village-life-profile')
+            systemProperty 'gensokyou.villageLifeProbe', 'true'
+            if (providers.gradleProperty('villageLifeRun').isPresent()) {
+                def mode = providers.gradleProperty('villageLifeRun').get()
+                if (!(mode in ['views', 'walk', 'lifecycle'])) throw new GradleException('Expected views, walk or lifecycle')
+                systemProperty 'gensokyou.villageLifeRun', mode
+                jvmArguments.addAll '-Xms512M', '-Xmx3G', '-XX:ActiveProcessorCount=6'
+                programArguments.addAll '--width', '1440', '--height', '900'
+            }
+        }
         programProbe {
             server()
             programArgument '--nogui'

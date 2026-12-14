@@ -1,4 +1,16 @@
 {
+  "village/bird": {
+    "subtitle": "subtitles.gensokyou.village.bird",
+    "sounds": [{ "name": "gensokyou:village/bird", "attenuation_distance": 24 }]
+  },
+  "village/insect": {
+    "subtitle": "subtitles.gensokyou.village.insect",
+    "sounds": [{ "name": "gensokyou:village/insect", "attenuation_distance": 24 }]
+  },
+  "village/chime": {
+    "subtitle": "subtitles.gensokyou.village.chime",
+    "sounds": [{ "name": "gensokyou:village/chime", "attenuation_distance": 12 }]
+  },
   "shot_normal": {
     "subtitle": "subtitles.gensokyou.shot_normal",
     "sounds": [

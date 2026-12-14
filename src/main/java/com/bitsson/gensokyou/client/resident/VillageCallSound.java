@@ -6,7 +6,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
 /** Positional one-shot with an owned stop handle for immediate effect cleanup. */
-final class VillageCallSound extends AbstractTickableSoundInstance {
+final class VillageCallSound extends AbstractTickableSoundInstance implements VillageAmbience.Voice {
     private final int lifetime;
     private int age;
 
@@ -19,5 +19,11 @@ final class VillageCallSound extends AbstractTickableSoundInstance {
     }
 
     @Override public void tick() { if (++age >= lifetime) stop(); }
-    void stopNow() { stop(); }
+    @Override public boolean active() {
+        return !isStopped() && net.minecraft.client.Minecraft.getInstance().getSoundManager().isActive(this);
+    }
+    @Override public void stopNow() {
+        stop();
+        net.minecraft.client.Minecraft.getInstance().getSoundManager().stop(this);
+    }
 }
