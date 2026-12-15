@@ -133,13 +133,14 @@ public final class DollTerminalAcceptance {
                 if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
                 return;
             }
-            if (++age < ((PHASE.equals("variables") || PHASE.equals("operations") || PHASE.equals("sensors")) && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
+            if (++age < ((PHASE.equals("variables") || PHASE.equals("operations") || PHASE.equals("sensors") || PHASE.equals("conditions")) && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
             if (PHASE.equals("variables") && stage >= 3) { variables(mc); return; }
             if (PHASE.equals("operations") && stage >= 4) { operations(mc); return; }
             if (PHASE.equals("sensors") && stage >= 4) { sensors(mc); return; }
+            if (PHASE.equals("conditions") && stage >= 4) { conditions(mc); return; }
             switch (stage++) {
                 case 0 -> mc.getSingleplayerServer().execute(() -> {
                     try {
@@ -764,6 +765,157 @@ public final class DollTerminalAcceptance {
     }
 
     private static int sensorWait;
+
+    private static void conditions(Minecraft mc) throws Exception {
+        var screen = terminal(mc);
+        var tasks = summary(mc).getAsJsonArray("tasks");
+        require((boolean) field(field(screen, "connection"), "valid"), "Terminal lease expired");
+        require(++sensorWait < 180, "Condition stage timed out: " + tasks);
+        var center = new BlockPos(8, 70, 8);
+        switch (stage++) {
+            case 4 -> click(mc, "gui.gensokyou.doll_terminal.tab.editor");
+            case 5 -> {
+                clickGraph(mc, "flows"); clickGraph(mc, "node.condition");
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                require(doc.nodes().size() == 4 && doc.edges().size() == 2, "Pair with two direct paths");
+            }
+            case 6 -> {
+                capture(mc, "pair-zh");
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                var test = doc.nodes().stream().filter(n -> n.kind().equals("condition")).findFirst().orElseThrow();
+                variableClick(mc, (int) test.x() + 76, (int) test.y() + 66);
+            }
+            case 7 -> {
+                require(field(graphScreen(mc), "variables") != null, "Boolean control");
+                clickPoint(mc, 606, 165);
+                stage = 30;
+            }
+            case 30 -> {
+                capture(mc, "boolean-zh"); screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                var test = doc.nodes().stream().filter(n -> n.kind().equals("condition")).findFirst().orElseThrow();
+                require(!test.values().get("test").getAsBoolean(), "Explicit false");
+                clickGraph(mc, "actions");
+                var move = graphControl(mc, "graph.node.move");
+                var from = screen.previewMousePoint(new DollEditorScreen.PreviewPoint(move.getX() + 10, move.getY() + 15));
+                var to = screen.previewMousePoint(variablePoint(mc, (int)test.x() + 75, (int)test.y() + 230));
+                screen.mouseClicked(from.x(), from.y(), 0); screen.mouseDragged(to.x(), to.y(), 0, to.x()-from.x(), to.y()-from.y());
+                screen.mouseReleased(to.x(), to.y(), 0);
+                var split = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                require(split.edges().size() == 3 && split.edges().stream().anyMatch(e -> e.output().equals("no") && e.input().equals("no")), "Only split Yes");
+            }
+            case 31 -> {
+                capture(mc, "insert-zh");
+                clickGraphLive(mc, "undo"); clickGraphLive(mc, "undo");
+                clickGraphLive(mc, "undo");
+                require(DollTaskGraph.stored(screen.graphSnapshot(), false).nodes().size() == 2, "Pair undo");
+                stage = 8;
+                clickGraph(mc, "operations");
+                require(((Map<?, ?>) field(graphScreen(mc), "palette")).keySet().containsAll(
+                        com.bitsson.gensokyou.ritual.doll.DollOperations.LOGIC), "Logic palette");
+                click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
+                mc.getSingleplayerServer().execute(() -> {
+                    var level = mc.getSingleplayerServer().overworld();
+                    var core = (RitualCoreBlockEntity) level.getBlockEntity(AT);
+                    var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                    for (var p : java.util.List.of(center.west(2), center.east(2)))
+                        level.setBlock(p, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2);
+                    library.create(UUID.randomUUID(), library.revision(), DollConditionalRoute.choose(center).toString(), d -> true);
+                    var far = DollConditionalRoute.choose(center.east(50000)); far.addProperty("name", "Remote");
+                    library.create(UUID.randomUUID(), library.revision(), far.toString(), d -> true);
+                });
+            }
+            case 8 -> {
+                if (tasks.size() < 2 || !widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                require(tasks.get(0).getAsJsonObject().get("price").getAsInt() == 9, "Price bound");
+                click(mc, "gui.gensokyou.doll_terminal.live.graph");
+            }
+            case 9 -> {
+                if (field(screen, "flowPreview") == null) { stage--; return; }
+                capture(mc, "definition-zh"); screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            }
+            case 10, 15, 19 -> {
+                if (!widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 11, 16 -> {
+                var task = tasks.get(0).getAsJsonObject();
+                require(!task.get("status").getAsString().equals("FAILED"), task.toString());
+                if (!task.get("status").getAsString().equals("COMPLETED")) { stage--; return; }
+                require(task.get("step").getAsInt() == 5 && task.get("total").getAsInt() == 5 && task.get("spent").getAsInt() == 9, "Five steps, one movement");
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 12, 17 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var graph = field(graphScreen(mc), "graph");
+                boolean found = stage == 13;
+                require(field(graph, "choices").equals(Map.of("choice", found)), "Actual decision");
+                require(field(graph, "skipped").equals(java.util.Set.of(found ? "empty" : "found")), "Skipped side");
+                require(field(graph, "comparisons").equals(Map.of("choice", found ? "2 > 0" : "0 > 0")), "Actual comparison");
+                var records = (java.util.List<?>) field(graph, "observations");
+                require(records.size() == 3 && field(records.getLast(), "node").equals(found ? "found" : "empty"), "Selected assignment");
+                var destination = (com.bitsson.gensokyou.ritual.doll.DollValue.Position) field(records.getLast(), "after");
+                require(found ? destination.target().pos().equals(center.west(2)) : destination.equals(field(records.getFirst(), "after")), "Actual destination");
+                REPORT.put(found ? "yes" : "no", destination.target().coordinates() + ", 5 steps, 9 spirit");
+                var p = screen.previewMousePoint(variablePoint(mc, 362, 650));
+                screen.mouseScrolled(p.x(), p.y(), 0, 5);
+            }
+            case 13 -> {
+                capture(mc, "yes-zh"); clickGraphLive(mc, "return");
+                mc.getSingleplayerServer().execute(() -> {
+                    var level = mc.getSingleplayerServer().overworld();
+                    level.removeBlock(center.west(2), false); level.removeBlock(center.east(2), false);
+                });
+                mc.options.languageCode = "en_us"; mc.getLanguageManager().setSelected("en_us");
+                languageReload = mc.reloadResourcePacks(); mc.getWindow().setWindowed(1280, 720); mc.resizeDisplay();
+            }
+            case 14 -> { if (!languageReload.isDone()) { stage--; return; } languageReload.join(); }
+            case 18 -> { capture(mc, "no-en"); clickGraphLive(mc, "return"); stage = 32; }
+            case 32 -> { taskAction(mc, "select", 1); stage = 19; }
+            case 20 -> {
+                var task = tasks.get(1).getAsJsonObject();
+                if (!task.get("status").getAsString().equals("FAILED")) { stage--; return; }
+                require(task.get("reason").getAsString().equals("sensor_unloaded:setboxes:readboxes") && task.get("spent").getAsInt() == 2, "Upstream failure");
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 21 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var graph = field(graphScreen(mc), "graph");
+                require(field(graph, "choices").equals(Map.of()) && field(graph, "failedSensor").equals("readboxes"), "No decision before search");
+                REPORT.put("unloaded", "setboxes:readboxes, pending, 2 spirit");
+                var p = screen.previewMousePoint(variablePoint(mc, 360, 460));
+                screen.mouseScrolled(p.x(), p.y(), 0, 5);
+            }
+            case 22 -> { capture(mc, "pending-en"); clickGraphLive(mc, "return"); }
+            case 23 -> taskAction(mc, "edit");
+            case 24 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var p = screen.previewMousePoint(variablePoint(mc, 130, 550));
+                screen.mouseScrolled(p.x(), p.y(), 0, 6);
+                variableClick(mc, 90, 552);
+            }
+            case 25 -> {
+                require(field(graphScreen(mc), "variables") != null, "Comparison editor");
+                capture(mc, "compare-en"); screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                clickGraphLive(mc, "copy"); clickPoint(mc, 555, 340);
+            }
+            case 26 -> {
+                if (tasks.size() < 3) { stage--; return; }
+                var original = tasks.get(0).getAsJsonObject(); var copy = tasks.get(2).getAsJsonObject();
+                require(original.get("spent").getAsInt() == 9 && !original.get("id").equals(copy.get("id"))
+                        && copy.get("price").getAsInt() == 9 && !copy.has("execution"), "Independent copy and original history");
+                REPORT.put("copy", "new definition, 9 spirit bound, original execution preserved");
+                taskAction(mc, "edit", 1);
+            }
+            case 27 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), true);
+                require(doc.conditional() && doc.edges().size() == 18 && doc.price() == 9, "Copied graph and both paths");
+                capture(mc, "copy-en"); finish(mc);
+            }
+            default -> throw new IllegalStateException("Unexpected condition stage");
+        }
+    }
 
     private static void sensors(Minecraft mc) throws Exception {
         var screen = terminal(mc);

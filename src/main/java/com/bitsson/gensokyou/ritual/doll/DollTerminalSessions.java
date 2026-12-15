@@ -86,7 +86,8 @@ public final class DollTerminalSessions {
                     detail.addProperty("graph", job.graph);
                     detail.addProperty("inputs", job.inputs);
                     detail.addProperty("step", job.step + 1);
-                    detail.addProperty("total", job.steps.size());
+                    detail.addProperty("total", job.total());
+                    if (job.document.conditional()) detail.add("decisions", job.decisionsJson());
                     detail.addProperty("status", job.status.name());
                     detail.addProperty("spent", job.spent);
                     detail.addProperty("rounds", job.rounds);
@@ -277,7 +278,8 @@ public final class DollTerminalSessions {
         root.addProperty("runRevision", ready ? w.revision : 0);
         root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
-        root.addProperty("graphVersion", DollTaskGraph.SENSOR_VERSION);
+        root.addProperty("graphVersion", DollTaskGraph.CONDITIONAL_VERSION);
+        root.addProperty("conditions", true);
         root.addProperty("sensors", true);
         root.addProperty("operations", true);
         root.addProperty("variablePort", DollVariables.PORT);
@@ -308,6 +310,7 @@ public final class DollTerminalSessions {
                     try {
                         var doc = DollTaskGraph.stored(d.graph(), true);
                         t.addProperty("total", doc.workCards());
+                        if (doc.conditional()) t.addProperty("maxSteps", doc.workCards());
                         if (doc.price() != doc.workCards()) t.addProperty("price", doc.price());
                     }
                     catch (IllegalArgumentException invalid) { t.addProperty("reason", "graph_format"); }
@@ -318,13 +321,17 @@ public final class DollTerminalSessions {
                     t.addProperty("spent", job.spent);
                     t.addProperty("reserved", job.reserved);
                     t.addProperty("step", job.step + 1);
-                    t.addProperty("total", job.steps.size());
-                    if (job.document.price() != job.steps.size()) t.addProperty("price", job.document.price());
+                    t.addProperty("total", job.total());
+                    if (job.document.conditional()) {
+                        t.addProperty("condition", job.condition());
+                        t.addProperty("maxSteps", job.document.workCards());
+                    }
+                    if (job.document.price() != job.total()) t.addProperty("price", job.document.price());
                     t.addProperty("assignment", job.assignment());
                     var target = job.currentTarget();
                     if (target != null) t.addProperty("target", target.coordinates());
                     if (job.assignment()) {
-                        var step = job.document.steps().get(job.step);
+                        var step = job.steps.get(job.step);
                         var declaration = step.ref() == null ? null : job.document.variables().declaration(step.ref());
                         if (declaration != null) t.addProperty("variable", declaration.name());
                     }

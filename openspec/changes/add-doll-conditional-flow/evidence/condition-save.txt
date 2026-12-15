@@ -1,0 +1,2 @@
+choice=yes next=found, removed nearest chest, 2 readings, spent=7 reserved=2
+PASS condition-save ticks=5

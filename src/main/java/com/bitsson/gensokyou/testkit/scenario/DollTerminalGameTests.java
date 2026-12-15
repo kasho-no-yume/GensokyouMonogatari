@@ -59,6 +59,7 @@ public final class DollTerminalGameTests {
         tests.add(test("variable_dispatch_and_record", DollTerminalGameTests::variables));
         tests.add(test("operations_dispatch_and_record", DollTerminalGameTests::operations));
         tests.add(test("sensor_readings_and_inventory", DollTerminalGameTests::sensors));
+        tests.add(test("conditional_return", DollTerminalGameTests::conditionalReturn));
         tests.add(test("permissions_and_stale_instance", DollTerminalGameTests::access));
         tests.add(test("world_targets_inventory_and_start_rejection", DollTerminalGameTests::details));
         for (int tier : new int[]{3, 4, 5}) tests.add(test("logical_slots_and_packet_t" + tier, h -> slots(h, tier)));
@@ -238,6 +239,34 @@ public final class DollTerminalGameTests {
         } finally { cleanup(player); }
     }
 
+    private static void conditionalReturn(GameTestHelper h) {
+        var level = h.getLevel(); var core = build(h, 3); var anchor = core.getBlockPos();
+        var first = actor(level, anchor); var second = actor(level, anchor);
+        var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst());
+        stand.setHeld(ModItems.DOLL.get().getDefaultInstance()); core.receive(9);
+        h.assertTrue(DollTerminalSessions.open(first, core) && DollTerminalSessions.open(second, core), "two viewers");
+        h.assertTrue(DollTerminalSessions.summary(core).get("conditions").getAsBoolean(), "conditional capability");
+        var id = start(core, first, com.bitsson.gensokyou.testkit.DollConditionalRoute.choose(anchor.above(16)).toString());
+        h.runAfterDelay(25, () -> {
+            var job = execution(core, 0);
+            h.assertTrue(job.get("status").getAsString().equals("COMPLETED") && job.get("spent").getAsInt() == 9
+                    && job.get("step").getAsInt() == 5 && job.get("total").getAsInt() == 5, "empty path: " + job);
+            var ledger = DollJobLedger.get(level);
+            var snapshot = ledger.save(new CompoundTag(), level.registryAccess());
+            var saved = snapshot.getCompound("Workshops").getCompound(library(core).id().toString()).getList("Jobs", 10).getCompound(0);
+            var frame = JsonParser.parseString(saved.getString("Runtime")).getAsJsonObject();
+            h.assertTrue(frame.getAsJsonArray("decisions").get(0).getAsJsonObject().get("exit").getAsString().equals("no")
+                    && frame.getAsJsonArray("observations").get(2).getAsJsonObject().get("node").getAsString().equals("empty"), "return selection");
+            for (var player : List.of(first, second)) {
+                var packet = command(player, "record", id, job.get("rev").getAsLong(), "", UUID.randomUUID());
+                DollTerminalSessions.command(player, new DollWorkshopSubmitPayload(packet.session(), packet.workshop(), packet.request(),
+                        "record", id, packet.expected(), "", 1));
+            }
+            h.assertValueEqual(ledger.save(new CompoundTag(), level.registryAccess()), snapshot, "viewing the decision is free");
+            cleanup(first, second); h.succeed();
+        });
+    }
+
     private static void sensors(GameTestHelper h) {
         var level = h.getLevel(); var core = build(h, 3); var anchor = core.getBlockPos();
         var player = actor(level, anchor); var viewer = actor(level, anchor);
@@ -249,7 +278,7 @@ public final class DollTerminalGameTests {
         stand.setHeld(doll); core.receive(21); // 11 for the round trip, then reserve 10 for the cold range.
         h.assertTrue(DollTerminalSessions.open(player, core) && DollTerminalSessions.open(viewer, core), "shared terminal");
         var summary = DollTerminalSessions.summary(core);
-        h.assertTrue(summary.get("sensors").getAsBoolean() && summary.get("graphVersion").getAsInt() == 6, "sensor capability");
+        h.assertTrue(summary.get("sensors").getAsBoolean() && summary.get("graphVersion").getAsInt() >= DollTaskGraph.SENSOR_VERSION, "sensor capability");
         var center = anchor.above(12);
         var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
         level.setBlock(center.west(3), chest.setValue(ChestBlock.TYPE, ChestType.LEFT), 2 | 16);

@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Bound to one execution and cleared at the round boundary. Linear v6 visits each step once. */
+/** Bound to one execution and round, indexed by actual work occurrence along the selected path. */
 final class DollReadings {
     static final class Waiting extends RuntimeException {
         final String node;

@@ -1,5 +1,7 @@
 package com.bitsson.gensokyou.client.screen;
 
+import com.bitsson.gensokyou.ritual.doll.DollOperations;
+
 import com.bitsson.gensokyou.ritual.doll.DollSensors;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
@@ -66,6 +68,7 @@ final class DollVariableDialog {
     static String summary(DollValue value) {
         return switch (value) {
             case null -> tr("unfilled");
+            case DollValue.Bool bool -> tr(Boolean.toString(bool.value()));
             case DollValue.Text text -> text.text().isEmpty() ? tr("empty") : text.text();
             case DollValue.Numeric number -> number.number().toString();
             case DollValue.Position pos -> summary(pos.x()) + ", " + summary(pos.y()) + ", " + summary(pos.z());
@@ -158,7 +161,7 @@ final class DollVariableDialog {
         final DollGraph graph;
         final DollGraph.Node node;
         final boolean readOnly;
-        String op, element, cardDimension;
+        String op, element, cardDimension, compareType;
         boolean useBase, manualCenter;
         final Map<String, Field> fields = new LinkedHashMap<>();
         final Map<String, Boolean> linked = new LinkedHashMap<>();
@@ -171,6 +174,7 @@ final class DollVariableDialog {
             this.graph = graph; this.node = node; this.readOnly = readOnly;
             if (readOnly) action = "";
             manualCenter = node.values.has("center");
+            compareType = node.value("type");
             op = node.value("op"); if (op.isEmpty()) op = "add";
             element = node.value("element"); if (element.isEmpty()) element = "number";
             cardDimension = node.value("dimension"); if (cardDimension.isEmpty()) cardDimension = dimension.toString();
@@ -204,11 +208,18 @@ final class DollVariableDialog {
                 if (field.config()) continue;
                 String key = field.key();
                 if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.POSITION) && key.equals("base") && !useBase) continue;
-                String type = graph.inputType(node, key);
+                String type = inputType(key);
                 boolean edge = graph.connection(node.id, key) != null;
                 linked.put(key, edge); labels.put(key, field.label());
                 if (!readOnly && !edge) fields.put(key, new Field(type, parse(type, graph.rowValue(node, key))));
             }
+        }
+
+        private String inputType(String key) {
+            if (node.kind.equals(DollOperations.COMPARE)) return compareType;
+            if (hasElement() && key.equals("list")) return "list<" + element + ">";
+            if (node.kind.equals(DollOperations.APPEND) && key.equals("value")) return element;
+            return graph.inputType(node, key);
         }
 
         private DollValue parse(String type, com.google.gson.JsonElement raw) {
@@ -231,7 +242,7 @@ final class DollVariableDialog {
             if (linked.getOrDefault(key, false)) {
                 var edge = graph.connection(node.id, key);
                 String link = tr("link") + " · " + (edge == null ? "" : sourceName(edge));
-                if (node.definition().sensor()) {
+                if (node.definition().sensor() || node.definition().paired() || DollOperations.LOGIC.contains(node.kind)) {
                     var backup = parse(type, graph.rowValue(node, key));
                     link += " · " + tr("backup", backup == null && key.equals("center") ? live("sensor_default") : summary(backup));
                 }
@@ -246,6 +257,14 @@ final class DollVariableDialog {
 
         void draw(GuiGraphics g) {
             int y = TOP - scroll, total = 0;
+            if (node.definition().paired() || DollOperations.LOGIC.contains(node.kind)) {
+                label(g, DollGraphEditor.text("subtitle." + node.kind, node.definition().subtitle()), LEFT, y, 462, MUTED);
+                y += 24; total += 24;
+                if (readOnly && node.definition().paired()) {
+                    label(g, graph.decisionLabel(node.id), LEFT, y, 462, PURPLE);
+                    y += 24; total += 24;
+                }
+            }
             if (node.definition().sensor()) {
                 for (var line : font.split(Component.literal(live("hint." + node.kind)), 456)) {
                     g.drawString(font, line, LEFT, y, MUTED, false);
@@ -281,6 +300,19 @@ final class DollVariableDialog {
                 if (graph.declarations().isEmpty()) label(g, tr("first"), LEFT, y + 32, 460, MUTED);
                 y += 54; total += 54;
             } else if (node.definition().operation()) {
+                if (node.kind.equals(DollOperations.COMPARE)) {
+                    label(g, tr("type"), LEFT, y + 8, 100, MUTED);
+                    button(g, type(compareType), LEFT + 104, y, 358, false, this::chooseComparisonType);
+                    y += 34; total += 34;
+                    label(g, tr("operator"), LEFT, y + 8, 100, MUTED);
+                    button(g, tr("op." + op), LEFT + 104, y, 358, false, () -> {
+                        if (readOnly) return;
+                        var options = DollOperations.comparisons(compareType);
+                        stack.push(new Choices(() -> tr("operator"), () -> options.stream().map(o -> tr("op." + o)).toList(),
+                                index -> op = options.get(index)));
+                    });
+                    y += 34; total += 34;
+                }
                 if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.ARITHMETIC)) {
                     label(g, tr("operator"), LEFT, y + 8, 100, MUTED);
                     button(g, operatorLabel(), LEFT + 104, y, 358, false, this::chooseOperator);
@@ -335,8 +367,10 @@ final class DollVariableDialog {
                 String key = entry.getKey();
                 if (key.equals("ref")) continue;
                 if (node.kind.equals(DollVariables.SET) && key.equals("value") && graph.targetDeclaration(node) == null) continue;
-                String label = node.definition().sensor() ? DollGraphEditor.text("field." + node.kind + "." + key, entry.getValue()) : entry.getValue();
-                String type = node.kind.equals(DollVariables.SET) ? targetType() : graph.inputType(node, key);
+                String label = DollGraphEditor.text("field." + node.kind + "." + key, entry.getValue());
+                String type = node.kind.equals(DollVariables.SET) ? targetType() : inputType(key);
+                if (node.definition().paired() || DollOperations.LOGIC.contains(node.kind)) label += " · " + type(type);
+                if (key.equals("b") && graph.shortCircuits.contains(node.id)) label += " · " + live("skipped");
                 if (key.equals("center") && !readOnly && !linked.get(key)) {
                     button(g, manualCenter ? tr("reset_center") : tr("manual_center"), LEFT, y, 462, false,
                             () -> { manualCenter = !manualCenter; focus(null); });
@@ -396,6 +430,18 @@ final class DollVariableDialog {
                     index -> { element = DollValue.SCALARS.get(index); rebuild(); }));
         }
 
+        private void chooseComparisonType() {
+            if (readOnly) return;
+            if (linked.containsValue(true)) { error = live("variable_linked"); return; }
+            var types = new ArrayList<>(DollValue.SCALARS);
+            DollValue.SCALARS.forEach(t -> types.add("list<" + t + ">"));
+            stack.push(new Choices(() -> tr("type"), () -> types.stream().map(DollVariableDialog::type).toList(), index -> {
+                compareType = types.get(index);
+                if (!DollOperations.comparisons(compareType).contains(op)) op = "eq";
+                rebuild();
+            }));
+        }
+
         private void chooseTarget() {
             var options = graph.declarations().stream().filter(d -> !d.name().isBlank()).toList();
             if (options.isEmpty()) { error = tr("first"); return; }
@@ -427,6 +473,8 @@ final class DollVariableDialog {
                 var target = graph.targetDeclaration(node);
                 if (target == null) throw new IllegalArgumentException("variable_ref");
                 values.addProperty("ref", target.id());
+            } else if (node.kind.equals(DollOperations.COMPARE)) {
+                values.addProperty("op", op); values.addProperty("type", compareType);
             } else if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.ARITHMETIC)) {
                 values.addProperty("op", op);
             } else if (hasElement()) {
@@ -493,7 +541,7 @@ final class DollVariableDialog {
             label(g, tr("name"), LEFT, 134, 245, MUTED); label(g, tr("type"), 520, 134, 185, MUTED);
             input(g, name, LEFT, 151, 255);
             button(g, type(field.type) + "  ▾", 520, 151, 191, false, () -> {
-                var types = List.of("position", "number", "string", "item_type", "item", "list<number>");
+                var types = List.of("position", "number", "string", "item_type", "item", "list<number>", "boolean");
                 stack.push(new Choices(() -> tr("type"), () -> types.stream().map(t -> t.startsWith("list") ? tr("sequence") : type(t)).toList(), i -> {
                     var next = types.get(i);
                     if (next.startsWith("list") && field.type.startsWith("list")) return;
@@ -565,12 +613,14 @@ final class DollVariableDialog {
         final List<EditBox> boxes = new ArrayList<>();
         DollValue.ItemType item;
         DollValue.Sequence sequence;
+        DollValue.Bool flag;
         final DollValue.Position position;
         boolean relocate;
         Field(String type, DollValue value) {
             this.type = type;
             position = value instanceof DollValue.Position p ? p : null;
             switch (type) {
+                case "boolean" -> flag = (DollValue.Bool) value;
                 case "number", "string", "decimal", "integer" -> boxes.add(edit(value == null ? "" : value.json().getAsString(), type.equals("string") ? DollValue.MAX_TEXT : 80));
                 case "position" -> {
                     for (String axis : List.of("x", "y", "z")) boxes.add(edit(position == null ? "" : position.json().get(axis).getAsString(), 80));
@@ -585,7 +635,13 @@ final class DollVariableDialog {
         }
         EditBox first() { return boxes.isEmpty() ? null : boxes.getFirst(); }
         void draw(GuiGraphics g, int y, boolean changeType) {
-            if (sequence != null) {
+            if (type.equals("boolean")) {
+                for (boolean b : List.of(true, false)) {
+                    boolean selected = flag != null && flag.value() == b;
+                    button(g, (selected ? "✓  " : "○  ") + tr(Boolean.toString(b)), LEFT + (b ? 0 : 236), y, 226,
+                            selected, () -> flag = new DollValue.Bool(b));
+                }
+            } else if (sequence != null) {
                 button(g, summary(sequence) + "  ›", LEFT, y, 462, false, () -> stack.push(new ListEditor(this, changeType)));
             } else if (type.equals("position")) {
                 for (int i = 0; i < 3; i++) {
@@ -609,6 +665,10 @@ final class DollVariableDialog {
             catch (IllegalArgumentException error) { stack.peek().focus(boxes.get(index)); throw error; }
         }
         DollValue value() {
+            if (type.equals("boolean")) {
+                if (flag == null) throw new IllegalArgumentException("variable_empty");
+                return flag;
+            }
             if (sequence != null) return DollValue.read(type, sequence.json(), true, dim -> true);
             if (type.equals("string")) return new DollValue.Text(first().getValue());
             if (type.equals("number") || type.equals("decimal")) return number(0);

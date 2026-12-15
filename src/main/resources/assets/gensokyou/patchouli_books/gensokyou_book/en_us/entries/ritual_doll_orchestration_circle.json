@@ -18,6 +18,10 @@
     },
     {
       "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.conditions"
+    },
+    {
+      "type": "patchouli:text",
       "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.travel"
     },
     {

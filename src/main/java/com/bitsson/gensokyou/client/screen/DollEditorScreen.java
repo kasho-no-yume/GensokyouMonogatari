@@ -94,6 +94,8 @@ public final class DollEditorScreen extends Screen {
     private Detail requestedGraph, pendingGraph;
     private Detail routeRequest;
     private List<DollTaskGraph.Move> actualRoute;
+    private DollGraph routeGraph;
+    private long routeRounds;
     private DollVariableDialog launch;
     private DollTerminalTasks.Task launching;
     private UUID startRequest;
@@ -257,7 +259,22 @@ public final class DollEditorScreen extends Screen {
             if (route) {
                 var document = DollTaskGraph.stored(graph, true);
                 String inputs = data.has("inputs") ? data.get("inputs").getAsString() : "";
-                actualRoute = document.movement(inputs.isEmpty() ? Map.of() : document.variables().overrides(inputs, false));
+                var overrides = inputs.isEmpty() ? Map.<String, com.bitsson.gensokyou.ritual.doll.DollValue>of() : document.variables().overrides(inputs, false);
+                if (!document.conditional()) actualRoute = document.movement(overrides);
+                else {
+                    routeGraph = DollGraph.read(graph);
+                    routeGraph.overrides = overrides;
+                    routeGraph.readObservations(data.getAsJsonArray("observations"));
+                    routeGraph.readSensors(data);
+                    var moves = new ArrayList<DollTaskGraph.Move>();
+                    for (var id : routeGraph.steps()) {
+                        var node = routeGraph.node(id);
+                        if (!node.kind.equals("move")) continue;
+                        var target = routeGraph.targetAtStep(node);
+                        if (target != null) moves.add(new DollTaskGraph.Move(id, target));
+                    }
+                    actualRoute = List.copyOf(moves);
+                }
                 return;
             }
             if (!record) { requestedGraph = null; localTasks.graph(task.serverId(), graph); }
@@ -1050,9 +1067,17 @@ public final class DollEditorScreen extends Screen {
             if (requestedGraph != null && requestedGraph.task.id() != selectedTask) requestedGraph = null;
             var selected = localTasks.find(selectedTask);
             if (selected != null && localTasks.graph(selectedTask).isBlank()) requestGraph(selected);
-            if (routeRequest != null && !routeRequest.matches(selected)) { routeRequest = null; actualRoute = null; }
-            if (selected != null && !selected.manageable() && selected.runVersion() > 0 && routeRequest == null)
+            var run = selected == null ? null : localTasks.run(selected);
+            boolean conditional = run != null && run.has("condition");
+            long rounds = conditional ? run.get("rounds").getAsLong() : 0;
+            if (routeRequest != null && (!routeRequest.matches(selected) || conditional &&
+                    (routeRequest.task.step() != selected.step() || routeRounds != rounds))) {
+                routeRequest = null; actualRoute = null; routeGraph = null;
+            }
+            if (selected != null && !selected.manageable() && selected.runVersion() > 0 && routeRequest == null) {
+                routeRounds = rounds;
                 routeRequest = new Detail(selected, connection.send("record", selected.serverId(), selected.revision(), "", selected.runVersion()), "record");
+            }
         }
         int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
         taskScroll = Math.clamp(taskScroll, Math.max(0, index - shown + 1), Math.max(0, index));
@@ -1729,7 +1754,7 @@ public final class DollEditorScreen extends Screen {
             String progress = tr(task.detailKey(), task.detailKey());
             if (connection != null && !task.legacy()) {
                 var run = localTasks.run(task);
-                if (task.manageable()) progress = liveText("steps", task.total());
+                if (task.manageable()) progress = run.has("maxSteps") ? liveText("max_steps", run.get("maxSteps").getAsInt()) : liveText("steps", task.total());
                 else if (task.state().equals("paused") || task.state().equals("running")) {
                     progress = liveText("actual_progress", task.step(), task.total());
                     if (task.state().equals("running") && run.has("eta")) progress += " · " + liveText("seconds", (run.get("eta").getAsLong() + 19) / 20);
@@ -2005,6 +2030,9 @@ public final class DollEditorScreen extends Screen {
             if (run.has("target")) lines.add(run.get("target").getAsString());
             if (run.has("assignment") && run.get("assignment").getAsBoolean() && run.has("variable"))
                 lines.add(liveText("assigning", run.get("variable").getAsString()));
+            if (run.has("condition") && run.get("condition").getAsBoolean()) lines.add(liveText("undecided"));
+            if (routeGraph != null && routeRequest.matches(task)) for (String id : routeGraph.choices.keySet())
+                lines.add("#" + routeGraph.stepOf(id) + "  " + routeGraph.decisionLabel(id));
             if (run.has("eta") && task.state().equals("running")) lines.add(liveText("eta", (run.get("eta").getAsLong() + 19) / 20));
             lines.add(liveText("cost", price, run.has("reserved") ? run.get("reserved").getAsInt() : 0, task.spent()));
         } else if (!task.legacy()) {
@@ -2021,10 +2049,10 @@ public final class DollEditorScreen extends Screen {
                     lines.add(liveText("sensor_estimate", p.queryCount(), p.maxRadius(), p.queryPrice()));
                     if (!running && moves.size() < document.moveCards()) lines.add(liveText("sensor_pending"));
                 }
-                lines.add(liveText("route", task.total()));
+                lines.add(liveText(!running && document.conditional() ? "max_steps" : "route", !running ? document.workCards() : task.total()));
                 for (var move : moves) {
                     var target = move.target();
-                    int number = document.stepOf(move.nodeId());
+                    int number = running && routeGraph != null ? routeGraph.stepOf(move.nodeId()) : document.stepOf(move.nodeId());
                     if (number <= 0) number = 0;
                     lines.add(String.format(Locale.ROOT, "%02d   %s", number, target.coordinates()));
                     if (!target.dimension().equals(connection.opened.dimension())) lines.add(liveText("other_target", number, DollGraphEditor.dimensionName(target.dimension())));

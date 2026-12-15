@@ -4,6 +4,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 import com.bitsson.gensokyou.ritual.doll.DollValue;
+import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
+import com.bitsson.gensokyou.ritual.doll.DollOperations;
 import com.bitsson.gensokyou.ritual.doll.DollVariables;
 
 import java.util.ArrayList;
@@ -16,6 +18,7 @@ final class DollFlowPreview {
     private static final int W = DollTerminalViewport.WIDTH - 2 * X, H = DollTerminalViewport.HEIGHT - 2 * Y;
     private final DollTerminalTasks.Task task;
     private final DollGraph graph;
+    private final DollTaskGraph document;
     private final List<String> order;
     private record Path(String type, List<DollGraph.Point> points) { }
     private final List<Path> paths = new ArrayList<>();
@@ -26,6 +29,7 @@ final class DollFlowPreview {
     DollFlowPreview(DollTerminalTasks.Task task, String source) {
         this.task = task;
         graph = DollGraph.read(source);
+        document = graph.document();
         order = graph.steps();
         double left = Double.POSITIVE_INFINITY, top = left, right = -left, bottom = right;
         for (var node : graph.nodes) {
@@ -77,6 +81,42 @@ final class DollFlowPreview {
         zoom = next;
     }
 
+    /** Preserve legible branch names at fit-to-canvas zoom. Full parameter rows return on zoom-in. */
+    private void overview(GuiGraphics g, Font font, DollTerminalArt art, DollGraph.Node node, int w, int h) {
+        var def = node.definition();
+        int x = (int) node.x, y = (int) node.y;
+        if (def.endpoint()) art.draw(g, node.kind, x, y, w, h);
+        else art.sliced(g, def.value() ? "card-value" : "card-action-rim", x, y, w, h);
+        String caption = DollGraphEditor.title(node.kind);
+        String sub = "";
+        if (def.variable() || node.kind.equals(DollVariables.SET)) {
+            var d = def.variable() ? graph.declaration(node) : graph.targetDeclaration(node);
+            if (d != null) sub = d.name();
+        } else if (node.kind.equals(DollOperations.COMPARE)) sub = DollVariableDialog.tr("op." + node.value("op"));
+        if (def.paired()) {
+            boolean test = document.condition(node.id);
+            for (int i = 0; i < 2; i++) {
+                String side = DollGraphEditor.branchLabel(i == 0 ? "yes" : "no");
+                int middle = x + (i == 0 ? 66 : 155);
+                if (test) center(g, font, Integer.toString(document.program().sidePrice(node.id, i == 0)),
+                        middle, y + 87, 80, 0xff654325);
+                center(g, font, side, middle, y + (test ? h - 40 : 32), 84, 0xff754983);
+            }
+            center(g, font, caption, x + w / 2, y + (test ? 54 : 67), w - 42, 0xff654325);
+        } else {
+            center(g, font, caption, x + w / 2, y + h / 2 - (sub.isEmpty() ? 0 : 16), w - 38, 0xff654325);
+            if (!sub.isEmpty()) center(g, font, sub, x + w / 2, y + h / 2 + 17, w - 44, 0xff754983);
+        }
+    }
+
+    private void center(GuiGraphics g, Font font, String text, int x, int y, int room, int ink) {
+        float scale = (float) Math.min(2.6, .92 / zoom);
+        if (font.width(text) * scale > room) text = font.plainSubstrByWidth(text, (int)(room / scale) - font.width("…")) + "…";
+        g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(scale, scale, 1);
+        g.drawString(font, text, -font.width(text) / 2, -font.lineHeight / 2, ink, false);
+        g.pose().popPose();
+    }
+
     void render(GuiGraphics g, Font font, DollTerminalArt art) {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
@@ -94,7 +134,9 @@ final class DollFlowPreview {
             var def = node.definition();
             int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) DollGraph.height(node);
             String name = DollGraphEditor.title(node.kind);
-            if (def.endpoint()) {
+            if (zoom < .72 && document != null && document.conditional()) {
+                overview(g, font, art, node, w, h);
+            } else if (def.endpoint()) {
                 art.draw(g, node.kind, x, y, w, h);
                 g.drawString(font, name, x + (w - font.width(name)) / 2 - 3, y + h / 2 - 7, 0xff654325, false);
             } else if (def.variable()) {
@@ -105,6 +147,19 @@ final class DollFlowPreview {
                     g.drawString(font, font.plainSubstrByWidth(d.name() + " · " + DollVariableDialog.type(d.type()), w - 48), x + 24, y + 49, 0xff654325, false);
                     g.drawString(font, font.plainSubstrByWidth(DollVariableDialog.summary(d.initial()), w - 48), x + 24, y + 75, 0xff754983, false);
                 }
+            } else if (def.paired()) {
+                art.sliced(g, "card-action-rim", x, y, w, h);
+                boolean test = !def.branches().isEmpty();
+                g.drawString(font, name, x + 26, y + (test ? 29 : 52), 0xff654325, false);
+                if (test) {
+                    var p = document.program();
+                    var input = graph.connection(node.id, "test");
+                    var value = input == null ? DollVariableDialog.tr(node.value("test")) : DollGraphEditor.title(graph.node(input.from()).kind);
+                    g.drawString(font, value, x + 26, y + 58, 0xff754983, false);
+                    g.drawString(font, DollGraphEditor.liveText("side_cost", p.sidePrice(node.id, true), p.sidePrice(node.id, false)), x + 26, y + 94, 0xff654325, false);
+                }
+                for (int i = 0; i < 2; i++) g.drawString(font, DollGraphEditor.branchLabel(i == 0 ? "yes" : "no") + " ↓",
+                        x + 55 + i * 77, y + (test ? h - 36 : 23), 0xff654325, false);
             } else if (def.value() || node.kind.equals(DollVariables.SET)) {
                 art.sliced(g, def.value() ? "card-value" : "card-action-rim", x, y, w, h);
                 g.drawString(font, name, x + 22, y + 22, 0xff654325, false);
@@ -130,7 +185,7 @@ final class DollFlowPreview {
             } else {
                 art.sliced(g, "card-action-rim", x, y, w, h);
                 int step = order.indexOf(node.id) + 1;
-                if (step > 0) name = String.format(Locale.ROOT, "%02d  %s", step, name);
+                if (step > 0 && (document == null || !document.conditional())) name = String.format(Locale.ROOT, "%02d  %s", step, name);
                 String value = node.kind.equals("move") && !task.legacy() ? DollFlowPreview.coordinate(graph, node) : node.value("target");
                 if (graph.connection(node.id, "target") != null) value = DollVariableDialog.tr("link") + " · " + value;
                 int mid = y + h / 2 - font.lineHeight / 2;
@@ -145,5 +200,11 @@ final class DollFlowPreview {
         }
         g.disableScissor();
         g.pose().popPose();
+        if (document != null && document.conditional()) {
+            g.pose().pushPose(); g.pose().translate(0, 0, 401);
+            g.drawString(font, DollGraphEditor.liveText("max_steps", document.workCards()) + " · " + DollGraphEditor.liveText("estimate", document.price()),
+                    X + 14, Y + 14, 0xff654325, false);
+            g.pose().popPose();
+        }
     }
 }

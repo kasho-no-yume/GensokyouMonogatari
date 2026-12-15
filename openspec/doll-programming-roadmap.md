@@ -7,7 +7,7 @@
 | ① [数据类型与任务变量](changes/archive/2026-12-15-add-doll-task-variables/proposal.md)（已归档） | [东仓往返](changes/archive/2026-12-15-add-doll-task-variables/interaction.md) | 同一个坐标可供两步移动，派工临时改值，断线恢复各自原值 | [一期 31/31](changes/archive/2026-12-15-add-doll-task-variables/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) |
 | ② [赋值与运算](changes/archive/2026-12-15-add-doll-variable-operations/proposal.md) | [巡航高度](changes/archive/2026-12-15-add-doll-variable-operations/interaction.md) | 同一读取卡先返回 80，赋值后返回 96。暂停和重载保持当前轮 | [二期](changes/archive/2026-12-15-add-doll-variable-operations/tasks.md) |
 | ③ [探知卡](changes/archive/2026-12-15-add-doll-sensors/proposal.md)（已归档） | [就近查箱](changes/archive/2026-12-15-add-doll-sensors/interaction.md) | 读取自身位置和背包，给定范围找箱子，能保存搜索结果并取最近一项 | [三期 13/13](changes/archive/2026-12-15-add-doll-sensors/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-sensors/acceptance.md) |
-| ④ [条件与逻辑](changes/add-doll-conditional-flow/proposal.md) | [有箱去箱，无箱回程](changes/add-doll-conditional-flow/interaction.md) | 空列表安全走另一条路，汇合后只继续一次，日志显示实际选择 | [四期](changes/add-doll-conditional-flow/tasks.md) |
+| ④ [条件与逻辑](changes/add-doll-conditional-flow/proposal.md)（已实施） | [有箱去箱，无箱回程](changes/add-doll-conditional-flow/interaction.md) | 空列表安全走另一条路，汇合后只继续一次，日志显示实际选择 | [四期 13/13](changes/add-doll-conditional-flow/tasks.md) · [验收](changes/add-doll-conditional-flow/acceptance.md) |
 | ⑤ [组合、调用与有界循环](changes/add-doll-subroutines-and-loops/proposal.md) | [巡查整条路线](changes/add-doll-subroutines-and-loops/interaction.md) | 一份子图可多次调用，按列表顺序访问重复路点，重启从原调用原项继续 | [五期](changes/add-doll-subroutines-and-loops/tasks.md) |
 
 ## 如何接续

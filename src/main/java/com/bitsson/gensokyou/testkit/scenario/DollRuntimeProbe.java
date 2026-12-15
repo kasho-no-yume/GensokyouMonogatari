@@ -67,7 +67,7 @@ public final class DollRuntimeProbe {
             String result = switch (PHASE) {
                 case "save" -> save();
                 case "resume" -> resume();
-                case "sensor-save", "sensor-resume" -> sensors();
+                case "sensor-save", "sensor-resume", "condition-save", "condition-resume" -> sensors();
                 case "stress" -> DollArrivalProbe.tick(level);
                 default -> throw new IllegalArgumentException(PHASE);
             };
@@ -109,7 +109,8 @@ public final class DollRuntimeProbe {
     private static String sensors() throws Exception {
         check(ticks < 600, "Sensor round did not complete");
         var center = HOME.above(14);
-        if (PHASE.equals("sensor-save")) {
+        boolean conditional = PHASE.startsWith("condition-");
+        if (PHASE.endsWith("-save")) {
             if (ticks == 1) {
                 check(!Files.exists(checkpoint), "Use a fresh sensor probe world");
                 level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, true);
@@ -117,23 +118,28 @@ public final class DollRuntimeProbe {
                 var player = actor(level, HOME);
                 try {
                     ((RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst())).setHeld(filledDoll());
-                    core.receive(10);
+                    core.receive(conditional ? 9 : 10);
                     level.setBlock(center.west(2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2);
                     check(DollTerminalSessions.open(player, core), "No lease");
                     workshop = ((DollWorkshopState) core.behaviorState()).library().id();
-                    start(core, player, com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(center, 8).toString());
+                    var route = conditional ? com.bitsson.gensokyou.testkit.DollConditionalRoute.choose(center)
+                            : com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(center, 8);
+                    start(core, player, route.toString());
                 } finally { cleanup(player); }
             }
             before = snapshot();
             var job = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
             check(!job.getString("Status").equals("FAILED"), job.getString("Reason"));
             if (job.getInt("Step") != 3) return null;
-            check(job.getInt("Reserved") == 2 && job.getLong("Spent") == 8 && !job.getBoolean("Paid"), "Expected saved readings before departure");
-            check(job.getList("Readings", Tag.TAG_STRING).size() == 3, "Missing sensor records");
+            check(job.getInt("Reserved") == 2 && job.getLong("Spent") == (conditional ? 7 : 8) && !job.getBoolean("Paid"), "Expected saved readings before departure");
+            check(job.getList("Readings", Tag.TAG_STRING).size() == (conditional ? 2 : 3), "Missing sensor records");
+            if (conditional) check(job.getString("Node").equals("found") && DollSource.parse(job.getString("Runtime"))
+                    .getAsJsonArray("decisions").get(0).getAsJsonObject().get("exit").getAsString().equals("yes"), "Expected yes exit");
             level.removeBlock(center.west(2), false);
             level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, false);
             NbtIo.writeCompressed(before, checkpoint);
-            return "3 offline readings, removed nearest chest, spent=8 reserved=2";
+            return conditional ? "choice=yes next=found, removed nearest chest, 2 readings, spent=7 reserved=2"
+                    : "3 offline readings, removed nearest chest, spent=8 reserved=2";
         }
         var job = snapshot().getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
         var original = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
@@ -143,7 +149,12 @@ public final class DollRuntimeProbe {
             check(target.pos().equals(center.west(2)), "Did not reuse removed chest position");
         }
         if (!job.getString("Status").equals("COMPLETED")) return null;
-        check(job.getLong("Spent") == 10 && job.getInt("Reserved") == 0, "Duplicate sensor charge");
+        check(job.getLong("Spent") == (conditional ? 9 : 10) && job.getInt("Reserved") == 0, "Duplicate sensor charge");
+        if (conditional) {
+            check(DollSource.parse(job.getString("Runtime")).get("decisions").equals(
+                    DollSource.parse(original.getString("Runtime")).get("decisions")), "Decision changed on resume");
+            return "choice=yes, arrived at removed chest, 2 readings, spent=9 reserved=0";
+        }
         return "reused original target, 3 readings retained, returned to departure cell, spent=10 reserved=0";
     }
 

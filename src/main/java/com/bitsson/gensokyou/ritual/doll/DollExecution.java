@@ -29,7 +29,10 @@ final class DollExecution {
     final int version;
     final String graph, inputs;
     final DollTaskGraph document;
-    final List<DollOperations.Step> steps;
+    // Committed choices prune the unused lanes. The prefix through step is always in occurrence order.
+    List<DollOperations.Step> steps;
+    final List<DollOperations.Decision> decisions = new ArrayList<>();
+    private final Map<String, Boolean> choices = new LinkedHashMap<>();
     final Map<String, DollValue> initial;
     final boolean shift;
     Status status = Status.QUEUED;
@@ -70,26 +73,31 @@ final class DollExecution {
 
     String currentNode() { return steps.get(step).node(); }
     boolean assignment() { return steps.get(step).assignment(); }
+    boolean condition() { return document.condition(currentNode()); }
+    int total() { return document.conditional() ? document.program().flow().bound(choices, id -> 1) : steps.size(); }
 
     int remainingPrice() {
-        int price = steps.size() - step - (paid ? 1 : 0);
-        if (document.operations()) for (int i = step; i < steps.size(); i++) {
+        if (!document.operations()) return steps.size() - step - (paid ? 1 : 0);
+        var remaining = new java.util.HashMap<String, Integer>();
+        for (int i = step; i < steps.size(); i++) {
+            int price = i == step && paid ? 0 : 1;
             for (var query : document.program().queries(steps.get(i)).entrySet())
-                if (readings.get(i + 1, query.getKey()) == null) price += query.getValue();
+                if (readings.get(i + 1, query.getKey()) == null) price = Math.addExact(price, query.getValue());
+            remaining.put(steps.get(i).node(), price);
         }
-        return price;
+        return document.program().flow().bound(choices, id -> remaining.getOrDefault(id, 0));
     }
 
     /** The target of the current move, whether locked or still resolvable from this round's table. */
     @Nullable DollWorldTarget currentTarget() {
         if (locked != null) return locked;
-        if (assignment()) return null;
-        try { return document.targetAt(step, vars); }
+        if (assignment() || condition()) return null;
+        try { return document.targetAt(document.stepOf(currentNode()) - 1, vars); }
         catch (RuntimeException unavailable) { return null; }
     }
 
     long targetChunk() {
-        var target = locked != null ? locked : document.targetAt(step, vars);
+        var target = locked != null ? locked : document.targetAt(document.stepOf(currentNode()) - 1, vars);
         return new ChunkPos(target.pos()).toLong();
     }
 
@@ -97,6 +105,25 @@ final class DollExecution {
     List<DollTaskGraph.Move> plan() { return document.movement(initial); }
 
     void prepare() { prepare(DollSensors.OFFLINE); }
+
+    boolean decide(DollSensors.Resolver resolver) {
+        var decision = document.program().decide(step + 1, steps.get(step), vars, resolver);
+        charge();
+        select(decision);
+        return advanceStep();
+    }
+
+    private void select(DollOperations.Decision decision) {
+        decisions.add(decision);
+        choices.put(decision.node(), decision.result());
+        steps = document.route(choices);
+    }
+
+    JsonArray decisionsJson() {
+        var list = new JsonArray();
+        decisions.forEach(d -> list.add(d.json()));
+        return list;
+    }
 
     void prepare(DollSensors.Resolver resolver) {
         if (phase != IDLE) return;
@@ -145,6 +172,7 @@ final class DollExecution {
     }
 
     void resetRound() {
+        decisions.clear(); choices.clear(); steps = document.steps();
         vars = new LinkedHashMap<>(initial);
         observations.clear();
         readings.clear();
@@ -189,7 +217,7 @@ final class DollExecution {
         n.putLong("Rounds", rounds);
         n.putLong("Order", order);
         n.putInt("Step", step);
-        n.putInt("Steps", steps.size());
+        n.putInt("Steps", total());
         n.putString("Node", currentNode());
         n.putInt("Reserved", reserved);
         n.putBoolean("Paid", paid);
@@ -210,6 +238,7 @@ final class DollExecution {
         root.addProperty("vars", DollVariables.encodeValues(vars));
         if (locked != null) root.add("locked", locked.json());
         root.addProperty("phase", phase);
+        if (!decisions.isEmpty()) root.add("decisions", decisionsJson());
         if (!observations.isEmpty()) {
             var list = new JsonArray();
             observations.forEach(observation -> list.add(observation.json()));
@@ -243,11 +272,13 @@ final class DollExecution {
         e.retries = n.getInt("Retries");
         e.delay = n.getInt("Delay");
         e.reason = n.getString("Reason");
-        if (n.contains("Steps") && n.getInt("Steps") != e.steps.size()) throw new IllegalArgumentException("Invalid execution");
-        if (e.step < 0 || e.step >= e.steps.size()) throw new IllegalArgumentException("Invalid execution");
-        e.readings.load(n, e);
         e.readRuntime(n.contains("RuntimeData") ? new String(n.getByteArray("RuntimeData"), java.nio.charset.StandardCharsets.UTF_8)
                 : n.getString("Runtime"));
+        if (n.contains("Steps") && n.getInt("Steps") != e.total()) throw new IllegalArgumentException("Invalid execution");
+        if (e.step < 0 || e.step >= e.total()) throw new IllegalArgumentException("Invalid execution");
+        e.readings.load(n, e);
+        if (e.phase == PREPARED && e.assignment()) e.pending = e.document.program().value(e.steps.get(e.step), e.vars,
+                (node, input) -> e.readings.get(e.step + 1, node.id()).value());
         if (!e.currentNode().equals(n.getString("Node")) || e.revision <= 0 || e.attempt <= 0
                 || e.spent < 0 || e.reserved < 0 || e.reserved > e.document.price()
                 || e.doll == null && (e.reserved > 0 || e.paid) || e.doll != null && (e.status.terminal()
@@ -260,7 +291,9 @@ final class DollExecution {
 
     /** Phase-1 saves have no runtime frame: their values are still the launch snapshot. */
     private void readRuntime(String source) {
+        if (step < 0 || step >= document.workCards()) throw new IllegalArgumentException("Invalid execution");
         if (source.isEmpty()) {
+            if (document.conditional()) throw new IllegalArgumentException("Invalid execution");
             vars = new LinkedHashMap<>(initial);
             phase = IDLE;
             if (paid && !assignment()) {
@@ -274,6 +307,7 @@ final class DollExecution {
         catch (RuntimeException invalid) { throw new IllegalArgumentException("Invalid execution"); }
         if (!root.has("vars") || !root.get("vars").isJsonPrimitive() || !root.getAsJsonPrimitive("vars").isString())
             throw new IllegalArgumentException("Invalid execution");
+        if (document.conditional()) readDecisions(root);
         var stored = document.variables().readValues(root.get("vars").getAsString(), false);
         vars = new LinkedHashMap<>(initial);
         for (var d : document.variables().declarations()) if (stored.containsKey(d.id())) vars.put(d.id(), stored.get(d.id()));
@@ -300,7 +334,26 @@ final class DollExecution {
                         ref, declaration.name(), before, after));
             }
         }
-        if (phase == PREPARED && assignment()) pending = document.program().value(steps.get(step), vars,
-                (node, input) -> readings.get(step + 1, node.id()).value());
+    }
+
+    /** Rebuild only from committed exits. Neither the expression nor the world is consulted on load. */
+    private void readDecisions(JsonObject root) {
+        var list = root.has("decisions") ? root.getAsJsonArray("decisions") : new JsonArray();
+        int completed = step + (status == Status.COMPLETED ? 1 : 0);
+        for (int i = 0; i < completed; i++) {
+            if (i >= steps.size()) throw new IllegalArgumentException("Invalid path");
+            String id = steps.get(i).node();
+            if (!document.condition(id)) continue;
+            if (decisions.size() >= list.size()) throw new IllegalArgumentException("Missing decision");
+            var entry = list.get(decisions.size()).getAsJsonObject();
+            if (entry.get("step").getAsInt() != i + 1 || !id.equals(DollValue.string(entry.get("node")))
+                    || !(entry.get("result") instanceof com.google.gson.JsonPrimitive flag) || !flag.isBoolean()
+                    || !(flag.getAsBoolean() ? "yes" : "no").equals(DollValue.string(entry.get("exit"))))
+                throw new IllegalArgumentException("Invalid decision");
+            var skipped = entry.getAsJsonArray("shortCircuits").asList().stream().map(DollValue::string).toList();
+            select(new DollOperations.Decision(i + 1, id, flag.getAsBoolean(), DollValue.string(entry.get("comparison")), skipped));
+        }
+        if (list.size() != decisions.size() || status == Status.COMPLETED && steps.size() != completed)
+            throw new IllegalArgumentException("Invalid path");
     }
 }

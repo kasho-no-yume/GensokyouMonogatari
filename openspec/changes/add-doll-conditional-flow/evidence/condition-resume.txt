@@ -1,0 +1,2 @@
+choice=yes, arrived at removed chest, 2 readings, spent=9 reserved=0
+PASS condition-resume ticks=166

@@ -95,6 +95,123 @@ class DollSensorsTest {
         return root;
     }
 
+    @Test void conditionPersistsAcrossChangesAndNewRoundCanChooseEmpty() {
+        var root = com.bitsson.gensokyou.testkit.DollConditionalRoute.choose(CENTER);
+        root.addProperty("mode", "shift");
+        world.chests.addAll(List.of(CENTER.east(2), CENTER.west(2)));
+        start(root, Vec3.atCenterOf(CENTER), 18);
+        tick(); tick(); reload(); assertEquals("choice", job().currentNode());
+        tick(); command("pause"); world.chests.clear(); reload();
+        assertEquals("found", job().currentNode()); assertEquals(7, job().spent); assertEquals(2, job().reserved);
+        assertEquals("2 > 0", job().decisions.getFirst().comparison());
+        var stored = job().save(); stored.putString("Runtime", stored.getString("Runtime").replace("\"yes\"", "\"no\""));
+        assertThrows(IllegalArgumentException.class, () -> DollExecution.load(stored));
+        command("continue"); tick(); reload();
+        assertEquals(CENTER.west(2), job().locked.pos()); assertEquals(1, world.scans);
+        for (int i = 0; i < 60 && job().rounds == 0; i++) tick();
+        assertEquals(1, job().rounds); assertTrue(job().decisions.isEmpty());
+        tick(); tick(); tick(); reload(); assertEquals("empty", job().currentNode());
+        assertEquals("0 > 0", job().decisions.getFirst().comparison());
+        for (int i = 0; i < 60 && job().rounds == 1; i++) tick();
+        assertEquals(2, job().rounds); assertEquals(2, world.scans); assertEquals(18, job().spent);
+    }
+
+    @Test void shortCircuitRefundsQueryAndUnchosenMovesOnce() {
+        var root = DollConditionalTest.fork(false);
+        node(root, "left", "move", 0, 0).add("target", DollVariableRoute.position(9, 70, 8));
+        data(root, "if", "yes", "merge", "yes", "flow"); data(root, "if", "no", "left", "in", "flow");
+        data(root, "left", "next", "merge", "no", "flow");
+        var search = node(root, "search", "sensor_chests", 0, 0);
+        search.addProperty("radius", 4); search.addProperty("limit", 8);
+        var cmp = node(root, "cmp", "op_compare", 0, 0);
+        cmp.addProperty("type", "list<position>"); cmp.addProperty("op", "eq"); cmp.add("b", new com.google.gson.JsonArray());
+        node(root, "guard", "op_or", 0, 0).addProperty("a", true);
+        data(root, "search", "value", "cmp", "a", "list<position>");
+        data(root, "cmp", "value", "guard", "b", "boolean"); data(root, "guard", "value", "if", "test", "boolean");
+        world.loaded = false;
+        start(root, Vec3.atCenterOf(CENTER), 6); tick(); reload();
+        assertEquals(6, job().document.price()); assertEquals(1, job().spent); assertEquals(1, job().reserved);
+        assertEquals(4, workshop.balance()); assertEquals(0, world.scans); assertEquals(0, job().readings.size());
+        assertEquals(List.of("guard"), job().decisions.getFirst().shortCircuits());
+        command("stop"); reload(); assertEquals(5, workshop.balance());
+        values(root, "guard").addProperty("a", false);
+        start(root, Vec3.atCenterOf(CENTER), 6); tick(); reload();
+        assertEquals("sensor_unloaded:if:search", job().reason); assertTrue(job().decisions.isEmpty());
+        world.loaded = true; command("retry"); tick(); reload();
+        assertEquals(4, job().spent); assertEquals(1, job().decisions.size()); assertEquals(1, job().readings.size());
+    }
+
+    @Test void nestedDecisionAndOneSidedWriteAreVisibleAfterBothMerges() {
+        var root = DollConditionalTest.fork(true);
+        var d = node(root, "dest", "declare_variable", 0, 0);
+        d.addProperty("name", "destination"); d.addProperty("type", "position"); d.addProperty("parameter", false);
+        d.add("initial", DollVariableRoute.position(10, 70, 8));
+        var inner = node(root, "inner", "condition", 0, 0); inner.addProperty("pair", "join"); inner.addProperty("test", false);
+        node(root, "join", "merge", 0, 0).addProperty("pair", "inner");
+        var set = node(root, "set", "set_variable", 0, 0); set.addProperty("ref", "dest");
+        set.add("value", DollVariableRoute.position(6, 70, 8));
+        node(root, "read", "read_variable", 0, 0).addProperty("ref", "dest");
+        data(root, "read", "value", "home", "target", "position");
+        data(root, "if", "yes", "inner", "in", "flow"); data(root, "if", "no", "merge", "no", "flow");
+        data(root, "inner", "yes", "join", "yes", "flow"); data(root, "inner", "no", "set", "in", "flow");
+        data(root, "set", "next", "join", "no", "flow"); data(root, "join", "next", "merge", "yes", "flow");
+        start(root, Vec3.atCenterOf(CENTER), 4); tick(); tick(); reload(); tick();
+        assertEquals(CENTER.west(2), job().locked.pos()); assertEquals(2, job().decisions.size());
+        command("stop"); values(root, "if").addProperty("test", false);
+        start(root, Vec3.atCenterOf(CENTER), 4); tick(); reload(); tick();
+        assertEquals(CENTER.east(2), job().locked.pos()); assertEquals(1, job().decisions.size());
+        assertEquals(2, job().spent); assertTrue(job().observations.isEmpty());
+    }
+
+    @Test void partialConditionSamplesSurviveFailureAndSuccessfulRetry() {
+        var root = DollConditionalTest.fork(true);
+        data(root, "if", "yes", "merge", "yes", "flow"); data(root, "if", "no", "merge", "no", "flow");
+        node(root, "self", "sensor_self", 0, 0);
+        var search = node(root, "search", "sensor_chests", 0, 0); search.addProperty("radius", 4); search.addProperty("limit", 1);
+        data(root, "self", "value", "search", "center", "position");
+        var cmp = node(root, "cmp", "op_compare", 0, 0);
+        cmp.addProperty("type", "list<position>"); cmp.addProperty("op", "eq"); cmp.add("b", new com.google.gson.JsonArray());
+        data(root, "search", "value", "cmp", "a", "list<position>"); data(root, "cmp", "value", "if", "test", "boolean");
+        world.loaded = false;
+        start(root, Vec3.atCenterOf(CENTER), 6); tick(); reload();
+        assertEquals("sensor_unloaded:if:search", job().reason);
+        assertEquals(1, job().spent); assertEquals(5, workshop.balance());
+        assertEquals(1, job().readings.size()); assertTrue(job().decisions.isEmpty());
+        world.loaded = true; command("retry"); reload(); tick(); reload();
+        assertTrue(job().decisions.getFirst().result()); assertEquals(1, job().decisions.size());
+        assertEquals(2, job().readings.size()); assertEquals(5, job().spent); assertEquals(1, job().reserved);
+    }
+
+    @Test void failedDownstreamStepRetriesWithoutReconsideringTheCondition() {
+        var root = DollConditionalTest.fork(true);
+        data(root, "if", "yes", "merge", "yes", "flow"); data(root, "if", "no", "merge", "no", "flow");
+        var test = node(root, "cmp", "op_compare", 0, 0);
+        test.addProperty("type", "position"); test.addProperty("op", "eq"); test.add("b", DollVariableRoute.position(8, 70, 8));
+        node(root, "self", "sensor_self", 0, 0);
+        data(root, "self", "value", "cmp", "a", "position"); data(root, "cmp", "value", "if", "test", "boolean");
+        var search = node(root, "search", "sensor_chests", 0, 0); search.addProperty("radius", 4); search.addProperty("limit", 1);
+        var get = node(root, "nearest", "op_list_get", 0, 0); get.addProperty("element", "position"); get.addProperty("index", 1);
+        data(root, "search", "value", "nearest", "list", "list<position>"); data(root, "nearest", "value", "home", "target", "position");
+        world.loaded = false;
+        start(root, Vec3.atCenterOf(CENTER), 6); tick(); tick(); reload();
+        assertEquals(Status.FAILED, job().status); assertEquals(2, job().spent); assertEquals(4, workshop.balance());
+        world.loaded = true; world.chests.add(CENTER.east(2)); command("retry"); tick(); reload();
+        assertTrue(job().decisions.getFirst().result()); assertEquals(1, job().decisions.size());
+        assertEquals(2, job().readings.size()); assertEquals(6, job().spent); assertEquals(CENTER.east(2), job().locked.pos());
+    }
+
+    @Test void mostExpensiveSideAndContinuationAreCountedOnce() {
+        var root = DollConditionalTest.fork(false);
+        for (var id : List.of("a", "b", "c")) node(root, id, "move", 0, 0).add("target", DollVariableRoute.position(1, 64, 0));
+        data(root, "if", "yes", "a", "in", "flow"); flow(root, "a", "b");
+        data(root, "b", "next", "merge", "yes", "flow"); data(root, "if", "no", "c", "in", "flow");
+        data(root, "c", "next", "merge", "no", "flow");
+        start(root, Vec3.ZERO, 4); tick(); reload();
+        assertEquals(4, job().document.price()); assertEquals(3, job().total()); assertEquals(1, workshop.balance());
+        for (int i = 0; i < 300 && job().status != Status.COMPLETED; i++) tick();
+        reload(); assertEquals(Status.COMPLETED, job().status); assertEquals(3, job().spent); assertEquals(1, workshop.balance());
+    }
+
     @Test void offlinePreviewAndOldVersions() {
         var root = DollSensorRoute.nearby(null, 8);
         node(root, "unused", DollSensors.WORKSHOP, 0, 0);

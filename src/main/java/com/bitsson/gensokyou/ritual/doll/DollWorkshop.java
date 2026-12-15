@@ -197,7 +197,7 @@ public final class DollWorkshop {
         if (version != definition.version() || expected != (e == null ? 0 : e.revision)) throw new IllegalArgumentException("conflict");
         if ((op.equals("start") || op.equals("start_inputs")) && (e == null || e.status.terminal())) {
             e = new DollExecution(UUID.randomUUID(), task, actor, version, definition.graph(), inputs, false);
-            if (e.steps.size() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
+            if (e.total() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
             e.preflight().forEach(validate);
             jobs.put(task, e);
             e.order = ++queueSequence;
@@ -299,10 +299,18 @@ public final class DollWorkshop {
             if (e.status == Status.BACKOFF && --e.delay > 0) return;
             try {
                 if (e.status == Status.WAITING_READING) { e.status = Status.RUNNING; e.reason = ""; }
-                if (e.phase == DollExecution.IDLE) e.prepare((node, input) -> e.readings.read(e, this, d, world, node, input));
+                DollSensors.Resolver resolver = (node, input) -> e.readings.read(e, this, d, world, node, input);
+                if (e.condition()) {
+                    if (!e.decide(resolver)) { finishRound(e, d); return; }
+                    releaseSurplus(e);
+                    world.hover(d);
+                    return;
+                }
+                if (e.phase == DollExecution.IDLE) e.prepare(resolver);
                 if (e.assignment() && e.phase == DollExecution.PREPARED) {
                     boolean sampled = !e.document.program().queries(e.steps.get(e.step)).isEmpty();
                     if (!e.commitAssignment()) { finishRound(e, d); return; }
+                    if (sampled) releaseSurplus(e);
                     if (sampled) { world.hover(d); return; }
                     continue;
                 }
@@ -360,7 +368,15 @@ public final class DollWorkshop {
         }
     }
 
+    private void releaseSurplus(DollExecution e) {
+        int next = e.remainingPrice();
+        if (next > e.reserved) throw new IllegalStateException("Missing reservation");
+        returnPower(e.reserved - next);
+        e.reserved = next;
+    }
+
     private void finishRound(DollExecution e, DollDeployment d) {
+        refund(e);
         e.rounds++;
         e.doll = null;
         d.recall();
@@ -400,8 +416,10 @@ public final class DollWorkshop {
                 entry.remove("Doll");
                 entry.putInt("Reserved", 0);
                 entry.putBoolean("Paid", false);
-                entry.remove("RuntimeData");
-                entry.putString("Runtime", e.interruptedRuntime());
+                if (!e.document.conditional()) {
+                    entry.remove("RuntimeData");
+                    entry.putString("Runtime", e.interruptedRuntime());
+                }
                 for (String key : List.of("LoadingTicks", "Retries", "Delay")) entry.remove(key);
             }
             list.add(entry);

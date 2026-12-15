@@ -16,12 +16,17 @@ import java.util.function.Predicate;
 
 /** Immutable, typed data. An absent initial field is the only unfilled value. */
 public sealed interface DollValue {
-    List<String> SCALARS = List.of("number", "string", "position", "item_type", "item");
+    List<String> SCALARS = List.of("number", "string", "position", "item_type", "item", "boolean");
     int MAX_ITEMS = 128;
     int MAX_TEXT = 2048;
 
     String type();
     JsonElement json();
+
+    record Bool(boolean value) implements DollValue {
+        public String type() { return "boolean"; }
+        public JsonElement json() { return new JsonPrimitive(value); }
+    }
 
     record Numeric(BigDecimal number) implements DollValue {
         public Numeric {
@@ -126,6 +131,10 @@ public sealed interface DollValue {
     /** History can still display removed registry entries. Live edits and starts check the current registry. */
     static DollValue read(String type, JsonElement raw, boolean live, Predicate<ResourceLocation> dimensions) {
         return switch (type) {
+            case "boolean" -> {
+                if (!(raw instanceof JsonPrimitive p) || !p.isBoolean()) throw new IllegalArgumentException("value_type");
+                yield new Bool(p.getAsBoolean());
+            }
             case "number" -> numeric(raw);
             case "string" -> new Text(string(raw));
             case "position" -> {

@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.client.screen;
 
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
+import com.bitsson.gensokyou.ritual.doll.DollTaskLibrary;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollVariables;
 import com.bitsson.gensokyou.testkit.DollOperationRoute;
@@ -10,10 +11,102 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DollGraphTest {
+    @Test void fullSizeConditionalDefinitionCanBeReplayedAndCopiedWithoutGrowing() {
+        var root = com.bitsson.gensokyou.testkit.DollConditionalRoute.choose(null);
+        var notes = DollVariableRoute.node(root, "notes", "declare_variable", -104, 0);
+        notes.addProperty("type", "string"); notes.addProperty("name", "Notes");
+        notes.addProperty("parameter", false); notes.addProperty("initial", "");
+        int room = DollTaskGraph.MAX_BYTES - DollTaskGraph.bytes(root.toString());
+        notes.addProperty("initial", "箱".repeat(room / 3) + "x".repeat(room % 3));
+        assertEquals(DollTaskGraph.MAX_BYTES, DollTaskGraph.bytes(root.toString()));
+        var library = new DollTaskLibrary();
+        var created = library.create(UUID.randomUUID(), 0, root.toString(), dim -> true);
+        var restored = new DollTaskLibrary(); restored.load(library.save());
+        var graph = DollGraph.read(restored.find(created.taskId()).graph());
+        assertEquals(DollTaskGraph.MAX_BYTES, DollTaskGraph.bytes(graph.json()));
+        assertTrue(graph.check().issues().isEmpty());
+        assertFalse(graph.node("go").values.has("target"));
+        var data = new JsonObject(); var choices = new JsonArray();
+        choices.add(new com.bitsson.gensokyou.ritual.doll.DollOperations.Decision(3, "choice", false, "0 > 0", List.of()).json());
+        data.add("decisions", choices); data.addProperty("step", 5);
+        graph.readPath(data);
+        assertEquals(List.of("sethome", "setboxes", "choice", "empty", "go"), graph.steps());
+        graph.name = "有箱去箱，无箱返航";
+        var copy = restored.create(UUID.randomUUID(), restored.revision(), graph.json(), dim -> true);
+        assertTrue(copy.success()); assertNotEquals(created.taskId(), copy.taskId());
+        assertEquals(9, DollTaskGraph.stored(restored.find(copy.taskId()).graph(), true).price());
+    }
+
+    @Test void booleanLaunchAndCopiedDefinitionKeepTheirOwnChoiceAndBackup() {
+        var graph = DollGraph.read(DollVariableRoute.graph(1, false).toString());
+        var condition = graph.place("condition", 0, 0, graph.edges.stream().filter(e -> e.from().equals("start")).findFirst().orElseThrow());
+        condition.values.addProperty("test", false);
+        var yes = graph.edges.stream().filter(e -> e.output().equals("yes")).findFirst().orElseThrow();
+        var move = graph.place("move", 0, 0, yes);
+        move.values.add("target", DollVariableRoute.position(3, 70, 4));
+        var declaration = graph.make(DollVariables.DECLARE, 0, 0, "flag");
+        graph.define(new DollVariables.Declaration(declaration.id, "visit", "boolean", true, new DollValue.Bool(true)));
+        var read = graph.make(DollVariables.READ, 0, 0, "visit"); graph.bind(read, "flag");
+        var input = graph.port(condition.id, "test", false);
+        assertEquals("", graph.connect(graph.port("visit", "value", true), input));
+        var count = graph.make("op_list_length", 0, 0, "count"); count.values.add("list", new JsonArray());
+        assertEquals("wire_type", graph.connect(graph.port("count", "value", true), input));
+        assertEquals("visit", graph.connection(condition.id, "test").from());
+        String source = graph.json();
+        var doc = DollTaskGraph.stored(source, true);
+        assertEquals(2, doc.movement(java.util.Map.of()).size());
+        assertEquals(1, doc.movement(doc.variables().overrides("{\"inputs\":[{\"id\":\"flag\",\"value\":false}]}", true)).size());
+        var copy = DollGraph.read(source); copy.name = "Alternative";
+        copy.disconnect(condition.id, "test");
+        assertFalse(copy.node(condition.id).values.get("test").getAsBoolean());
+        assertEquals(1, DollTaskGraph.stored(copy.json(), true).movement(java.util.Map.of()).size());
+        assertEquals(source, graph.json()); assertEquals(7, copy.version);
+    }
+
+    @Test void pairInsertionKeepsTheOtherSideAndDeleteUndoRestoresAllLinks() {
+        var graph = DollGraph.read(DollVariableRoute.graph(1, false).toString());
+        String old = graph.json();
+        var condition = graph.place("condition", 0, 0, graph.edges.stream().filter(e -> e.from().equals("start")).findFirst().orElseThrow());
+        var merge = graph.node(condition.value("pair"));
+        assertEquals(7, graph.version); assertEquals(condition.id, merge.value("pair"));
+        condition.values.addProperty("test", false);
+        assertEquals(2, graph.check().cost());
+        var yes = graph.edges.stream().filter(e -> e.output().equals("yes")).findFirst().orElseThrow();
+        var no = graph.edges.stream().filter(e -> e.output().equals("no")).findFirst().orElseThrow();
+        assertNotEquals(graph.port(merge.id, "yes", false).x(), graph.port(merge.id, "no", false).x());
+        var before = graph.json();
+        var move = graph.place("move", 0, 0, yes);
+        move.values.add("target", DollVariableRoute.position(3, 70, 4));
+        assertTrue(graph.edges.contains(no)); assertEquals(3, graph.check().cost());
+        assertEquals(1, graph.document().movement(java.util.Map.of()).size());
+        var inserted = graph.json();
+        graph.delete(merge.id, null);
+        assertNull(graph.node(condition.id)); assertNotNull(graph.node(move.id));
+        graph.undo(); assertEquals(inserted, graph.json());
+        graph.undo(); assertEquals(before, graph.json());
+        graph.undo(); assertEquals(old, graph.json());
+    }
+
+    @Test void actualStepsAndSkippedSideAreSeparateFromTheDefinition() {
+        var graph = DollGraph.read(com.bitsson.gensokyou.testkit.DollConditionalRoute.choose(null).toString());
+        assertEquals(5, graph.check().cost()); assertNull(graph.targetAtStep(graph.node("go")));
+        String definition = graph.json();
+        for (boolean yes : List.of(true, false)) {
+            var data = new JsonObject(); var choices = new JsonArray();
+            choices.add(new com.bitsson.gensokyou.ritual.doll.DollOperations.Decision(3, "choice", yes, "", List.of()).json());
+            data.add("decisions", choices); data.addProperty("step", 5);
+            graph.readPath(data);
+            assertEquals(List.of("sethome", "setboxes", "choice", yes ? "found" : "empty", "go"), graph.steps());
+            assertEquals(java.util.Set.of(yes ? "empty" : "found"), graph.skipped);
+            assertEquals(definition, graph.json());
+        }
+    }
+
     @Test void v4DataLinksSurviveRebindingFailureUndoRedoAndDetachedCopies() {
         var graph = DollGraph.read(DollVariableRoute.graph(3, false).toString());
         assertEquals(3, graph.check().cost()); assertEquals(3, graph.steps().size());
