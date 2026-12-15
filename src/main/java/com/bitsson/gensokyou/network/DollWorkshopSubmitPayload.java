@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.network;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollTerminalSessions;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,7 +33,7 @@ public record DollWorkshopSubmitPayload(UUID session, UUID workshop, UUID reques
         if (definitionVersion != 0) buf.writeVarInt(definitionVersion);
     }
     private static DollWorkshopSubmitPayload read(FriendlyByteBuf buf) {
-        if (buf.readableBytes() > 8400) throw new IllegalArgumentException("packet_size");
+        if (buf.readableBytes() > DollTaskGraph.MAX_DOCUMENT_BYTES + 1024) throw new IllegalArgumentException("packet_size");
         return new DollWorkshopSubmitPayload(buf.readUUID(), buf.readUUID(), buf.readUUID(), buf.readUtf(24),
                 buf.readUUID(), buf.readVarLong(), new String(buf.readByteArray(DollWorkshopStatePayload.MAX_PROGRAM_BYTES), StandardCharsets.UTF_8),
                 buf.isReadable() ? buf.readVarInt() : 0);

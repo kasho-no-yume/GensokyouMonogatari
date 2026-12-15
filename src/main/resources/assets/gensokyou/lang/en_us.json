@@ -45,6 +45,7 @@
   "gui.gensokyou.doll_terminal.live.max_steps": "Up to %s steps",
   "gui.gensokyou.doll_terminal.live.side_cost": "Yes %s   ·   No %s spirit",
   "gensokyou.book.entry.ritual.doll_orchestration_circle.conditions": "Drag a Condition from Flow onto a line. A Merge appears with it. Connect the result of chest list length > 0 to the test.$(br2)On Yes, set the destination to item 1. On No, use your starting position. Move once after the merge. Right-click to find the paired card.$(br2)Each decision costs 1 spirit. Reserve for the costlier path. Review the choice in the run log.",
+  "gensokyou.book.entry.ritual.doll_orchestration_circle.subroutines": "Collect recurring steps into a subroutine: select a work card or contiguous steps and choose Create Subroutine, then review promoted inputs and returns. Edit the subcanvas once and every call in the task sees the change.$(br2)A call card can run Once, Count, Each or While. For Each, bind one single-value input to receive a list and read the current item and index inside. Local variables reset on each entry; task variables stay shared for the round.$(br2)Loops are bounded by their limit. Add named returns in the subcanvas; results become readable only after the call completes. The run record shows the call path, current item and exit reason.",
   "gui.gensokyou.doll_terminal.graph.sensor_group": "Sensors",
   "gui.gensokyou.doll_terminal.graph.node.sensor_self": "Own position",
   "gui.gensokyou.doll_terminal.graph.node.sensor_workshop": "Workshop position",
@@ -2413,5 +2414,12 @@
   "gui.gensokyou.doll_terminal.live.value_format": "Round snapshot needs repair",
   "gui.gensokyou.doll_terminal.live.variable_used": "Readers or assignments still reference this variable; rebind or remove them first",
   "gensokyou.book.entry.ritual.doll_orchestration_circle.operations": "Use Ops for arithmetic, text concatenation, position or item construction and splitting, and list building, length and lookup. Drag Set variable into the flow, choose a target and wire the new value. The assignment commits once when the step is reached; later reads see it while the declaration keeps its initial value.$(br2)Each move and successful assignment costs 1 spirit; pure operations are free with their consuming step. Positions can inherit a base dimension and moves need whole coordinates. List indices start at 1 and duplicates are kept. Hover a reader to see each consuming step's value; the run log shows before and after values.",
-  "gui.gensokyou.doll_terminal.live.assigning": "Setting %s"
+  "gui.gensokyou.doll_terminal.live.assigning": "Setting %s",
+  "gui.gensokyou.doll_terminal.live.call_once": "Once",
+  "gui.gensokyou.doll_terminal.live.call_count": "Count",
+  "gui.gensokyou.doll_terminal.live.call_each": "Each",
+  "gui.gensokyou.doll_terminal.live.call_while": "While",
+  "gui.gensokyou.doll_terminal.live.sub_missing": "Subroutine missing",
+  "gui.gensokyou.doll_terminal.live.element_none": "None",
+  "gui.gensokyou.doll_terminal.live.call_exit": "Subroutine %s ran %s items · %s"
 }

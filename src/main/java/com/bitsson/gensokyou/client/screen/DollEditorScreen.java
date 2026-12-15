@@ -418,8 +418,29 @@ public final class DollEditorScreen extends Screen {
     private static String runLabel(String status) { return liveText("run." + status.toLowerCase(Locale.ROOT)); }
 
     private static String recordSummary(JsonObject data) {
-        return liveText("record_summary", runLabel(data.get("status").getAsString()), data.get("step").getAsInt(),
+        String base = liveText("record_summary", runLabel(data.get("status").getAsString()), data.get("step").getAsInt(),
                 data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong());
+        if (!data.has("frames")) return base;
+        var lines = new ArrayList<String>(); lines.add(base);
+        for (var raw : data.getAsJsonArray("frames")) {
+            var frame = raw.getAsJsonObject();
+            if (!frame.get("active").getAsBoolean() && frame.get("call").getAsString().isEmpty()) continue;
+            String name = frame.get("name").getAsString();
+            String mode = frame.get("mode").getAsString();
+            StringBuilder line = new StringBuilder(name);
+            if (frame.has("total")) line.append(" · ").append(frame.get("iteration").getAsInt()).append("/").append(frame.get("total").getAsInt());
+            else if (mode.equals("while")) line.append(" · ").append(frame.get("iteration").getAsInt()).append("/").append(frame.get("limit").getAsInt());
+            if (frame.has("element")) line.append(" · ").append(frame.get("element").getAsString());
+            line.append(" › #").append(frame.get("step").getAsInt()).append("/").append(frame.get("steps").getAsInt());
+            if (!frame.get("node").getAsString().isEmpty()) line.append(" ").append(frame.get("node").getAsString());
+            lines.add(line.toString());
+        }
+        if (data.has("callLog") && data.getAsJsonArray("callLog").size() > 0) {
+            var logs = data.getAsJsonArray("callLog");
+            var last = logs.get(logs.size() - 1).getAsJsonObject();
+            lines.add(liveText("call_exit", last.get("def").getAsString(), last.get("iterations").getAsInt(), last.get("reason").getAsString()));
+        }
+        return String.join("\n", lines);
     }
 
     private static String sensorSummary(JsonObject data) {

@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.client.screen;
 import com.bitsson.gensokyou.ritual.doll.DollFlow;
 import com.bitsson.gensokyou.ritual.doll.DollOperations;
 import com.bitsson.gensokyou.ritual.doll.DollSensors;
+import com.bitsson.gensokyou.ritual.doll.DollSubroutines;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollVariables;
@@ -15,7 +16,9 @@ import com.google.gson.JsonPrimitive;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ final class DollGraph {
         boolean operation() { return DollOperations.OPERATIONS.contains(kind) || DollOperations.LOGIC.contains(kind); }
         boolean paired() { return kind.equals(DollFlow.CONDITION) || kind.equals(DollFlow.MERGE); }
         boolean sensor() { return DollSensors.KINDS.contains(kind); }
+        boolean call() { return kind.equals(DollSubroutines.CALL); }
         double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : sensor() ? 215 : variable() ? 196
                 : value ? kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.LIST)
                     || kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.POSITION)
@@ -136,6 +140,7 @@ final class DollGraph {
         defineDialog(DollSensors.CHESTS, "搜索箱子", "按距离由近到远", true,
                 List.of(field("center", "中心", "position", null), field("radius", "半径", "number", DollSensors.DEFAULT_RADIUS),
                         field("limit", "取前", "number", DollSensors.DEFAULT_LIMIT)), "value", "坐标列表", "list<position>", List.of());
+        defineDialog(DollSubroutines.CALL, "调用组合", "执行本任务的组合", false, List.of());
     }
     private static Field field(String key, String label, String type, Object initial) {
         return new Field(key, label, type, initial == null ? null : initial instanceof Number n
@@ -164,6 +169,7 @@ final class DollGraph {
         private Number savedX, savedY;
         final JsonObject values;
         JsonObject legacy;
+        int callRows = -1, callOutputs;
         Node(String id, String kind, double x, double y, JsonObject values) { this.id = id; this.kind = kind; this.x = x; this.y = y; this.values = values; }
         private static Number coordinate(double current, Number saved) {
             if (saved != null && saved.doubleValue() == current) return saved;
@@ -187,8 +193,28 @@ final class DollGraph {
     record Check(List<Issue> issues, int cost) { }
     String name = "", mode = "once";
     int version = 2;
-    final List<Node> nodes = new ArrayList<>();
-    final List<Edge> edges = new ArrayList<>();
+    record PortDef(String id, String name, String type) { }
+    static final class Subroutine {
+        final String id;
+        String name;
+        List<PortDef> inputs, outputs;
+        final List<Node> nodes = new ArrayList<>();
+        final List<Edge> edges = new ArrayList<>();
+        Subroutine(String id, String name, List<PortDef> inputs, List<PortDef> outputs) {
+            this.id = id; this.name = name; this.inputs = List.copyOf(inputs); this.outputs = List.copyOf(outputs);
+        }
+        DollSubroutines.Definition definition() {
+            return new DollSubroutines.Definition(id, name,
+                    inputs.stream().map(p -> new DollSubroutines.Port(p.id(), p.name(), p.type())).toList(),
+                    outputs.stream().map(p -> new DollSubroutines.Port(p.id(), p.name(), p.type())).toList());
+        }
+    }
+    final List<Node> rootNodes = new ArrayList<>();
+    final List<Edge> rootEdges = new ArrayList<>();
+    List<Node> nodes = rootNodes;
+    List<Edge> edges = rootEdges;
+    final List<Subroutine> subroutines = new ArrayList<>();
+    String activeSub = "";
     private int serial = 10;
     private final Deque<String> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private String importIssue = "";
@@ -377,8 +403,10 @@ final class DollGraph {
     void update(Node node, JsonObject values) {
         remember();
         if (values.has("element") && values.get("element").getAsString().equals("boolean")) version = DollTaskGraph.CONDITIONAL_VERSION;
+        if (node.kind.equals(DollSubroutines.CALL)) version = Math.max(version, DollTaskGraph.SUBROUTINE_VERSION);
         node.values.keySet().clear();
         values.entrySet().forEach(entry -> node.values.add(entry.getKey(), entry.getValue().deepCopy()));
+        refreshCallCache();
     }
 
     DollTaskGraph document() {
@@ -442,10 +470,18 @@ final class DollGraph {
         return new Issue(step.node(), "server", parts[0], parts.length > 2 ? parts[2] : "");
     }
 
+    @javax.annotation.Nullable Node declarationNode(String id) {
+        var found = node(id);
+        if (found != null) return found;
+        if (activeSubroutine() != null) for (var candidate : rootNodes)
+            if (candidate.kind.equals(DollVariables.DECLARE) && candidate.id.equals(id)) return candidate;
+        return null;
+    }
     DollVariables.Declaration declaration(Node node) {
-        if (node != null && node.kind.equals(DollVariables.READ)) node = node(node.value("ref"));
+        if (node != null && node.kind.equals(DollVariables.READ)) node = declarationNode(node.value("ref"));
+        boolean local = activeSubroutine() != null && node != null && nodes.contains(node);
         return node != null && node.kind.equals(DollVariables.DECLARE)
-                ? DollVariables.Declaration.read(node.id, node.values, false, dim -> true) : null;
+                ? DollVariables.Declaration.read(node.id, node.values, false, dim -> true, local) : null;
     }
 
     DollVariables.Declaration targetDeclaration(Node set) {
@@ -453,7 +489,16 @@ final class DollGraph {
     }
 
     List<DollVariables.Declaration> declarations() {
-        return nodes.stream().filter(n -> n.kind.equals(DollVariables.DECLARE)).map(this::declaration).toList();
+        var result = new ArrayList<DollVariables.Declaration>();
+        for (var n : nodes) if (n.kind.equals(DollVariables.DECLARE)) {
+            var d = declaration(n); if (d != null) result.add(d);
+        }
+        if (activeSubroutine() != null) for (var n : rootNodes) if (n.kind.equals(DollVariables.DECLARE)) {
+            if (result.stream().anyMatch(d -> d.id().equals(n.id))) continue;
+            var d = DollVariables.Declaration.read(n.id, n.values, false, dim -> true, false);
+            if (d != null) result.add(d);
+        }
+        return List.copyOf(result);
     }
 
     DollVariables.Target target(Node move) {
@@ -463,16 +508,33 @@ final class DollGraph {
     }
 
     List<Node> readers(String id) {
-        return nodes.stream().filter(n -> n.kind.equals(DollVariables.READ) && id.equals(n.value("ref"))).toList();
+        return allNodes().stream().filter(n -> n.kind.equals(DollVariables.READ) && id.equals(n.value("ref"))).toList();
     }
 
     List<Node> writers(String id) {
-        return nodes.stream().filter(n -> n.kind.equals(DollVariables.SET) && id.equals(n.value("ref"))).toList();
+        return allNodes().stream().filter(n -> n.kind.equals(DollVariables.SET) && id.equals(n.value("ref"))).toList();
     }
 
     /** Input rows in display order. List construction rows move with their stable ids and edges. */
     List<Row> rows(Node node) {
         var def = node.definition();
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            var spec = callSpec(node);
+            if (spec == null) return List.of();
+            var result = new ArrayList<Row>();
+            var d = definition(spec.defId());
+            for (var entry : spec.inputTypes().entrySet()) {
+                String key = entry.getKey();
+                String label = key;
+                if (key.startsWith("in:")) {
+                    var port = d == null ? null : d.input(key.substring(3));
+                    if (port != null) label = port.name();
+                } else if (key.equals("count")) label = "次数";
+                else if (key.equals("condition")) label = "条件";
+                result.add(new Row(key, label, entry.getValue(), false));
+            }
+            return result;
+        }
         if (node.kind.equals(DollVariables.SET)) {
             var declaration = targetDeclaration(node);
             return List.of(new Row("ref", "目标", declaration == null ? "" : declaration.type(), true),
@@ -511,6 +573,18 @@ final class DollGraph {
     }
 
     String inputType(Node node, String key) {
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            var spec = callSpec(node);
+            return spec == null ? "" : spec.inputType(key);
+        }
+        if (node.kind.equals("start")) return "";
+        if (node.kind.equals("end")) {
+            var sub = activeSubroutine();
+            if (sub == null || !key.startsWith("out:")) return "";
+            var id = key.substring(4);
+            for (var p : sub.outputs) if (p.id().equals(id)) return p.type();
+            return "";
+        }
         if (node.kind.equals(DollOperations.COMPARE)) return node.value("type");
         if (node.definition().sensor()) return DollSensors.input(node.kind, key);
         if (node.kind.equals(DollVariables.SET)) {
@@ -533,6 +607,21 @@ final class DollGraph {
     }
 
     String outputType(Node node, String key) {
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            var spec = callSpec(node);
+            return spec == null ? "" : spec.outputType(key);
+        }
+        if (node.kind.equals("start")) {
+            var sub = activeSubroutine();
+            if (sub == null) return "";
+            if (key.equals("index")) return "number";
+            if (key.startsWith("in:")) {
+                var id = key.substring(3);
+                for (var p : sub.inputs) if (p.id().equals(id)) return p.type();
+            }
+            return "";
+        }
+        if (node.kind.equals("end")) return "";
         if (node.kind.equals(DollVariables.READ)) {
             var declaration = declaration(node);
             return declaration == null ? "" : declaration.type();
@@ -547,6 +636,7 @@ final class DollGraph {
 
     static int rowCount(Node node) {
         var def = node.definition();
+        if (node.kind.equals(DollSubroutines.CALL)) return Math.max(0, node.callRows);
         if (def.sensor()) return Math.max(1, def.fields().size());
         if (def.endpoint()) return 0;
         if (node.kind.equals(DollVariables.SET)) return 2;
@@ -563,9 +653,9 @@ final class DollGraph {
         if (node.kind.equals(DollFlow.MERGE)) return 104;
         if (def.endpoint()) return def.height();
         if (def.variable()) return 120;
-        int rows = rowCount(node), outputs = def.outputs().size();
+        int rows = rowCount(node), outputs = node.kind.equals(DollSubroutines.CALL) ? node.callOutputs : def.outputs().size();
         if (def.value()) return 44 + rows * 33 + outputs * 28 + 8;
-        return 87 + rows * 33 + outputs * 30;
+        return 87 + rows * 33 + outputs * 30 + (outputs > 0 && node.kind.equals(DollSubroutines.CALL) ? 7 : 0);
     }
 
     static double rowY(Node node, int index) {
@@ -585,22 +675,24 @@ final class DollGraph {
             throw new IllegalArgumentException("variable_duplicate");
         for (var reader : readers(node.id)) checkOutputs(reader, declaration.type());
         for (var writer : writers(node.id)) checkWriter(writer, declaration.type(), true);
-        var fields = declaration.fields(); fields.addProperty("name", name);
-        DollVariables.Declaration.read(node.id, fields, true, d -> true);
+        boolean local = activeSubroutine() != null;
+        var fields = new DollVariables.Declaration(declaration.id(), name, declaration.type(),
+                local ? false : declaration.parameter(), declaration.initial(), local).fields();
+        DollVariables.Declaration.read(node.id, fields, true, d -> true, local);
         remember();
-        if (Set.of("boolean", "list<boolean>").contains(declaration.type())) version = DollTaskGraph.CONDITIONAL_VERSION;
+        if (Set.of("boolean", "list<boolean>").contains(declaration.type())) version = Math.max(version, DollTaskGraph.CONDITIONAL_VERSION);
         node.values.keySet().clear(); fields.entrySet().forEach(e -> node.values.add(e.getKey(), e.getValue()));
     }
 
     void bind(Node reader, String id) {
-        var source = node(id);
+        var source = declarationNode(id);
         if (source == null || !source.kind.equals(DollVariables.DECLARE)) throw new IllegalArgumentException("variable_ref");
         checkOutputs(reader, source.value("type"));
         remember(); reader.values.addProperty("ref", id);
     }
 
     void setTarget(Node set, String id) {
-        var source = node(id);
+        var source = declarationNode(id);
         if (set == null || !set.kind.equals(DollVariables.SET) || source == null || !source.kind.equals(DollVariables.DECLARE))
             throw new IllegalArgumentException("variable_ref");
         checkWriter(set, source.value("type"), false);
@@ -639,11 +731,369 @@ final class DollGraph {
         }
     }
 
+    record PortPlan(String id, String name, String type, String source, boolean cloned) { }
+    record ExtractionPreview(String name, List<String> selected, List<PortPlan> inputs, List<PortPlan> outputs,
+                             List<String> conflicts, int oldCost, int newCost) {
+        boolean ok() { return conflicts.isEmpty(); }
+    }
+
+    ExtractionPreview previewExtraction(Set<String> selection) {
+        int oldCost = 0;
+        try { var doc = DollTaskGraph.stored(json(), false);
+            oldCost = activeSubroutine() == null ? doc.price() : (doc.subroutine(activeSub) != null ? doc.subroutine(activeSub).program().price() : doc.price());
+        } catch (RuntimeException ignored) { }
+        var copy = read(json());
+        copy.activeSub = activeSub; copy.syncCanvas();
+        List<PortPlan> inputs = List.of(), outputs = List.of();
+        try {
+            var call = copy.extractSubroutine(selection, "预览组合");
+            var sub = copy.subroutine(call.value("ref"));
+            var planIn = new ArrayList<PortPlan>();
+            for (var p : sub.inputs) planIn.add(new PortPlan(p.id(), p.name(), p.type(), "", false));
+            var planOut = new ArrayList<PortPlan>();
+            for (var p : sub.outputs) planOut.add(new PortPlan(p.id(), p.name(), p.type(), "", false));
+            inputs = List.copyOf(planIn); outputs = List.copyOf(planOut);
+        } catch (IllegalArgumentException conflict) {
+            return new ExtractionPreview("", List.copyOf(selection), List.of(), List.of(),
+                    List.of(conflict.getMessage() == null ? "extract_failed" : conflict.getMessage()), oldCost, oldCost);
+        }
+        int newCost = oldCost;
+        try {
+            var doc = DollTaskGraph.stored(copy.json(), false);
+            newCost = copy.activeSubroutine() == null ? doc.price() : (doc.subroutine(copy.activeSub) != null ? doc.subroutine(copy.activeSub).program().price() : doc.price());
+        } catch (RuntimeException ignored) { }
+        return new ExtractionPreview("", List.copyOf(selection), inputs, outputs, List.of(), oldCost, newCost);
+    }
+
+    Node extractSubroutine(Set<String> selection, String title) {
+        String newName = title == null ? "" : title.strip();
+        if (newName.isEmpty() || DollTaskGraph.bytes(newName) > 128 || newName.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("sub_name");
+        if (subroutines.stream().anyMatch(sub -> sub.name.equals(newName))) throw new IllegalArgumentException("sub_name");
+        if (selection == null || selection.isEmpty()) throw new IllegalArgumentException("extract_empty");
+        var byId = new HashMap<String, Node>();
+        for (var n : nodes) byId.put(n.id, n);
+        for (var id : selection) {
+            var node = byId.get(id);
+            if (node == null) throw new IllegalArgumentException("extract_missing:" + id);
+            if (node.kind.equals("start") || node.kind.equals("end")) throw new IllegalArgumentException("extract_endpoint:" + id);
+            if (node.kind.equals(DollVariables.DECLARE)) throw new IllegalArgumentException("extract_scope:" + id);
+        }
+        var flowKinds = Set.of("move", DollVariables.SET, DollFlow.CONDITION, DollFlow.MERGE, DollSubroutines.CALL);
+        var moved = new java.util.LinkedHashSet<String>(selection);
+        var shared = new HashSet<String>();
+        boolean changed;
+        do {
+            changed = false;
+            for (String id : new ArrayList<>(moved)) {
+                var node = byId.get(id);
+                if (flowKinds.contains(node.kind)) continue;
+                boolean outward = edges.stream().anyMatch(e -> !e.type().equals("flow") && e.from().equals(id) && !moved.contains(e.to()));
+                if (outward) { moved.remove(id); shared.add(id); changed = true; }
+            }
+        } while (changed);
+        var flow = new LinkedHashSet<String>();
+        for (var id : moved) if (flowKinds.contains(byId.get(id).kind)) flow.add(id);
+        if (flow.isEmpty()) throw new IllegalArgumentException("extract_work");
+        // Condition and merge belong to the same region.
+        for (var id : flow) {
+            var node = byId.get(id);
+            if (node.kind.equals(DollFlow.CONDITION) || node.kind.equals(DollFlow.MERGE)) {
+                String pair = node.value("pair");
+                if (!flow.contains(pair)) throw new IllegalArgumentException("extract_half_branch:" + id + ":" + pair);
+            }
+        }
+        var flowIn = new ArrayList<Edge>();
+        var flowOut = new ArrayList<Edge>();
+        for (var e : edges) if (e.type().equals("flow")) {
+            boolean from = flow.contains(e.from()), to = flow.contains(e.to());
+            if (!from && to) flowIn.add(e);
+            if (from && !to) flowOut.add(e);
+        }
+        if (flowIn.size() != 1) throw new IllegalArgumentException("extract_entry:" + flowIn.size());
+        if (flowOut.size() != 1) throw new IllegalArgumentException("extract_exit:" + flowOut.size());
+        var entry = flowIn.getFirst();
+        var exit = flowOut.getFirst();
+        // All flow nodes must be one connected region from entry to exit.
+        var reached = new HashSet<String>();
+        var pending = new ArrayDeque<String>(); pending.add(entry.to());
+        while (!pending.isEmpty()) {
+            String id = pending.remove();
+            if (!reached.add(id)) continue;
+            for (var e : edges) if (e.type().equals("flow") && e.from().equals(id) && flow.contains(e.to())) pending.add(e.to());
+        }
+        if (!reached.equals(flow)) throw new IllegalArgumentException("extract_disconnected:" + entry.to());
+        if (activeSubroutine() != null) {
+            for (var n : flow) {
+                var node = byId.get(n);
+                if (!node.kind.equals(DollVariables.SET)) continue;
+                var decl = declaration(node(node.value("ref")));
+                if (decl != null && decl.local()) throw new IllegalArgumentException("extract_local_scope:" + n);
+            }
+        }
+        var boundaryIn = new ArrayList<Edge>();
+        var boundaryOut = new ArrayList<Edge>();
+        for (var e : edges) if (!e.type().equals("flow")) {
+            boolean from = moved.contains(e.from()), to = moved.contains(e.to());
+            if (!from && to) boundaryIn.add(e);
+            if (from && !to) boundaryOut.add(e);
+        }
+        var subIdBase = subroutines.size() + 1;
+        String newId; int counter = subIdBase;
+        do { newId = "sub" + counter++; } while (subroutine(newId) != null);
+
+        // Classify external sources: clone timing-sensitive expressions or promote pure/stable values.
+        var dataWires = new HashMap<String, List<Edge>>();
+        for (var e : edges) if (!e.type().equals("flow")) dataWires.computeIfAbsent(e.to(), ignored -> new ArrayList<>()).add(e);
+        var writes = new HashSet<String>();
+        for (var id : flow) {
+            var node = byId.get(id);
+            if (node.kind.equals(DollVariables.SET)) writes.add(node.value("ref"));
+        }
+        record SourceGroup(String key, String source, String output, String type, List<Edge> targets,
+                           boolean cloned, Set<String> subtree, boolean read) { }
+        var groups = new LinkedHashMap<String, List<Edge>>();
+        for (var e : boundaryIn) groups.computeIfAbsent(e.from() + "\u0000" + e.output() + "\u0000" + e.type(), ignored -> new ArrayList<>()).add(e);
+        var sourcePlans = new ArrayList<SourceGroup>();
+        for (var entryGroup : groups.entrySet()) {
+            var firstEdge = entryGroup.getValue().getFirst();
+            var sourceNode = byId.get(firstEdge.from());
+            boolean clone = false, hasRead = false;
+            var subtree = new java.util.LinkedHashSet<String>();
+            var stack = new ArrayDeque<String>(); stack.add(firstEdge.from());
+            boolean cloneable = true;
+            while (!stack.isEmpty()) {
+                String id = stack.remove();
+                if (!subtree.add(id)) continue;
+                var node = byId.get(id);
+                if (flowKinds.contains(node.kind) || node.kind.equals("start") || node.kind.equals("end")
+                        || node.kind.equals(DollVariables.DECLARE)) { cloneable = false; continue; }
+                if (DollSensors.KINDS.contains(node.kind)) clone = true;
+                if (node.kind.equals(DollVariables.READ)) hasRead = true;
+                for (var wire : dataWires.getOrDefault(id, List.of())) {
+                    if (moved.contains(wire.from())) { cloneable = false; continue; }
+                    stack.add(wire.from());
+                }
+            }
+            if (!cloneable) { clone = false; hasRead = false; }
+            if (hasRead) {
+                boolean written = false;
+                for (var id : subtree) {
+                    var node = byId.get(id);
+                    if (node.kind.equals(DollVariables.READ) && writes.contains(node.value("ref"))) written = true;
+                }
+                clone = written;
+            }
+            sourcePlans.add(new SourceGroup(entryGroup.getKey(), firstEdge.from(), firstEdge.output(), firstEdge.type(),
+                    entryGroup.getValue(), clone, subtree, hasRead));
+        }
+        var outputsGrouped = new LinkedHashMap<String, List<Edge>>();
+        for (var e : boundaryOut) outputsGrouped.computeIfAbsent(e.from() + "\u0000" + e.output() + "\u0000" + e.type(), ignored -> new ArrayList<>()).add(e);
+
+        remember();
+        String before = json();
+        try {
+            var sub = new Subroutine(newId, newName, List.of(), List.of());
+            var subNodes = new ArrayList<Node>();
+            var subEdges = new ArrayList<Edge>();
+            var inputs = new ArrayList<PortDef>();
+            var outputs = new ArrayList<PortDef>();
+            var usedInputNames = new HashSet<String>(); var usedOutputNames = new HashSet<String>();
+            var usedPortIds = new HashSet<String>();
+            int portCounter = 1;
+            // New subgraph start/end.
+            double minX = nodes.stream().filter(n -> moved.contains(n.id)).mapToDouble(n -> n.x).min().orElse(0);
+            double minY = nodes.stream().filter(n -> moved.contains(n.id)).mapToDouble(n -> n.y).min().orElse(0);
+            double maxY = nodes.stream().filter(n -> moved.contains(n.id)).mapToDouble(n -> n.y + height(n)).max().orElse(100);
+            var startNode = new Node("start", "start", minX + 180, minY - 160, new JsonObject());
+            var endNode = new Node("end", "end", minX + 180, maxY + 120, new JsonObject());
+            subNodes.add(startNode);
+            for (var n : nodes) if (moved.contains(n.id)) subNodes.add(n);
+            var cloneMap = new HashMap<String, String>();
+            var clonedEdgesAdded = new HashSet<String>();
+            var cloneNodes = new ArrayList<Node>();
+            var callValues = new JsonObject();
+            callValues.addProperty("ref", newId); callValues.addProperty("mode", "once");
+            var parentNewEdges = new ArrayList<Edge>();
+            var removedEdges = new HashSet<String>();
+            removedEdges.add(entry.id()); removedEdges.add(exit.id());
+            for (var e : boundaryIn) removedEdges.add(e.id());
+            for (var e : boundaryOut) removedEdges.add(e.id());
+            var callNodeId = "call"; int callN = 1;
+            while (byId.containsKey(callNodeId)) callNodeId = "call" + (++callN);
+            var callNode = new Node(callNodeId, DollSubroutines.CALL, Math.round(minX), Math.round(maxY + 80), callValues);
+            // Promotions and clones for incoming values.
+            for (var plan : sourcePlans) {
+                String sourceText = null;
+                var sourceNode = byId.get(plan.source());
+                if (sourceNode.kind.equals(DollVariables.READ)) {
+                    var decl = declaration(sourceNode);
+                    if (decl != null) sourceText = decl.name();
+                }
+                if (!plan.cloned()) {
+                    String portId; do { portId = "in" + portCounter++; } while (!usedPortIds.add(portId));
+                    String baseName = sourceText;
+                    if (baseName == null || baseName.isBlank()) {
+                        var targetNode = byId.get(plan.targets().getFirst().to());
+                        baseName = "参数";
+                        for (var row : rows(targetNode)) if (row.key().equals(plan.targets().getFirst().input())) { baseName = row.label(); break; }
+                    }
+                    String portName = baseName.strip(); if (portName.isEmpty()) portName = "参数";
+                    int suffix = 2; String unique = portName;
+                    while (!usedInputNames.add(unique)) unique = portName + suffix++;
+                    inputs.add(new PortDef(portId, unique, plan.type()));
+                    parentNewEdges.add(new Edge(newEdgeId(parentNewEdges, "e"), plan.source(), plan.output(), callNodeId,
+                            DollSubroutines.inputKey(portId), plan.type()));
+                    for (var e : plan.targets()) {
+                        subEdges.add(new Edge(newEdgeId(subEdges, "s"), "start", DollSubroutines.inputKey(portId),
+                                e.to(), e.input(), e.type()));
+                        var targetNode = byId.get(e.to());
+                        var raw = targetNode.values.get(e.input());
+                        if (raw != null && !callValues.has(DollSubroutines.inputKey(portId))) {
+                            var backup = manualBackup(targetNode, e.input(), raw, e.type());
+                            if (backup != null) callValues.add(DollSubroutines.inputKey(portId), backup);
+                        }
+                        targetNode.values.remove(e.input());
+                    }
+                } else {
+                    // Clone the pure dependency subtree once into the subroutine; per-step evaluation keeps sampling timing.
+                    var ordered = new java.util.ArrayList<String>();
+                    var visit = new ArrayDeque<String>(); visit.add(plan.source());
+                    var seen = new HashSet<String>();
+                    while (!visit.isEmpty()) {
+                        String id = visit.remove();
+                        if (!seen.add(id)) continue;
+                        ordered.add(id);
+                        for (var wire : dataWires.getOrDefault(id, List.of())) visit.add(wire.from());
+                    }
+                    java.util.Collections.reverse(ordered);
+                    for (var originalId : ordered) {
+                        if (!cloneMap.containsKey(originalId)) {
+                            var original = byId.get(originalId);
+                            String cloneId = "c" + (cloneMap.size() + 1) + "_" + originalId;
+                            while (byId.containsKey(cloneId) || cloneId.length() > 64) cloneId = "c" + (cloneMap.size() + 1) + "_" + cloneMap.size();
+                            cloneMap.put(originalId, cloneId);
+                            var copyNode = new Node(cloneId, original.kind, original.x, original.y, original.values.deepCopy());
+                            copyNode.legacy = original.legacy == null ? null : original.legacy.deepCopy();
+                            cloneNodes.add(copyNode);
+                        }
+                    }
+                    for (var originalId : ordered) {
+                        if (!plan.subtree().contains(originalId)) continue;
+                        var original = byId.get(originalId);
+                        for (var wire : edges) if (!wire.type().equals("flow") && wire.from().equals(originalId)
+                                && cloneMap.containsKey(wire.to()) && plan.subtree().contains(wire.to())
+                                && clonedEdgesAdded.add(wire.id()))
+                            subEdges.add(new Edge(newEdgeId(subEdges, "s"), cloneMap.get(originalId), wire.output(),
+                                    cloneMap.get(wire.to()), wire.input(), wire.type()));
+                    }
+                    String clonedRoot = cloneMap.get(plan.source());
+                    for (var e : plan.targets()) {
+                        subEdges.add(new Edge(newEdgeId(subEdges, "s"), clonedRoot, plan.output(), e.to(), e.input(), e.type()));
+                        byId.get(e.to()).values.remove(e.input());
+                    }
+                }
+            }
+            for (var n : cloneNodes) subNodes.add(n);
+            // Original internal edges.
+            for (var e : edges) if (moved.contains(e.from()) && moved.contains(e.to())) {
+                subEdges.add(e);
+            }
+            // Boundary flow connections.
+            subEdges.add(new Edge(newEdgeId(subEdges, "s"), "start", "next", entry.to(), entry.input(), "flow"));
+            subEdges.add(new Edge(newEdgeId(subEdges, "s"), exit.from(), exit.output(), "end", "in", "flow"));
+            // External outputs become named return ports.
+            for (var groupEntry : outputsGrouped.entrySet()) {
+                var first = groupEntry.getValue().getFirst();
+                String portId; do { portId = "out" + portCounter++; } while (!usedPortIds.add(portId));
+                var sourceNode = byId.get(first.from());
+                String baseName = null;
+                if (sourceNode.kind.equals(DollSubroutines.CALL)) {
+                    var spec = callSpec(sourceNode);
+                    var defn = spec == null ? null : definition(spec.defId());
+                    if (defn != null && first.output().startsWith("out:")) {
+                        var port = defn.output(first.output().substring(4));
+                        if (port != null) baseName = port.name();
+                    }
+                }
+                if (baseName == null) {
+                    var targetNode = byId.get(first.to());
+                    var label = targetNode == null ? "" : targetInputLabel(targetNode, first.input());
+                    baseName = label.isBlank() ? sourceNode.definition().title() + "结果" : label;
+                }
+                String unique = baseName; int suffix = 2;
+                while (!usedOutputNames.add(unique)) unique = baseName + suffix++;
+                outputs.add(new PortDef(portId, unique, first.type()));
+                subEdges.add(new Edge(newEdgeId(subEdges, "s"), first.from(), first.output(), "end",
+                        DollSubroutines.outputKey(portId), first.type()));
+                for (var e : groupEntry.getValue()) {
+                    parentNewEdges.add(new Edge(newEdgeId(parentNewEdges, "e"), callNodeId, DollSubroutines.outputKey(portId),
+                            e.to(), e.input(), e.type()));
+                }
+            }
+            subNodes.add(endNode);
+            sub.inputs = List.copyOf(inputs); sub.outputs = List.copyOf(outputs);
+            sub.nodes.addAll(subNodes); sub.edges.addAll(subEdges);
+            subroutines.add(sub);
+            // Apply parent edits atomically.
+            nodes.removeIf(n -> moved.contains(n.id));
+            edges.removeIf(e -> removedEdges.contains(e.id()) || moved.contains(e.from()) || moved.contains(e.to()));
+            nodes.add(callNode);
+            edges.add(new Edge(newEdgeId(edges, "e"), entry.from(), entry.output(), callNodeId, "in", "flow"));
+            edges.add(new Edge(newEdgeId(edges, "e"), callNodeId, "next", exit.to(), exit.input(), "flow"));
+            edges.addAll(parentNewEdges);
+            version = Math.max(version, DollTaskGraph.SUBROUTINE_VERSION);
+            refreshCallCache(); previewDirty = true; previewDocumentSource = ""; previewDocument = null;
+            try { DollTaskGraph.stored(json(), false); }
+            catch (RuntimeException invalid) { restore(before); throw invalid; }
+            return callNode;
+        } catch (RuntimeException failure) {
+            restore(before);
+            throw failure;
+        }
+    }
+
+    private String newEdgeId(List<Edge> target, String prefix) {
+        int n = Math.max(target.size(), edges.size()) + 1;
+        while (true) {
+            String id = prefix + n;
+            boolean used = false;
+            for (var e : target) if (e.id().equals(id)) { used = true; break; }
+            if (!used) for (var e : edges) if (e.id().equals(id)) { used = true; break; }
+            if (!used) return id;
+            n++;
+        }
+    }
+    private String targetInputLabel(Node node, String key) {
+        for (var row : rows(node)) if (row.key().equals(key)) return row.label();
+        return "";
+    }
+    private static com.google.gson.JsonElement manualBackup(Node node, String key, com.google.gson.JsonElement raw, String type) {
+        try { DollValue.read(type, raw, false, dim -> true); return raw.deepCopy(); }
+        catch (IllegalArgumentException ignored) { }
+        if (node.kind.equals("move") && key.equals("target") && raw instanceof JsonObject target) {
+            try {
+                var address = com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(target);
+                return new DollValue.Position(address.dimension(), DollValue.number(Integer.toString(address.pos().getX())),
+                        DollValue.number(Integer.toString(address.pos().getY())),
+                        DollValue.number(Integer.toString(address.pos().getZ()))).json();
+            } catch (RuntimeException ignored) { }
+        }
+        return null;
+    }
+
     Node node(String id) { return nodes.stream().filter(n -> n.id.equals(id)).findFirst().orElse(null); }
     List<String> steps() {
-        if (actualSteps != null) return actualSteps;
-        if (version >= DollTaskGraph.CONDITIONAL_VERSION && document() != null)
-            return document().steps().stream().map(DollOperations.Step::node).toList();
+        if (actualSteps != null && activeSub.isEmpty()) return actualSteps;
+        if (version >= DollTaskGraph.CONDITIONAL_VERSION && document() != null) {
+            var doc = document();
+            var sub = activeSubroutine();
+            if (sub != null) {
+                var graph = doc.subroutine(sub.id);
+                if (graph != null) return graph.steps().stream().map(DollOperations.Step::node).toList();
+            }
+            return doc.steps().stream().map(DollOperations.Step::node).toList();
+        }
         List<String> ordered = new ArrayList<>();
         nodes.stream().filter(n -> n.kind.equals("start")).findFirst().ifPresent(n -> flowOrder(n.id, new HashSet<>(), ordered));
         return ordered;
@@ -664,7 +1114,8 @@ final class DollGraph {
         JsonObject values = new JsonObject();
         for (Field field : definition.fields()) if (field.initial() != null) values.add(field.key(), field.initial().deepCopy());
         if (version >= 3 && kind.equals("move")) values.addProperty("target", "");
-        if (definition.paired() || DollOperations.LOGIC.contains(kind)) version = DollTaskGraph.CONDITIONAL_VERSION;
+        if (kind.equals(DollSubroutines.CALL)) version = Math.max(version, DollTaskGraph.SUBROUTINE_VERSION);
+        else if (definition.paired() || DollOperations.LOGIC.contains(kind)) version = DollTaskGraph.CONDITIONAL_VERSION;
         else if (definition.sensor()) version = Math.max(version, DollTaskGraph.SENSOR_VERSION);
         else if (definition.operation() || kind.equals(DollVariables.SET)) version = Math.max(version, DollTaskGraph.OPERATIONS_VERSION);
         else if (definition.variable()) version = Math.max(version, DollTaskGraph.VARIABLE_VERSION);
@@ -675,12 +1126,17 @@ final class DollGraph {
         if (kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.APPEND)
                 || kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.LENGTH)
                 || kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.GET)) values.addProperty("element", "number");
-        if (kind.equals(DollVariables.DECLARE)) values = new DollVariables.Declaration("", "", "position", false, null).fields();
+        if (kind.equals(DollSubroutines.CALL)) {
+            values.addProperty("ref", subroutines.isEmpty() ? "" : subroutines.getFirst().id);
+            values.addProperty("mode", "once");
+        }
+        if (kind.equals(DollVariables.DECLARE)) values = new DollVariables.Declaration("", "", "position", false, null,
+                activeSubroutine() != null).fields();
         if (kind.equals(DollVariables.READ)) values.addProperty("ref", "");
         if (id == null) { do { id = "n" + ++serial; } while (node(id) != null); }
         Node node = new Node(id, kind, x, y, values);
         nodes.add(node);
-        previewDirty = true;
+        refreshCallCache(); previewDirty = true;
         return node;
     }
 
@@ -791,47 +1247,102 @@ final class DollGraph {
         if (root.get("serial") instanceof JsonPrimitive serial && serial.isNumber())
             graph.serial = Math.clamp(serial.getAsInt(), 10, Integer.MAX_VALUE - 1000);
         graph.importIssue = string(root, "importIssue", "");
-        for (JsonElement entry : root.getAsJsonArray("nodes")) {
+        if (root.has("subroutines") && root.get("subroutines").isJsonArray()) {
+            for (JsonElement raw : root.getAsJsonArray("subroutines")) {
+                JsonObject entry = raw.getAsJsonObject();
+                String id = entry.get("id").getAsString();
+                if (graph.subroutine(id) != null) throw new IllegalArgumentException("Invalid subroutine");
+                graph.subroutines.add(new Subroutine(id, entry.get("name").getAsString(),
+                        readPorts(entry.getAsJsonArray("inputs")), readPorts(entry.getAsJsonArray("outputs"))));
+            }
+        }
+        readNodes(graph, root.getAsJsonArray("nodes"), graph.nodes);
+        readEdges(root.getAsJsonArray("edges"), graph.edges);
+        if (root.has("subroutines") && root.get("subroutines").isJsonArray()) {
+            int index = 0;
+            for (JsonElement raw : root.getAsJsonArray("subroutines")) {
+                JsonObject entry = raw.getAsJsonObject();
+                var sub = graph.subroutines.get(index++);
+                readNodes(graph, entry.getAsJsonArray("nodes"), sub.nodes);
+                readEdges(entry.getAsJsonArray("edges"), sub.edges);
+            }
+        }
+        graph.refreshCallCache();
+        return graph;
+    }
+    private static List<PortDef> readPorts(JsonArray array) {
+        var result = new ArrayList<PortDef>();
+        for (var raw : array) {
+            var p = raw.getAsJsonObject();
+            result.add(new PortDef(p.get("id").getAsString(), p.get("name").getAsString(), p.get("type").getAsString()));
+        }
+        return List.copyOf(result);
+    }
+    private static void readNodes(DollGraph graph, JsonArray nodes, List<Node> target) {
+        for (JsonElement entry : nodes) {
             JsonObject n = entry.getAsJsonObject(); String kind = n.get("kind").getAsString();
-            if (!DEFINITIONS.containsKey(kind) || graph.nodes.size() >= 4096 || graph.node(n.get("id").getAsString()) != null) throw new IllegalArgumentException("Invalid graph node");
             String id = n.get("id").getAsString();
+            if (!DEFINITIONS.containsKey(kind) || target.size() >= 4096 || target.stream().anyMatch(node -> node.id.equals(id)))
+                throw new IllegalArgumentException("Invalid graph node");
             double x = finite(n.get("x")), y = finite(n.get("y"));
             Node node;
-            if (graph.version == DollTaskGraph.CONDITIONAL_VERSION) {
+            if (graph.version >= DollTaskGraph.CONDITIONAL_VERSION) {
                 // Keep absent manual backups and the original coordinate tokens within the graph byte budget.
                 node = new Node(id, kind, x, y, n.getAsJsonObject("values"));
                 node.savedX = n.get("x").getAsNumber(); node.savedY = n.get("y").getAsNumber();
-                graph.nodes.add(node);
             } else {
-                node = graph.make(kind, x, y, id);
+                node = new Node(id, kind, x, y, new JsonObject());
                 if (n.get("values") instanceof JsonObject values) for (var value : values.entrySet()) node.values.add(value.getKey(), value.getValue().deepCopy());
             }
             if (n.get("legacy") instanceof JsonObject legacy) node.legacy = legacy.deepCopy();
+            target.add(node);
         }
-        for (JsonElement entry : root.getAsJsonArray("edges")) {
+    }
+    private static void readEdges(JsonArray edges, List<Edge> target) {
+        for (JsonElement entry : edges) {
             JsonObject e = entry.getAsJsonObject(); JsonArray from = e.getAsJsonArray("from"), to = e.getAsJsonArray("to");
-            graph.edges.add(new Edge(e.get("id").getAsString(), from.get(0).getAsString(), from.get(1).getAsString(), to.get(0).getAsString(), to.get(1).getAsString(), e.get("type").getAsString()));
+            target.add(new Edge(e.get("id").getAsString(), from.get(0).getAsString(), from.get(1).getAsString(),
+                    to.get(0).getAsString(), to.get(1).getAsString(), e.get("type").getAsString()));
         }
-        return graph;
     }
     private static double finite(JsonElement value) { double number = value.getAsDouble(); if (!Double.isFinite(number)) throw new IllegalArgumentException("Invalid coordinate"); return number; }
     private static String string(JsonObject object, String key, String fallback) { return object.get(key) instanceof JsonPrimitive p ? p.getAsString() : fallback; }
-    String json() {
-        JsonObject root = new JsonObject(); root.addProperty("version", version); root.addProperty("name", name); root.addProperty("mode", mode);
-        boolean v7 = version == DollTaskGraph.CONDITIONAL_VERSION;
-        if (!v7 || serial != 10) root.addProperty("serial", serial);
-        if (!importIssue.isEmpty()) root.addProperty("importIssue", importIssue);
-        JsonArray ns = new JsonArray(), es = new JsonArray();
-        for (Node node : nodes) {
+    private static JsonArray jsonNodes(List<Node> list, boolean preserveCoordinates) {
+        JsonArray ns = new JsonArray();
+        for (Node node : list) {
             JsonObject n = new JsonObject(); n.addProperty("id", node.id); n.addProperty("kind", node.kind);
-            n.addProperty("x", v7 ? Node.coordinate(node.x, node.savedX) : Double.valueOf(node.x));
-            n.addProperty("y", v7 ? Node.coordinate(node.y, node.savedY) : Double.valueOf(node.y));
+            n.addProperty("x", preserveCoordinates ? Node.coordinate(node.x, node.savedX) : Double.valueOf(node.x));
+            n.addProperty("y", preserveCoordinates ? Node.coordinate(node.y, node.savedY) : Double.valueOf(node.y));
             n.add("values", node.values.deepCopy());
             if (node.legacy != null) n.add("legacy", node.legacy.deepCopy());
             ns.add(n);
         }
-        for (Edge edge : edges) { JsonObject e = new JsonObject(); e.addProperty("id", edge.id()); JsonArray from = new JsonArray(), to = new JsonArray(); from.add(edge.from()); from.add(edge.output()); to.add(edge.to()); to.add(edge.input()); e.add("from", from); e.add("to", to); e.addProperty("type", edge.type()); es.add(e); }
-        root.add("nodes", ns); root.add("edges", es); return root.toString();
+        return ns;
+    }
+    private static JsonArray jsonEdges(List<Edge> list) {
+        JsonArray es = new JsonArray();
+        for (Edge edge : list) { JsonObject e = new JsonObject(); e.addProperty("id", edge.id()); JsonArray from = new JsonArray(), to = new JsonArray(); from.add(edge.from()); from.add(edge.output()); to.add(edge.to()); to.add(edge.input()); e.add("from", from); e.add("to", to); e.addProperty("type", edge.type()); es.add(e); }
+        return es;
+    }
+    String json() {
+        JsonObject root = new JsonObject(); root.addProperty("version", version); root.addProperty("name", name); root.addProperty("mode", mode);
+        boolean compact = version >= DollTaskGraph.CONDITIONAL_VERSION;
+        if (!compact || serial != 10) root.addProperty("serial", serial);
+        if (!importIssue.isEmpty()) root.addProperty("importIssue", importIssue);
+        root.add("nodes", jsonNodes(rootNodes, compact)); root.add("edges", jsonEdges(rootEdges));
+        if (version >= DollTaskGraph.SUBROUTINE_VERSION || !subroutines.isEmpty()) {
+            var subs = new JsonArray();
+            for (var sub : subroutines) {
+                var entry = new JsonObject(); entry.addProperty("id", sub.id); entry.addProperty("name", sub.name);
+                var inputs = new JsonArray(); for (var p : sub.inputs) { var o = new JsonObject(); o.addProperty("id", p.id()); o.addProperty("name", p.name()); o.addProperty("type", p.type()); inputs.add(o); }
+                var outputs = new JsonArray(); for (var p : sub.outputs) { var o = new JsonObject(); o.addProperty("id", p.id()); o.addProperty("name", p.name()); o.addProperty("type", p.type()); outputs.add(o); }
+                entry.add("inputs", inputs); entry.add("outputs", outputs);
+                entry.add("nodes", jsonNodes(sub.nodes, compact)); entry.add("edges", jsonEdges(sub.edges));
+                subs.add(entry);
+            }
+            root.add("subroutines", subs);
+        }
+        return root.toString();
     }
     void remember() { undo.push(json()); if (undo.size() > 48) undo.removeLast(); redo.clear(); previewDirty = true; }
     boolean canUndo() { return !undo.isEmpty(); }
@@ -839,12 +1350,100 @@ final class DollGraph {
     void undo() { if (canUndo()) { redo.push(json()); restore(undo.pop()); } }
     void redo() { if (canRedo()) { undo.push(json()); restore(redo.pop()); } }
     void replace(DollGraph next) { remember(); restore(next.json()); }
-    private void restore(String json) { DollGraph graph = read(json); name = graph.name; mode = graph.mode; version = graph.version; serial = graph.serial; importIssue = graph.importIssue; nodes.clear(); nodes.addAll(graph.nodes); edges.clear(); edges.addAll(graph.edges); previewDirty = true; previewDocumentSource = ""; previewDocument = null; }
+    private void restore(String json) {
+        DollGraph graph = read(json);
+        name = graph.name; mode = graph.mode; version = graph.version; serial = graph.serial; importIssue = graph.importIssue;
+        rootNodes.clear(); rootNodes.addAll(graph.rootNodes); rootEdges.clear(); rootEdges.addAll(graph.rootEdges);
+        subroutines.clear(); subroutines.addAll(graph.subroutines);
+        if (!activeSub.isEmpty() && subroutine(activeSub) == null) activeSub = "";
+        syncCanvas();
+        previewDirty = true; previewDocumentSource = ""; previewDocument = null;
+    }
+    Subroutine subroutine(String id) {
+        if (id == null || id.isEmpty()) return null;
+        for (var sub : subroutines) if (sub.id.equals(id)) return sub;
+        return null;
+    }
+    Subroutine activeSubroutine() { return subroutine(activeSub); }
+    void syncCanvas() {
+        var sub = activeSubroutine();
+        if (sub == null) { activeSub = ""; nodes = rootNodes; edges = rootEdges; }
+        else { nodes = sub.nodes; edges = sub.edges; }
+    }
+    boolean openSubroutine(String id) {
+        if (!id.isEmpty() && subroutine(id) == null) return false;
+        activeSub = id; syncCanvas(); clearSelectionState(); previewDirty = true; previewDocumentSource = ""; previewDocument = null;
+        return true;
+    }
+    private void clearSelectionState() { actualSteps = null; choices.clear(); comparisons.clear(); skipped.clear(); shortCircuits.clear(); }
+    Map<String, DollSubroutines.Definition> definitionMap() {
+        var result = new LinkedHashMap<String, DollSubroutines.Definition>();
+        for (var sub : subroutines) result.put(sub.id, sub.definition());
+        return result;
+    }
+    DollSubroutines.Definition definition(String id) {
+        var sub = subroutine(id);
+        return sub == null ? null : sub.definition();
+    }
+    DollSubroutines.CallSpec callSpec(Node node) {
+        if (node == null || !node.kind.equals(DollSubroutines.CALL)) return null;
+        try { return DollSubroutines.spec(new com.bitsson.gensokyou.ritual.doll.DollTaskGraph.Node(node.id, node.kind, node.x, node.y, node.values), definitionMap()); }
+        catch (RuntimeException invalid) { return null; }
+    }
+    private DollSubroutines.CallSpec activeCallSpec(Node node) { return callSpec(node); }
+    void refreshCallCache() {
+        var definitions = definitionMap();
+        for (var node : allNodes()) {
+            if (!node.kind.equals(DollSubroutines.CALL)) continue;
+            try {
+                var spec = DollSubroutines.spec(new com.bitsson.gensokyou.ritual.doll.DollTaskGraph.Node(node.id, node.kind, node.x, node.y, node.values), definitions);
+                node.callRows = spec.inputTypes().size(); node.callOutputs = spec.outputTypes().size();
+            } catch (RuntimeException invalid) { node.callRows = 0; node.callOutputs = 0; }
+        }
+    }
+    private int subOutputCount(Node node) {
+        if (!node.kind.equals(DollSubroutines.CALL)) return node.definition().outputs().size();
+        var spec = callSpec(node);
+        return spec == null ? 0 : spec.outputTypes().size();
+    }
+    private double nodeWidth(Node node, DollGraph.Definition def) { return def.width(); }
     List<Port> ports(Node node) {
         Definition def = node.definition(); List<Port> ports = new ArrayList<>(); double w = def.width(), h = height(node);
+        var sub = activeSubroutine();
+        var startPorts = new ArrayList<Port>(); var endPorts = new ArrayList<Port>(); var callOut = new ArrayList<Port>();
+        if (sub != null && node.kind.equals("start")) {
+            int i = 0;
+            for (var p : sub.inputs) {
+                String type = p.type();
+                startPorts.add(new Port(node.id, DollSubroutines.inputKey(p.id()), true, type, p.name(), node.x + w + 12, node.y + 46 + i * 30));
+                i++;
+            }
+            startPorts.add(new Port(node.id, "index", true, "number", "序号", node.x + w + 12, node.y + 46 + i * 30));
+        }
+        if (sub != null && node.kind.equals("end")) {
+            int i = 0;
+            for (var p : sub.outputs) {
+                endPorts.add(new Port(node.id, DollSubroutines.outputKey(p.id()), false, p.type(), p.name(), node.x + w + 12, node.y + 46 + i * 30));
+                i++;
+            }
+        }
+        if (def.call()) {
+            var spec = callSpec(node);
+            if (spec != null) {
+                int index = 0;
+                for (var entry : spec.outputTypes().entrySet()) {
+                    String portId = entry.getKey().substring(4);
+                    String label = portId;
+                    var defn = definition(spec.defId());
+                    if (defn != null && defn.output(portId) != null) label = defn.output(portId).name();
+                    callOut.add(new Port(node.id, entry.getKey(), true, entry.getValue(), label,
+                            node.x + w + 12, outputY(node, index++)));
+                }
+            }
+        }
         if (node.kind.equals(DollFlow.MERGE)) {
             for (int i = 0; i < 2; i++) ports.add(new Port(node.id, DollFlow.SIDES.get(i), false, "flow", DollFlow.SIDES.get(i), node.x + w * (i + 1) / 3, node.y + 15));
-        } else if (!def.value() && !node.kind.equals("start")) ports.add(new Port(node.id, "in", false, "flow", "", node.x + w * (node.kind.equals("end") ? .483 : .5), node.y + (def.endpoint() ? h * .15 : 15)));
+        } else if (!def.value() && !node.kind.equals("start") && !(sub != null && node.kind.equals("start"))) ports.add(new Port(node.id, "in", false, "flow", "", node.x + w * (node.kind.equals("end") ? .483 : .5), node.y + (def.endpoint() ? h * .15 : 15)));
         if (node.kind.equals("start")) ports.add(new Port(node.id, "next", true, "flow", "", node.x + w * .487, node.y + h * .9));
         else if (!def.endpoint() && !def.value()) {
             if (def.branches().isEmpty()) ports.add(new Port(node.id, "next", true, "flow", "", node.x + w / 2, node.y + h - 17));
@@ -861,13 +1460,216 @@ final class DollGraph {
             ports.add(new Port(node.id, "value", true, d == null ? "" : d.type(), d == null ? "" : d.name(),
                     node.x + w + 12, node.y + 82));
         }
-        for (int i = 0; i < def.outputs().size(); i++) {
-            Output out = def.outputs().get(i);
-            ports.add(new Port(node.id, out.key(), true, outputType(node, out.key()), out.label(),
-                    node.x + w + 12, outputY(node, i)));
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            ports.addAll(callOut);
+        } else if (sub != null && node.kind.equals("start")) {
+            ports.addAll(startPorts);
+        } else {
+            for (int i = 0; i < def.outputs().size(); i++) {
+                Output out = def.outputs().get(i);
+                ports.add(new Port(node.id, out.key(), true, outputType(node, out.key()), out.label(),
+                        node.x + w + 12, outputY(node, i)));
+            }
         }
+        if (sub != null && node.kind.equals("end")) ports.addAll(endPorts);
         return ports;
     }
+    Subroutine createSubroutine(String title, boolean blank) {
+        String name = title == null ? "" : title.strip();
+        if (name.isEmpty() || DollTaskGraph.bytes(name) > 128) throw new IllegalArgumentException("sub_name");
+        if (subroutines.stream().anyMatch(s -> s.name.equals(name))) throw new IllegalArgumentException("sub_name");
+        String id; int n = subroutines.size() + 1;
+        do { id = "sub" + n++; } while (subroutine(id) != null);
+        remember();
+        var sub = new Subroutine(id, name, List.of(), List.of());
+        if (blank) {
+            var start = new Node("start", "start", 280, 30, new JsonObject());
+            var end = new Node("end", "end", 280, 470, new JsonObject());
+            sub.nodes.add(start); sub.nodes.add(end);
+            var edge = new Edge("e1", "start", "next", "end", "in", "flow");
+            sub.edges.add(edge);
+        }
+        subroutines.add(sub);
+        version = Math.max(version, DollTaskGraph.SUBROUTINE_VERSION);
+        refreshCallCache(); previewDirty = true;
+        return sub;
+    }
+
+    void renameSubroutine(String id, String name) {
+        var sub = subroutine(id);
+        if (sub == null) throw new IllegalArgumentException("call_ref");
+        String next = name == null ? "" : name.strip();
+        if (next.isEmpty() || DollTaskGraph.bytes(next) > 128 || next.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("sub_name");
+        for (var other : subroutines) if (other != sub && other.name.equals(next)) throw new IllegalArgumentException("sub_name");
+        remember(); sub.name = next; refreshCallCache(); previewDirty = true;
+    }
+
+    void updateSubroutine(String id, String name, List<PortDef> inputs, List<PortDef> outputs) {
+        var sub = subroutine(id);
+        if (sub == null) throw new IllegalArgumentException("call_ref");
+        if (name != null && !name.equals(sub.name)) renameSubroutine(id, name);
+        validatePorts(sub, inputs, outputs);
+        if (!inputs.equals(sub.inputs) || !outputs.equals(sub.outputs)) {
+            // Reject removals or type changes that would invalidate any call card in this task.
+            for (String graphId : new ArrayList<>(List.of(""))) { }
+            checkSignatureUse(sub, inputs, outputs);
+            remember();
+        }
+        sub.inputs = List.copyOf(inputs); sub.outputs = List.copyOf(outputs);
+        refreshCallCache(); previewDirty = true;
+    }
+
+    private void validatePorts(Subroutine sub, List<PortDef> inputs, List<PortDef> outputs) {
+        for (var direction : List.of(inputs, outputs)) {
+            var ids = new HashSet<String>(); var names = new HashSet<String>();
+            for (var p : direction) {
+                if (!p.id().matches("[A-Za-z0-9_-]{1,24}") || !ids.add(p.id())) throw new IllegalArgumentException("sub_port");
+                String n = p.name() == null ? "" : p.name().strip();
+                if (n.isEmpty() || DollTaskGraph.bytes(n) > 128 || n.chars().anyMatch(Character::isISOControl) || !names.add(n))
+                    throw new IllegalArgumentException("sub_port_name");
+                try { DollValue.element(p.type()); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("sub_port_type"); }
+            }
+        }
+        if (inputs.size() > 32 || outputs.size() > 32) throw new IllegalArgumentException("sub_port");
+    }
+
+    private List<Node> allNodes() {
+        var result = new ArrayList<Node>();
+        result.addAll(rootNodes);
+        for (var sub : subroutines) result.addAll(sub.nodes);
+        return result;
+    }
+
+    private void checkSignatureUse(Subroutine sub, List<PortDef> inputs, List<PortDef> outputs) {
+        var oldMap = new HashMap<String, PortDef>(); sub.inputs.forEach(p -> oldMap.put(p.id(), p));
+        var newMap = new HashMap<String, PortDef>(); inputs.forEach(p -> newMap.put(p.id(), p));
+        var oldOut = new HashMap<String, PortDef>(); sub.outputs.forEach(p -> oldOut.put(p.id(), p));
+        var newOut = new HashMap<String, PortDef>(); outputs.forEach(p -> newOut.put(p.id(), p));
+        for (var node : allNodes()) {
+            if (!node.kind.equals(DollSubroutines.CALL) || !sub.id.equals(node.value("ref"))) continue;
+            String mode = node.value("mode");
+            String element = node.value("element");
+            if (mode.equals(DollSubroutines.EACH)) {
+                var bound = newMap.get(element);
+                if (bound == null || !DollValue.SCALARS.contains(bound.type()))
+                    throw new IllegalArgumentException("call_linked:" + node.id);
+            }
+            for (var entry : oldMap.entrySet()) {
+                var next = newMap.get(entry.getKey());
+                String key = DollSubroutines.inputKey(entry.getKey());
+                boolean wired = edges.stream().anyMatch(e -> e.to().equals(node.id) && e.input().equals(key))
+                        || currentEdgesForNode(node).stream().anyMatch(e -> e.to().equals(node.id) && e.input().equals(key));
+                if (next == null || !next.type().equals(entry.getValue().type())) {
+                    if (wired || node.values.has(key)) throw new IllegalArgumentException("call_linked:" + node.id + ":" + entry.getKey());
+                }
+            }
+            if (mode.equals(DollSubroutines.EACH) && element != null) {
+                var bound = newMap.get(element);
+                if (bound == null || !DollValue.SCALARS.contains(bound.type())) throw new IllegalArgumentException("call_linked:" + node.id);
+            }
+            for (var entry : oldOut.entrySet()) {
+                var next = newOut.get(entry.getKey());
+                String key = DollSubroutines.outputKey(entry.getKey());
+                boolean wired = currentEdgesForNode(node).stream().anyMatch(e -> e.from().equals(node.id) && e.output().equals(key));
+                boolean modeChange = !mode.equals(DollSubroutines.ONCE) && !DollValue.SCALARS.contains(entry.getValue().type());
+                if (next == null || !next.type().equals(entry.getValue().type()) || modeChange) {
+                    if (wired || !mode.equals(DollSubroutines.ONCE)) throw new IllegalArgumentException("call_linked:" + node.id + ":" + entry.getKey());
+                }
+            }
+        }
+    }
+    private List<Edge> currentEdgesForNode(Node node) {
+        var result = new ArrayList<Edge>();
+        for (var e : rootEdges) result.add(e);
+        for (var sub : subroutines) result.addAll(sub.edges);
+        return result;
+    }
+
+    void updateCallSettings(Node node, String ref, String mode, Integer limit, String element) {
+        if (node == null || !node.kind.equals(DollSubroutines.CALL)) throw new IllegalArgumentException("call_ref");
+        if (subroutine(ref) == null) throw new IllegalArgumentException("call_ref");
+        if (!DollSubroutines.MODES.contains(mode)) throw new IllegalArgumentException("call_mode");
+        var values = node.values.deepCopy();
+        values.addProperty("ref", ref); values.addProperty("mode", mode);
+        if (!mode.equals(DollSubroutines.ONCE)) {
+            int value = limit == null ? (node.values.has("limit") ? parseLimit(node.values.get("limit")) : 1) : limit;
+            if (value < 1 || value > DollSubroutines.MAX_ITERATIONS) throw new IllegalArgumentException("call_limit");
+            values.addProperty("limit", value);
+        } else values.remove("limit");
+        var def = definition(ref);
+        if (mode.equals(DollSubroutines.EACH)) {
+            String selected = element == null || element.isBlank()
+                    ? (def.inputs().stream().filter(p -> DollValue.SCALARS.contains(p.type())).findFirst().map(DollSubroutines.Port::id).orElse(""))
+                    : element;
+            var port = def.input(selected);
+            if (port == null || !DollValue.SCALARS.contains(port.type())) throw new IllegalArgumentException("call_element");
+            values.addProperty("element", selected);
+        } else values.remove("element");
+        if (!mode.equals(DollSubroutines.COUNT)) values.remove("count");
+        if (!mode.equals(DollSubroutines.WHILE)) values.remove("condition");
+        var spec = DollSubroutines.spec(new com.bitsson.gensokyou.ritual.doll.DollTaskGraph.Node(node.id, node.kind, node.x, node.y, values), definitionMap());
+        for (var edge : currentEdgesForNode(node)) {
+            if (edge.to().equals(node.id) && !edge.type().equals("flow")) {
+                if (!edge.type().equals(spec.inputType(edge.input())))
+                    throw new IllegalArgumentException("call_mode_conflict:" + node.id + ":" + edge.input());
+            }
+            if (edge.from().equals(node.id) && !edge.type().equals("flow")) {
+                if (!edge.type().equals(spec.outputType(edge.output())))
+                    throw new IllegalArgumentException("call_mode_conflict:" + node.id + ":" + edge.output());
+            }
+        }
+        remember();
+        node.values.keySet().clear();
+        values.entrySet().forEach(entry -> node.values.add(entry.getKey(), entry.getValue().deepCopy()));
+        version = Math.max(version, DollTaskGraph.SUBROUTINE_VERSION);
+        refreshCallCache(); previewDirty = true; previewDocumentSource = ""; previewDocument = null;
+    }
+
+    void renamePort(String subId, boolean output, String portId, String name) {
+        var sub = subroutine(subId);
+        if (sub == null) throw new IllegalArgumentException("call_ref");
+        var list = new ArrayList<PortDef>(output ? sub.outputs : sub.inputs);
+        for (int i = 0; i < list.size(); i++) if (list.get(i).id().equals(portId)) {
+            var p = list.get(i); list.set(i, new PortDef(p.id(), name, p.type()));
+            if (output) updateSubroutine(subId, null, sub.inputs, list); else updateSubroutine(subId, null, list, sub.outputs);
+            return;
+        }
+        throw new IllegalArgumentException("sub_port");
+    }
+
+    void addPort(String subId, boolean output, PortDef port) {
+        var sub = subroutine(subId);
+        if (sub == null) throw new IllegalArgumentException("call_ref");
+        if (output) updateSubroutine(subId, null, sub.inputs, java.util.stream.Stream.concat(sub.outputs.stream(), java.util.stream.Stream.of(port)).toList());
+        else updateSubroutine(subId, null, java.util.stream.Stream.concat(sub.inputs.stream(), java.util.stream.Stream.of(port)).toList(), sub.outputs);
+    }
+
+    void removePort(String subId, boolean output, String portId) {
+        var sub = subroutine(subId);
+        if (sub == null) throw new IllegalArgumentException("call_ref");
+        var inputs = output ? sub.inputs : sub.inputs.stream().filter(p -> !p.id().equals(portId)).toList();
+        var outputs = output ? sub.outputs.stream().filter(p -> !p.id().equals(portId)).toList() : sub.outputs;
+        if (output) updateSubroutine(subId, null, sub.inputs, outputs); else updateSubroutine(subId, null, inputs, sub.outputs);
+    }
+
+    private static int parseLimit(com.google.gson.JsonElement raw) {
+        if (raw instanceof JsonPrimitive p && p.isNumber()) {
+            try { return p.getAsBigDecimal().intValueExact(); } catch (ArithmeticException ignored) { }
+        }
+        return 1;
+    }
+
+    void deleteSubroutine(String id) {
+        var sub = subroutine(id);
+        if (sub == null) return;
+        if (allNodes().stream().anyMatch(n -> n.kind.equals(DollSubroutines.CALL) && id.equals(n.value("ref"))))
+            throw new IllegalArgumentException("sub_used");
+        remember(); subroutines.remove(sub);
+        if (activeSub.equals(id)) { activeSub = ""; syncCanvas(); }
+        refreshCallCache(); previewDirty = true;
+    }
+
     Port port(String id, String key, boolean output) { Node n = node(id); return n == null ? null : ports(n).stream().filter(p -> p.key().equals(key) && p.output() == output).findFirst().orElse(null); }
     Edge connection(String id, String key) { return edges.stream().filter(e -> !e.type().equals("flow") && e.to().equals(id) && e.input().equals(key)).findFirst().orElse(null); }
     String connect(Port first, Port second) {

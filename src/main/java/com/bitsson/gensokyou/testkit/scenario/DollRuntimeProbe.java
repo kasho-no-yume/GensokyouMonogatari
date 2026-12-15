@@ -68,6 +68,7 @@ public final class DollRuntimeProbe {
                 case "save" -> save();
                 case "resume" -> resume();
                 case "sensor-save", "sensor-resume", "condition-save", "condition-resume" -> sensors();
+                case "subroutine-save", "subroutine-resume" -> subroutine();
                 case "stress" -> DollArrivalProbe.tick(level);
                 default -> throw new IllegalArgumentException(PHASE);
             };
@@ -156,6 +157,56 @@ public final class DollRuntimeProbe {
             return "choice=yes, arrived at removed chest, 2 readings, spent=9 reserved=0";
         }
         return "reused original target, 3 readings retained, returned to departure cell, spent=10 reserved=0";
+    }
+
+    private static String subroutine() throws Exception {
+        check(ticks < 1200, "Subroutine probe did not complete");
+        var center = HOME.above(14);
+        var targets = new BlockPos[]{center.west(2), center.east(2), center.west(2)};
+        if (PHASE.endsWith("-save")) {
+            if (ticks == 1) {
+                check(!Files.exists(checkpoint), "Use a fresh subroutine probe world");
+                level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, true);
+                var core = build(level, HOME, 3, Direction.NORTH);
+                var player = actor(level, HOME);
+                try {
+                    ((RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst())).setHeld(filledDoll());
+                    core.receive(7);
+                    check(DollTerminalSessions.open(player, core), "No lease");
+                    workshop = ((DollWorkshopState) core.behaviorState()).library().id();
+                    start(core, player, com.bitsson.gensokyou.testkit.DollSubroutineRoute.loopPatrol(targets).toString());
+                } finally { cleanup(player); }
+            }
+            before = snapshot();
+            var job = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+            check(!job.getString("Status").equals("FAILED"), job.getString("Reason"));
+            var runtime = DollSource.parse(job.getString("Runtime"));
+            var frame = runtime.getAsJsonObject("frame");
+            if (frame == null || frame.get("iter").getAsInt() != 2 || !job.getString("Node").equals("visit")
+                    || !job.getBoolean("Paid")) return null;
+            check(runtime.has("locked") && DollWorldTarget.read(runtime.getAsJsonObject("locked")).pos().equals(targets[1]),
+                    "Second item paused on the wrong target");
+            var stack = runtime.getAsJsonArray("stack");
+            check(stack.size() == 1 && stack.get(0).getAsJsonObject().get("def").getAsString().equals(""),
+                    "Missing root return position");
+            check(job.getLong("Spent") >= 4 && job.getInt("Reserved") > 0, "Unexpected mid-traversal charge");
+            level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, false);
+            NbtIo.writeCompressed(before, checkpoint);
+            return "frame=patrol item=2/3 node=visit target=" + targets[1].toShortString() + " spent=" + job.getLong("Spent")
+                    + " reserved=" + job.getInt("Reserved") + " stack=1";
+        }
+        var job = snapshot().getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+        var original = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+        if (!job.getString("Status").equals("COMPLETED")) return null;
+        check(job.getLong("Spent") == 7 && job.getInt("Reserved") == 0, "Duplicate traversal charge: " + job.getLong("Spent"));
+        var runtime = DollSource.parse(job.getString("Runtime"));
+        var logs = runtime.getAsJsonArray("callLog");
+        check(logs.size() == 1 && logs.get(0).getAsJsonObject().get("iterations").getAsInt() == 3
+                && logs.get(0).getAsJsonObject().get("reason").getAsString().equals("completed"), "Missing call result log");
+        check(DollSource.parse(original.getString("Runtime")).getAsJsonObject("frame").get("iter").getAsInt() == 2,
+                "Checkpoint was not taken in item 2");
+        return "resumed item 2 to target " + targets[1].toShortString() + ", finished item 3 " + targets[2].toShortString()
+                + ", spent=7 reserved=0 call=completed/3";
     }
 
     private static String save() throws Exception {

@@ -60,6 +60,11 @@ public final class DollTerminalGameTests {
         tests.add(test("operations_dispatch_and_record", DollTerminalGameTests::operations));
         tests.add(test("sensor_readings_and_inventory", DollTerminalGameTests::sensors));
         tests.add(test("conditional_return", DollTerminalGameTests::conditionalReturn));
+        tests.add(new TestFunction("dollSubroutines", "gensokyou_doll_terminal:subroutine_patrol_and_record",
+                "gensokyou_doll_terminal:test/migration", 200, 0, true, helper -> {
+                    try { subroutinePatrol(helper); }
+                    catch (Throwable error) { Gensokyou.LOGGER.error("[DOLL-TEST] subroutine_patrol_and_record", error); throw error; }
+                }));
         tests.add(test("permissions_and_stale_instance", DollTerminalGameTests::access));
         tests.add(test("world_targets_inventory_and_start_rejection", DollTerminalGameTests::details));
         for (int tier : new int[]{3, 4, 5}) tests.add(test("logical_slots_and_packet_t" + tier, h -> slots(h, tier)));
@@ -237,6 +242,23 @@ public final class DollTerminalGameTests {
                     "division by zero locates the assignment step: " + receipt(player, q.request()).code());
             h.succeed();
         } finally { cleanup(player); }
+    }
+
+    private static void subroutinePatrol(GameTestHelper h) {
+        var level = h.getLevel(); var core = build(h, 3); var anchor = core.getBlockPos();
+        var player = actor(level, anchor);
+        var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst());
+        stand.setHeld(ModItems.DOLL.get().getDefaultInstance()); core.receive(6);
+        h.assertTrue(DollTerminalSessions.open(player, core), "open");
+        h.assertTrue(DollTerminalSessions.summary(core).get("subroutines").getAsBoolean(), "subroutine capability");
+        var id = start(core, player, com.bitsson.gensokyou.testkit.DollSubroutineRoute.singlePatrol(anchor.above(12)).toString());
+        h.runAfterDelay(80, () -> {
+            var job = execution(core, 0);
+            h.assertValueEqual(job.get("status").getAsString(), "COMPLETED", "subroutine job: " + job);
+            h.assertValueEqual(job.get("spent").getAsInt(), 3, "entry + sub move + root move");
+            h.assertValueEqual(job.get("callDepth").getAsInt(), 0, "root after completion");
+            cleanup(player); h.succeed();
+        });
     }
 
     private static void conditionalReturn(GameTestHelper h) {

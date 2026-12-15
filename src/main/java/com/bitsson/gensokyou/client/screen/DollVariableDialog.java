@@ -95,7 +95,7 @@ final class DollVariableDialog {
             stack.push(new Details(d, graph.actualValue(d.id())));
         } else if (node.kind.equals(DollVariables.READ)) {
             var options = graph.declarations().stream().filter(v -> !v.name().isBlank()).toList();
-            stack.push(new Choices(() -> DollGraphEditor.title(node.kind), () -> options.stream().map(v -> v.name() + " · " + type(v.type())).toList(),
+            stack.push(new Choices(() -> DollGraphEditor.title(node.kind), () -> options.stream().map(v -> v.name() + " · " + type(v.type()) + " · " + (v.local() ? DollGraphEditor.text("scope_local", "组合局部") : DollGraphEditor.text("scope_task", "任务"))).toList(),
                     index -> graph.bind(node, options.get(index).id())));
         } else if (node.kind.equals(DollVariables.DECLARE)) stack.push(new Definition(graph, d));
         else stack.push(new Card(graph, node, false));
@@ -445,7 +445,7 @@ final class DollVariableDialog {
         private void chooseTarget() {
             var options = graph.declarations().stream().filter(d -> !d.name().isBlank()).toList();
             if (options.isEmpty()) { error = tr("first"); return; }
-            stack.push(new Choices(() -> tr("target"), () -> options.stream().map(d -> d.name() + " · " + type(d.type())).toList(),
+            stack.push(new Choices(() -> tr("target"), () -> options.stream().map(d -> d.name() + " · " + type(d.type()) + " · " + (d.local() ? DollGraphEditor.text("scope_local", "组合局部") : DollGraphEditor.text("scope_task", "任务"))).toList(),
                     index -> { graph.setTarget(node, options.get(index).id()); rebuild(); }));
         }
 
@@ -552,7 +552,8 @@ final class DollVariableDialog {
             });
             label(g, tr("initial"), LEFT, 207, 460, MUTED);
             field.draw(g, 229, true);
-            button(g, (parameter ? "✓  " : "○  ") + tr("parameter"), LEFT, 322, 260, parameter, () -> parameter = !parameter);
+            if (graph.activeSubroutine() != null) button(g, DollGraphEditor.text("scope_local", "组合局部"), LEFT, 322, 260, true, () -> { });
+            else button(g, (parameter ? "✓  " : "○  ") + tr("parameter"), LEFT, 322, 260, parameter, () -> parameter = !parameter);
         }
         void apply() {
             if (name.getValue().isBlank()) { focus(name); throw new IllegalArgumentException("variable_name"); }

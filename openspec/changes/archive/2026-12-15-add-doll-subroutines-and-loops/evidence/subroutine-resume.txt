@@ -1,0 +1,2 @@
+resumed item 2 to target 8201, 234, 8199, finished item 3 8197, 234, 8199, spent=7 reserved=0 call=completed/3
+PASS subroutine-resume ticks=53

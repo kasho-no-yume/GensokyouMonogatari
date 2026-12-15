@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * Typed value cards and per-step evaluation. A live resolver is supplied only by the assigned execution.
@@ -73,16 +74,36 @@ public final class DollOperations {
     private final List<Step> steps;
     private final Map<String, Step> work = new LinkedHashMap<>();
     private final Map<String, Map<String, Integer>> queries = new HashMap<>();
+    private final Map<String, Map<String, Integer>> conditionQueries = new HashMap<>();
     private final Set<String> pending = new HashSet<>();
     private final boolean live;
     private final Predicate<ResourceLocation> dimensions;
+    private final Map<String, DollSubroutines.CallSpec> calls;
+    private final Map<String, String> startOutputs, endInputs;
+    private ToIntFunction<String> definitionPrice = id -> 0;
+
+    /** Evaluation frame: shared task variables plus current locals, frozen start inputs and completed call outputs. */
+    public record Context(Map<String, DollValue> vars, Map<String, DollValue> inputs, int index,
+                          Map<String, Map<String, DollValue>> calls) {
+        public static Context of(Map<String, DollValue> vars) { return new Context(vars, Map.of(), 0, Map.of()); }
+    }
 
     DollOperations(List<DollTaskGraph.Node> nodes, List<DollTaskGraph.Edge> edges, DollFlow flow,
                 DollVariables variables, boolean publish, boolean live, Predicate<ResourceLocation> dimensions) {
+        this(nodes, edges, flow, variables, publish, live, dimensions, Map.of(), Map.of(), Map.of());
+    }
+
+    DollOperations(List<DollTaskGraph.Node> nodes, List<DollTaskGraph.Edge> edges, DollFlow flow,
+                DollVariables variables, boolean publish, boolean live, Predicate<ResourceLocation> dimensions,
+                Map<String, DollSubroutines.CallSpec> calls, Map<String, String> startOutputs,
+                Map<String, String> endInputs) {
         this.flow = flow;
         this.variables = variables;
         this.live = live;
         this.dimensions = dimensions;
+        this.calls = calls;
+        this.startOutputs = startOutputs;
+        this.endInputs = endInputs;
         for (var node : nodes) byId.put(node.id(), node);
         for (var node : nodes) if (node.kind().equals(SET)) references.put(node.id(), reference(node));
         for (var node : nodes) validate(node, publish);
@@ -93,21 +114,76 @@ public final class DollOperations {
         this.steps = List.copyOf(work.values());
         var unknown = new HashSet<String>();
         for (var step : steps) {
-            var deps = new HashSet<String>();
-            dependencies(step.node(), deps);
-            var prices = new HashMap<String, Integer>();
-            for (var id : deps) {
-                var node = byId.get(id);
-                if (DollSensors.KINDS.contains(node.kind())) prices.put(id, DollSensors.price(radiusBound(node)));
-                if (node.kind().equals(DollVariables.READ) && unknown.contains(reference(node))) pending.add(step.node());
-            }
-            if (!prices.isEmpty()) pending.add(step.node());
+            var prices = queryDependencies(step.node(), "");
+            var condition = calls.get(step.node());
+            if (condition != null) {
+                conditionQueries.put(step.node(), Map.copyOf(queryDependencies(step.node(), "condition")));
+                if (unknownDependency(step.node(), "", unknown) || unknownDependency(step.node(), "condition", unknown))
+                    pending.add(step.node());
+            } else if (unknownDependency(step.node(), "", unknown)) pending.add(step.node());
+            boolean sampled = !prices.isEmpty() || !conditionQueries.getOrDefault(step.node(), Map.of()).isEmpty();
+            if (sampled) pending.add(step.node());
             queries.put(step.node(), Map.copyOf(prices));
             if (step.assignment()) {
                 if (pending.contains(step.node())) unknown.add(step.ref());
                 else if (!flow.conditional()) unknown.remove(step.ref());
             }
         }
+    }
+
+    void bindDefinitionPrice(ToIntFunction<String> prices) { definitionPrice = prices; }
+
+    public boolean isCall(String id) { return calls.containsKey(id); }
+    public DollSubroutines.CallSpec callSpec(String id) { return calls.get(id); }
+    public Map<String, Integer> conditionQueries(String id) { return conditionQueries.getOrDefault(id, Map.of()); }
+    public boolean startNode(String id) { var n = byId.get(id); return n != null && n.kind().equals("start") && !startOutputs.isEmpty(); }
+
+    private Map<String, Integer> queryDependencies(String nodeId, String phase) {
+        var found = new HashSet<String>();
+        if (phase.equals("condition")) {
+            var wire = wires.get(nodeId + ":condition");
+            if (wire != null) dependencyNodes(wire.from(), found);
+        } else if (calls.containsKey(nodeId)) {
+            var spec = calls.get(nodeId);
+            for (var key : spec.inputTypes().keySet()) {
+                if (key.equals("condition")) continue;
+                var wire = wires.get(nodeId + ":" + key);
+                if (wire != null) dependencyNodes(wire.from(), found);
+            }
+        } else {
+            dependencyNodes(nodeId, found);
+            found.remove(nodeId);
+        }
+        var prices = new HashMap<String, Integer>();
+        for (var id : found) {
+            var node = byId.get(id);
+            if (node != null && DollSensors.KINDS.contains(node.kind())) prices.put(id, DollSensors.price(radiusBound(node)));
+        }
+        return prices;
+    }
+
+    private void dependencyNodes(String id, Set<String> seen) {
+        if (!seen.add(id)) return;
+        for (var wire : wires.values()) if (wire.to.equals(id)) dependencyNodes(wire.from, seen);
+    }
+
+    private boolean unknownDependency(String nodeId, String phase, Set<String> unknown) {
+        var seen = new HashSet<String>();
+        if (phase.equals("condition")) {
+            var wire = wires.get(nodeId + ":condition");
+            if (wire != null) dependencyNodes(wire.from(), seen);
+        } else if (calls.containsKey(nodeId)) {
+            for (var key : calls.get(nodeId).inputTypes().keySet()) {
+                if (key.equals("condition")) continue;
+                var wire = wires.get(nodeId + ":" + key);
+                if (wire != null) dependencyNodes(wire.from(), seen);
+            }
+        } else dependencyNodes(nodeId, seen);
+        for (var id : seen) {
+            var node = byId.get(id);
+            if (node != null && node.kind().equals(DollVariables.READ) && unknown.contains(reference(node))) return true;
+        }
+        return false;
     }
 
     private void dependencies(String id, Set<String> seen) {
@@ -122,16 +198,58 @@ public final class DollOperations {
     }
 
     public boolean pending(Step step) { return pending.contains(step.node()); }
-    Map<String, Integer> queries(Step step) { return queries.get(step.node()); }
+    public Map<String, Integer> queries(Step step) { return queries.get(step.node()); }
+    public Map<String, Integer> queries(String node) { return queries.getOrDefault(node, Map.of()); }
+    public int nodeCost(String id) { return cost(id); }
     public DollFlow flow() { return flow; }
     private int queryCost(String id) { return queries.get(id).values().stream().reduce(0, Math::addExact); }
-    private int cost(String id) { return Math.addExact(1, queryCost(id)); }
+    private int conditionQueryCost(String id) {
+        return conditionQueries.getOrDefault(id, Map.of()).values().stream().reduce(0, Math::addExact);
+    }
+    private int cost(String id) { return calls.containsKey(id) ? callCost(id) : Math.addExact(1, queryCost(id)); }
+
+    private int callCost(String id) {
+        var spec = calls.get(id);
+        int entry = Math.addExact(1, queryCost(id));
+        int nested = definitionPrice.applyAsInt(spec.defId());
+        if (spec.mode().equals(DollSubroutines.ONCE)) return Math.addExact(entry, nested);
+        int count = staticCount(id, spec);
+        int perIteration = Math.addExact(1, nested);
+        if (spec.whileMode()) perIteration = Math.addExact(perIteration, Math.addExact(1, conditionQueryCost(id)));
+        try { return Math.addExact(entry, Math.multiplyExact(count, perIteration)); }
+        catch (ArithmeticException overflow) { throw located("expr_overflow", id, ""); }
+    }
+
+    /** Static upper bound; a manual count or literal list may narrow the declared limit. */
+    public int staticCount(String id, DollSubroutines.CallSpec spec) {
+        if (spec.mode().equals(DollSubroutines.COUNT) && !wires.containsKey(id + ":count")) {
+            try {
+                int value = DollSubroutines.integer(byId.get(id).values().get("count"));
+                if (value >= 0 && value <= spec.limit()) return value;
+            } catch (RuntimeException ignored) { }
+        }
+        if (spec.mode().equals(DollSubroutines.EACH)) {
+            String key = DollSubroutines.inputKey(spec.element());
+            if (!wires.containsKey(id + ":" + key)) {
+                var raw = byId.get(id).values().get(key);
+                if (raw instanceof JsonArray array && array.size() <= spec.limit()) return array.size();
+            }
+        }
+        return spec.limit();
+    }
+
     public int price() { return flow.bound(Map.of(), this::cost); }
     public int sidePrice(String id, boolean yes) { return flow.side(id, yes, this::cost); }
     public int queryPrice() { return flow.bound(Map.of(), this::queryCost); }
-    public int queryCount() { return flow.bound(Map.of(), id -> queries.get(id).size()); }
-    public int maxRadius() { return queries.values().stream().flatMap(q -> q.keySet().stream())
-            .map(byId::get).mapToInt(this::radiusBound).max().orElse(0); }
+    public int queryCount() { return flow.bound(Map.of(), id -> queries.getOrDefault(id, Map.of()).size()); }
+    public int maxRadius() {
+        var all = new HashMap<String, Integer>();
+        queries.values().forEach(all::putAll);
+        conditionQueries.values().forEach(all::putAll);
+        return all.keySet().stream().map(byId::get).mapToInt(this::radiusBound).max().orElse(0);
+    }
+
+    public Map<String, Integer> callQueries(String id) { return queries.getOrDefault(id, Map.of()); }
 
     private static String reference(DollTaskGraph.Node node) {
         var value = node.values().get("ref");
@@ -207,7 +325,12 @@ public final class DollOperations {
                 if (!DollValue.SCALARS.contains(element(node))) throw located("value_type", node.id(), "");
             }
             case DollVariables.READ -> requireKeys(node, Set.of("ref"));
-            case "start", "end" -> requireKeys(node, Set.of());
+            case "start" -> requireKeys(node, Set.of());
+            case "end" -> {
+                for (var key : node.values().keySet()) if (!endInputs.containsKey(key))
+                    throw located("graph_fields", node.id(), key);
+            }
+            case DollSubroutines.CALL -> { if (!calls.containsKey(node.id())) throw located("call_ref", node.id(), ""); }
             case "move" -> requireKeys(node, Set.of("target"));
             case DollVariables.DECLARE -> { }
             default -> throw located("kind_unavailable", node.id(), "");
@@ -300,7 +423,7 @@ public final class DollOperations {
         }
     }
 
-    private static List<String> manualKeys(DollTaskGraph.Node node) {
+    private List<String> manualKeys(DollTaskGraph.Node node) {
         return switch (node.kind()) {
             case SET, NOT -> List.of("value");
             case DollFlow.CONDITION -> List.of("test");
@@ -313,6 +436,8 @@ public final class DollOperations {
             case GET -> List.of("list", "index");
             case DollSensors.COUNT -> List.of("type");
             case DollSensors.CHESTS -> node.values().has("center") ? List.of("center", "radius", "limit") : List.of("radius", "limit");
+            case DollSubroutines.CALL -> List.copyOf(calls.get(node.id()).inputTypes().keySet());
+            case "end" -> endInputs.isEmpty() ? List.of() : List.copyOf(endInputs.keySet());
             case "move" -> List.of("target");
             default -> List.of();
         };
@@ -357,6 +482,9 @@ public final class DollOperations {
             case LIST, APPEND -> key.equals("value") ? listType(node) : "";
             case LENGTH -> key.equals("value") ? "number" : "";
             case GET -> key.equals("value") ? element(node) : "";
+            case DollSubroutines.CALL -> calls.get(node.id()).outputType(key);
+            case "start" -> startOutputs.getOrDefault(key, "");
+            case "end" -> "";
             default -> key.equals("value") ? DollSensors.output(node.kind()) : "";
         };
     }
@@ -385,6 +513,9 @@ public final class DollOperations {
             case APPEND -> key.equals("list") ? listType(node) : key.equals("value") ? element(node) : "";
             case LENGTH -> key.equals("list") ? listType(node) : "";
             case GET -> key.equals("list") ? listType(node) : key.equals("index") ? "number" : "";
+            case DollSubroutines.CALL -> calls.get(node.id()).inputType(key);
+            case "start" -> "";
+            case "end" -> endInputs.getOrDefault(key, "");
             default -> DollSensors.input(node.kind(), key);
         };
     }
@@ -419,13 +550,36 @@ public final class DollOperations {
     }
 
     DollValue value(Step step, Map<String, DollValue> vars, DollSensors.Resolver resolver) {
+        return value(step, Context.of(vars), resolver);
+    }
+
+    public DollValue value(Step step, Context context, DollSensors.Resolver resolver) {
         if (!step.assignment() || step.ref() == null) throw new IllegalArgumentException("graph_port:" + step.node());
         var node = byId.get(step.node());
         DollValue value;
-        try { value = new Eval(vars, resolver).input(node, "value"); }
+        try { value = new Eval(context, resolver).input(node, "value"); }
         catch (IllegalArgumentException error) { throw relocateTo(error, step.node()); }
-        checkState(vars, step.ref(), value, step.node());
+        checkState(context.vars(), step.ref(), value, step.node());
         return value;
+    }
+
+    public DollValue callInput(String node, String key, Context context, DollSensors.Resolver resolver) {
+        try { return new Eval(context, resolver).input(byId.get(node), key); }
+        catch (IllegalArgumentException error) { throw relocateTo(error, node); }
+    }
+
+    public boolean callCondition(String node, Context context, DollSensors.Resolver resolver) {
+        try { return new Eval(context, resolver).bool(byId.get(node), "condition"); }
+        catch (IllegalArgumentException error) { throw relocateTo(error, node); }
+    }
+
+    public DollValue endValue(String node, String key, Context context, DollSensors.Resolver resolver) {
+        try { return new Eval(context, resolver).input(byId.get(node), key); }
+        catch (IllegalArgumentException error) { throw relocateTo(error, node); }
+    }
+
+    public DollValue startOutput(String node, String key, Context context) {
+        return new Eval(context, DollSensors.OFFLINE).output(node, key);
     }
 
     public record Decision(int step, String node, boolean result, String comparison, List<String> shortCircuits) {
@@ -439,7 +593,11 @@ public final class DollOperations {
     }
 
     Decision decide(int index, Step step, Map<String, DollValue> vars, DollSensors.Resolver resolver) {
-        var eval = new Eval(vars, resolver);
+        return decide(index, step, Context.of(vars), resolver);
+    }
+
+    Decision decide(int index, Step step, Context context, DollSensors.Resolver resolver) {
+        var eval = new Eval(context, resolver);
         try {
             boolean result = eval.bool(byId.get(step.node()), "test");
             // Only a direct comparison describes the decision. A nested comparison may be inverted or combined.
@@ -455,7 +613,7 @@ public final class DollOperations {
 
     /** Resolve direct sensor wires in a historical view using only that occurrence's recorded outputs. */
     public DollWorldTarget recordedTarget(Step step, Map<String, DollValue> vars, Map<String, DollValue> readings) {
-        return target(step, vars, (node, input) -> {
+        return target(step, Context.of(vars), (node, input) -> {
             var value = readings.get(node.id());
             if (value == null) throw located("sensor_pending", node.id(), "");
             return value;
@@ -463,10 +621,16 @@ public final class DollOperations {
     }
 
     DollWorldTarget target(Step step, Map<String, DollValue> vars, DollSensors.Resolver resolver) {
-        if (step.assignment() || flow.condition(step.node())) throw new IllegalArgumentException("graph_port:" + step.node());
+        return target(step, Context.of(vars), resolver);
+    }
+
+    public DollWorldTarget target(Step step, Context context, DollSensors.Resolver resolver) {
+        if (step.assignment() || flow.condition(step.node()) || calls.containsKey(step.node())
+                || byId.get(step.node()).kind().equals("end") || byId.get(step.node()).kind().equals("start"))
+            throw new IllegalArgumentException("graph_port:" + step.node());
         var node = byId.get(step.node());
         DollValue value;
-        try { value = new Eval(vars, resolver).input(node, "target"); }
+        try { value = new Eval(context, resolver).input(node, "target"); }
         catch (IllegalArgumentException error) { throw relocateTo(error, step.node()); }
         if (!(value instanceof DollValue.Position position)) throw located("target_format", step.node(), "");
         try { return position.target(); }
@@ -490,6 +654,12 @@ public final class DollOperations {
         var route = route(choices);
         for (int index = 0; index < route.size(); index++) {
             var step = route.get(index);
+            if (calls.containsKey(step.node())) {
+                result.add(new Preview(index + 1, step.node(), null, null, null));
+                var spec = calls.get(step.node());
+                if (pending(step) || !spec.outputTypes().isEmpty()) break;
+                continue;
+            }
             if (flow.condition(step.node())) {
                 result.add(new Preview(index + 1, step.node(), null, null, null));
                 if (pending(step)) break;
@@ -529,6 +699,7 @@ public final class DollOperations {
 
     private final class Eval {
         private final Map<String, DollValue> vars;
+        private final Context context;
         private final DollSensors.Resolver resolver;
         private final Map<String, Map<String, DollValue>> memo = new HashMap<>();
         private final Set<String> active = new HashSet<>();
@@ -536,7 +707,10 @@ public final class DollOperations {
         private String comparedNode = "", comparison = "";
         private int visits;
 
-        Eval(Map<String, DollValue> vars, DollSensors.Resolver resolver) { this.vars = vars; this.resolver = resolver; }
+        Eval(Map<String, DollValue> vars, DollSensors.Resolver resolver) { this(Context.of(vars), resolver); }
+        Eval(Context context, DollSensors.Resolver resolver) {
+            this.context = context; this.vars = context.vars(); this.resolver = resolver;
+        }
 
         DollValue output(String nodeId, String key) {
             var values = outputs(nodeId);
@@ -590,6 +764,24 @@ public final class DollOperations {
                     var value = vars.get(d.id());
                     if (value == null) throw located("variable_empty", node.id(), "");
                     result.put("value", value);
+                }
+                case "start" -> {
+                    for (var key : startOutputs.keySet()) {
+                        if (key.equals("index")) {
+                            if (context.index() < 1) throw located("variable_empty", node.id(), key);
+                            result.put(key, new DollValue.Numeric(BigDecimal.valueOf(context.index())));
+                        } else {
+                            var value = context.inputs().get(key);
+                            if (value == null) throw located("variable_empty", node.id(), key);
+                            result.put(key, value);
+                        }
+                    }
+                }
+                case "end" -> { }
+                case DollSubroutines.CALL -> {
+                    var values = context.calls().get(node.id());
+                    if (values == null) throw located("variable_empty", node.id(), "");
+                    for (var entry : values.entrySet()) result.put(entry.getKey(), entry.getValue());
                 }
                 case ARITHMETIC -> result.put("value", arithmetic(node));
                 case COMPARE -> result.put("value", compare(node));

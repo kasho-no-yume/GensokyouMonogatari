@@ -19,25 +19,44 @@ import java.util.function.Predicate;
 public final class DollVariables {
     public static final String DECLARE = "declare_variable", READ = "read_variable", SET = "set_variable";
     public static final String PORT = READ + ".value>move.target:position";
-    public record Declaration(String id, String name, String type, boolean parameter, @Nullable DollValue initial) {
+    public record Declaration(String id, String name, String type, boolean parameter, @Nullable DollValue initial,
+                              boolean local) {
+        public Declaration(String id, String name, String type, boolean parameter, @Nullable DollValue initial) {
+            this(id, name, type, parameter, initial, false);
+        }
         public JsonObject fields() {
             var fields = new JsonObject();
             fields.addProperty("name", name); fields.addProperty("type", type); fields.addProperty("parameter", parameter);
+            if (local) fields.addProperty("scope", "local");
             if (initial != null) fields.add("initial", initial.json());
             return fields;
         }
 
         public static Declaration read(String id, JsonObject fields, boolean live, Predicate<ResourceLocation> dimensions) {
+            return read(id, fields, live, dimensions, false);
+        }
+
+        public static Declaration read(String id, JsonObject fields, boolean live, Predicate<ResourceLocation> dimensions,
+                                       boolean localContext) {
             try {
-                if (!Set.of("name", "type", "initial", "parameter").containsAll(fields.keySet())
+                if (!Set.of("name", "type", "initial", "parameter", "scope").containsAll(fields.keySet())
                         || !(fields.get("parameter") instanceof JsonPrimitive p) || !p.isBoolean())
                     throw new IllegalArgumentException("graph_fields");
+                boolean local = localContext;
+                if (fields.has("scope")) {
+                    String scope = DollValue.string(fields.get("scope"));
+                    if (!Set.of("local", "task").contains(scope)) throw new IllegalArgumentException("graph_fields");
+                    local = scope.equals("local");
+                }
+                if (localContext && !local) throw new IllegalArgumentException("graph_fields");
+                if (!localContext && local) throw new IllegalArgumentException("graph_fields");
                 String name = DollValue.string(fields.get("name")).strip(), type = DollValue.string(fields.get("type"));
                 if (DollTaskGraph.bytes(name) > 128 || name.chars().anyMatch(Character::isISOControl))
                     throw new IllegalArgumentException("variable_name");
                 DollValue.element(type);
+                if (local && p.getAsBoolean()) throw new IllegalArgumentException("local_parameter");
                 return new Declaration(id, name, type, p.getAsBoolean(), fields.has("initial")
-                        ? DollValue.read(type, fields.get("initial"), live, dimensions) : null);
+                        ? DollValue.read(type, fields.get("initial"), live, dimensions) : null, local);
             } catch (IllegalArgumentException error) { throw located(error, id); }
         }
     }
@@ -51,20 +70,31 @@ public final class DollVariables {
     }
 
     private final Map<String, Declaration> declarations = new LinkedHashMap<>();
+    private final Map<String, Declaration> tasks = new LinkedHashMap<>();
+    private final Map<String, Declaration> locals = new LinkedHashMap<>();
     private final Map<String, Declaration> readers = new HashMap<>();
     private final Map<String, Declaration> inputs = new HashMap<>();
 
     DollVariables(List<DollTaskGraph.Node> nodes, boolean publish, boolean live, Predicate<ResourceLocation> dimensions) {
+        this(nodes, Map.of(), false, publish, live, dimensions);
+    }
+
+    DollVariables(List<DollTaskGraph.Node> nodes, Map<String, Declaration> inherited, boolean localContext,
+                  boolean publish, boolean live, Predicate<ResourceLocation> dimensions) {
+        tasks.putAll(inherited);
         var names = new HashSet<String>();
         for (var node : nodes) if (node.kind().equals(DECLARE)) {
-            var d = Declaration.read(node.id(), node.values(), live, dimensions);
+            var d = Declaration.read(node.id(), node.values(), live, dimensions, localContext);
+            if (inherited.containsKey(d.id)) throw new IllegalArgumentException("variable_duplicate:" + d.id);
             if (publish) {
                 if (d.name.isBlank()) throw new IllegalArgumentException("variable_name:" + d.id);
                 if (!names.add(d.name)) throw new IllegalArgumentException("variable_duplicate:" + d.id);
                 if (d.initial == null) throw new IllegalArgumentException("variable_empty:" + d.id);
             }
             declarations.put(d.id, d);
+            if (d.local) locals.put(d.id, d); else tasks.put(d.id, d);
         }
+        for (var d : inherited.values()) declarations.putIfAbsent(d.id(), d);
         for (var node : nodes) if (node.kind().equals(READ)) {
             var fields = node.values();
             if (!fields.keySet().equals(Set.of("ref")) || !(fields.get("ref") instanceof JsonPrimitive p) || !p.isString())
@@ -75,6 +105,15 @@ public final class DollVariables {
             if (d == null) throw new IllegalArgumentException("variable_ref:" + node.id());
             readers.put(node.id(), d);
         }
+    }
+
+    Map<String, Declaration> taskMap() { return Map.copyOf(tasks); }
+    List<Declaration> localDeclarations() { return List.copyOf(locals.values()); }
+    public boolean local(String id) { var d = declarations.get(id); return d != null && d.local; }
+    Map<String, DollValue> localInitial() {
+        var result = new LinkedHashMap<String, DollValue>();
+        for (var d : locals.values()) if (d.initial != null) result.put(d.id(), d.initial());
+        return result;
     }
 
     void connect(DollTaskGraph.Edge edge) {

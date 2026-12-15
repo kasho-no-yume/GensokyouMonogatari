@@ -19,14 +19,15 @@ final class DollReadings {
         Waiting(String node) { super(null, null, false, false); this.node = node; }
     }
 
-    private record Key(int step, String sensor) { }
+    private record Key(String scope, String sensor) { }
     record Reading(long round, int step, String consumer, String sensor, String kind, int radius,
-                   int cost, boolean truncated, DollValue value) {
+                   int cost, boolean truncated, DollValue value, String scope) {
         JsonObject json() {
             var o = new JsonObject();
             o.addProperty("round", round); o.addProperty("step", step); o.addProperty("consumer", consumer);
             o.addProperty("sensor", sensor); o.addProperty("kind", kind); o.addProperty("radius", radius);
             o.addProperty("cost", cost); o.addProperty("truncated", truncated); o.add("value", value.json());
+            o.addProperty("scope", scope);
             return o;
         }
     }
@@ -35,11 +36,13 @@ final class DollReadings {
 
     void clear() { entries.clear(); }
     int size() { return entries.size(); }
-    Reading get(int step, String id) { return entries.get(new Key(step, id)); }
+    Reading get(int step, String id) { return entries.get(new Key("s" + (step - 1), id)); }
+    Reading getScope(String scope, String id) { return entries.get(new Key(scope, id)); }
 
     DollValue read(DollExecution job, DollWorkshop workshop, DollDeployment doll, DollWorkshop.Environment world,
                    DollTaskGraph.Node node, Function<String, DollValue> input) {
-        var key = new Key(job.step + 1, node.id());
+        String scope = job.readingScope();
+        var key = new Key(scope, node.id());
         var prior = entries.get(key);
         if (prior != null) return prior.value;
         // Resolve dependencies first. A nested request can yield after some of its inputs have been paid.
@@ -93,9 +96,10 @@ final class DollReadings {
                 default -> throw new IllegalArgumentException("kind_unavailable");
             }
             int price = DollSensors.price(radius);
-            int bound = job.document.program().queries(job.steps.get(job.step)).get(node.id());
+            int bound = job.queryBound(node.id());
             if (job.reserved < bound || price > bound) throw new IllegalStateException("Missing query reservation");
-            entries.put(key, new Reading(job.rounds + 1, key.step, job.currentNode(), node.id(), kind, radius, price, truncated, value));
+            entries.put(key, new Reading(job.rounds + 1, job.step + 1, job.currentNode(), node.id(), kind, radius,
+                    price, truncated, value, scope));
             job.reserved -= bound;
             job.spent += price;
             workshop.returnPower(bound - price);
@@ -116,28 +120,26 @@ final class DollReadings {
     void load(CompoundTag n, DollExecution job) {
         if (!n.contains("Readings")) return;
         var list = n.getList("Readings", Tag.TAG_STRING);
-        var program = job.document.program();
-        if (program == null || list.isEmpty() || list.size() > program.queryCount()) throw invalid();
+        if (list.isEmpty() || list.size() > 4096) throw invalid();
         for (int i = 0; i < list.size(); i++) {
             var raw = DollSource.snapshot(list.getString(i), 12 * 1024);
             int step = raw.get("step").getAsInt();
-            if (step < 1 || step > job.step + 1) throw invalid();
-            var consumer = job.steps.get(step - 1);
+            String scope = raw.has("scope") ? raw.get("scope").getAsString() : "s" + (step - 1);
+            if (step < 1 || step > 512 || scope.isEmpty() || scope.length() > 160) throw invalid();
+            var consumer = raw.get("consumer").getAsString();
             var sensor = raw.get("sensor").getAsString();
             var kind = raw.get("kind").getAsString();
             int radius = raw.get("radius").getAsInt(), cost = raw.get("cost").getAsInt();
             long round = raw.get("round").getAsLong();
             boolean truncated = raw.get("truncated").getAsBoolean();
-            int bound = program.queries(consumer).getOrDefault(sensor, 0);
-            if (!consumer.node().equals(raw.get("consumer").getAsString())
-                    || job.document.nodes().stream().noneMatch(node -> node.id().equals(sensor) && node.kind().equals(kind))
+            if (!job.hasNode(consumer) || !job.hasNodeKind(sensor, kind)
                     || round != job.rounds + (job.status == DollExecution.Status.COMPLETED ? 0 : 1)
                     || (kind.equals(DollSensors.CHESTS) ? radius < 1 || radius > DollSensors.MAX_RADIUS : radius != 0 || truncated)
-                    || cost != DollSensors.price(radius) || cost > bound) throw invalid();
+                    || cost != DollSensors.price(radius)) throw invalid();
             var value = DollValue.read(DollSensors.output(kind), raw.get("value"), false, dim -> true);
             if (value instanceof DollValue.Sequence seq && seq.items().size() > (radius > 0 ? DollSensors.MAX_LIMIT : 9)) throw invalid();
-            var reading = new Reading(round, step, consumer.node(), sensor, kind, radius, cost, truncated, value);
-            if (entries.put(new Key(step, sensor), reading) != null) throw invalid();
+            var reading = new Reading(round, step, consumer, sensor, kind, radius, cost, truncated, value, scope);
+            if (entries.put(new Key(scope, sensor), reading) != null) throw invalid();
         }
     }
 

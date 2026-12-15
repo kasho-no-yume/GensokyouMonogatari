@@ -23,6 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,6 +88,11 @@ public final class DollTerminalSessions {
                     detail.addProperty("inputs", job.inputs);
                     detail.addProperty("step", job.step + 1);
                     detail.addProperty("total", job.total());
+                    if (job.document.subroutines().size() > 0 || job.document.hasSubroutines()) {
+                        detail.add("frames", job.framesJson());
+                        detail.add("callLog", job.callLogJson());
+                        detail.addProperty("callDepth", job.callDepth());
+                    }
                     if (job.document.conditional()) detail.add("decisions", job.decisionsJson());
                     detail.addProperty("status", job.status.name());
                     detail.addProperty("spent", job.spent);
@@ -103,12 +109,16 @@ public final class DollTerminalSessions {
                     }
                     var values = new JsonArray();
                     int valueBytes = 0;
-                    for (var declaration : job.document.variables().declarations()) {
+                    var seenValues = new HashSet<String>();
+                    var activeVars = job.activeVariables().declarations();
+                    for (var declaration : activeVars) {
+                        if (!seenValues.add(declaration.id())) continue;
                         var value = job.vars.get(declaration.id());
                         if (value == null) continue;
                         var entry = new JsonObject();
                         entry.addProperty("id", declaration.id()); entry.addProperty("name", declaration.name());
                         entry.addProperty("type", declaration.type()); entry.add("value", value.json());
+                        if (declaration.local()) entry.addProperty("scope", "local");
                         valueBytes += DollTaskGraph.bytes(entry.toString()) + 1;
                         if (valueBytes > 8 * 1024) break;
                         values.add(entry);
@@ -225,7 +235,14 @@ public final class DollTerminalSessions {
     }
     private static void draft(Viewer viewer, DollTaskLibrary library, UUID request) {
         JsonObject detail = new JsonObject(); detail.addProperty("revision", library.draftRevision());
-        boolean oversized = DollTaskGraph.bytes(library.draft()) > DollTaskGraph.MAX_BYTES;
+        int limit = DollTaskGraph.MAX_BYTES;
+        try {
+            var parsed = com.google.gson.JsonParser.parseString(library.draft());
+            if (parsed.isJsonObject() && parsed.getAsJsonObject().has("version")
+                    && parsed.getAsJsonObject().get("version").getAsInt() == DollTaskGraph.SUBROUTINE_VERSION)
+                limit = DollTaskGraph.MAX_DOCUMENT_BYTES;
+        } catch (RuntimeException ignored) { }
+        boolean oversized = DollTaskGraph.bytes(library.draft()) > limit;
         detail.addProperty("graph", oversized ? "" : library.draft());
         detail.addProperty("legacy", !library.compatibility().isEmpty());
         detail.addProperty("reason", library.compatibility().getString("DraftReason"));
@@ -278,8 +295,9 @@ public final class DollTerminalSessions {
         root.addProperty("runRevision", ready ? w.revision : 0);
         root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
-        root.addProperty("graphVersion", DollTaskGraph.CONDITIONAL_VERSION);
+        root.addProperty("graphVersion", DollTaskGraph.SUBROUTINE_VERSION);
         root.addProperty("conditions", true);
+        root.addProperty("subroutines", true);
         root.addProperty("sensors", true);
         root.addProperty("operations", true);
         root.addProperty("variablePort", DollVariables.PORT);
@@ -325,6 +343,13 @@ public final class DollTerminalSessions {
                     if (job.document.conditional()) {
                         t.addProperty("condition", job.condition());
                         t.addProperty("maxSteps", job.document.workCards());
+                    }
+                    if (job.document.hasSubroutines()) {
+                        t.addProperty("callDepth", job.callDepth());
+                        t.addProperty("callMode", job.callMode());
+                        t.addProperty("callIteration", job.callIteration());
+                        if (job.callLimit() > 0) t.addProperty("callLimit", job.callLimit());
+                        if (job.callTotal() >= 0) t.addProperty("callTotal", job.callTotal());
                     }
                     if (job.document.price() != job.total()) t.addProperty("price", job.document.price());
                     t.addProperty("assignment", job.assignment());

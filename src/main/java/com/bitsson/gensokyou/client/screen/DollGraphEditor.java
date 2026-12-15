@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollOperations;
 import com.bitsson.gensokyou.ritual.doll.DollSensors;
+import com.bitsson.gensokyou.ritual.doll.DollSubroutines;
 import com.bitsson.gensokyou.ritual.doll.DollWorldTarget;
 import com.google.gson.JsonPrimitive;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,7 +37,7 @@ final class DollGraphEditor extends Screen {
     }
     private record Surface(Rect box, Rect clip, EditBox widget) { }
     private record WireHit(String id, List<DollGraph.Point> points) { }
-    private enum Gesture { NONE, NODE, PAN, PALETTE, WIRE }
+    private enum Gesture { NONE, NODE, PAN, PALETTE, WIRE, BOX }
     private static final int INK = 0xff775735, MUTED = 0xff9c805b, GOLD = 0xffbb9453, GREEN = 0xff728f60;
     private final BlockPos core;
     private final boolean preview;
@@ -71,6 +72,15 @@ final class DollGraphEditor extends Screen {
     private boolean accessValid = true;
     private int complexityLimit = 4096;
     private List<String> editableKinds = List.of("move");
+    private final java.util.Set<String> multiSelected = new java.util.LinkedHashSet<>();
+    private record SavedView(double x, double y, double zoom, String node, String edge) { }
+    private final Map<String, SavedView> savedViews = new HashMap<>();
+    private final java.util.Deque<String> subBack = new java.util.ArrayDeque<>();
+    private String callDraftRef = "", callDraftMode = "once", callDraftElement = "";
+    private int callDraftLimit = 1;
+    private EditBox callLimitEdit;
+    private List<String> extractSelection = List.of();
+    private double boxEndX, boxEndY;
 
     DollGraphEditor(BlockPos core, String program, boolean preview, BiConsumer<String, Boolean> create, Runnable closePanels) {
         super(Component.empty()); this.core = core; this.preview = preview; this.create = create; this.closePanels = closePanels;
@@ -100,10 +110,13 @@ final class DollGraphEditor extends Screen {
                 && summary.has("sensors") && summary.get("sensors").getAsBoolean();
         boolean conditions = sensors && summary.get("graphVersion").getAsInt() >= DollTaskGraph.CONDITIONAL_VERSION
                 && summary.has("conditions") && summary.get("conditions").getAsBoolean();
+        boolean subroutinesSupported = conditions && summary.get("graphVersion").getAsInt() >= DollTaskGraph.SUBROUTINE_VERSION
+                && summary.has("subroutines") && summary.get("subroutines").getAsBoolean();
         List<String> next = kinds.asList().stream().map(com.google.gson.JsonElement::getAsString)
                 .filter(DollTaskGraph.EDITABLE_KINDS::contains).filter(k -> variablesSupported || k.equals("move"))
                 .filter(k -> operationsSupported || !DollOperations.OPERATIONS.contains(k) && !k.equals(DollVariables.SET))
                 .filter(k -> sensors || !DollSensors.KINDS.contains(k))
+                .filter(k -> subroutinesSupported || !k.equals(DollSubroutines.CALL))
                 .filter(k -> !k.equals(DollFlow.MERGE) && (conditions || !k.equals(DollFlow.CONDITION) && !DollOperations.LOGIC.contains(k))).toList();
         if (!editableKinds.equals(next)) { editableKinds = next; build(); }
     }
@@ -117,7 +130,7 @@ final class DollGraphEditor extends Screen {
     void remoteDraft(String source) {
         if (savedDraft != null) { draftBeforeView = DollGraph.read(source); savedDraft = draftBeforeView.json(); return; }
         if (graph.json().equals(source)) return;
-        graph = DollGraph.read(source); build();
+        graph = DollGraph.read(source); subBack.clear(); savedViews.clear(); multiSelected.clear(); build();
     }
     private DollGraph currentExample() {
         if (preview || worldDimension == null) return example();
@@ -140,6 +153,28 @@ final class DollGraphEditor extends Screen {
     }
     static String branchLabel(String branch) { return text("branch." + branch, switch (branch) { case "yes" -> "满足"; case "no" -> "不满足"; case "body" -> "循环体"; default -> "结束后"; }); }
     private static String typeLabel(String type) { return text("type." + type, switch (type) { case "flow" -> "流程"; case "target" -> "容器口"; case "position" -> "位置"; case "number" -> "整数"; case "item" -> "物品筛选"; case "boolean" -> "布尔"; case "slot" -> "槽位"; default -> "文本"; }); }
+    private record OutInfo(String key, String label) { }
+    private List<OutInfo> dynamicOutputs(DollGraph.Node node) {
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            var spec = graph.callSpec(node);
+            if (spec == null) return List.of();
+            var def = graph.definition(spec.defId());
+            var result = new ArrayList<OutInfo>();
+            for (var key : spec.outputTypes().keySet()) {
+                String label = key;
+                if (def != null && key.startsWith("out:")) {
+                    var port = def.output(key.substring(4));
+                    if (port != null) label = port.name();
+                }
+                result.add(new OutInfo(key, label));
+            }
+            return result;
+        }
+        var result = new ArrayList<OutInfo>();
+        for (var out : node.definition().outputs()) result.add(new OutInfo(out.key(), outputLabel(node.definition(), out.key())));
+        return result;
+    }
+    private List<OutInfo> dynamicOutputs(DollGraph.Node node, boolean unused) { return dynamicOutputs(node); }
     private static DollGraph example() { DollGraph example = DollGraph.example(); example.name = text("example_name", "给东炉备料"); return example; }
 
     void configure(Rect library, Rect canvas, Rect settings, boolean desktopStyle, boolean full, boolean showLibrary, boolean showSettings) {
@@ -206,13 +241,13 @@ final class DollGraphEditor extends Screen {
     void setCategory(int index) { category = index; paletteScroll = 0; build(); }
     boolean clickPalette(String kind) { GraphButton card = palette.get(kind); if (card == null || !card.visible) return false; double x = card.getX() + 3, y = Math.max(card.getY() + 3, paletteClip.y() + 3); return mouseClicked(x, y, 0) && mouseReleased(x, y, 0); }
     void selectFirst() { graph.nodes.stream().filter(n -> !n.definition().endpoint()).findFirst().ifPresent(n -> { selectedNode = n.id; if (!n.definition().fields().isEmpty()) edit(n, n.definition().fields().getFirst()); }); }
-    void undo() { if (readOnly) return; graph.undo(); clearSelection(); build(); }
-    void redo() { if (readOnly) return; graph.redo(); clearSelection(); build(); }
+    void undo() { if (readOnly) return; graph.undo(); if (graph.activeSubroutine() == null) { graph.openSubroutine(""); } clearSelection(); build(); }
+    void redo() { if (readOnly) return; graph.redo(); if (graph.activeSubroutine() == null) { graph.openSubroutine(""); } clearSelection(); build(); }
     void newDraft() { readOnly = false; savedDraft = null; draftBeforeView = null; graph.replace(preview ? DollGraph.blank() : DollGraph.liveBlank()); graph.name = text("unnamed", "未命名任务"); clearSelection(); modalKind = ""; cameraReady = false; build(); fit(); }
     void open(String source, String name, boolean readOnly) {
         sensorSummary = null;
         if (savedDraft == null) { savedDraft = graph.json(); draftBeforeView = graph; savedX = cameraX; savedY = cameraY; savedZoom = zoom; }
-        this.readOnly = readOnly; graph = DollGraph.read(source);
+        this.readOnly = readOnly; graph = DollGraph.read(source); subBack.clear(); savedViews.clear(); extractSelection = List.of();
         if (preview) graph.name = name + (readOnly ? "" : text("copy_suffix", " · 副本"));
         original = graph.json(); stale = false; recordSummary = ""; diagnostics = false; message = "";
         clearSelection(); modalKind = ""; build(); fit();
@@ -224,7 +259,7 @@ final class DollGraphEditor extends Screen {
         savedDraft = null; draftBeforeView = null; readOnly = stale = diagnostics = false;
         recordSummary = message = ""; clearSelection(); build();
     }
-    private void clearSelection() { selectedNode = null; selectedEdge = null; wireStart = null; executionNode = null; gesture = Gesture.NONE; }
+    private void clearSelection() { selectedNode = null; selectedEdge = null; multiSelected.clear(); wireStart = null; executionNode = null; gesture = Gesture.NONE; }
     void executionStep(int step) {
         if (!readOnly || step <= 0) return;
         List<String> ordered = graph.steps();
@@ -260,7 +295,7 @@ final class DollGraphEditor extends Screen {
 
     private void build() {
         if (font == null || viewport == null) return;
-        clearWidgets(); setFocused(null); clips.clear(); surfaces.clear(); palette.clear(); toolbarButtons.clear(); search = null; nameEdit = null; parameterEdits.clear();
+        clearWidgets(); setFocused(null); clips.clear(); surfaces.clear(); palette.clear(); toolbarButtons.clear(); search = null; nameEdit = null; callLimitEdit = null; parameterEdits.clear();
         if (showLibrary) buildLibrary();
         if (showSettings) buildSettings();
         buildToolbar();
@@ -286,6 +321,15 @@ final class DollGraphEditor extends Screen {
         button("−", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom / 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(22, 20);
         button(Math.round(zoom * 100) + "%", x, bottom, unit(36, 33), ctlH, () -> zoomAt(1, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(38, 35);
         button("＋", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom * 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true);
+        x += unit(22, 20);
+        if (!graph.activeSub.isEmpty()) {
+            button(text("back_root", "← 返回"), x + 4, bottom, unit(54, 44), ctlH, this::leaveSubroutine, true, null, true);
+            x += unit(60, 48);
+        }
+        if (!readOnly && !selectionForExtraction().isEmpty()) {
+            button(text("extract", "创建组合"), x + 4, bottom, unit(72, 58), ctlH, this::openExtractModal, true, null, true);
+            x += unit(78, 62);
+        }
         DollGraph.Check check = graph.check();
         String state = check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size());
         GraphButton validation = button(state, x + unit(28, 26), bottom, unit(112, 104), ctlH, () -> { diagnostics = !diagnostics; diagnosticScroll = 0; }, true, null, true);
@@ -302,6 +346,8 @@ final class DollGraphEditor extends Screen {
         search = input(new Rect(x, y, w, unit(26, 20)), query, text("search", "搜索卡片"), 96, null, value -> { query = value; paletteScroll = 0; rebuildPalette(); });
         int footer = library.y() + library.h() - unit(56, 39);
         paletteClip = new Rect(x, y + unit(36, 24), w, Math.max(25, footer - y - unit(44, 25)));
+        if (category == 1 && !readOnly)
+            button(text("new_combo", "新建组合"), x, footer, w, unit(24, 20), this::newSubroutine, true, null, false);
         int cardH = unit(43, 36), gap = unit(5, 5), index = 0;
         for (String kind : availableKinds()) {
             GraphButton card = button(title(kind), x, paletteClip.y() + index++ * (cardH + gap), w, cardH, () -> add(kind, null), !readOnly, paletteClip, false);
@@ -319,7 +365,7 @@ final class DollGraphEditor extends Screen {
     }
     private static int group(String kind) {
         if (DollGraph.OPERATIONS.contains(kind) || DollOperations.LOGIC.contains(kind)) return 2;
-        if (List.of(DollVariables.DECLARE, DollVariables.READ, DollVariables.SET, DollFlow.CONDITION).contains(kind)) return 1;
+        if (List.of(DollVariables.DECLARE, DollVariables.READ, DollVariables.SET, DollFlow.CONDITION, DollSubroutines.CALL).contains(kind)) return 1;
         return 0;
     }
     private void rebuildPalette() {
@@ -386,7 +432,13 @@ final class DollGraphEditor extends Screen {
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float tick) {
         pointerX = mouseX; pointerY = mouseY;
-        drawCanvas(g); if (full || showLibrary || showSettings) {
+        drawCanvas(g);
+        if (gesture == Gesture.BOX) {
+            int bx = (int) Math.min(pressX, boxEndX), by = (int) Math.min(pressY, boxEndY);
+            int bw = (int) Math.abs(boxEndX - pressX), bh = (int) Math.abs(boxEndY - pressY);
+            g.fill(bx, by, bx + bw, by + bh, 0x287d529c); g.renderOutline(bx, by, bw, bh, 0xff9262af);
+        }
+        if (full || showLibrary || showSettings) {
             if (!full && (showLibrary || showSettings)) g.fill(canvas.x(), canvas.y(), canvas.x() + canvas.w(), canvas.y() + canvas.h(), 0x60443225);
             if (showLibrary) drawLibrary(g);
             if (showSettings) drawSettings(g);
@@ -416,7 +468,13 @@ final class DollGraphEditor extends Screen {
         var def = node.definition();
         if (def.variable()) return port.type().isEmpty() ? liveText("variable_ref")
                 : text("parameter_out", "%s参数输出", port.label() + " · " + DollVariableDialog.type(port.type()));
-        if (port.output()) return text("parameter_out", "%s参数输出", outputLabel(def, port.key()) + " · " + DollVariableDialog.type(port.type()));
+        if (port.output()) {
+            String label = outputLabel(def, port.key());
+            if (node.kind.equals(DollSubroutines.CALL)) {
+                for (var info : dynamicOutputs(node)) if (info.key().equals(port.key())) { label = info.label(); break; }
+            }
+            return text("parameter_out", "%s参数输出", label + " · " + DollVariableDialog.type(port.type()));
+        }
         var row = graph.rows(node).stream().filter(entry -> entry.key().equals(port.key())).findFirst().orElse(null);
         return text("parameter_in", "%s参数输入", (row == null ? port.key() : rowLabel(node, row)) + " · " + DollVariableDialog.type(port.type()));
     }
@@ -513,7 +571,10 @@ final class DollGraphEditor extends Screen {
         centered(g, state, badgeX + 4, canvas.y() + 8, badgeW - 8, viewport.y() - canvas.y() - 16, 0xff806544, .9f);
         int titleX = badgeX + badgeW + 10;
         int actionsX = canvas.x() + canvas.w() - 8 - unit(40, 31) - 6 - (savedDraft != null ? unit(62, 54) : unit(44, 34)) - unit(preview ? 56 : 100, 54);
-        centered(g, graph.name.isBlank() ? text("unnamed", "未命名任务") : graph.name, titleX, canvas.y() + 1, Math.max(0, actionsX - titleX - 10), viewport.y() - canvas.y() - 2, INK, 1);
+        var active = graph.activeSubroutine();
+        String titleText = (graph.name.isBlank() ? text("unnamed", "未命名任务") : graph.name)
+                + (active == null ? "" : " › " + active.name);
+        centered(g, titleText, titleX, canvas.y() + 1, Math.max(0, actionsX - titleX - 10), viewport.y() - canvas.y() - 2, INK, 1);
         int statusY = canvas.y() + canvas.h() - unit(26, 21);
         g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, canvas.y() + canvas.h() - 1, 0xfff4ecd9);
         g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, statusY + 1, 0xffcdb78f);
@@ -542,7 +603,7 @@ final class DollGraphEditor extends Screen {
     private int stageTop() { return Math.max(4, Math.round(stageSide() * 38f / 106)); }
     private void drawNode(GuiGraphics g, DollGraph.Node node, int order) {
         var def = node.definition(); int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) DollGraph.height(node);
-        boolean selected = node.id.equals(selectedNode), hovered = modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && nodeAt(pointerX, pointerY) == node;
+        boolean selected = node.id.equals(selectedNode) || multiSelected.contains(node.id), hovered = modalKind.isEmpty() && canvasVisibleAt(pointerX, pointerY) && nodeAt(pointerX, pointerY) == node;
         boolean overview = zoom < .72, tiny = zoom < .36;
         int shadow = Math.max(2, (int) Math.ceil(2 / zoom));
         if (!def.endpoint()) g.fill(x + 12 + shadow, y + 12 + shadow, x + w - 9 + shadow, y + h - 9 + shadow, 0x285a4028);
@@ -569,7 +630,8 @@ final class DollGraphEditor extends Screen {
                 var d = graph.declaration(node);
                 boolean declaration = node.kind.equals(DollVariables.DECLARE);
                 var value = d == null ? null : graph.overrides.getOrDefault(d.id(), d.initial());
-                String caption = title(node.kind) + (declaration && d.parameter() ? " · " + DollVariableDialog.tr("input") : "");
+                String caption = title(node.kind) + (declaration && d.parameter() ? " · " + DollVariableDialog.tr("input") : "")
+                        + (declaration && d.local() ? " · " + text("scope_local", "组合局部") : "");
                 nodeText(g, caption, x + 33, y + 21, w - 54, INK, 1, .86);
                 String name = d == null ? liveText("variable_ref") : d.name().isBlank() ? liveText("variable_name") : d.name() + " · " + DollVariableDialog.type(d.type());
                 fieldSurface(g, x + 20, y + 40, w - 40, 24, name, false);
@@ -600,7 +662,7 @@ final class DollGraphEditor extends Screen {
                 nodeText(g, title(node.kind), x + 18, y + 22, w - 36, INK, 1.05f, .9);
                 var rows = graph.rows(node);
                 if (!rows.isEmpty()) nodeText(g, rowSummary(node, rows.getFirst()).stripLeading(), x + 20, y + h / 2 + 8, w - 40, 0xff80613d, 1, .85);
-            } else if (def.value() || node.kind.equals(DollVariables.SET)) {
+            } else if (def.value() || node.kind.equals(DollVariables.SET) || node.kind.equals(DollSubroutines.CALL)) {
                 icon(g, node.kind, x + (def.sensor() ? 38 : def.value() ? 23 : 27), y + (def.sensor() ? 18 : def.value() ? 23 : 29), def.sensor() ? 18 : def.value() ? 13 : 17);
                 int titleX = def.sensor() ? 61 : def.value() ? 48 : 51;
                 String option = optionSummary(node);
@@ -649,8 +711,9 @@ final class DollGraphEditor extends Screen {
                 }
             }
             int footerY = y + h - (def.value() ? 29 : 31);
-            for (int i = 0; i < def.outputs().size() && !(tiny && graph.version >= DollTaskGraph.CONDITIONAL_VERSION); i++) {
-                String name = outputLabel(def, def.outputs().get(i).key());
+            var outputInfos = dynamicOutputs(node);
+            for (int i = 0; i < outputInfos.size() && !(tiny && graph.version >= DollTaskGraph.CONDITIONAL_VERSION); i++) {
+                String name = outputInfos.get(i).label();
                 float scale = nodeTextScale(1f, .84);
                 int room = w - 51;
                 int width = Math.min(room, (int)Math.ceil(font.width(name) * scale) + 2);
@@ -660,7 +723,7 @@ final class DollGraphEditor extends Screen {
                 else if (!overview && room - width > font.width(text("returns", "返回")) + 12)
                     nodeText(g, text("returns", "返回"), x + 23, baseline, room - width - 6, MUTED, .95f, .8);
             }
-            if (!overview && !def.variable() && def.branches().isEmpty() && def.outputs().isEmpty() && !node.kind.equals("move")) {
+            if (!overview && !def.variable() && def.branches().isEmpty() && outputInfos.isEmpty() && !node.kind.equals("move")) {
                 nodeText(g, text("continue_footer", "执行后继续"), x + 25, footerY, w - 54, MUTED, .9f, .8);
             } else if ((!tiny || def.paired()) && !def.branches().isEmpty()) for (int i = 0; i < def.branches().size(); i++) {
                 int center = x + w * (i + 1) / (def.branches().size() + 1);
@@ -867,6 +930,12 @@ final class DollGraphEditor extends Screen {
                 var dimension = ResourceLocation.tryParse(node.value("dimension"));
                 yield dimension == null ? "" : dimensionName(dimension);
             }
+            case DollSubroutines.CALL -> switch (node.value("mode")) {
+                case "count" -> "×" + node.value("count");
+                case "each" -> "遍历";
+                case "while" -> "条件";
+                default -> "单次";
+            };
             default -> "";
         };
     }
@@ -1044,7 +1113,22 @@ final class DollGraphEditor extends Screen {
             return prefix + upstream + count + liveText(code);
         }
         Object[] args = issue.args().clone(); if (args.length > 0 && args[0] instanceof String kind && DollGraph.DEFINITIONS.containsKey(kind)) { String first = kind; args[0] = title(kind); if (args.length > 1 && args[1] instanceof String key) { DollGraph.Field field = DollGraph.DEFINITIONS.get(first).fields().stream().filter(f -> f.key().equals(key)).findFirst().orElse(null); args[1] = field == null ? key.equals("next") ? text("next", "下一步") : branchLabel(key) : fieldLabel(first, field); } }
-        return text("issue." + issue.key(), switch (issue.key()) { case "missing_start" -> "需要一张「开始」卡片。"; case "missing_name" -> "请填写任务名称。"; case "missing_action" -> "先添加至少一张工作卡片。"; case "unreachable" -> "「%s」还未接入开始流程。"; case "missing_exit" -> "「%s」的%s出口尚未连接。"; case "missing_value" -> "「%s」缺少%s。"; case "invalid_number" -> "「%s」的%s需要有效的正数，上限为 4,096。"; case "invalid_slot" -> "熔炉槽位需要 0、1 或 2。"; case "wire_self" -> "请连接另一张卡片上的端口。"; case "wire_direction" -> "请选择一个输出端口和一个输入端口。"; case "wire_type" -> "端口类型需要相同。"; case "wire_cycle" -> "流程回路需要使用有限重复的循环体和结束出口。"; case "value_cycle" -> "参数线形成了循环依赖，请更换来源。"; case "cost_limit" -> "复杂度上界超过五阶限额 4,096 点。"; case "duplicate_input" -> "每个输入端口只接受一个来源。"; case "duplicate_output" -> "每个流程出口只连接一个下一步。"; case "invalid_edge" -> "连线引用的端口或类型需要修复。"; case "import_limit" -> "原草稿超过导入深度或卡片数量上限。"; case "import_unknown" -> "原草稿包含待支持的步骤，请核对导入结果。"; default -> "原草稿读取失败，请核对草稿内容。"; }, args);
+        return text("issue." + issue.key(), switch (issue.key()) { case "missing_start" -> "需要一张「开始」卡片。"; case "missing_name" -> "请填写任务名称。"; case "missing_action" -> "先添加至少一张工作卡片。"; case "unreachable" -> "「%s」还未接入开始流程。"; case "missing_exit" -> "「%s」的%s出口尚未连接。"; case "missing_value" -> "「%s」缺少%s。"; case "invalid_number" -> "「%s」的%s需要有效的正数，上限为 4,096。"; case "invalid_slot" -> "熔炉槽位需要 0、1 或 2。"; case "wire_self" -> "请连接另一张卡片上的端口。"; case "wire_direction" -> "请选择一个输出端口和一个输入端口。"; case "wire_type" -> "端口类型需要相同。"; case "wire_cycle" -> "流程回路需要使用有限重复的循环体和结束出口。"; case "value_cycle" -> "参数线形成了循环依赖，请更换来源。"; case "cost_limit" -> "复杂度上界超过五阶限额 4,096 点。"; case "duplicate_input" -> "每个输入端口只接受一个来源。"; case "duplicate_output" -> "每个流程出口只连接一个下一步。"; case "invalid_edge" -> "连线引用的端口或类型需要修复。"; case "import_limit" -> "原草稿超过导入深度或卡片数量上限。"; case "import_unknown" -> "原草稿包含待支持的步骤，请核对导入结果。";
+            case "sub_name" -> "组合名称重复或无效。"; case "sub_used" -> "仍有调用卡引用这个组合，先删除或改接调用卡。";
+            case "sub_port" -> "端口的稳定身份无效。"; case "sub_port_name" -> "端口名称重复或无效。"; case "sub_port_type" -> "端口类型无效。";
+            case "call_ref" -> "请选择本任务已有的组合。"; case "call_mode" -> "执行方式无效。"; case "call_limit" -> "循环上限需要 1 到 64 的整数。";
+            case "call_element" -> "当前元素需要选择一个单值入参。"; case "call_mode_list" -> "已有的列表返回口只用于单次调用，请改用单值返回。";
+            case "call_linked" -> "签名被调用卡或连线引用，先处理受影响的连接。"; case "call_mode_conflict" -> "切换模式会改变返回类型，请先断开或改接受影响的连接。";
+            case "call_cycle" -> "组合调用形成了递归，请调整引用。"; case "call_depth" -> "组合嵌套超过 4 层上限。";
+            case "result_available" -> "组合结果在调用完成前不可读取，请把消费步骤放到调用之后。";
+            case "extract_empty" -> "请先选中要提取的步骤。"; case "extract_missing" -> "选区包含已不存在的卡片。";
+            case "extract_endpoint" -> "任务开始和结束卡留在主图。"; case "extract_scope" -> "变量声明卡留在原处，请改为在组合内单独声明。";
+            case "extract_work" -> "请至少选中一张工作卡。"; case "extract_half_branch" -> "选区包含半个条件分支，请把配对的条件和汇合一起选中。";
+            case "extract_entry" -> "选区需要唯一的外部入口。"; case "extract_exit" -> "选区需要唯一的外部出口。"; case "extract_disconnected" -> "选区需要是连续区域。";
+            case "extract_local_scope" -> "选区引用了外层组合的局部变量，请先复制为任务变量或调整选区。";
+            case "local_parameter" -> "组合局部变量只在组合内初始化。"; case "call_count_limit" -> "运行次数超过调用上限。";
+            case "call_list_limit" -> "列表实际长度超过调用上限。"; case "call_count" -> "运行次数需要非负整数。";
+            default -> "原草稿读取失败，请核对草稿内容。"; }, args);
     }
     private void edit(DollGraph.Node node, DollGraph.Field field) {
         if (readOnly || !preview && graph.connection(node.id, field.key()) != null) return;
@@ -1067,11 +1151,11 @@ final class DollGraphEditor extends Screen {
     private boolean otherDimension() { return worldDimension != null && !worldDimension.equals(dimension(graph.node(modalNode))); }
     private void buildModal() {
         int w = Math.min(420, width - 26);
-        int h = Math.min(coordinatesOpen() ? (otherDimension() ? 204 : 180) : 270, height - 30);
+        int h = Math.min(coordinatesOpen() ? (otherDimension() ? 204 : 180) : modalKind.equals("call") ? 310 : modalKind.equals("extract") ? 270 : 270, height - 30);
         modal = new Rect((width - w) / 2, (height - h) / 2, w, h);
         int x = modal.x() + 22, y = modal.y() + 52, content = w - 44;
         if (modalKind.equals("parameter")) {
-            DollGraph.Node node = graph.node(modalNode); DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow();
+            DollGraph.Node node = graph.node(modalNode); DollGraph.Field field = fieldFor(node, modalField); if (field == null) { closeModal(); return; }
             int stride = (content + 11) / parameterValues.length;
             for (int i = 0; i < parameterValues.length; i++) {
                 int axis = i;
@@ -1089,6 +1173,37 @@ final class DollGraphEditor extends Screen {
                         () -> edit.setValue(Boolean.toString(!Boolean.parseBoolean(edit.getValue()))), true, null, false).modal = true;
             }
             GraphButton apply = button(text("apply", "应用"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::applyParameter, true, null, false); apply.modal = true; apply.primary = true;
+        } else if (modalKind.equals("call")) {
+            int col = (content - 12) / 4;
+            String[] modes = {"once", "count", "each", "while"};
+            for (int i = 0; i < modes.length; i++) {
+                String mode = modes[i];
+                GraphButton pick = button(liveText("call_" + mode), x + i * (col + 4), y + 44, col, 25, () -> {
+                    callDraftMode = mode; callDraftLimit = Math.clamp(callDraftLimit, 1, 31); ensureCallDraftElement(); build();
+                }, !readOnly, null, false); pick.modal = true; pick.selected = callDraftMode.equals(mode);
+            }
+            var refName = graph.subroutine(callDraftRef);
+            GraphButton refButton = button(text("call_ref", "组合") + " · " + (refName == null ? liveText("sub_missing") : refName.name),
+                    x, y + 78, content, 25, this::cycleCallRef, true, null, false); refButton.modal = true;
+            if (callDraftMode.equals(DollSubroutines.EACH)) {
+                var def = graph.definition(callDraftRef);
+                String portLabel = liveText("element_none");
+                if (def != null) for (var p : def.inputs()) if (p.id().equals(callDraftElement)) portLabel = p.name();
+                GraphButton element = button(text("call_element", "当前元素") + " · " + portLabel, x, y + 110, content, 25, this::cycleCallElement, true, null, false); element.modal = true;
+            }
+            if (!callDraftMode.equals(DollSubroutines.ONCE)) {
+                callLimitEdit = input(new Rect(x, y + 138, 96, 27), Integer.toString(callDraftLimit), text("call_limit", "循环上限"), 2, null,
+                        value -> { try { callDraftLimit = Math.clamp(Integer.parseInt(value.trim()), 1, DollSubroutines.MAX_ITERATIONS); } catch (RuntimeException ignored) { } });
+                parameterEdits.add(callLimitEdit);
+            }
+            GraphButton apply = button(text("apply", "应用"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::applyCallModal, !readOnly, null, false); apply.modal = true; apply.primary = true;
+            if (!callDraftRef.isEmpty()) button(text("edit_inside", "编辑内部"), x, modal.y() + h - 41, 110, 28,
+                    () -> { String id = callDraftRef; closeModal(); enterSubroutine(id); }, true, null, false).modal = true;
+        } else if (modalKind.equals("extract")) {
+            var edit = input(new Rect(x, y + 38, content, 27), parameterValues[0], text("combo_name", "组合名称"), 48, null,
+                    value -> { parameterValues[0] = value; });
+            parameterEdits.add(edit);
+            GraphButton apply = button(text("apply", "应用"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::applyExtract, !readOnly, null, false); apply.modal = true; apply.primary = true;
         } else { GraphButton close = button(text("close", "关闭"), modal.x() + w - 108, modal.y() + h - 41, 86, 28, this::closeModal, true, null, false); close.modal = true; }
         GraphButton close = button("×", modal.x() + w - 34, modal.y() + 12, 22, 22, this::closeModal, true, null, false); close.modal = true;
         if (modalKind.equals("delete_pair")) button(liveText("remove_pair"), x, modal.y() + h - 41, 170, 28, () -> {
@@ -1111,15 +1226,31 @@ final class DollGraphEditor extends Screen {
                 if (node.values.get(modalField) instanceof com.google.gson.JsonObject address && !otherDimension()
                         && DollWorldTarget.read(address).pos().equals(target.pos())) { closeModal(); return; }
                 graph.remember();
-                node.values.add(modalField, preview ? new JsonPrimitive(target.coordinates()) : target.json());
+                if (node.kind.equals(DollSubroutines.CALL)) {
+                    var position = new com.google.gson.JsonObject();
+                    position.addProperty("dimension", target.dimension().toString());
+                    position.addProperty("x", target.pos().getX()); position.addProperty("y", target.pos().getY()); position.addProperty("z", target.pos().getZ());
+                    node.values.add(modalField, position);
+                } else node.values.add(modalField, preview ? new JsonPrimitive(target.coordinates()) : target.json());
             } catch (IllegalArgumentException error) { message = liveText("target_range"); return; }
             closeModal(); return;
         }
-        DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow(); String value = parameterValues[0];
+        DollGraph.Field field = fieldFor(node, modalField); if (field == null) { closeModal(); return; } String value = parameterValues[0];
         if (field.type().equals("number") || field.type().equals("slot")) { try { double n = Double.parseDouble(value); if (!Double.isFinite(n) || (field.type().equals("slot") ? !value.matches("[012]") : n <= 0 || n > 4096 || !node.kind.equals("wait") && n != Math.rint(n))) throw new NumberFormatException(); } catch (RuntimeException error) { message = text("parameter_invalid", "请输入有效数值；数量上限为 4,096。" ); return; } }
         if (value.isBlank()) { message = text("parameter_required", "请填写参数值。" ); return; }
         if (field.type().equals("item") && item(value).isEmpty()) { message = text("item_invalid", "请输入有效物品 ID，例如 minecraft:sand。" ); return; }
-        graph.remember(); node.values.add(field.key(), field.type().equals("boolean") ? new JsonPrimitive(Boolean.parseBoolean(value)) : new JsonPrimitive(value)); closeModal();
+        graph.remember();
+        if (node.kind.equals(DollSubroutines.CALL)) {
+            try {
+                if (field.type().equals("decimal") || field.type().equals("integer") || field.type().equals("number")) {
+                    var number = new java.math.BigDecimal(value.trim());
+                    if (field.type().equals("integer") && number.stripTrailingZeros().scale() > 0) throw new NumberFormatException();
+                    node.values.add(field.key(), new JsonPrimitive(number));
+                } else if (field.type().equals("boolean")) node.values.add(field.key(), new JsonPrimitive(Boolean.parseBoolean(value.trim())));
+                else node.values.add(field.key(), new JsonPrimitive(value));
+            } catch (NumberFormatException invalid) { message = text("parameter_invalid", "请输入有效数值；数量上限为 4,096。"); return; }
+        } else node.values.add(field.key(), field.type().equals("boolean") ? new JsonPrimitive(Boolean.parseBoolean(value)) : new JsonPrimitive(value));
+        closeModal();
     }
     private void drawModal(GuiGraphics g) {
         g.fill(0, 0, width, height, 0x88433224); g.fill(modal.x() + 3, modal.y() + 4, modal.x() + modal.w() + 3, modal.y() + modal.h() + 4, 0x50433224);
@@ -1129,8 +1260,13 @@ final class DollGraphEditor extends Screen {
         int x = modal.x() + 22, y = modal.y() + 18, w = modal.w() - 44;
         String heading = modalKind.equals("estimate") ? text("estimate_detail", "查看预估组成 ↗") : text("parameter", "卡片参数");
         if (modalKind.equals("delete_pair")) heading = liveText("remove_pair");
+        if (modalKind.equals("call")) heading = title(DollSubroutines.CALL);
+        if (modalKind.equals("extract")) heading = text("extract", "创建组合");
         DollGraph.Node node = graph.node(modalNode);
-        if ((modalKind.equals("parameter") || modalKind.equals("source")) && node != null) heading = title(node.kind) + " · " + fieldLabel(node.kind, node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow());
+        if ((modalKind.equals("parameter") || modalKind.equals("source")) && node != null) {
+            var field = fieldFor(node, modalField);
+            if (field != null) heading = title(node.kind) + " · " + fieldLabel(node.kind, field);
+        }
         centered(g, heading, modal.x() + 38, modal.y() + 12, modal.w() - 76, 24, INK, 1.05f); y += 38;
         if (modalKind.equals("parameter")) {
             for (Surface surface : surfaces) if (modalChild(surface.widget())) drawInputSurface(g, surface);
@@ -1142,7 +1278,45 @@ final class DollGraphEditor extends Screen {
                 label(g, text("immediate", "立即值"), x, y, w, MUTED);
                 small(g, text("parameter_tip", "也可以连接其他卡片的同类型输出。"), x, modal.y() + modal.h() - 68, w, MUTED, .9f);
             }
-        } else if (modalKind.equals("source") && node != null) { DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow(); label(g, display(node, field), x, y + 12, w, INK); label(g, text("disconnect_tip", "断开后恢复卡片保存的立即值。"), x, y + 43, w, MUTED); }
+        } else if (modalKind.equals("source") && node != null) { DollGraph.Field field = fieldFor(node, modalField); label(g, field == null ? "" : display(node, field), x, y + 12, w, INK); label(g, text("disconnect_tip", "断开后恢复卡片保存的立即值。"), x, y + 43, w, MUTED); }
+        else if (modalKind.equals("call") && node != null) {
+            for (Surface surface : surfaces) if (modalChild(surface.widget())) drawInputSurface(g, surface);
+            if (!callDraftMode.equals(DollSubroutines.ONCE)) {
+                label(g, text("call_limit", "循环上限"), x + 106, y + 144, w - 106, INK);
+            }
+            String hint = callDraftMode.equals("count") ? text("call_count_hint", "运行次数可手填或从「次数」输入连接。")
+                    : callDraftMode.equals("each") ? text("call_element_hint", "对应输入口接受同类型列表，组合内取得当前单项。")
+                    : callDraftMode.equals("while") ? text("call_condition_hint", "每次进入前重新判断布尔条件，可读取组合体更新的任务变量。")
+                    : text("call_once_hint", "执行一次并按定义返回单值或列表。");
+            small(g, hint, x, y + 174, w, MUTED, .88f);
+            var spec = graph.callSpec(node);
+            if (spec != null) {
+                var def = graph.definition(spec.defId());
+                StringBuilder ports = new StringBuilder(text("call_params", "参数") + ": ");
+                if (def != null) {
+                    for (var p : def.inputs()) ports.append(p.name()).append(":").append(DollVariableDialog.type(p.type())).append("  ");
+                    ports.append("\n").append(text("returns", "返回")).append(": ");
+                    for (var p : def.outputs()) {
+                        String type = spec.mode().equals(DollSubroutines.ONCE) ? p.type() : "list<" + p.type() + ">";
+                        ports.append(p.name()).append(":").append(DollVariableDialog.type(type)).append("  ");
+                    }
+                }
+                int line = 0;
+                for (var part : ports.toString().split("\n")) { small(g, part, x, y + 200 + line * 18, w, INK, .84f); line++; }
+            }
+            if (!message.isBlank()) small(g, message, x, modal.y() + modal.h() - 66, w, 0xffbd725f, .86f);
+        } else if (modalKind.equals("extract")) {
+            for (Surface surface : surfaces) if (modalChild(surface.widget())) drawInputSurface(g, surface);
+            var preview = graph.previewExtraction(java.util.Set.copyOf(extractSelection));
+            if (!preview.ok()) {
+                for (int i = 0; i < Math.min(3, preview.conflicts().size()); i++)
+                    small(g, issueText(new DollGraph.Issue("", preview.conflicts().get(i))), x, y + 76 + i * 22, w, 0xffad4126, .86f);
+            } else {
+                small(g, text("extract_inputs", "提升入参: ") + preview.inputs().stream().map(p -> p.name() + " " + DollVariableDialog.type(p.type())).reduce("", (a, b) -> a.isEmpty() ? b : a + " · " + b), x, y + 76, w, INK, .86f);
+                small(g, text("extract_outputs", "提供返回: ") + preview.outputs().stream().map(p -> p.name() + " " + DollVariableDialog.type(p.type())).reduce("", (a, b) -> a.isEmpty() ? b : a + " · " + b), x, y + 98, w, INK, .86f);
+                small(g, text("extract_cost", "调用控制费用 %s → %s 点", preview.oldCost(), preview.newCost()), x, y + 120, w, MUTED, .86f);
+            }
+        }
         else if (modalKind.equals("delete_pair") && node != null) {
             label(g, liveText("remove_wires"), x, y + 2, w, INK);
             for (var edge : graph.edges) {
@@ -1168,6 +1342,8 @@ final class DollGraphEditor extends Screen {
     private void add(String kind, DollGraph.Point position) {
         if (readOnly) return;
         DollGraph.Point p = position == null ? world(viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0) : position;
+        if (kind.equals(DollSubroutines.CALL) && graph.subroutines.isEmpty())
+            graph.createSubroutine(text("default_combo", "组合") + (graph.subroutines.size() + 1), true);
         var def = DollGraph.DEFINITIONS.get(kind); double x = p.x() - def.width() / 2, y = p.y() - 40;
         while (overlap(x, y)) { x += 23; y += 23; }
         String hit = position == null ? selectedEdge : edgeAt(pointerX, pointerY);
@@ -1179,6 +1355,155 @@ final class DollGraphEditor extends Screen {
         if (!full) { showLibrary = false; showSettings = false; closePanels.run(); }
         changed();
         if (split != null || def.paired()) fit();
+    }
+    private void newSubroutine() {
+        if (readOnly) return;
+        String name = text("default_combo", "组合") + (graph.subroutines.size() + 1);
+        int suffix = 2; String base = name;
+        while (true) { boolean used = false; for (var sub : graph.subroutines) if (sub.name.equals(name)) used = true; if (!used) break; name = base + "_" + suffix++; }
+        var sub = graph.createSubroutine(name, true);
+        enterSubroutine(sub.id);
+    }
+    private void saveView() {
+        savedViews.put(graph.activeSub, new SavedView(cameraX, cameraY, zoom, selectedNode, selectedEdge));
+    }
+    private void restoreView(String key) {
+        var view = savedViews.get(key);
+        if (view == null) { cameraReady = false; fit(); return; }
+        cameraX = view.x(); cameraY = view.y(); zoom = view.zoom();
+        selectedNode = view.node(); selectedEdge = view.edge(); cameraReady = true;
+    }
+    private void enterSubroutine(String id) {
+        if (id == null || id.isEmpty() || graph.subroutine(id) == null) { message = liveText("sub_missing"); return; }
+        saveView();
+        subBack.push(graph.activeSub);
+        graph.openSubroutine(id);
+        clearSelection(); restoreView(id);
+        modalKind = ""; message = ""; build();
+    }
+    private void leaveSubroutine() {
+        if (graph.activeSub.isEmpty()) return;
+        saveView();
+        String prev = subBack.isEmpty() ? "" : subBack.pop();
+        graph.openSubroutine(prev);
+        clearSelection(); restoreView(graph.activeSub);
+        message = ""; build();
+    }
+    private java.util.Set<String> selectionForExtraction() {
+        if (!multiSelected.isEmpty()) return new java.util.LinkedHashSet<>(multiSelected);
+        if (selectedNode != null) return java.util.Set.of(selectedNode);
+        return java.util.Set.of();
+    }
+    private void openExtractModal() {
+        var selection = selectionForExtraction();
+        if (selection.isEmpty() || readOnly) return;
+        extractSelection = List.copyOf(selection);
+        modalKind = "extract"; modalNode = ""; modalField = "";
+        parameterValues = new String[]{text("default_combo", "组合") + (graph.subroutines.size() + 1)};
+        build();
+        if (!parameterEdits.isEmpty()) setFocused(parameterEdits.getFirst());
+    }
+    private void applyExtract() {
+        if (parameterEdits.isEmpty()) return;
+        String name = parameterEdits.getFirst().getValue();
+        try {
+            graph.extractSubroutine(java.util.Set.copyOf(extractSelection), name);
+        } catch (RuntimeException error) {
+            message = issueText(new DollGraph.Issue("", error.getMessage() == null ? "extract_failed" : error.getMessage()));
+            build(); return;
+        }
+        extractSelection = List.of(); clearSelection(); closeModal();
+    }
+    private void openCallModal(DollGraph.Node node) {
+        if (node == null || !node.kind.equals(DollSubroutines.CALL)) return;
+        modalKind = "call"; modalNode = node.id; modalNode = node.id;
+        callDraftRef = node.value("ref");
+        if (callDraftRef.isEmpty() && !graph.subroutines.isEmpty()) callDraftRef = graph.subroutines.getFirst().id;
+        callDraftMode = node.value("mode").isEmpty() ? "once" : node.value("mode");
+        callDraftLimit = parseDraftLimit(node.values.get("limit"));
+        callDraftElement = node.value("element");
+        ensureCallDraftElement();
+        build();
+    }
+    private static int parseDraftLimit(com.google.gson.JsonElement raw) {
+        try { if (raw != null && raw.isJsonPrimitive()) return Math.clamp(raw.getAsInt(), 1, DollSubroutines.MAX_ITERATIONS); }
+        catch (RuntimeException ignored) { }
+        return 1;
+    }
+    private void ensureCallDraftElement() {
+        if (!callDraftMode.equals(DollSubroutines.EACH)) return;
+        var def = graph.definition(callDraftRef);
+        if (def == null) { callDraftElement = ""; return; }
+        var port = def.input(callDraftElement);
+        if (port == null || !DollValue.SCALARS.contains(port.type()))
+            callDraftElement = def.inputs().stream().filter(p -> DollValue.SCALARS.contains(p.type()))
+                    .findFirst().map(DollSubroutines.Port::id).orElse("");
+    }
+    private void cycleCallRef() {
+        if (graph.subroutines.isEmpty()) return;
+        int index = 0;
+        for (int i = 0; i < graph.subroutines.size(); i++) if (graph.subroutines.get(i).id.equals(callDraftRef)) { index = i; break; }
+        callDraftRef = graph.subroutines.get((index + (graph.subroutines.size() > 1 ? 1 : 0)) % graph.subroutines.size()).id;
+        ensureCallDraftElement();
+        build();
+    }
+    private void cycleCallElement() {
+        var def = graph.definition(callDraftRef);
+        if (def == null) return;
+        var ports = def.inputs().stream().filter(p -> DollValue.SCALARS.contains(p.type())).toList();
+        if (ports.isEmpty()) return;
+        int index = 0;
+        for (int i = 0; i < ports.size(); i++) if (ports.get(i).id().equals(callDraftElement)) { index = i; break; }
+        callDraftElement = ports.get((index + (ports.size() > 1 ? 1 : 0)) % ports.size()).id();
+        build();
+    }
+    private void applyCallModal() {
+        var node = graph.node(modalNode);
+        if (node == null) { closeModal(); return; }
+        int limit = callDraftLimit;
+        if (callLimitEdit != null) {
+            try {
+                limit = Integer.parseInt(callLimitEdit.getValue().trim());
+                if (limit < 1 || limit > DollSubroutines.MAX_ITERATIONS) throw new NumberFormatException();
+            } catch (NumberFormatException invalid) {
+                message = text("call_limit_invalid", "循环上限需要 1 到 64 的整数。");
+                return;
+            }
+        }
+        try {
+            graph.updateCallSettings(node, callDraftRef, callDraftMode, limit, callDraftElement);
+        } catch (RuntimeException error) {
+            message = issueText(new DollGraph.Issue(node.id, error.getMessage() == null ? "call_mode_conflict" : error.getMessage()));
+            return;
+        }
+        closeModal();
+    }
+    private DollGraph.Field fieldFor(DollGraph.Node node, String key) {
+        for (var field : node.definition().fields()) if (field.key().equals(key)) return field;
+        for (var row : graph.rows(node)) if (row.key().equals(key)) {
+            String type = switch (row.type()) {
+                case "number" -> "decimal";
+                case "integer" -> "integer";
+                case "string" -> "text";
+                case "position" -> "position";
+                case "boolean" -> "boolean";
+                default -> row.type();
+            };
+            return new DollGraph.Field(key, row.label(), type, null, false);
+        }
+        return null;
+    }
+    private void openCallRowEdit(DollGraph.Node node, DollGraph.Row row) {
+        if (readOnly || graph.connection(node.id, row.key()) != null) return;
+        if (row.type().startsWith("list<")) { message = text("list_wire_only", "列表参数请通过连线提供。"); return; }
+        modalNode = node.id; modalField = row.key(); modalKind = "parameter";
+        var raw = node.values.get(row.key());
+        parameterValues = new String[]{raw == null ? "" : raw.isJsonPrimitive() ? raw.getAsString() : ""};
+        if (row.type().equals("position") && raw instanceof com.google.gson.JsonObject position) {
+            parameterValues = new String[]{position.get("x").getAsString(), position.get("y").getAsString(), position.get("z").getAsString()};
+        }
+        build();
+        if (!parameterEdits.isEmpty()) setFocused(parameterEdits.getFirst());
     }
     private boolean overlap(double x, double y) { for (DollGraph.Node node : graph.nodes) if (Math.abs(node.x - x) < 25 && Math.abs(node.y - y) < 25) return true; return false; }
     private boolean canDelete() { DollGraph.Node node = graph.node(selectedNode); return !readOnly && (selectedEdge != null || node != null && !node.definition().endpoint()); }
@@ -1258,6 +1583,7 @@ final class DollGraphEditor extends Screen {
     }
     private void openVariable(DollGraph.Node node) {
         wireStart = null;
+        if (node.kind.equals(DollSubroutines.CALL)) { openCallModal(node); return; }
         variables = new DollVariableDialog(worldDimension, () -> { variables = null; changed(); });
         variables.card(graph, node, readOnly);
     }
@@ -1296,20 +1622,50 @@ final class DollGraphEditor extends Screen {
         DollGraph.Port port=portAt(x,y);
         if(port!=null&&!readOnly){if(wireStart!=null)connect(port);else{wireStart=port;gesture=Gesture.WIRE;pressX=x;pressY=y;moved=false;}return true;}
         DollGraph.Node node=nodeAt(x,y);
-        if(node!=null){selectedNode=node.id;selectedEdge=null;var def=node.definition();DollGraph.Point p=world(x,y);
-            if (def.dialog() && p.y() >= node.y + 30) { openVariable(node); return true; }
-            if(!readOnly&&!def.endpoint()){for(int i=0;i<def.fields().size();i++){double left=node.x+(def.value()?20:node.kind.equals("move")?24:59),top=DollGraph.rowY(node,i);if(p.x()>=left&&p.x()<node.x+def.width()-20&&p.y()>=top&&p.y()<top+27){edit(node,def.fields().get(i));return true;}}}
+        if(node!=null){
+            if (hasControlDown() || hasShiftDown()) {
+                if (!multiSelected.add(node.id)) multiSelected.remove(node.id);
+                selectedNode = multiSelected.isEmpty() ? null : multiSelected.iterator().next(); selectedEdge = null; build(); return true;
+            }
+            multiSelected.clear();
+            selectedNode=node.id;selectedEdge=null;var def=node.definition();DollGraph.Point p=world(x,y);
+            if (node.kind.equals(DollSubroutines.CALL)) {
+                var rows = graph.rows(node);
+                for (int i = 0; i < rows.size(); i++) {
+                    int top = (int) DollGraph.rowY(node, i);
+                    if (p.x() >= node.x + 20 && p.x() < node.x + def.width() - 20 && p.y() >= top && p.y() < top + 27) {
+                        openCallRowEdit(node, rows.get(i)); return true;
+                    }
+                }
+                if (p.y() >= node.y + 30) { openCallModal(node); return true; }
+            } else if (def.dialog() && p.y() >= node.y + 30) { openVariable(node); return true; }
+            if(!readOnly&&!def.endpoint()&&!node.kind.equals(DollSubroutines.CALL)){for(int i=0;i<def.fields().size();i++){double left=node.x+(def.value()?20:node.kind.equals("move")?24:59),top=DollGraph.rowY(node,i);if(p.x()>=left&&p.x()<node.x+def.width()-20&&p.y()>=top&&p.y()<top+27){edit(node,def.fields().get(i));return true;}}}
             if(!readOnly&&(def.endpoint()||p.y()<node.y+(def.value()?40:48))){gesture=Gesture.NODE;gestureNode=node.id;pressX=x;pressY=y;originalX=node.x;originalY=node.y;moved=false;remembered=false;}build();return true;}
-        String edge=edgeAt(x,y);if(edge!=null){selectedEdge=edge;selectedNode=null;build();return true;}
-        if(wireStart!=null){wireStart=null;return true;}selectedNode=null;selectedEdge=null;beginPan(x,y);return true;
+        String edge=edgeAt(x,y);if(edge!=null){selectedEdge=edge;selectedNode=null;multiSelected.clear();build();return true;}
+        if(wireStart!=null){wireStart=null;return true;}
+        if (hasShiftDown()) { gesture=Gesture.BOX; pressX=x; pressY=y; boxEndX=x; boxEndY=y; multiSelected.clear(); return true; }
+        selectedNode=null;selectedEdge=null;multiSelected.clear();beginPan(x,y);return true;
     }
     private void beginPan(double x,double y){gesture=Gesture.PAN;pressX=x;pressY=y;originalX=cameraX;originalY=cameraY;moved=false;}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){pointerX=x;pointerY=y;if(gesture==Gesture.NONE)return super.mouseDragged(x,y,button,dx,dy);moved|=Math.abs(x-pressX)+Math.abs(y-pressY)>4;
         if(gesture==Gesture.PAN){cameraX=originalX+x-pressX;cameraY=originalY+y-pressY;}
-        if(gesture==Gesture.NODE&&moved){if(!remembered){graph.remember();remembered=true;}DollGraph.Node node=graph.node(gestureNode);node.x=Math.round(originalX+(x-pressX)/zoom);node.y=Math.round(originalY+(y-pressY)/zoom);}return true;}
+        if(gesture==Gesture.NODE&&moved){if(!remembered){graph.remember();remembered=true;}DollGraph.Node node=graph.node(gestureNode);node.x=Math.round(originalX+(x-pressX)/zoom);node.y=Math.round(originalY+(y-pressY)/zoom);}
+        if (gesture == Gesture.BOX) { boxEndX = x; boxEndY = y; }
+        return true;}
     @Override public boolean mouseReleased(double x,double y,int button){setDragging(false);if(gesture==Gesture.NONE)return super.mouseReleased(x,y,button);Gesture previous=gesture;gesture=Gesture.NONE;
         if(previous==Gesture.PALETTE){pointerX=x;pointerY=y;if(!moved)add(paletteKind,null);else if(viewport.contains(x,y))add(paletteKind,world(x,y));return true;}
-        if(previous==Gesture.WIRE&&moved){DollGraph.Port target=portAt(x,y);if(target!=null&&wireStart!=null)connect(target);else wireStart=null;}return true;}
+        if(previous==Gesture.WIRE&&moved){DollGraph.Port target=portAt(x,y);if(target!=null&&wireStart!=null)connect(target);else wireStart=null;}
+        if (previous == Gesture.BOX) {
+            var a = world(Math.min(pressX, boxEndX), Math.min(pressY, boxEndY));
+            var b = world(Math.max(pressX, boxEndX), Math.max(pressY, boxEndY));
+            for (var node : graph.nodes) {
+                if (node.x + node.definition().width() < a.x() || node.x > b.x() || node.y + DollGraph.height(node) < a.y() || node.y > b.y()) continue;
+                multiSelected.add(node.id);
+            }
+            selectedNode = multiSelected.isEmpty() ? null : multiSelected.iterator().next(); selectedEdge = null;
+            build();
+        }
+        return true;}
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){if(!modalKind.isEmpty())return true;if(showLibrary&&library.contains(x,y)){paletteScroll-=(int)(dy*unit(38,25));rebuildPalette();return true;}if(showSettings&&settings.contains(x,y)){settingsScroll-=(int)(dy*unit(30,20));build();return true;}if(canvasVisibleAt(x,y)){if(diagnostics&&diagnosticRect().contains(x,y)){diagnosticScroll-=(int)(dy*27);return true;}zoomAt(zoom*Math.exp(dy*.12),x,y);return true;}return false;}
     @Override public boolean keyPressed(int key,int scan,int modifiers){
         if(key==GLFW.GLFW_KEY_ESCAPE){if(!modalKind.isEmpty()){closeModal();return true;}if(gesture!=Gesture.NONE||wireStart!=null){cancelGesture();wireStart=null;return true;}if(selectedNode!=null||selectedEdge!=null||diagnostics){selectedNode=null;selectedEdge=null;diagnostics=false;build();return true;}return false;}
@@ -1322,8 +1678,13 @@ final class DollGraphEditor extends Screen {
             } else if (getFocused() instanceof EditBox edit) edit.keyPressed(key, scan, modifiers);
             return true;
         }
+        if (modalKind.equals("call")) { if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) applyCallModal(); else if (getFocused() instanceof EditBox edit) edit.keyPressed(key, scan, modifiers); return true; }
+        if (modalKind.equals("extract")) { if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) applyExtract(); else if (getFocused() instanceof EditBox edit) edit.keyPressed(key, scan, modifiers); return true; }
         if(getFocused() instanceof EditBox edit&&edit.isFocused())return super.keyPressed(key,scan,modifiers);
         if(!modalKind.isEmpty())return true;
+        if (key == GLFW.GLFW_KEY_ENTER && graph.node(selectedNode) != null && graph.node(selectedNode).kind.equals(DollSubroutines.CALL)) {
+            openCallModal(graph.node(selectedNode)); return true;
+        }
         if (key == GLFW.GLFW_KEY_ENTER && graph.node(selectedNode) != null && graph.node(selectedNode).definition().dialog()) {
             openVariable(graph.node(selectedNode)); return true;
         }

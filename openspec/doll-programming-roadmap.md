@@ -8,7 +8,7 @@
 | ② [赋值与运算](changes/archive/2026-12-15-add-doll-variable-operations/proposal.md) | [巡航高度](changes/archive/2026-12-15-add-doll-variable-operations/interaction.md) | 同一读取卡先返回 80，赋值后返回 96。暂停和重载保持当前轮 | [二期](changes/archive/2026-12-15-add-doll-variable-operations/tasks.md) |
 | ③ [探知卡](changes/archive/2026-12-15-add-doll-sensors/proposal.md)（已归档） | [就近查箱](changes/archive/2026-12-15-add-doll-sensors/interaction.md) | 读取自身位置和背包，给定范围找箱子，能保存搜索结果并取最近一项 | [三期 13/13](changes/archive/2026-12-15-add-doll-sensors/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-sensors/acceptance.md) |
 | ④ [条件与逻辑](changes/archive/2026-12-15-add-doll-conditional-flow/proposal.md)（已归档） | [有箱去箱，无箱回程](changes/archive/2026-12-15-add-doll-conditional-flow/interaction.md) | 空列表安全走另一条路，汇合后只继续一次，日志显示实际选择 | [四期 13/13](changes/archive/2026-12-15-add-doll-conditional-flow/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-conditional-flow/acceptance.md) |
-| ⑤ [组合、调用与有界循环](changes/add-doll-subroutines-and-loops/proposal.md) | [巡查整条路线](changes/add-doll-subroutines-and-loops/interaction.md) | 一份子图可多次调用，按列表顺序访问重复路点，重启从原调用原项继续 | [五期](changes/add-doll-subroutines-and-loops/tasks.md) |
+| ⑤ [组合、调用与有界循环](changes/archive/2026-12-15-add-doll-subroutines-and-loops/proposal.md)（已归档） | [巡查整条路线](changes/archive/2026-12-15-add-doll-subroutines-and-loops/interaction.md) | 一份子图可多次调用，按列表顺序访问重复路点，重启从原调用原项继续 | [五期 23/23](changes/archive/2026-12-15-add-doll-subroutines-and-loops/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-subroutines-and-loops/acceptance.md) |
 
 ## 如何接续
 
@@ -20,7 +20,7 @@
 | `/opsx-apply add-doll-variable-operations` | 上述静态变量图 | 可恢复执行位置、变量表、按步取值、运算和赋值 |
 | [三期正式规格](specs/doll-task-sensors/spec.md) | 可在一个消费步骤内复用取值 | 现场快照、有类型的空结果、查询额度和费用 |
 | `/opsx-apply add-doll-conditional-flow` | 可保存读数、取得列表长度及元素 | 显式布尔、短路、配对区域、实际路径和分支上界 |
-| `/opsx-apply add-doll-subroutines-and-loops` | 已能按所选路径执行和恢复 | 任务内复用、迭代快照、调用栈及完整巡查任务 |
+| [五期正式规格](specs/doll-subroutines/spec.md) 与 [循环规格](specs/doll-bounded-loops/spec.md) | 已能按所选路径执行和恢复 | 任务内复用、迭代快照、调用栈及完整巡查任务 |
 
 当前项目的[项目总纲](project.md)、[终端规格](specs/doll-terminal-ui/spec.md)、[世界目标](specs/doll-world-targets/spec.md)、[执行规格](specs/doll-task-execution/spec.md)、[账本和终端接续](../design/doll-orchestration/integration-status.md)是共同基线。`add-doll-orchestration` 是更大的工房长期规划，旧预览中的取物、制作等示例与本系列正式开放的功能分别验收。
 

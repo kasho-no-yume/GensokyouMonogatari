@@ -22,6 +22,10 @@
     },
     {
       "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.subroutines"
+    },
+    {
+      "type": "patchouli:text",
       "text": "gensokyou.book.entry.ritual.doll_orchestration_circle.travel"
     },
     {

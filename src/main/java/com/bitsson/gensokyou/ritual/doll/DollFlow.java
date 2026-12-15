@@ -15,7 +15,8 @@ import static com.bitsson.gensokyou.ritual.doll.DollTaskGraph.Node;
 public final class DollFlow {
     public static final String CONDITION = "condition", MERGE = "merge";
     public static final List<String> SIDES = List.of("yes", "no");
-    private static final Set<String> WORK = Set.of("move", DollOperations.SET, CONDITION);
+    private static final Set<String> WORK = Set.of("move", DollOperations.SET, CONDITION, DollSubroutines.CALL);
+    public static final Set<String> WORK_KINDS = WORK;
 
     private record Fork(List<String> yes, List<String> no) {
         List<String> side(boolean choice) { return choice ? yes : no; }
@@ -113,6 +114,7 @@ public final class DollFlow {
     }
 
     public boolean conditional() { return !forks.isEmpty(); }
+    public List<String> allSteps() { return route(Map.of()); }
     public boolean condition(String id) { return forks.containsKey(id); }
 
     /** Unresolved forks show both alternatives for editing. A committed fork has one successor. */

@@ -19,7 +19,7 @@ public record DollWorkshopStatePayload(ResourceLocation dimension, BlockPos pos,
                                         ItemStack doll) implements CustomPacketPayload {
     public static final int MAX_PACKET_BYTES = 65536;
     public static final int MAX_JSON_BYTES = 49152;
-    public static final int MAX_PROGRAM_BYTES = DollTaskGraph.MAX_BYTES;
+    public static final int MAX_PROGRAM_BYTES = DollTaskGraph.MAX_DOCUMENT_BYTES;
     public static final Type<DollWorkshopStatePayload> TYPE = new Type<>(Gensokyou.id("doll_workshop_state"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DollWorkshopStatePayload> STREAM_CODEC =
             StreamCodec.ofMember(DollWorkshopStatePayload::write, DollWorkshopStatePayload::read);

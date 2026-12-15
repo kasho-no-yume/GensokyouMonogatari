@@ -1,0 +1,2 @@
+frame=patrol item=2/3 node=visit target=8201, 234, 8199 spent=5 reserved=2 stack=1
+PASS subroutine-save ticks=275

@@ -51,7 +51,7 @@ public final class DollSource {
     }
 
     public static JsonObject parse(String source) {
-        if (source == null || source.length() > 8192) throw new IllegalArgumentException("程序文本过长");
+        if (source == null || source.length() > DollTaskGraph.MAX_DOCUMENT_BYTES) throw new IllegalArgumentException("程序文本过长");
         boolean string = false, escaped = false;
         int depth = 0;
         for (int i = 0; i < source.length(); i++) {
