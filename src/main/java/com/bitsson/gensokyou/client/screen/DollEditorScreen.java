@@ -269,9 +269,12 @@ public final class DollEditorScreen extends Screen {
                 graphEditor.open(graph, task.name(), true);
                 if (data.has("inputs") && !data.get("inputs").getAsString().isEmpty())
                     graphEditor.actualValues(DollTaskGraph.stored(graph, true).variables().overrides(data.get("inputs").getAsString(), false));
+                if (data.has("observations")) graphEditor.observations(data.getAsJsonArray("observations"));
                 graphEditor.executionStep(data.get("step").getAsInt());
-                graphEditor.recordSummary(liveText("record_summary", runLabel(data.get("status").getAsString()),
-                        data.get("step").getAsInt(), data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong()));
+                String summary = liveText("record_summary", runLabel(data.get("status").getAsString()),
+                        data.get("step").getAsInt(), data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong());
+                String observations = graphEditor.observationText();
+                graphEditor.recordSummary(observations.isBlank() ? summary : observations + "\n" + summary);
                 page = Page.EDITOR; overlay = Overlay.NONE; refreshWidgets();
             } else if (action.equals("start")) start(task);
             else openTaskGraph(selectedTask, task.name(), action.equals("edit"));
@@ -283,7 +286,8 @@ public final class DollEditorScreen extends Screen {
             String notice = connection.statusText();
             int separator = payload.code().indexOf(':');
             if (separator > 0) {
-                String node = payload.code().substring(separator + 1);
+                String[] parts = payload.code().split(":");
+                String node = parts.length > 1 ? parts[1] : "";
                 String source = switch (command.operation()) {
                     case "save", "create", "update" -> command.data();
                     case "start", "start_inputs", "retry" -> {
@@ -292,6 +296,11 @@ public final class DollEditorScreen extends Screen {
                     }
                     default -> "";
                 };
+                String code = parts[0];
+                if (code.equals("expr_index") && parts.length >= 4)
+                    notice = liveText(code, parts[parts.length - 2], parts[parts.length - 1]);
+                else if (code.equals("value_list") && parts.length >= 3) notice = "#" + parts[2] + " · " + liveText(code);
+                else notice = liveText(code);
                 if (!source.isBlank()) {
                     int index = DollGraph.read(source).steps().indexOf(node);
                     if (index >= 0) notice = liveText("step_error", index + 1, notice);
@@ -1970,12 +1979,14 @@ public final class DollEditorScreen extends Screen {
         lines.add(taskName(task));
         lines.add(localText(task.shift() ? "mode.shift" : "mode.once") + " · " + tr(task.detailKey(), task.detailKey()));
         JsonObject run = localTasks.run(task);
-        if (run.has("target") && !task.manageable()) {
+        if (!task.manageable() && task.runVersion() > 0) {
             lines.add(liveText("actual_progress", task.step(), task.total()));
             if (task.core() > 0) lines.add(liveText("stand", task.core()));
-            lines.add(run.get("target").getAsString());
+            if (run.has("target")) lines.add(run.get("target").getAsString());
+            if (run.has("assignment") && run.get("assignment").getAsBoolean() && run.has("variable"))
+                lines.add(liveText("assigning", run.get("variable").getAsString()));
             if (run.has("eta") && task.state().equals("running")) lines.add(liveText("eta", (run.get("eta").getAsLong() + 19) / 20));
-            lines.add(liveText("cost", task.total(), run.get("reserved").getAsInt(), task.spent()));
+            lines.add(liveText("cost", task.total(), run.has("reserved") ? run.get("reserved").getAsInt() : 0, task.spent()));
         } else if (!task.legacy()) {
             lines.add(liveText("estimate", task.total()));
         }
@@ -1983,12 +1994,15 @@ public final class DollEditorScreen extends Screen {
         boolean running = !task.manageable() && task.runVersion() > 0;
         if (running ? actualRoute != null && routeRequest.matches(task) : !graph.isBlank()) {
             try {
+                var document = DollTaskGraph.stored(graph, true);
+                var moves = running ? actualRoute : document.movement(Map.of());
                 lines.add(liveText("route", task.total()));
-                int index = 0;
-                for (var move : running ? actualRoute : DollTaskGraph.stored(graph, true).movement(Map.of())) {
+                for (var move : moves) {
                     var target = move.target();
-                    lines.add(String.format(Locale.ROOT, "%02d   %s", ++index, target.coordinates()));
-                    if (!target.dimension().equals(connection.opened.dimension())) lines.add(liveText("other_target", index, DollGraphEditor.dimensionName(target.dimension())));
+                    int number = document.stepOf(move.nodeId());
+                    if (number <= 0) number = 0;
+                    lines.add(String.format(Locale.ROOT, "%02d   %s", number, target.coordinates()));
+                    if (!target.dimension().equals(connection.opened.dimension())) lines.add(liveText("other_target", number, DollGraphEditor.dimensionName(target.dimension())));
                 }
             } catch (RuntimeException ignored) { lines.add(liveText("legacy")); }
         }

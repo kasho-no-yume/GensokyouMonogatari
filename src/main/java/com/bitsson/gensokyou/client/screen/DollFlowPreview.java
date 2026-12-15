@@ -3,6 +3,9 @@ package com.bitsson.gensokyou.client.screen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
+import com.bitsson.gensokyou.ritual.doll.DollValue;
+import com.bitsson.gensokyou.ritual.doll.DollVariables;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +31,7 @@ final class DollFlowPreview {
         for (var node : graph.nodes) {
             left = Math.min(left, node.x); top = Math.min(top, node.y);
             right = Math.max(right, node.x + node.definition().width() + 12);
-            bottom = Math.max(bottom, node.y + node.definition().height());
+            bottom = Math.max(bottom, node.y + DollGraph.height(node));
         }
         for (var edge : graph.edges) {
             var from = graph.port(edge.from(), edge.output(), true);
@@ -49,6 +52,12 @@ final class DollFlowPreview {
 
     boolean current(DollTerminalTasks tasks) {
         return task.sameDefinition(tasks.find(task.id()));
+    }
+
+    private static String coordinate(DollGraph graph, DollGraph.Node node) {
+        var target = graph.targetAtStep(node);
+        if (target != null) return target.coordinates();
+        return DollVariableDialog.coordinate(graph.target(node));
     }
 
     private static boolean inside(double x, double y) { return x >= X && x < X + W && y >= Y && y < Y + H; }
@@ -82,7 +91,7 @@ final class DollFlowPreview {
         for (var path : paths) DollGraphEditor.paintWire(g, path.points, path.type, zoom, false, false);
         for (var node : graph.nodes) {
             var def = node.definition();
-            int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) def.height();
+            int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) DollGraph.height(node);
             String name = DollGraphEditor.title(node.kind);
             if (def.endpoint()) {
                 art.draw(g, node.kind, x, y, w, h);
@@ -95,11 +104,30 @@ final class DollFlowPreview {
                     g.drawString(font, font.plainSubstrByWidth(d.name() + " · " + DollVariableDialog.type(d.type()), w - 48), x + 24, y + 49, 0xff654325, false);
                     g.drawString(font, font.plainSubstrByWidth(DollVariableDialog.summary(d.initial()), w - 48), x + 24, y + 75, 0xff754983, false);
                 }
+            } else if (def.value() || node.kind.equals(DollVariables.SET)) {
+                art.sliced(g, def.value() ? "card-value" : "card-action-rim", x, y, w, h);
+                g.drawString(font, name, x + 22, y + 22, 0xff654325, false);
+                var rows = graph.rows(node);
+                for (int i = 0; i < rows.size(); i++) {
+                    var row = rows.get(i);
+                    int top = (int) DollGraph.rowY(node, i);
+                    String value;
+                    if (row.key().equals("ref")) {
+                        var target = graph.targetDeclaration(node);
+                        value = target == null ? DollVariableDialog.tr("variable_ref") : target.name() + " · " + DollVariableDialog.type(target.type());
+                    } else if (graph.connection(node.id, row.key()) != null) value = DollVariableDialog.tr("link");
+                    else {
+                        var raw = graph.rowValue(node, row.key());
+                        try { value = raw == null ? DollVariableDialog.tr("unfilled") : DollVariableDialog.summary(DollValue.read(row.type(), raw, true, d -> true)); }
+                        catch (RuntimeException invalid) { value = DollVariableDialog.tr("unfilled"); }
+                    }
+                    g.drawString(font, font.plainSubstrByWidth(row.label() + " " + value, w - 44), x + 22, top + 8, 0xff654325, false);
+                }
             } else {
                 art.sliced(g, "card-action-rim", x, y, w, h);
                 int step = order.indexOf(node.id) + 1;
                 if (step > 0) name = String.format(Locale.ROOT, "%02d  %s", step, name);
-                String value = node.kind.equals("move") && !task.legacy() ? DollVariableDialog.coordinate(graph.target(node)) : node.value("target");
+                String value = node.kind.equals("move") && !task.legacy() ? DollFlowPreview.coordinate(graph, node) : node.value("target");
                 if (graph.connection(node.id, "target") != null) value = DollVariableDialog.tr("link") + " · " + value;
                 int mid = y + h / 2 - font.lineHeight / 2;
                 g.drawString(font, name, x + (w - font.width(name)) / 2, value.isEmpty() ? mid : mid - 13, 0xff654325, false);

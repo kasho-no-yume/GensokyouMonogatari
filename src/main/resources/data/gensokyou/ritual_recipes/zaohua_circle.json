@@ -764,6 +764,196 @@
         { "item": "gensokyou:memory_fragment", "count": 4 }
       ],
       "result": { "item": "gensokyou:musou_fuuin", "count": 1 }
+    },
+    {
+      "name": "zaohua_diamond",
+      "mode": "activation", "match": "max", "spCost": 4000,
+      "ingredients": [
+        { "item": "minecraft:coal_block", "count": 8 }
+      ],
+      "result": { "item": "minecraft:diamond", "count": 1 }
+    },
+    {
+      "name": "zaohua_diamond_pair",
+      "mode": "activation", "match": "max", "spCost": 8000,
+      "ingredients": [
+        { "item": "minecraft:coal_block", "count": 12 },
+        { "item": "gensokyou:spirit_charcoal", "count": 4 }
+      ],
+      "result": { "item": "minecraft:diamond", "count": 2 }
+    },
+    {
+      "name": "zaohua_diamond_quartet",
+      "mode": "activation", "match": "max", "spCost": 16000,
+      "ingredients": [
+        { "item": "minecraft:coal_block", "count": 16 },
+        { "item": "gensokyou:spirit_charcoal", "count": 8 }
+      ],
+      "result": { "item": "minecraft:diamond", "count": 4 }
+    },
+    {
+      "name": "zaohua_iron_block",
+      "mode": "activation", "match": "max", "spCost": 2000,
+      "ingredients": [
+        { "item": "minecraft:copper_block", "count": 8 }
+      ],
+      "result": { "item": "minecraft:iron_block", "count": 1 }
+    },
+    {
+      "name": "zaohua_gold_block",
+      "mode": "activation", "match": "max", "spCost": 4000,
+      "ingredients": [
+        { "item": "minecraft:iron_block", "count": 4 }
+      ],
+      "result": { "item": "minecraft:gold_block", "count": 1 }
+    },
+    {
+      "name": "zaohua_quartz",
+      "mode": "activation", "match": "max", "spCost": 2000,
+      "ingredients": [
+        { "item": "minecraft:amethyst_block", "count": 4 },
+        { "item": "minecraft:quartz", "count": 1 }
+      ],
+      "result": { "item": "minecraft:quartz", "count": 8 }
+    },
+    {
+      "name": "zaohua_leather",
+      "mode": "activation", "match": "max", "spCost": 500,
+      "ingredients": [
+        { "item": "minecraft:rotten_flesh", "count": 4 }
+      ],
+      "result": { "item": "minecraft:leather", "count": 1 }
+    },
+    {
+      "name": "zaohua_white_wool",
+      "mode": "activation", "match": "max", "spCost": 500,
+      "ingredients": [
+        { "item": "minecraft:bone_block", "count": 4 }
+      ],
+      "result": { "item": "minecraft:white_wool", "count": 4 }
+    },
+    {
+      "name": "zaohua_netherite_ingot",
+      "mode": "activation", "match": "max", "spCost": 20000,
+      "ingredients": [
+        { "item": "minecraft:netherite_scrap", "count": 2 },
+        { "item": "minecraft:gold_block", "count": 1 }
+      ],
+      "result": { "item": "minecraft:netherite_ingot", "count": 1 }
+    },
+    {
+      "name": "zaohua_netherite_upgrade_smithing_template",
+      "mode": "activation", "match": "max", "spCost": 8000,
+      "ingredients": [
+        { "item": "minecraft:netherite_upgrade_smithing_template", "count": 1 },
+        { "item": "minecraft:diamond", "count": 4 },
+        { "item": "minecraft:netherrack", "count": 1 }
+      ],
+      "result": { "item": "minecraft:netherite_upgrade_smithing_template", "count": 2 }
+    },
+    {
+      "name": "zaohua_golden_apple",
+      "mode": "activation", "match": "max", "spCost": 2000,
+      "ingredients": [
+        { "item": "minecraft:apple", "count": 1 },
+        { "item": "minecraft:gold_ingot", "count": 4 }
+      ],
+      "result": { "item": "minecraft:golden_apple", "count": 1 }
+    },
+    {
+      "name": "zaohua_hopper",
+      "mode": "activation", "match": "max", "spCost": 1000,
+      "ingredients": [
+        { "item": "minecraft:chest", "count": 2 },
+        { "item": "minecraft:iron_ingot", "count": 6 }
+      ],
+      "result": { "item": "minecraft:hopper", "count": 2 }
+    },
+    {
+      "name": "zaohua_sea_lantern",
+      "mode": "activation", "match": "max", "spCost": 2000,
+      "ingredients": [
+        { "item": "minecraft:prismarine_shard", "count": 4 },
+        { "item": "minecraft:prismarine_crystals", "count": 4 }
+      ],
+      "result": { "item": "minecraft:sea_lantern", "count": 2 }
+    },
+    {
+      "name": "zaohua_blaze_powder",
+      "mode": "activation", "match": "max", "spCost": 1000,
+      "ingredients": [
+        { "item": "minecraft:blaze_rod", "count": 1 }
+      ],
+      "result": { "item": "minecraft:blaze_powder", "count": 4 }
+    },
+    {
+      "name": "zaohua_ender_eye",
+      "mode": "activation", "match": "max", "spCost": 3000,
+      "ingredients": [
+        { "item": "minecraft:ender_pearl", "count": 1 },
+        { "item": "minecraft:blaze_powder", "count": 2 }
+      ],
+      "result": { "item": "minecraft:ender_eye", "count": 2 }
+    },
+    {
+      "name": "zaohua_shulker_shell",
+      "mode": "activation", "match": "max", "spCost": 12000,
+      "ingredients": [
+        { "item": "minecraft:shulker_shell", "count": 1 },
+        { "item": "minecraft:purpur_block", "count": 4 },
+        { "item": "minecraft:ender_pearl", "count": 2 }
+      ],
+      "result": { "item": "minecraft:shulker_shell", "count": 2 }
+    },
+    {
+      "name": "zaohua_heart_of_the_sea",
+      "mode": "activation", "match": "max", "spCost": 40000,
+      "ingredients": [
+        { "item": "minecraft:heart_of_the_sea", "count": 1 },
+        { "item": "minecraft:diamond", "count": 4 },
+        { "item": "minecraft:nautilus_shell", "count": 4 }
+      ],
+      "result": { "item": "minecraft:heart_of_the_sea", "count": 2 }
+    },
+    {
+      "name": "zaohua_echo_shard",
+      "mode": "activation", "match": "max", "spCost": 12000,
+      "ingredients": [
+        { "item": "minecraft:echo_shard", "count": 1 },
+        { "item": "minecraft:amethyst_shard", "count": 4 },
+        { "item": "minecraft:sculk", "count": 4 }
+      ],
+      "result": { "item": "minecraft:echo_shard", "count": 2 }
+    },
+    {
+      "name": "zaohua_sponge",
+      "mode": "activation", "match": "max", "spCost": 6000,
+      "ingredients": [
+        { "item": "minecraft:sponge", "count": 1 },
+        { "item": "minecraft:prismarine", "count": 4 },
+        { "item": "minecraft:yellow_wool", "count": 4 }
+      ],
+      "result": { "item": "minecraft:sponge", "count": 2 }
+    },
+    {
+      "name": "zaohua_dragon_breath",
+      "mode": "activation", "match": "max", "spCost": 10000,
+      "ingredients": [
+        { "item": "minecraft:dragon_breath", "count": 1 },
+        { "item": "minecraft:ender_eye", "count": 4 },
+        { "item": "minecraft:glass_bottle", "count": 4 }
+      ],
+      "result": { "item": "minecraft:dragon_breath", "count": 4 }
+    },
+    {
+      "name": "zaohua_enchanted_golden_apple",
+      "mode": "activation", "match": "max", "spCost": 100000,
+      "ingredients": [
+        { "item": "minecraft:enchanted_golden_apple", "count": 1 },
+        { "item": "minecraft:golden_apple", "count": 7 },
+        { "item": "minecraft:gold_block", "count": 8 }
+      ],
+      "result": { "item": "minecraft:enchanted_golden_apple", "count": 2 }
     }
   ]
 }

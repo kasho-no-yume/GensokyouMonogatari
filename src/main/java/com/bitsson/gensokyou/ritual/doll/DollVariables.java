@@ -17,7 +17,7 @@ import java.util.function.Predicate;
 
 /** Names are display data. Only IDs from this document participate in binding. */
 public final class DollVariables {
-    public static final String DECLARE = "declare_variable", READ = "read_variable";
+    public static final String DECLARE = "declare_variable", READ = "read_variable", SET = "set_variable";
     public static final String PORT = READ + ".value>move.target:position";
     public record Declaration(String id, String name, String type, boolean parameter, @Nullable DollValue initial) {
         public JsonObject fields() {
@@ -86,6 +86,44 @@ public final class DollVariables {
     }
 
     public List<Declaration> parameters() { return declarations.values().stream().filter(Declaration::parameter).toList(); }
+    public List<Declaration> declarations() { return List.copyOf(declarations.values()); }
+    @Nullable public Declaration declaration(String id) { return declarations.get(id); }
+
+    public Map<String, DollValue> initial(Map<String, DollValue> overrides) {
+        var result = new LinkedHashMap<String, DollValue>();
+        for (var d : declarations.values()) {
+            var value = overrides.containsKey(d.id) ? overrides.get(d.id) : d.initial;
+            if (value != null) result.put(d.id, value);
+        }
+        return result;
+    }
+
+    public static String encodeValues(Map<String, DollValue> values) {
+        var entries = new JsonArray();
+        values.forEach((id, value) -> {
+            var entry = new JsonObject(); entry.addProperty("id", id); entry.add("value", value.json()); entries.add(entry);
+        });
+        var root = new JsonObject(); root.add("values", entries); return root.toString();
+    }
+
+    /** Round snapshots are read back against the bound document, never against a newer definition. */
+    public Map<String, DollValue> readValues(String source, boolean live) {
+        JsonObject root;
+        try { DollSource.checkDocument(source); root = DollSource.parse(source); }
+        catch (RuntimeException invalid) { throw new IllegalArgumentException("value_format"); }
+        if (!root.keySet().equals(Set.of("values")) || !(root.get("values") instanceof JsonArray entries)
+                || entries.size() > declarations.size()) throw new IllegalArgumentException("value_format");
+        var result = new LinkedHashMap<String, DollValue>();
+        for (var raw : entries) {
+            if (!(raw instanceof JsonObject entry) || !entry.keySet().equals(Set.of("id", "value")))
+                throw new IllegalArgumentException("value_format");
+            var d = declarations.get(DollValue.string(entry.get("id")));
+            if (d == null || result.containsKey(d.id)) throw new IllegalArgumentException("value_format");
+            try { result.put(d.id, DollValue.read(d.type, entry.get("value"), live, dim -> true)); }
+            catch (IllegalArgumentException error) { throw located(error, d.id); }
+        }
+        return Map.copyOf(result);
+    }
 
     public static String encode(Map<String, DollValue> changes) {
         var entries = new JsonArray();

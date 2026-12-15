@@ -14,6 +14,7 @@ import com.bitsson.gensokyou.spirit.SpiritCoreItem;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -52,6 +53,7 @@ public final class ZaohuaModelGameTests {
         }
         tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_recipes_creative", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::recipes));
         tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_insufficient_capacity", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::insufficientCapacity));
+        tests.add(new TestFunction("modelRitual", "gensokyou_zaohua:zaohua_vanilla_crafting", TEMPLATE, 400, 0, true, ZaohuaModelGameTests::vanillaCrafting));
         return tests;
     }
 
@@ -129,25 +131,47 @@ public final class ZaohuaModelGameTests {
     private static void capacityCrafting(GameTestHelper h, int tier) {
         var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
         var core = build(h, tier, at, player);
-        var recipe = recipe(Math.min(5, tier + 2));
+        craftAndCheck(h, core, player, recipe(Math.min(5, tier + 2)), tier % 2 == 0);
+        h.succeed();
+    }
+
+    private static void vanillaCrafting(GameTestHelper h) {
+        var world = h.getLevel(); var at = h.absolutePos(new BlockPos(16, 3, 16)); var player = actor(world, at);
+        var core = build(h, 2, at, player);
+        var recipes = RitualRecipeLoader.forPattern(RitualBehaviors.ZAOHUA).stream()
+                .filter(r -> r.result() != null && BuiltInRegistries.ITEM.getKey(r.result().item()).getNamespace().equals("minecraft"))
+                .toList();
+        h.assertValueEqual(recipes.size(), 21, "all vanilla recipes survived registry and ambiguity checks");
+        for (var recipe : recipes) {
+            // All three diamond batches share a subset of offerings, so check the actual selected recipe.
+            craftAndCheck(h, core, player, recipe, true);
+            h.assertTrue(core.pedestalPositions().stream().allMatch(p -> pedestal(world, p).getHeld().isEmpty()),
+                    "all offerings consumed for " + recipe.id());
+            drops(world, at).forEach(ItemEntity::discard);
+        }
+        h.succeed();
+    }
+
+    private static void craftAndCheck(GameTestHelper h, RitualCoreBlockEntity core, FakePlayer player,
+                                      RitualRecipe recipe, boolean useMenu) {
+        var world = h.getLevel(); var at = core.getBlockPos();
         h.assertValueEqual(recipe.minTier(), 0, "loaded creation recipes have no tier gate");
-        h.assertTrue(recipe.totalCount() <= core.pedestalPositions().size(), "higher-tier output fits actual offering slots");
+        h.assertTrue(recipe.totalCount() <= core.pedestalPositions().size(), "enough offering slots for " + recipe.id());
         ingredients(world, core, recipe);
         core.setBatteryStack(battery(recipe.spCost() + 77));
-        if (tier % 2 == 0) {
+        if (useMenu) {
             var menu = new RitualCoreMenu(1, player.getInventory(), at); player.containerMenu = menu;
-            h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_ACTION_BASE + ZaohuaCraftingService.ACTION_CRAFT), "GUI starts a recipe that fits below its former tier gate");
+            h.assertTrue(menu.clickMenuButton(player, RitualCoreMenu.BUTTON_ACTION_BASE + ZaohuaCraftingService.ACTION_CRAFT), "GUI starts " + recipe.id());
         } else {
             world.setBlockAndUpdate(at.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
         }
         h.assertValueEqual(session(core).phase(), CraftPhase.FLIGHT, "capacity alone permits paid recipe through both trigger paths");
-        h.assertValueEqual(session(core).recipeId(), recipe.id(), "the intended higher-tier output is selected");
-        h.assertValueEqual(SpiritCoreItem.getStored(core.batteryStack()), 77L, "cross-tier crafting pays its full spirit cost");
+        h.assertValueEqual(session(core).recipeId(), recipe.id(), "largest matching recipe is selected");
+        h.assertValueEqual(SpiritCoreItem.getStored(core.batteryStack()), 77L, "full spirit cost paid for " + recipe.id());
         h.assertValueEqual(flights(world, at).stream().mapToInt(f -> f.getItem().getCount()).sum(), recipe.totalCount(), "one flight item per consumed offering");
         tick(core, com.bitsson.gensokyou.config.GensokyouServerConfig.ZAOHUA_CRAFT_DURATION_TICKS.get());
-        h.assertValueEqual(session(core).phase(), CraftPhase.IDLE, "cross-tier session completes");
-        h.assertValueEqual(drops(world, at).stream().filter(e -> e.getItem().is(recipe.result().item())).mapToInt(e -> e.getItem().getCount()).sum(), recipe.result().count(), "higher-tier output is produced exactly once");
-        h.succeed();
+        h.assertValueEqual(session(core).phase(), CraftPhase.IDLE, "crafting session completes");
+        h.assertValueEqual(drops(world, at).stream().filter(e -> e.getItem().is(recipe.result().item())).mapToInt(e -> e.getItem().getCount()).sum(), recipe.result().count(), "output produced exactly once for " + recipe.id());
     }
 
     private static void insufficientCapacity(GameTestHelper h) {

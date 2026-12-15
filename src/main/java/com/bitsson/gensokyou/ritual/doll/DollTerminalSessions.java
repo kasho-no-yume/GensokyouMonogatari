@@ -86,10 +86,34 @@ public final class DollTerminalSessions {
                     detail.addProperty("graph", job.graph);
                     detail.addProperty("inputs", job.inputs);
                     detail.addProperty("step", job.step + 1);
-                    detail.addProperty("total", job.plan.size());
+                    detail.addProperty("total", job.steps.size());
                     detail.addProperty("status", job.status.name());
                     detail.addProperty("spent", job.spent);
                     detail.addProperty("rounds", job.rounds);
+                    detail.addProperty("node", job.currentNode());
+                    detail.addProperty("reason", job.reason);
+                    var values = new JsonArray();
+                    int valueBytes = 0;
+                    for (var declaration : job.document.variables().declarations()) {
+                        var value = job.vars.get(declaration.id());
+                        if (value == null) continue;
+                        var entry = new JsonObject();
+                        entry.addProperty("id", declaration.id()); entry.addProperty("name", declaration.name());
+                        entry.addProperty("type", declaration.type()); entry.add("value", value.json());
+                        valueBytes += entry.toString().length();
+                        if (valueBytes > 8 * 1024) break;
+                        values.add(entry);
+                    }
+                    detail.add("values", values);
+                    var observations = new JsonArray();
+                    int observationBytes = 0;
+                    for (var observation : job.observations) {
+                        var entry = observation.json();
+                        observationBytes += entry.toString().length();
+                        if (observationBytes > 6 * 1024) break;
+                        observations.add(entry);
+                    }
+                    detail.add("observations", observations);
                     send(viewer, "record", command.request(), "", detail, ItemStack.EMPTY);
                 }
                 case "task" -> {
@@ -234,7 +258,8 @@ public final class DollTerminalSessions {
         root.addProperty("runRevision", ready ? w.revision : 0);
         root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
-        root.addProperty("graphVersion", DollTaskGraph.VARIABLE_VERSION);
+        root.addProperty("graphVersion", DollTaskGraph.OPERATIONS_VERSION);
+        root.addProperty("operations", true);
         root.addProperty("variablePort", DollVariables.PORT);
         JsonArray tasks = new JsonArray();
         for (var d : library.definitions().stream().limit(64).toList()) {
@@ -268,13 +293,23 @@ public final class DollTerminalSessions {
                     t.addProperty("spent", job.spent);
                     t.addProperty("reserved", job.reserved);
                     t.addProperty("step", job.step + 1);
-                    t.addProperty("total", job.plan.size());
-                    t.addProperty("target", job.current().target().coordinates());
+                    t.addProperty("total", job.steps.size());
+                    t.addProperty("assignment", job.assignment());
+                    var target = job.currentTarget();
+                    if (target != null) t.addProperty("target", target.coordinates());
+                    if (job.assignment()) {
+                        var step = job.document.steps().get(job.step);
+                        var declaration = step.ref() == null ? null : job.document.variables().declaration(step.ref());
+                        if (declaration != null) t.addProperty("variable", declaration.name());
+                    }
                     t.addProperty("rounds", job.rounds);
                     if (job.doll != null) {
                         t.addProperty("doll", job.doll.toString());
-                        var doll = w.assigned(job);
-                        t.addProperty("eta", job.paid ? doll.trip.remainingTicks() : DollJourney.INITIAL.ticks(doll.position().distanceTo(job.current().target().feet())));
+                        if (target != null) {
+                            var doll = w.assigned(job);
+                            t.addProperty("eta", job.paid ? doll.trip.remainingTicks()
+                                    : DollJourney.INITIAL.ticks(doll.position().distanceTo(target.feet())));
+                        }
                     }
                 }
             }

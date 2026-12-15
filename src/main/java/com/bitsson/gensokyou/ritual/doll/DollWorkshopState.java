@@ -419,6 +419,10 @@ public final class DollWorkshopState extends RitualBehaviorState {
         return false; // Persist the stable instance identity even for an otherwise empty library.
     }
 
+    public static boolean hasSavedState(CompoundTag parent) {
+        return parent.contains(TAG_ROOT, CompoundTag.TAG_COMPOUND);
+    }
+
     @Override
     public void save(CompoundTag parent) {
         if (unknown != null) { parent.put(TAG_ROOT, unknown.copy()); return; }
@@ -448,7 +452,7 @@ public final class DollWorkshopState extends RitualBehaviorState {
     @Override
     public void load(CompoundTag parent) {
         clear();
-        if (!parent.contains(TAG_ROOT, CompoundTag.TAG_COMPOUND)) {
+        if (!hasSavedState(parent)) {
             return;
         }
         CompoundTag tag = parent.getCompound(TAG_ROOT);

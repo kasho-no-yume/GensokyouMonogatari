@@ -54,6 +54,7 @@ public final class DollTerminalGameTests {
         List<TestFunction> tests = new ArrayList<>();
         tests.add(test("shared_commands_and_conflict", DollTerminalGameTests::shared));
         tests.add(test("variable_dispatch_and_record", DollTerminalGameTests::variables));
+        tests.add(test("operations_dispatch_and_record", DollTerminalGameTests::operations));
         tests.add(test("permissions_and_stale_instance", DollTerminalGameTests::access));
         tests.add(test("world_targets_inventory_and_start_rejection", DollTerminalGameTests::details));
         for (int tier : new int[]{3, 4, 5}) tests.add(test("logical_slots_and_packet_t" + tier, h -> slots(h, tier)));
@@ -160,7 +161,9 @@ public final class DollTerminalGameTests {
 
     static UUID start(RitualCoreBlockEntity core, ServerPlayer player, String graph) {
         var library = library(core);
-        UUID id = library.create(UUID.randomUUID(), library.revision(), graph, dim -> true).taskId();
+        var created = library.create(UUID.randomUUID(), library.revision(), graph, dim -> true);
+        if (created.taskId() == null) throw new IllegalStateException("create: " + created.code());
+        UUID id = created.taskId();
         var request = UUID.randomUUID();
         DollTerminalSessions.command(player, command(player, "start", id, 0, "1", request));
         if (!receipt(player, request).code().equals("accepted")) throw new IllegalStateException(receipt(player, request).code());
@@ -198,6 +201,35 @@ public final class DollTerminalGameTests {
                 h.assertValueEqual(DollWorkshopStatePayload.STREAM_CODEC.decode(buf).json(), detail.toString(), "escaped record round trip");
             } finally { buf.release(); }
             h.assertValueEqual(library.find(task).graph(), source, "preserved definition");
+            h.succeed();
+        } finally { cleanup(player); }
+    }
+
+    private static void operations(GameTestHelper h) {
+        var core = build(h, 3); var library = library(core);
+        var player = actor(h.getLevel(), core.getBlockPos());
+        try {
+            h.assertTrue(DollTerminalSessions.open(player, core), "open");
+            var summary = DollTerminalSessions.summary(core);
+            h.assertValueEqual(summary.get("graphVersion").getAsInt(), DollTaskGraph.OPERATIONS_VERSION, "operations capability");
+            h.assertTrue(summary.get("operations").getAsBoolean(), "operations flag");
+            var source = com.bitsson.gensokyou.testkit.DollOperationRoute.cruiseSource(80);
+            var task = library.create(UUID.randomUUID(), library.revision(), source, d -> true).taskId();
+            var inputs = com.bitsson.gensokyou.testkit.DollOperationRoute.inputs(90);
+            var p = command(player, "start_inputs", task, 0, inputs, UUID.randomUUID());
+            var start = new DollWorkshopSubmitPayload(p.session(), p.workshop(), p.request(), p.operation(), task, 0, inputs, 1);
+            DollTerminalSessions.command(player, start);
+            h.assertValueEqual(receipt(player, p.request()).code(), "accepted", "operations dispatch");
+            var job = execution(core, 0);
+            h.assertValueEqual(job.get("total").getAsInt(), 3, "moves and assignment count as work");
+            h.assertValueEqual(job.get("target").getAsString(), "120, 90, -30", "launch override reaches the first move");
+            h.assertValueEqual(job.get("step").getAsInt(), 1, "first step shown");
+            var badSource = source.replace("\"op\":\"add\"", "\"op\":\"div\"").replace("\"b\":16", "\"b\":0");
+            var bad = library.create(UUID.randomUUID(), library.revision(), badSource, d -> true).taskId();
+            var q = command(player, "start_inputs", bad, 0, inputs, UUID.randomUUID());
+            DollTerminalSessions.command(player, new DollWorkshopSubmitPayload(q.session(), q.workshop(), q.request(), q.operation(), bad, 0, inputs, 1));
+            h.assertTrue(receipt(player, q.request()).code().startsWith("expr_divide_by_zero:set"),
+                    "division by zero locates the assignment step: " + receipt(player, q.request()).code());
             h.succeed();
         } finally { cleanup(player); }
     }

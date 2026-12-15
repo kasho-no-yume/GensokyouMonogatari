@@ -4,6 +4,7 @@
 
 ## 运行接续（先读）
 
+- 2026-12-15 [二期赋值与运算](../../openspec/changes/archive/2026-12-15-add-doll-variable-operations/acceptance.md) 使用图 v5。新增 `set_variable` 与 10 种运算卡（四则、拼接、坐标与物品构造拆分、列表构造/追加/长度/取项），声明仍用节点 ID 绑定；读取输出可接任意同类型输入。服务端按工作步骤（移动 + 赋值）预留，每次移动或成功赋值 1 灵，纯运算随消费步骤求值。当轮变量、流程位置、步骤阶段、锁定目标和赋值观察随执行存档；`Runtime` 保存当轮帧，旧 v4 存档无 `Runtime` 时从 `Inputs` 恢复。能力摘要 `graphVersion=5`、`operations=true`；旧 v3/v4 规则与移动执行不变。界面卡库分「行为 / 流程 / 运算」，运算卡与设置卡在独立对话框中编辑，执行记录展示赋值前后值。
 - 2026-12-15 [一期任务变量](../../openspec/changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) 使用图 v4。「流程 → 变量」放置声明和读取，读取以声明节点 ID 绑定。坐标输出可以接到多个移动目标，断开各自恢复手填位。任务页启动表单只显示显式入参。「查看编排」显示初值，运行详情与「执行记录」按当次取值回看。服务端从原图和可选 `Inputs` 重建不可变移动计划，每轮沿用该次启动值。
 - 图 v3 继续用于纯移动任务。编辑副本首次添加变量时升到 v4。任务库 NBT 仍为 v3，单图和独立启动数据各限 8,128 UTF-8 字节，每图最多 32 个节点、32 条流程线、32 条数据线，每库 64 项合计 512 KiB。后续赋值和运算从 `DollVariables` 的声明、启动覆盖和目标解析接续。
 - 2026-12-14 任务管理使用 v2 验收布局与实机反馈修订。未启动或结算完毕时，行尾可编辑和删除。更新沿用原身份和排序，上次执行按启动时的图查看。确认删除同时移除上次执行。「查看编排」在列表上方展示可平移、缩放的流程图，Esc 收起。新建编排自动保存到工房，点「任务」页签返回。悬停端口可读方向和参数名。移动卡分别输入 X、Y、Z，应用时采用工房所在维度。
@@ -61,6 +62,7 @@
 
 | 检查/命令 | 结果/退出码/required与跳过 | 覆盖阶级 | 报告/截图 |
 |---|---|---|---|
+| 二期赋值与运算 `test --tests '*Doll*'`、`runDollTerminalGameTest`、`verifyNoTestContent`、`lang_audit.py`、`openspec validate add-doll-variable-operations --strict` | 18 套件 92 项单测全通过；28 项 required GameTest 全通过（0 跳过）；资源检查、语言审计与规格严格校验通过。实机 `variables` 回归与 `operations`（卡库/运算卡对话框、覆盖 90→106、默认 80→96、执行记录 `PASS`）通过，日志 `20261215-153740-runClient.log` | 服务端全量、T3 实机 | [二期验收](../../openspec/changes/archive/2026-12-15-add-doll-variable-operations/acceptance.md), [运算卡对话框](../../openspec/changes/archive/2026-12-15-add-doll-variable-operations/evidence/operations-card.png), [执行记录](../../openspec/changes/archive/2026-12-15-add-doll-variable-operations/evidence/operations-record.png), [默认路线](../../openspec/changes/archive/2026-12-15-add-doll-variable-operations/evidence/operations-default.png) |
 | 一期任务变量 `test --tests '*Doll*' runDollTerminalGameTest verifyNoTestContent`、客户端 `variables` 与双端、专服 `save` → `resume` | 70 项单测、27 项 required 全通过，0 跳过。六类入参、同版本重派、两端争用及 v3/v4 同世界重启通过 | T3 实机、T3–T5 回归 | [一期验收与截图](../../openspec/changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) |
 | `python design/doll-orchestration/build_doll_orchestration.py` | 源模型生成，绕序/选中框分组双射/同层间距/`idle` 无缝断言；通行校验覆盖楼梯、平台、桥道和各层回廊，玩家宽 0.6 格、高 1.8 格，横向额外留 1u 余量，按脚印支撑面检查全身与约 30u 头顶空间；结果见本轮 `stats.json` | T3 / T4 / T5 | `stats.json`, `circulation.json`, `preview_t3.png`, `preview_t4.png`, `preview_t5.png`, `preview_all_tiers_lineup.png`, `preview_t5_interior.png`, `preview_architecture.png`, `slot_map.png`, `slot_map_floors.png` |
 | `python design/doll-orchestration/build_doll_orchestration.py --check` | 只读复核已生成模型、图集、统计和动线交接与生成器一致，并重跑几何通行/屋面接缝校验 | T3 / T4 / T5 | `stats.json`, `circulation.json` |

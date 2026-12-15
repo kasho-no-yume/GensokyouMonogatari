@@ -1,0 +1,538 @@
+{
+  "total": 92,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "suite": "com.bitsson.gensokyou.client.renderer.DollFlightMotionTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "longPauseHoldsThenTurnsByTheShortArcAndRejectsOldPositions()",
+          "status": "passed"
+        },
+        {
+          "name": "skippedWorkshopTurnsSpreadOneStepAcrossSeveralTicks()",
+          "status": "passed"
+        },
+        {
+          "name": "lateAndBatchedPacketsStillMoveOnEveryFrameWithoutOverrunningTheLedger()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.client.screen.DollGraphTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "v5RecordObservationsOverridePerStepValues()",
+          "status": "passed"
+        },
+        {
+          "name": "addingAReaderUpgradesOnlyTheWorkingDocumentAndPreservesEmptyInputs()",
+          "status": "passed"
+        },
+        {
+          "name": "importedLoopKeepsBodyAndAfterPathsWhenCardMoves()",
+          "status": "passed"
+        },
+        {
+          "name": "v5WritersProtectTypeRenameAndDeleteAndCompatibleRebindUndoesOnce()",
+          "status": "passed"
+        },
+        {
+          "name": "v4DataLinksSurviveRebindingFailureUndoRedoAndDetachedCopies()",
+          "status": "passed"
+        },
+        {
+          "name": "addingAnOperationUpgradesOnlyTheWorkingCopyAndUndoesCleanly()",
+          "status": "passed"
+        },
+        {
+          "name": "v5ListRowsFollowTheirStableIdsWhenReorderedAndRestoreBackups()",
+          "status": "passed"
+        },
+        {
+          "name": "v5SharedPositionCardReadsEachStepAndLaunchOverride()",
+          "status": "passed"
+        },
+        {
+          "name": "replacingSourceAndUndoingRestoresBothEdgeAndLiteral()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.client.screen.DollLocalTasksTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "freeCoreGoesToFirstQueuedTaskRegardlessOfListOrder()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.client.screen.DollScoreTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "cannotDropLoopOnItsOwnEmptyBody()",
+          "status": "passed"
+        },
+        {
+          "name": "moveOutOfLoopThenDeleteOneOfTwoIdenticalSteps()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.event.DollInventoryReturnPlanTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "fillsAvailableCapacityAndLeavesOverflowOnTheDoll()",
+          "status": "passed"
+        },
+        {
+          "name": "transfersBackpackAndBothHandsAndClearsOnlyMovedContents()",
+          "status": "passed"
+        },
+        {
+          "name": "incompatibleComponentsDoNotMergeAndFullInventoryKeepsAllContents()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.behavior.DollOrchestrationBehaviorTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "dedicatedBehaviorIsRegisteredAndUsesTheFrameworkLifecycle()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.behavior.DollOrchestrationScalingTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "capacityAndIntakeScaleFromTierThreeAndClampToPatternRange()",
+          "status": "passed"
+        },
+        {
+          "name": "scalingSaturatesAndZeroIntakeRemainsDisabled()",
+          "status": "passed"
+        },
+        {
+          "name": "prototypeBaselinesMatchTheInitialTierThreeCurve()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollCraftingTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "trimmedTwoByOneRecipeMatchesAtOffset()",
+          "status": "passed"
+        },
+        {
+          "name": "vanillaStickRecipeShapeMatchesTrimmedInput()",
+          "status": "passed"
+        },
+        {
+          "name": "cakeCraftingInputKeepsAllNineSlotsAndReturnsThreeBuckets()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollItemFilterTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "allEffectiveComponentsAreComparedButStackCountIsIgnored()",
+          "status": "passed"
+        },
+        {
+          "name": "idWithoutSampleRoundTripsWithoutSerializingAnEmptyStack()",
+          "status": "passed"
+        },
+        {
+          "name": "selectedComponentComparisonUsesOnlyRequestedEffectiveValues()",
+          "status": "passed"
+        },
+        {
+          "name": "filterRoundTripsWithComponentSnapshotAndIgnoresMalformedNbt()",
+          "status": "passed"
+        },
+        {
+          "name": "idOnlyMatchesSameItemRegardlessOfComponentsOrCountAndDoesNotMutate()",
+          "status": "passed"
+        },
+        {
+          "name": "tagSelectorRoundTripsWithoutRequiringAnItemSample()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollJourneyTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "timeCurvePreservesSpeedAcrossTheTransitionAndRoundsPositiveTicksUp()",
+          "status": "passed"
+        },
+        {
+          "name": "onePersistedClockDrivesBothEndsAndAllowsRedirectionFromTheSimulatedPosition()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollOperationsRuntimeTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "stopAtAssignmentRefundsAndMigrationReopensFromTheLaunchSnapshot()",
+          "status": "passed"
+        },
+        {
+          "name": "shiftResetsTheRoundTableFromTheLaunchSnapshot()",
+          "status": "passed"
+        },
+        {
+          "name": "runtimeFailureFailsTheJobOnceAndRefundsTheUnusedReservation()",
+          "status": "passed"
+        },
+        {
+          "name": "pauseResumeBeforeAndAfterTheAssignmentCommit()",
+          "status": "passed"
+        },
+        {
+          "name": "divideByZeroIsLocatedAtTheConsumingStepAndKeepsTheRoundTable()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollOperationsTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "textPreservesWhitespaceLeadingZerosAndRejectsOversize()",
+          "status": "passed"
+        },
+        {
+          "name": "serializedNodeAndEdgeOrderDoesNotChangeFlowOrTypes()",
+          "status": "passed"
+        },
+        {
+          "name": "listsKeepStableOrderDuplicatesAndIndependentCopies()",
+          "status": "passed"
+        },
+        {
+          "name": "arithmeticUsesExactDecimalsSixteenDigitsAndNamedFailures()",
+          "status": "passed"
+        },
+        {
+          "name": "emptyListReadsZeroAndFirstItemLocatesBothNumbers()",
+          "status": "passed"
+        },
+        {
+          "name": "assignmentKeepsTheRoundFrameAndRejectsOversizeGrowth()",
+          "status": "passed"
+        },
+        {
+          "name": "valueCyclesAndMismatchedPortsAreRejected()",
+          "status": "passed"
+        },
+        {
+          "name": "assignmentChangesOnlyTheRoundTableAndRepeatsEveryRound()",
+          "status": "passed"
+        },
+        {
+          "name": "publishedProgramsRequireFilledInputsAndAtLeastOneMove()",
+          "status": "passed"
+        },
+        {
+          "name": "singleAxisTakeoverKeepsOtherInputsAndIntegerMovesFailAtConsumption()",
+          "status": "passed"
+        },
+        {
+          "name": "positionConstructionAndSplittingKeepTheBaseDimension()",
+          "status": "passed"
+        },
+        {
+          "name": "itemConstructionSplittingAndCountValidation()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollProgramTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "rejectsWorkPointBoundsThatCannotFitThePublicIntApi()",
+          "status": "passed"
+        },
+        {
+          "name": "rejectsRepeatDepthAndExpandedInstructionLimit()",
+          "status": "passed"
+        },
+        {
+          "name": "rejectsUnknownFieldsWrongTypesAndNonIntegralValues()",
+          "status": "passed"
+        },
+        {
+          "name": "compiledProgramDoesNotDependOnSubsequentJsonMutation()",
+          "status": "passed"
+        },
+        {
+          "name": "rejectsInvalidTransferSwapCraftAndTextValues()",
+          "status": "passed"
+        },
+        {
+          "name": "compilesEveryOperationAndPricesCraftByBatchCount()",
+          "status": "passed"
+        },
+        {
+          "name": "expansionCostIsCheckedAgainstTheProvidedBudget()",
+          "status": "passed"
+        },
+        {
+          "name": "compilesAndExpandsRepeatWithAnImmutableTypedInstructionList()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollRuntimeTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "replaceAtCapacityKeepsPreviousExecutionAndReplaysCommitAcrossReload()",
+          "status": "passed"
+        },
+        {
+          "name": "quotaDoesNotTimeOutAndRetryPreservesAttemptCostAndProgress()",
+          "status": "passed"
+        },
+        {
+          "name": "shiftYieldsToQueuedTaskAndReusesFlightInPlace()",
+          "status": "passed"
+        },
+        {
+          "name": "receiptSurvivesRestartAndStaleConcurrentStartCannotDoubleReserve()",
+          "status": "passed"
+        },
+        {
+          "name": "parameterizedShiftPreservesPaidStepAndActualRouteAcrossRestartAndMigration()",
+          "status": "passed"
+        },
+        {
+          "name": "dormantWorkRetainsMigrationStateAndWakesOnResourcesCommandsAndReformation()",
+          "status": "passed"
+        },
+        {
+          "name": "badOverridesAndLateTargetRejectionLeavePreviousJobAndBalanceUntouched()",
+          "status": "passed"
+        },
+        {
+          "name": "deletingOneOfTwoNamesPreservesIndependentReturnAndSurvivesMigrationAndRollback()",
+          "status": "passed"
+        },
+        {
+          "name": "unknownFormatsAndIncompleteCustodyStayVerbatim()",
+          "status": "passed"
+        },
+        {
+          "name": "directManagementChecksSettlementAndBothRevisions()",
+          "status": "passed"
+        },
+        {
+          "name": "fullBudgetStillSharesTicketsAndReleasesOnlyTheLastEpochAndOwner()",
+          "status": "passed"
+        },
+        {
+          "name": "ticketBudgetAlternatesWorkshopsAndCountsTimeFromGrant()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollTaskLibraryTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "conflictAndLibraryCapacityRejectWithoutChangingConfirmedData()",
+          "status": "passed"
+        },
+        {
+          "name": "legacySourceConvertsExactlyOnceAndPreservesActualRecordAndRawText()",
+          "status": "passed"
+        },
+        {
+          "name": "compilingSavedMovementAndMigrationCaptureKeepDefinitions()",
+          "status": "passed"
+        },
+        {
+          "name": "roundTripPreservesIdentityGraphLayoutTargetsModeAndRequestAssociation()",
+          "status": "passed"
+        },
+        {
+          "name": "updateCarriesBothVersionsOutsideTheFullGraphBudget()",
+          "status": "passed"
+        },
+        {
+          "name": "enforcesUtf8BytesAndTargetBounds()",
+          "status": "passed"
+        },
+        {
+          "name": "rejectsInvalidPortsCyclesUnreachableDuplicateIdsUnknownKindsAndUnboundTargets()",
+          "status": "passed"
+        },
+        {
+          "name": "otherWorkshopCannotResolveTaskAndCopyHasIndependentIdentity()",
+          "status": "passed"
+        },
+        {
+          "name": "legacyUnknownOversizeAndMissingSourceStayLosslessAndDoNotBlockOtherDefinitions()",
+          "status": "passed"
+        },
+        {
+          "name": "movementCompilationFollowsEdgesAndDoesNotReadAnUpdatedDraft()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollThreadTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "cameraSeesHomeMidpointAndDollIndependentlyEvenOnVeryLongRoutes()",
+          "status": "passed"
+        },
+        {
+          "name": "threadOnlyAndBodyBatchesPreserveTimingFlagsAndAccountForAllBytes()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollTransferTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "lastDiamondCannotBeClaimedTwice()",
+          "status": "passed"
+        },
+        {
+          "name": "differentComponentsAndHandsAreNotOverflowSpace()",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "suite": "com.bitsson.gensokyou.ritual.doll.DollVariablesTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "name": "exactNumbersTextAndUnfilledAreDistinct()",
+          "status": "passed"
+        },
+        {
+          "name": "unrelatedDispatchEditsKeepOriginalDimensionAndBackupFace()",
+          "status": "passed"
+        },
+        {
+          "name": "referencesPortsAndFlowHaveIndependentChecks()",
+          "status": "passed"
+        },
+        {
+          "name": "fullByteBudgetAllowsSmallerReplacementAndRejectsExcessAtomically()",
+          "status": "passed"
+        },
+        {
+          "name": "fanOutAndIndependentUtf8Budgets()",
+          "status": "passed"
+        },
+        {
+          "name": "homogeneousListsAreSnapshotsWithOneBasedFailures()",
+          "status": "passed"
+        },
+        {
+          "name": "positionBecomesAnIntegerOnlyAtConsumption()",
+          "status": "passed"
+        },
+        {
+          "name": "missingItemsRemainReadableButCannotPublish()",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

@@ -71,6 +71,7 @@ public final class DollTerminalAcceptance {
     private static net.minecraft.client.gui.components.EditBox retainedSearch;
     private static Map<String, Object> retainedView;
     private static int windowCase, saveY;
+    private static String opsFirstExecution = "";
     private static final int[][] WINDOWS = {{1920,1080,2}, {1920,1080,0}, {1280,720,2}, {1280,800,0}, {2560,1080,2}};
 
     private DollTerminalAcceptance() { }
@@ -132,11 +133,12 @@ public final class DollTerminalAcceptance {
                 if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
                 return;
             }
-            if (++age < (PHASE.equals("variables") && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
+            if (++age < ((PHASE.equals("variables") || PHASE.equals("operations")) && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
             if (PHASE.equals("variables") && stage >= 3) { variables(mc); return; }
+            if (PHASE.equals("operations") && stage >= 4) { operations(mc); return; }
             switch (stage++) {
                 case 0 -> mc.getSingleplayerServer().execute(() -> {
                     try {
@@ -760,6 +762,103 @@ public final class DollTerminalAcceptance {
         }
     }
 
+    private static void operations(Minecraft mc) throws Exception {
+        var screen = terminal(mc);
+        var tasks = summary(mc).getAsJsonArray("tasks");
+        switch (stage++) {
+            case 4 -> click(mc, "gui.gensokyou.doll_terminal.tab.editor");
+            case 5 -> {
+                require(screen != null, "terminal");
+                clickGraph(mc, "operations");
+                clickGraph(mc, "node.op_position");
+                var document = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                require(document.operations() && document.nodes().stream().anyMatch(node -> node.kind().equals("op_position")),
+                        "Operations palette did not add position card");
+                var node = document.nodes().stream().filter(entry -> entry.kind().equals("op_position")).findFirst().orElseThrow();
+                variableClick(mc, (int) node.x() + 40, (int) node.y() + 30);
+            }
+            case 6 -> {
+                require(field(graphScreen(mc), "variables") != null, "Operation card dialog did not open");
+                capture(mc, "operations-card");
+                screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                clickGraphLive(mc, "undo");
+                click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
+                mc.getSingleplayerServer().execute(() -> {
+                    var core = (RitualCoreBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(AT);
+                    var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                    library.create(UUID.randomUUID(), library.revision(), DollOperationRoute.cruiseSource(80), d -> true);
+                });
+            }
+            case 7 -> {
+                if (tasks.isEmpty() || !field(screen, "page").toString().equals("TASKS")) { stage--; return; }
+                if (!widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 8 -> {
+                require(field(screen, "launch") != null, "Launch form for operation task");
+                enter(mc, screen, launchBox(mc, 0), "90");
+                clickPoint(mc, 661, 458);
+            }
+            case 9 -> {
+                var task = tasks.get(0).getAsJsonObject();
+                if (!task.get("status").getAsString().equals("COMPLETED")) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 10 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var summary = String.valueOf(field(graphScreen(mc), "recordSummary"));
+                if (!summary.contains("→")) { stage--; return; }
+                var route = recordedRoute(mc);
+                require(route.size() == 2 && route.getFirst().target().coordinates().equals("120, 90, -30")
+                        && route.getLast().target().coordinates().equals("120, 106, -30"), "Launch override route: " + route);
+                require(summary.contains("90 → 106"), "Record observation: " + summary);
+                require(DollTaskGraph.stored(screen.graphSnapshot(), true).operations(), "Record kept the v5 definition");
+                capture(mc, "operations-record");
+                REPORT.put("operationsOverride", "90→106");
+                clickGraphLive(mc, "return");
+            }
+            case 11 -> {
+                if (!field(screen, "page").toString().equals("TASKS")
+                        || !widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                var task = tasks.get(0).getAsJsonObject();
+                opsFirstExecution = task.has("execution") ? task.get("execution").getAsString() : "";
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 12 -> {
+                require(field(screen, "launch") != null, "Second launch form");
+                require(launchBox(mc, 0).getValue().equals("80"), "Launch form kept declaration default 80");
+                clickPoint(mc, 661, 458);
+            }
+            case 13 -> {
+                var task = tasks.get(0).getAsJsonObject();
+                var execution = task.has("execution") ? task.get("execution").getAsString() : "";
+                if (!task.get("status").getAsString().equals("COMPLETED") || execution.equals(opsFirstExecution)) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 14 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var summary = String.valueOf(field(graphScreen(mc), "recordSummary"));
+                if (!summary.contains("→")) { stage--; return; }
+                var route = recordedRoute(mc);
+                require(route.size() == 2 && route.getFirst().target().coordinates().equals("120, 80, -30")
+                        && route.getLast().target().coordinates().equals("120, 96, -30"), "Default route: " + route);
+                require(summary.contains("80 → 96"), "Default record observation");
+                capture(mc, "operations-default");
+                REPORT.put("operationsDefault", "80→96");
+                REPORT.put("operationsResult", "PASS");
+                finish(mc);
+            }
+            default -> throw new IllegalStateException("Unexpected operations stage");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.List<DollTaskGraph.Move> recordedRoute(Minecraft mc) {
+        var editor = graphScreen(mc);
+        var overrides = (Map<String, com.bitsson.gensokyou.ritual.doll.DollValue>) field(field(editor, "graph"), "overrides");
+        return DollTaskGraph.stored(terminal(mc).graphSnapshot(), true).movement(overrides);
+    }
+
     private static EditBox launchBox(Minecraft mc, int index) {
         var layers = (java.util.Deque<?>) field(field(mc.screen, "launch"), "stack");
         var input = ((java.util.List<?>) field(layers.peek(), "fields")).get(index);
@@ -880,6 +979,12 @@ public final class DollTerminalAcceptance {
     }
     private static void taskAction(Minecraft mc, String action) {
         taskAction(mc, action, 0);
+    }
+    private static boolean widgetReady(Minecraft mc, String key) {
+        String label = Component.translatable(key).getString();
+        return mc.screen.children().stream().filter(AbstractWidget.class::isInstance)
+                .map(AbstractWidget.class::cast)
+                .anyMatch(w -> w.visible && w.active && w.getMessage().getString().equals(label));
     }
     private static void taskAction(Minecraft mc, String action, int index) {
         var hits = (java.util.List<?>) field(terminal(mc), "taskHits");

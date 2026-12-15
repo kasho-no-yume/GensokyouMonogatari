@@ -46,6 +46,7 @@ public final class DollWorkshop {
         void release(DollExecution job);
         void display(DollDeployment doll, boolean visible);
         default void hover(DollDeployment doll) { display(doll, true); }
+        default void validate(DollWorldTarget target, String node) { }
     }
 
     DollWorkshop(DollTaskLibrary library, BlockPos anchor, int tier, String layout, long epoch, long balance, Runnable dirty) {
@@ -85,8 +86,8 @@ public final class DollWorkshop {
         }
         for (var job : jobs.values()) {
             if (!job.status.pausable()) continue;
-            if (job.status == Status.WAITING_POWER && balance < job.plan.size()) continue;
-            if (job.status == Status.QUEUED && !available && balance >= job.plan.size()) continue;
+            if (job.status == Status.WAITING_POWER && balance < job.steps.size()) continue;
+            if (job.status == Status.QUEUED && !available && balance >= job.steps.size()) continue;
             return true;
         }
         return false;
@@ -186,8 +187,8 @@ public final class DollWorkshop {
         if (version != definition.version() || expected != (e == null ? 0 : e.revision)) throw new IllegalArgumentException("conflict");
         if ((op.equals("start") || op.equals("start_inputs")) && (e == null || e.status.terminal())) {
             e = new DollExecution(UUID.randomUUID(), task, actor, version, definition.graph(), inputs, false);
-            if (e.plan.size() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
-            e.plan.forEach(validate);
+            if (e.steps.size() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
+            e.preflight().forEach(validate);
             jobs.put(task, e);
             e.order = ++queueSequence;
         } else if (e == null || e.status.terminal()) throw new IllegalArgumentException("conflict");
@@ -197,7 +198,10 @@ public final class DollWorkshop {
         } else if (op.equals("continue") && e.status == Status.PAUSED) {
             e.status = e.doll == null ? Status.QUEUED : Status.RUNNING;
         } else if (op.equals("retry") && (e.status == Status.TIMEOUT || e.status == Status.FAILED)) {
-            validate.accept(e.current());
+            if (!e.assignment()) {
+                e.prepare();
+                validate.accept(new DollTaskGraph.Move(e.currentNode(), e.locked));
+            }
             if (e.status == Status.FAILED) e.attempt++;
             e.clearWait();
             e.status = Status.RUNNING;
@@ -240,7 +244,7 @@ public final class DollWorkshop {
                     (d.custody == Custody.STAND || d.custody == Custody.REMOTE))
                     .sorted(Comparator.comparing(d -> d.custody == Custody.STAND)).iterator();
             for (DollExecution e : waiting) {
-                int price = e.plan.size();
+                int price = e.steps.size();
                 if (balance < price) { e.status = Status.WAITING_POWER; continue; }
                 e.status = Status.QUEUED;
                 while (available.hasNext()) {
@@ -278,55 +282,87 @@ public final class DollWorkshop {
     }
 
     private void advance(DollExecution e, DollDeployment d, Environment world) {
-        if (!e.paid) {
-            e.charge();
-            d.depart(e.current().target().feet());
-        }
-        if (e.status == Status.BACKOFF && --e.delay > 0) return;
-        long chunk = e.targetChunk();
-        var next = d.trip.advance();
-        boolean approach = next.approaching();
-        if (approach && !world.ready(chunk)) {
-            world.hover(d);
-            int elapsed = world.request(e);
-            if (elapsed == 0) { e.status = Status.WAITING_QUOTA; return; }
-            e.status = Status.LOADING;
-            e.loadingTicks += elapsed;
-            if (e.loadingTicks >= DollTickets.TIMEOUT_TICKS) {
-                world.release(e);
-                e.loadingTicks = 0;
-                if (++e.retries > DollTickets.MAX_RETRIES) {
-                    e.status = Status.TIMEOUT;
-                    e.reason = "load_timeout";
-                    e.revision = ++revision;
-                } else {
-                    e.status = Status.BACKOFF;
-                    e.delay = 20 << e.retries;
+        // Pure assignments advance without a ticket; bound how many can share one tick.
+        for (int actions = 0; actions < 64; actions++) {
+            if (e.status == Status.BACKOFF && --e.delay > 0) return;
+            try {
+                if (e.phase == DollExecution.IDLE) e.prepare();
+                if (e.assignment() && e.phase == DollExecution.PREPARED) {
+                    if (!e.commitAssignment()) { finishRound(e, d); return; }
+                    continue;
                 }
+                if (e.phase == DollExecution.PREPARED) {
+                    world.validate(e.locked, e.currentNode());
+                    e.charge();
+                    e.markMoving();
+                    d.depart(e.locked.feet());
+                }
+            } catch (IllegalArgumentException rejected) {
+                e.reason = rejected.getMessage() == null ? "execution_invalid" : rejected.getMessage();
+                fail(e, world);
+                return;
             }
+            long chunk = e.targetChunk();
+            var next = d.trip.advance();
+            boolean approach = next.approaching();
+            if (approach && !world.ready(chunk)) {
+                world.hover(d);
+                int elapsed = world.request(e);
+                if (elapsed == 0) { e.status = Status.WAITING_QUOTA; return; }
+                e.status = Status.LOADING;
+                e.loadingTicks += elapsed;
+                if (e.loadingTicks >= DollTickets.TIMEOUT_TICKS) {
+                    world.release(e);
+                    e.loadingTicks = 0;
+                    if (++e.retries > DollTickets.MAX_RETRIES) {
+                        e.status = Status.TIMEOUT;
+                        e.reason = "load_timeout";
+                        e.revision = ++revision;
+                    } else {
+                        e.status = Status.BACKOFF;
+                        e.delay = 20 << e.retries;
+                    }
+                }
+                return;
+            }
+            e.status = Status.RUNNING;
+            d.trip = next;
+            boolean arrived = next.remainingTicks() == 0;
+            d.location = arrived ? Location.HOVERING : next.phase() == DollJourney.Phase.SIMULATED ? Location.SIMULATED : Location.FLYING;
+            if (arrived) world.hover(d); else world.display(d, true);
+            if (!arrived) return;
+            world.release(e);
+            e.clearWait();
+            // A finished move keeps its last step index until the round settles; the next target is prepared later.
+            if (e.advanceStep()) return;
+            finishRound(e, d);
             return;
         }
-        e.status = Status.RUNNING;
-        d.trip = next;
-        boolean arrived = next.remainingTicks() == 0;
-        d.location = arrived ? Location.HOVERING : next.phase() == DollJourney.Phase.SIMULATED ? Location.SIMULATED : Location.FLYING;
-        if (arrived) world.hover(d); else world.display(d, true);
-        if (!arrived) return;
-        world.release(e);
-        e.clearWait();
-        e.paid = false;
-        if (e.step + 1 < e.plan.size()) { e.step++; return; }
+    }
+
+    private void finishRound(DollExecution e, DollDeployment d) {
         e.rounds++;
         e.doll = null;
         d.recall();
         if (e.shift) {
-            e.step = 0;
+            e.resetRound();
             e.order = ++queueSequence;
             e.status = Status.QUEUED;
         } else {
             e.status = Status.COMPLETED;
             e.revision = ++revision;
         }
+    }
+
+    /** Runtime failures keep the round's committed values and return the unused reservation. */
+    private void fail(DollExecution e, Environment world) {
+        var reason = e.reason;
+        world.release(e);
+        refund(e);
+        e.clearWait();
+        e.reason = reason;
+        e.status = Status.FAILED;
+        e.revision = ++revision;
     }
 
     /** A transfer contains the definition library separately, and carries no live custody or tickets. */
@@ -344,6 +380,7 @@ public final class DollWorkshop {
                 entry.remove("Doll");
                 entry.putInt("Reserved", 0);
                 entry.putBoolean("Paid", false);
+                entry.putString("Runtime", e.interruptedRuntime());
                 for (String key : List.of("LoadingTicks", "Retries", "Delay")) entry.remove(key);
             }
             list.add(entry);

@@ -73,19 +73,19 @@ class DollRuntimeTest {
         for (int i = 0; i < 2000 && w.jobs.get(id).spent < 2; i++) ticks(1);
         command("pause", id, w.revision); reload();
         var job = w.jobs.get(id);
-        assertEquals(2, job.spent); assertEquals(1, job.reserved); assertTrue(job.paid); assertEquals("m1", job.current().nodeId());
-        assertEquals(List.of(220, 0, 220), job.plan.stream().map(m -> m.target().pos().getX()).toList());
+        assertEquals(2, job.spent); assertEquals(1, job.reserved); assertTrue(job.paid); assertEquals("m1", job.currentNode());
+        assertEquals(List.of(220, 0, 220), job.plan().stream().map(m -> m.target().pos().getX()).toList());
         assertEquals(start, w.command(actor, request, "start_inputs", id, 1, 0, data, move -> fail(), world));
         var migrated = new DollWorkshop(w.library, BlockPos.ZERO, 4, "T4", 4, 1, () -> {});
         migrated.readJobs(w.history()); var prior = migrated.jobs.get(id);
-        assertEquals(Status.INTERRUPTED, prior.status); assertEquals(job.plan, prior.plan); assertEquals(data, prior.inputs);
+        assertEquals(Status.INTERRUPTED, prior.status); assertEquals(job.plan(), prior.plan()); assertEquals(data, prior.inputs);
         command("continue", id, w.revision); ticks(3000);
         assertEquals(1, job.rounds); assertEquals(3, job.spent); assertEquals(0, w.balance());
-        w.receive(3); ticks(1); assertEquals(4, job.spent); assertEquals(220, job.current().target().pos().getX());
+        w.receive(3); ticks(1); assertEquals(4, job.spent); assertEquals(220, job.currentTarget().pos().getX());
         command("stop", id, w.revision);
         assertEquals("accepted", w.command(actor, UUID.randomUUID(), "start_inputs", id, 1, w.revision,
                 "{\"inputs\":[]}", move -> {}, world).code());
-        assertEquals(120, w.jobs.get(id).current().target().pos().getX());
+        assertEquals(120, w.jobs.get(id).currentTarget().pos().getX());
         assertEquals(source, w.library.find(id).graph());
     }
 

@@ -309,6 +309,7 @@ public final class DollJobLedger extends SavedData {
             if (source(d) != null && level.hasChunkAt(w.anchor)) d.custody = Custody.CHECKIN;
         }
         @Override public boolean ready(long chunk) { return DollTickets.ready(level, chunk); }
+        @Override public void validate(DollWorldTarget target, String node) { target.validateMovement(level, node); }
         private DollTickets.Demand demand(DollExecution e) {
             return new DollTickets.Demand(new DollTickets.Owner(level, w.id, w.epoch), e.targetChunk(), e.id);
         }

@@ -34,9 +34,8 @@ class NetherWeaponCoreRecipeResourceTest {
     void creationAvailabilityUsesPedestalCapacityAndRecipeSelectionStaysStable() throws Exception {
         JsonObject root = readJson(RITUAL_RECIPES);
         JsonArray recipes = root.getAsJsonArray("recipes");
-        // 计数哨兵：原有 59 条，加上灵力氧化器和灵力冻结器各一条。
-        // 有意增删配方时改这里。
-        assertEquals(61, recipes.size());
+        // 64 条模组物品配方与 21 条原版物品配方。
+        assertEquals(85, recipes.size());
         assertFalse(names(recipes).contains("zaohua_spirit_core_0"));
 
         List<JsonObject> jsonRecipes = new ArrayList<>();

@@ -34,6 +34,7 @@ import com.bitsson.gensokyou.ritual.GracePhase;
 import com.bitsson.gensokyou.ritual.BousenState;
 import com.bitsson.gensokyou.ritual.ReiyokuState;
 import com.bitsson.gensokyou.ritual.WujinzangState;
+import com.bitsson.gensokyou.ritual.doll.DollWorkshopState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -228,7 +229,7 @@ public class RitualCoreBlockEntity extends BlockEntity
         CompoundTag tag = new CompoundTag();
         var state = behaviorState();
         if (!(state instanceof CraftSession) && !(state instanceof GraceSession) && !(state instanceof SummonSession)) {
-            tag.putLong(TAG_STORED, state instanceof com.bitsson.gensokyou.ritual.doll.DollWorkshopState doll && doll.available()
+            tag.putLong(TAG_STORED, state instanceof DollWorkshopState doll && doll.available()
                     ? doll.runtime().settlement() : storedSpiritPower);
         }
         writeLinks(tag, TAG_RESO_IN, inLinks);
@@ -1875,6 +1876,10 @@ public class RitualCoreBlockEntity extends BlockEntity
         rateCarry.setCarry(tag.getLong(TAG_RATE_ACCUM));
         fillCarry.setCarry(tag.getLong(TAG_FILL_ACCUM));
         for (var entry : RitualBehaviors.all().entrySet()) {
+            // 空工坊也有持久身份。仅恢复已有工坊，避免在造化等仪式回滚时凭空写入新身份。
+            if (entry.getKey().equals(RitualBehaviors.DOLL_ORCHESTRATION) && !DollWorkshopState.hasSavedState(tag)) {
+                continue;
+            }
             com.bitsson.gensokyou.ritual.RitualBehaviorState state = entry.getValue().newState();
             if (state == null) {
                 continue;

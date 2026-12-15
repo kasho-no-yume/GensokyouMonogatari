@@ -699,7 +699,7 @@ tasks.named('runDollTerminalGuest').configure {
 tasks.named('runDollTerminalGameTest').configure {
     def testLog = layout.projectDirectory.file('build/doll-terminal-gametest/logs/latest.log').asFile
     doLast {
-        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 27 required tests passed'))
+        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 28 required tests passed'))
             throw new GradleException("Doll terminal GameTests did not all run and pass: ${testLog}")
     }
 }
