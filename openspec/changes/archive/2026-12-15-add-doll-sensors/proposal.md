@@ -1,6 +1,6 @@
 ## Why
 
-按[项目总纲](../../project.md)的仪式自动化目标，人形需要在出勤时判断自己在哪里、带了什么、附近有哪些箱子。承接二期 `add-doll-variable-operations`，探知卡把现场读数接入已有的取值和赋值流程。
+按[项目总纲](../../../project.md)的仪式自动化目标，人形需要在出勤时判断自己在哪里、带了什么、附近有哪些箱子。承接二期 `add-doll-variable-operations`，探知卡把现场读数接入已有的取值和赋值流程。
 
 ## What Changes
 
@@ -24,4 +24,4 @@
 
 涉及服务端当轮执行帧、`DollDeployment`、`DollJobLedger`、受托库存读取、区块可用性、任务预估与只读详情。读取范围服务于本任务的人形。四期用列表长度决定是否移动，五期可遍历同一份结果。
 
-[五期总览](../../doll-programming-roadmap.md) · [采样设计](design.md) · [就近查箱交互](interaction.md) · [实施清单](tasks.md)
+[五期总览](../../../doll-programming-roadmap.md) · [采样设计](design.md) · [就近查箱交互](interaction.md) · [实施清单](tasks.md)

@@ -58,7 +58,7 @@ public final class DollOperationRoute {
 
     public static String cruiseSource(int height) { return cruise(height).toString(); }
 
-    private static void flow(JsonObject root, String from, String to) {
+    public static void flow(JsonObject root, String from, String to) {
         var edge = new JsonObject(); edge.addProperty("id", "f" + to);
         var a = new JsonArray(); a.add(from); a.add("next");
         var b = new JsonArray(); b.add(to); b.add("in");
@@ -66,7 +66,7 @@ public final class DollOperationRoute {
         root.getAsJsonArray("edges").add(edge);
     }
 
-    private static void data(JsonObject root, String from, String output, String to, String input, String type) {
+    public static void data(JsonObject root, String from, String output, String to, String input, String type) {
         var edge = new JsonObject(); edge.addProperty("id", "d" + to + input);
         var a = new JsonArray(); a.add(from); a.add(output);
         var b = new JsonArray(); b.add(to); b.add(input);

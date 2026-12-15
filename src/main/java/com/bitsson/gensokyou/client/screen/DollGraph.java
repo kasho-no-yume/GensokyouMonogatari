@@ -1,5 +1,6 @@
 package com.bitsson.gensokyou.client.screen;
 
+import com.bitsson.gensokyou.ritual.doll.DollSensors;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollVariables;
@@ -29,7 +30,8 @@ final class DollGraph {
         boolean flowGroup() { return List.of("branch", "repeat", "variable", "binding", "number").contains(kind); }
         boolean variable() { return kind.equals(DollVariables.DECLARE) || kind.equals(DollVariables.READ); }
         boolean operation() { return com.bitsson.gensokyou.ritual.doll.DollOperations.OPERATIONS.contains(kind); }
-        double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : variable() ? 196
+        boolean sensor() { return DollSensors.KINDS.contains(kind); }
+        double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : sensor() ? 215 : variable() ? 196
                 : value ? kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.LIST)
                     || kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.POSITION)
                     || kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.APPEND) ? 200 : 184 : 224; }
@@ -114,6 +116,14 @@ final class DollGraph {
         defineDialog(get, "取列表项", "序号从 1 开始", true,
                 List.of(option("element", "元素类型", "number"), field("list", "列表", "list", null), field("index", "序号", "integer", 1)),
                 "value", "元素", "number", List.of());
+        defineDialog(DollSensors.SELF, "自身位置", "脚下所在格", true, List.of(), "value", "坐标", "position", List.of());
+        defineDialog(DollSensors.WORKSHOP, "工房位置", "所属核心所在格", true, List.of(), "value", "坐标", "position", List.of());
+        defineDialog(DollSensors.BAG, "读取背包", "按格序列出物品", true, List.of(), "value", "物品列表", "list<item>", List.of());
+        defineDialog(DollSensors.COUNT, "统计背包物品", "按类型合计数量", true,
+                List.of(field("type", "物品", "item_type", "minecraft:sand")), "value", "数量", "number", List.of());
+        defineDialog(DollSensors.CHESTS, "搜索箱子", "按距离由近到远", true,
+                List.of(field("center", "中心", "position", null), field("radius", "半径", "number", DollSensors.DEFAULT_RADIUS),
+                        field("limit", "取前", "number", DollSensors.DEFAULT_LIMIT)), "value", "坐标列表", "list<position>", List.of());
     }
     private static Field field(String key, String label, String type, Object initial) {
         return new Field(key, label, type, initial == null ? null : initial instanceof Number n
@@ -174,6 +184,31 @@ final class DollGraph {
     private Map<Integer, Map<String, DollValue>> recordValues = Map.of();
     private List<com.bitsson.gensokyou.ritual.doll.DollOperations.Observation> observations = List.of();
     private Issue previewIssue;
+    record Reading(int step, long round, String sensor, int cost, boolean truncated, DollValue value) { }
+    final List<Reading> readings = new ArrayList<>();
+    final Set<String> omittedSensors = new HashSet<>();
+    String failedSensor = "", readingStatus = "";
+
+    void readSensors(JsonObject data) {
+        readings.clear();
+        omittedSensors.clear();
+        failedSensor = readingStatus = "";
+        if (!data.has("readings")) return;
+        if (data.has("omittedSensors")) data.getAsJsonArray("omittedSensors").forEach(id -> omittedSensors.add(id.getAsString()));
+        for (var raw : data.getAsJsonArray("readings")) {
+            var r = raw.getAsJsonObject();
+            var source = node(r.get("sensor").getAsString());
+            if (source == null || !source.definition().sensor()) continue;
+            readings.add(new Reading(r.get("step").getAsInt(), r.get("round").getAsLong(), source.id,
+                    r.get("cost").getAsInt(), r.get("truncated").getAsBoolean(),
+                    DollValue.read(DollSensors.output(source.kind), r.get("value"), false, dim -> true)));
+        }
+        var parts = data.get("reason").getAsString().split(":");
+        if (parts.length >= 3 && node(parts[2]) != null && node(parts[2]).definition().sensor()) {
+            failedSensor = parts[2]; readingStatus = parts[0];
+        }
+        previewDirty = true;
+    }
 
     /** Server observations are authoritative; the local preview only fills in unobserved steps. */
     void observations(List<com.bitsson.gensokyou.ritual.doll.DollOperations.Observation> values) {
@@ -253,8 +288,22 @@ final class DollGraph {
             var target = target(move);
             return target.address();
         }
-        try { return document.targetAt(step - 1, valuesBefore(step)); }
+        try {
+            if (!readings.isEmpty() && document.operations()) {
+                var samples = new LinkedHashMap<String, DollValue>();
+                for (var r : readings) if (r.step() == step) samples.put(r.sensor(), r.value());
+                return document.program().recordedTarget(document.steps().get(step - 1), valuesBefore(step), samples);
+            }
+            return document.targetAt(step - 1, valuesBefore(step));
+        }
         catch (RuntimeException unavailable) { return null; }
+    }
+
+    boolean pending(Node node) {
+        int step = stepOf(node.id);
+        var doc = document();
+        return doc != null && doc.operations() && step > 0 && step <= doc.steps().size()
+                && doc.program().pending(doc.steps().get(step - 1));
     }
 
     @javax.annotation.Nullable
@@ -262,6 +311,7 @@ final class DollGraph {
         var document = document();
         int step = stepOf(set.id);
         if (document == null || step == 0) return null;
+        for (var observation : observations) if (observation.step() == step) return observation.after();
         try { return document.valueAt(step - 1, valuesBefore(step)); }
         catch (RuntimeException unavailable) { return null; }
     }
@@ -272,7 +322,7 @@ final class DollGraph {
         values.entrySet().forEach(entry -> node.values.add(entry.getKey(), entry.getValue().deepCopy()));
     }
 
-    private DollTaskGraph document() {
+    DollTaskGraph document() {
         String source = json();
         if (!source.equals(previewDocumentSource)) {
             previewDocumentSource = source;
@@ -293,11 +343,15 @@ final class DollGraph {
         var preview = new java.util.HashMap<Integer, Map<String, DollValue>>();
         var record = new java.util.HashMap<Integer, Map<String, DollValue>>();
         preview.put(0, Map.copyOf(values)); record.put(0, Map.copyOf(values));
-        boolean recording = !observations.isEmpty();
+        boolean recording = !observations.isEmpty() || !readings.isEmpty();
         for (int index = 0; index < document.steps().size(); index++) {
             preview.put(index + 1, Map.copyOf(values));
             record.put(index + 1, Map.copyOf(values));
             var step = document.steps().get(index);
+            if (document.operations() && document.program().pending(step) && !recording) {
+                if (step.assignment()) values.remove(step.ref());
+                continue;
+            }
             if (!step.assignment()) {
                 if (!recording && document.operations()) {
                     try { document.targetAt(index, values); }
@@ -308,7 +362,7 @@ final class DollGraph {
             if (recording) {
                 int current = index + 1;
                 var match = observations.stream().filter(observation -> observation.step() == current).findFirst().orElse(null);
-                if (match == null) continue;
+                if (match == null) { values.remove(step.ref()); continue; }
                 values.put(step.ref(), match.after());
             } else {
                 try { values.put(step.ref(), document.valueAt(index, values)); }
@@ -393,6 +447,7 @@ final class DollGraph {
     }
 
     String inputType(Node node, String key) {
+        if (node.definition().sensor()) return DollSensors.input(node.kind, key);
         if (node.kind.equals(DollVariables.SET)) {
             if (!key.equals("value")) return "";
             var declaration = targetDeclaration(node);
@@ -406,7 +461,10 @@ final class DollGraph {
         if (field.type().equals("list")) return "list<" + node.value("element") + ">";
         if (field.type().isEmpty() && node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.APPEND) && key.equals("value"))
             return node.value("element");
-        return field.type();
+        return switch (field.type()) {
+            case "decimal", "integer" -> "number";
+            default -> field.type();
+        };
     }
 
     String outputType(Node node, String key) {
@@ -424,6 +482,7 @@ final class DollGraph {
 
     static int rowCount(Node node) {
         var def = node.definition();
+        if (def.sensor()) return Math.max(1, def.fields().size());
         if (def.endpoint()) return 0;
         if (node.kind.equals(DollVariables.SET)) return 2;
         if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.LIST)) {
@@ -531,8 +590,9 @@ final class DollGraph {
         JsonObject values = new JsonObject();
         for (Field field : definition.fields()) if (field.initial() != null) values.add(field.key(), field.initial().deepCopy());
         if (version >= 3 && kind.equals("move")) values.addProperty("target", "");
-        if (definition.operation() || kind.equals(DollVariables.SET)) version = DollTaskGraph.OPERATIONS_VERSION;
-        else if (definition.variable()) version = DollTaskGraph.VARIABLE_VERSION;
+        if (definition.sensor()) version = DollTaskGraph.SENSOR_VERSION;
+        else if (definition.operation() || kind.equals(DollVariables.SET)) version = Math.max(version, DollTaskGraph.OPERATIONS_VERSION);
+        else if (definition.variable()) version = Math.max(version, DollTaskGraph.VARIABLE_VERSION);
         if (kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.LIST)) {
             values.addProperty("element", "number");
             values.add("items", new JsonArray());

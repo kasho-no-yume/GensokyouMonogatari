@@ -44,6 +44,12 @@ public final class DollSource {
         }
     }
 
+    static JsonObject snapshot(String source, int maxBytes) {
+        if (DollTaskGraph.bytes(source) > maxBytes) throw new IllegalArgumentException("value_limit");
+        checkDocument(source);
+        return JsonParser.parseString(source).getAsJsonObject();
+    }
+
     public static JsonObject parse(String source) {
         if (source == null || source.length() > 8192) throw new IllegalArgumentException("程序文本过长");
         boolean string = false, escaped = false;

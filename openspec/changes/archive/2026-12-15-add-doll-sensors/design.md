@@ -4,7 +4,7 @@
 
 本期接续 `add-doll-variable-operations` 的按步取值、赋值和执行帧。玩家可以从探知卡直接取得当前数据，也可以用设置变量保留当时的读数。典型路径见[交互稿](interaction.md)。首批验收以自身、工房、背包和箱子位置为主。
 
-现有 `DollDeployment.position()` 返回真实行程的逻辑位置，无行程时为供位位置。`DollJobLedger` 将出勤物品托管在 `DollDeployment.inventory`，出勤期可离开核心。`DollInventory` 中 0～8 为背包，9、10 为双手。专服可在派工者离线、核心卸载及投影不可见时推进任务。依照 [doll-deployment](../../specs/doll-deployment/spec.md) 和 [doll-remote-travel](../../specs/doll-remote-travel/spec.md) 使用服务器权威状态。
+现有 `DollDeployment.position()` 返回真实行程的逻辑位置，无行程时为供位位置。`DollJobLedger` 将出勤物品托管在 `DollDeployment.inventory`，出勤期可离开核心。`DollInventory` 中 0～8 为背包，9、10 为双手。专服可在派工者离线、核心卸载及投影不可见时推进任务。依照 [doll-deployment](../../../specs/doll-deployment/spec.md) 和 [doll-remote-travel](../../../specs/doll-remote-travel/spec.md) 使用服务器权威状态。
 
 ## Goals / Non-Goals
 

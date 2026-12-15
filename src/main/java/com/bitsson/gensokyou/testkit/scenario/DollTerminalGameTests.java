@@ -39,6 +39,9 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -55,6 +58,7 @@ public final class DollTerminalGameTests {
         tests.add(test("shared_commands_and_conflict", DollTerminalGameTests::shared));
         tests.add(test("variable_dispatch_and_record", DollTerminalGameTests::variables));
         tests.add(test("operations_dispatch_and_record", DollTerminalGameTests::operations));
+        tests.add(test("sensor_readings_and_inventory", DollTerminalGameTests::sensors));
         tests.add(test("permissions_and_stale_instance", DollTerminalGameTests::access));
         tests.add(test("world_targets_inventory_and_start_rejection", DollTerminalGameTests::details));
         for (int tier : new int[]{3, 4, 5}) tests.add(test("logical_slots_and_packet_t" + tier, h -> slots(h, tier)));
@@ -211,7 +215,7 @@ public final class DollTerminalGameTests {
         try {
             h.assertTrue(DollTerminalSessions.open(player, core), "open");
             var summary = DollTerminalSessions.summary(core);
-            h.assertValueEqual(summary.get("graphVersion").getAsInt(), DollTaskGraph.OPERATIONS_VERSION, "operations capability");
+            h.assertTrue(summary.get("graphVersion").getAsInt() >= DollTaskGraph.OPERATIONS_VERSION, "operations capability");
             h.assertTrue(summary.get("operations").getAsBoolean(), "operations flag");
             var source = com.bitsson.gensokyou.testkit.DollOperationRoute.cruiseSource(80);
             var task = library.create(UUID.randomUUID(), library.revision(), source, d -> true).taskId();
@@ -232,6 +236,81 @@ public final class DollTerminalGameTests {
                     "division by zero locates the assignment step: " + receipt(player, q.request()).code());
             h.succeed();
         } finally { cleanup(player); }
+    }
+
+    private static void sensors(GameTestHelper h) {
+        var level = h.getLevel(); var core = build(h, 3); var anchor = core.getBlockPos();
+        var player = actor(level, anchor); var viewer = actor(level, anchor);
+        var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst());
+        var doll = ModItems.DOLL.get().getDefaultInstance();
+        var named = new ItemStack(Items.SAND, 2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("First"));
+        DollInventory.EMPTY.with(0, named).with(2, new ItemStack(Items.SAND, 5)).with(9, new ItemStack(Items.SAND, 4)).save(doll);
+        stand.setHeld(doll); core.receive(21); // 11 for the round trip, then reserve 10 for the cold range.
+        h.assertTrue(DollTerminalSessions.open(player, core) && DollTerminalSessions.open(viewer, core), "shared terminal");
+        var summary = DollTerminalSessions.summary(core);
+        h.assertTrue(summary.get("sensors").getAsBoolean() && summary.get("graphVersion").getAsInt() == 6, "sensor capability");
+        var center = anchor.above(12);
+        var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+        level.setBlock(center.west(3), chest.setValue(ChestBlock.TYPE, ChestType.LEFT), 2 | 16);
+        level.setBlock(center.west(2), chest.setValue(ChestBlock.TYPE, ChestType.RIGHT), 2 | 16);
+        level.setBlock(center.above(4), chest, 2);
+        level.setBlock(center.east(4).above(), chest, 2);
+        level.setBlock(center, Blocks.TRAPPED_CHEST.defaultBlockState(), 2);
+        var graph = com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(center, 2);
+        var count = com.bitsson.gensokyou.testkit.DollVariableRoute.node(graph, "sand", "sensor_count", 10, 10);
+        count.addProperty("type", "minecraft:sand");
+        var subtract = com.bitsson.gensokyou.testkit.DollVariableRoute.node(graph, "minus", "op_arithmetic", 20, 20);
+        subtract.addProperty("op", "sub"); subtract.addProperty("b", 5);
+        com.bitsson.gensokyou.testkit.DollOperationRoute.data(graph, "sand", "value", "minus", "a", "number");
+        com.bitsson.gensokyou.testkit.DollOperationRoute.data(graph, "minus", "value", "readboxes", "limit", "number");
+        var id = start(core, player, graph.toString());
+        h.runAfterDelay(10, () -> {
+            var job = execution(core, 0);
+            h.assertTrue(job.has("target") && job.get("target").getAsString().equals(new DollWorldTarget(
+                    level.dimension().location(), center.west(2), null).coordinates()), "nearest chest: " + job);
+            h.assertTrue(ItemStack.matches(doll, DollJobLedger.contents(stand)), "preserved held items and components");
+            var ledger = DollJobLedger.get(level);
+            var snapshot = ledger.save(new CompoundTag(), level.registryAccess());
+            var saved = snapshot.getCompound("Workshops").getCompound(library(core).id().toString());
+            var readings = saved.getList("Jobs", 10).getCompound(0).getList("Readings", 8);
+            h.assertValueEqual(readings.size(), 4, "one completed sample per source");
+            var bag = JsonParser.parseString(readings.getString(1)).getAsJsonObject().getAsJsonArray("value");
+            h.assertTrue(bag.size() == 2 && bag.get(0).getAsJsonObject().get("count").getAsInt() == 2
+                    && bag.get(1).getAsJsonObject().get("count").getAsInt() == 5, "two separate stacks in slot order");
+            h.assertValueEqual(JsonParser.parseString(readings.getString(2)).getAsJsonObject().get("value").getAsInt(), 7, "sand count excludes hands");
+            var search = JsonParser.parseString(readings.getString(3)).getAsJsonObject();
+            h.assertTrue(search.get("truncated").getAsBoolean() && search.getAsJsonArray("value").size() == 2, "truncated after sorting");
+            h.assertTrue(DollWorldTarget.read(search.getAsJsonArray("value").get(1).getAsJsonObject()).pos().equals(center.west(3)),
+                    "both halves of double chest");
+            for (var p : List.of(player, viewer)) {
+                var packet = command(p, "record", id, job.get("rev").getAsLong(), "", UUID.randomUUID());
+                DollTerminalSessions.command(p, new DollWorkshopSubmitPayload(packet.session(), packet.workshop(), packet.request(),
+                        "record", id, packet.expected(), "", 1));
+                DollTerminalSessions.summary(core);
+            }
+            h.assertValueEqual(ledger.save(new CompoundTag(), level.registryAccess()), snapshot, "read-only replay");
+            h.runAfterDelay(130, () -> {
+                var finished = execution(core, 0);
+                h.assertTrue(finished.get("status").getAsString().equals("COMPLETED") && finished.get("spent").getAsInt() == 11,
+                        "return and settle: " + finished);
+                h.assertTrue(ItemStack.matches(doll, stand.getHeld()), "all eleven slots returned intact");
+                var remote = center.east(50000);
+                var workshop = library(core).id();
+                h.assertTrue(!level.hasChunkAt(remote) && DollTickets.heldCount(workshop) + DollTickets.queuedCount(workshop) == 0, "cold range");
+                h.assertTrue(DollTerminalSessions.open(player, core), "new lease for remote search");
+                start(core, player, com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(remote, 8).toString());
+                h.runAfterDelay(10, () -> {
+                    var failed = execution(core, 1);
+                    h.assertTrue(failed.get("reason").getAsString().equals("sensor_unloaded:setboxes:readboxes")
+                            && failed.get("spent").getAsInt() == 4, "cold range failed before query charge: " + failed);
+                    h.assertTrue(!level.hasChunkAt(remote) && DollTickets.heldCount(workshop) + DollTickets.queuedCount(workshop) == 0,
+                            "search left no ticket and no new chunk");
+                    h.assertValueEqual(core.getStored(), 6L, "returned unused query, assignment and movement fees");
+                    cleanup(player, viewer); h.succeed();
+                });
+            });
+        });
     }
 
     private static String padded(String source) { return source + " ".repeat(DollTaskGraph.MAX_BYTES - DollTaskGraph.bytes(source)); }

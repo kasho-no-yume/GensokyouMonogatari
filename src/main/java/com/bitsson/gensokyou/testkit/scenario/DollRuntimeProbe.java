@@ -52,7 +52,7 @@ public final class DollRuntimeProbe {
         checkpoint = event.getServer().getWorldPath(LevelResource.ROOT).resolve("doll-checkpoint.dat");
         if (PHASE.equals("stress")) return;
         level.getServer().tickRateManager().setTickRate(PHASE.equals("resume") ? 20 : 60);
-        if (PHASE.equals("resume")) {
+        if (PHASE.endsWith("resume")) {
             before = NbtIo.readCompressed(checkpoint, NbtAccounter.unlimitedHeap());
             workshop = before.getCompound("Library").getUUID("Id");
             check(snapshot().equals(before), "Disk restart changed the saved execution, elapsed time, balance or inventory");
@@ -67,6 +67,7 @@ public final class DollRuntimeProbe {
             String result = switch (PHASE) {
                 case "save" -> save();
                 case "resume" -> resume();
+                case "sensor-save", "sensor-resume" -> sensors();
                 case "stress" -> DollArrivalProbe.tick(level);
                 default -> throw new IllegalArgumentException(PHASE);
             };
@@ -103,6 +104,47 @@ public final class DollRuntimeProbe {
     private static boolean ticket() {
         var data = level.getDataStorage().get(ForcedChunksSavedData.factory(), ForcedChunksSavedData.FILE_ID);
         return data != null && data.getEntityForcedChunks().getTickingChunks().values().stream().anyMatch(set -> set.contains(TARGET.toLong()));
+    }
+
+    private static String sensors() throws Exception {
+        check(ticks < 600, "Sensor round did not complete");
+        var center = HOME.above(14);
+        if (PHASE.equals("sensor-save")) {
+            if (ticks == 1) {
+                check(!Files.exists(checkpoint), "Use a fresh sensor probe world");
+                level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, true);
+                var core = build(level, HOME, 3, Direction.NORTH);
+                var player = actor(level, HOME);
+                try {
+                    ((RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().getFirst())).setHeld(filledDoll());
+                    core.receive(10);
+                    level.setBlock(center.west(2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2);
+                    check(DollTerminalSessions.open(player, core), "No lease");
+                    workshop = ((DollWorkshopState) core.behaviorState()).library().id();
+                    start(core, player, com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(center, 8).toString());
+                } finally { cleanup(player); }
+            }
+            before = snapshot();
+            var job = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+            check(!job.getString("Status").equals("FAILED"), job.getString("Reason"));
+            if (job.getInt("Step") != 3) return null;
+            check(job.getInt("Reserved") == 2 && job.getLong("Spent") == 8 && !job.getBoolean("Paid"), "Expected saved readings before departure");
+            check(job.getList("Readings", Tag.TAG_STRING).size() == 3, "Missing sensor records");
+            level.removeBlock(center.west(2), false);
+            level.setChunkForced(HOME.getX() >> 4, HOME.getZ() >> 4, false);
+            NbtIo.writeCompressed(before, checkpoint);
+            return "3 offline readings, removed nearest chest, spent=8 reserved=2";
+        }
+        var job = snapshot().getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+        var original = before.getList("Jobs", Tag.TAG_COMPOUND).getCompound(0);
+        check(job.get("Readings").equals(original.get("Readings")), "Restart changed sensor readings");
+        if (ticks == 1) {
+            var target = DollWorldTarget.read(DollSource.parse(job.getString("Runtime")).getAsJsonObject("locked"));
+            check(target.pos().equals(center.west(2)), "Did not reuse removed chest position");
+        }
+        if (!job.getString("Status").equals("COMPLETED")) return null;
+        check(job.getLong("Spent") == 10 && job.getInt("Reserved") == 0, "Duplicate sensor charge");
+        return "reused original target, 3 readings retained, returned to departure cell, spent=10 reserved=0";
     }
 
     private static String save() throws Exception {

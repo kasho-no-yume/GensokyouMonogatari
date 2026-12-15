@@ -57,6 +57,7 @@ final class DollFlowPreview {
     private static String coordinate(DollGraph graph, DollGraph.Node node) {
         var target = graph.targetAtStep(node);
         if (target != null) return target.coordinates();
+        if (graph.pending(node)) return DollVariableDialog.live("sensor_pending");
         return DollVariableDialog.coordinate(graph.target(node));
     }
 
@@ -116,13 +117,16 @@ final class DollFlowPreview {
                         var target = graph.targetDeclaration(node);
                         value = target == null ? DollVariableDialog.tr("variable_ref") : target.name() + " · " + DollVariableDialog.type(target.type());
                     } else if (graph.connection(node.id, row.key()) != null) value = DollVariableDialog.tr("link");
+                    else if (row.key().equals("center") && !node.values.has("center")) value = DollVariableDialog.live("sensor_default");
                     else {
                         var raw = graph.rowValue(node, row.key());
                         try { value = raw == null ? DollVariableDialog.tr("unfilled") : DollVariableDialog.summary(DollValue.read(row.type(), raw, true, d -> true)); }
                         catch (RuntimeException invalid) { value = DollVariableDialog.tr("unfilled"); }
                     }
-                    g.drawString(font, font.plainSubstrByWidth(row.label() + " " + value, w - 44), x + 22, top + 8, 0xff654325, false);
+                    g.drawString(font, font.plainSubstrByWidth(DollGraphEditor.rowLabel(node, row) + " " + value, w - 44), x + 22, top + 8, 0xff654325, false);
                 }
+                if (def.sensor()) g.drawString(font, DollVariableDialog.live("sensor_pending") + " · " + DollVariableDialog.type(graph.outputType(node, "value")),
+                        x + 22, (int) DollGraph.outputY(node, 0) - 4, 0xff754983, false);
             } else {
                 art.sliced(g, "card-action-rim", x, y, w, h);
                 int step = order.indexOf(node.id) + 1;

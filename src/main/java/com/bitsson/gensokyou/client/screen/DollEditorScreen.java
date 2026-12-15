@@ -270,11 +270,13 @@ public final class DollEditorScreen extends Screen {
                 if (data.has("inputs") && !data.get("inputs").getAsString().isEmpty())
                     graphEditor.actualValues(DollTaskGraph.stored(graph, true).variables().overrides(data.get("inputs").getAsString(), false));
                 if (data.has("observations")) graphEditor.observations(data.getAsJsonArray("observations"));
+                graphEditor.readings(data);
                 graphEditor.executionStep(data.get("step").getAsInt());
-                String summary = liveText("record_summary", runLabel(data.get("status").getAsString()),
-                        data.get("step").getAsInt(), data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong());
-                String observations = graphEditor.observationText();
-                graphEditor.recordSummary(observations.isBlank() ? summary : observations + "\n" + summary);
+                if (data.has("readings")) graphEditor.sensorSummary(() -> sensorSummary(data) + "\n" + recordSummary(data));
+                else {
+                    String observations = graphEditor.observationText();
+                    graphEditor.recordSummary(observations.isBlank() ? recordSummary(data) : observations + "\n" + recordSummary(data));
+                }
                 page = Page.EDITOR; overlay = Overlay.NONE; refreshWidgets();
             } else if (action.equals("start")) start(task);
             else openTaskGraph(selectedTask, task.name(), action.equals("edit"));
@@ -397,6 +399,22 @@ public final class DollEditorScreen extends Screen {
     }
 
     private static String runLabel(String status) { return liveText("run." + status.toLowerCase(Locale.ROOT)); }
+
+    private static String recordSummary(JsonObject data) {
+        return liveText("record_summary", runLabel(data.get("status").getAsString()), data.get("step").getAsInt(),
+                data.get("total").getAsInt(), data.get("spent").getAsLong(), data.get("rounds").getAsLong());
+    }
+
+    private static String sensorSummary(JsonObject data) {
+        var reason = data.get("reason").getAsString().split(":");
+        if (reason.length >= 3) {
+            String problem = reason[0].equals("expr_index") && reason.length >= 5
+                    ? liveText("expr_index", reason[3], reason[4]) : liveText(reason[0]);
+            if (data.has("sensorKind")) problem = DollGraphEditor.title(data.get("sensorKind").getAsString()) + " · " + problem;
+            return liveText("step_error", data.get("step").getAsInt(), problem);
+        }
+        return data.has("readings") ? liveText("sensor_record", data.getAsJsonArray("readings").size(), data.get("readingCount").getAsInt()) : "";
+    }
 
     private void editorAction(String action) {
         if (busy()) return;
@@ -1979,16 +1997,18 @@ public final class DollEditorScreen extends Screen {
         lines.add(taskName(task));
         lines.add(localText(task.shift() ? "mode.shift" : "mode.once") + " · " + tr(task.detailKey(), task.detailKey()));
         JsonObject run = localTasks.run(task);
+        int price = run.has("price") ? run.get("price").getAsInt() : task.total();
         if (!task.manageable() && task.runVersion() > 0) {
             lines.add(liveText("actual_progress", task.step(), task.total()));
+            if (run.has("reason") && run.get("reason").getAsString().contains(":")) lines.add(sensorSummary(run));
             if (task.core() > 0) lines.add(liveText("stand", task.core()));
             if (run.has("target")) lines.add(run.get("target").getAsString());
             if (run.has("assignment") && run.get("assignment").getAsBoolean() && run.has("variable"))
                 lines.add(liveText("assigning", run.get("variable").getAsString()));
             if (run.has("eta") && task.state().equals("running")) lines.add(liveText("eta", (run.get("eta").getAsLong() + 19) / 20));
-            lines.add(liveText("cost", task.total(), run.has("reserved") ? run.get("reserved").getAsInt() : 0, task.spent()));
+            lines.add(liveText("cost", price, run.has("reserved") ? run.get("reserved").getAsInt() : 0, task.spent()));
         } else if (!task.legacy()) {
-            lines.add(liveText("estimate", task.total()));
+            lines.add(liveText("estimate", price));
         }
         String graph = localTasks.graph(task.id());
         boolean running = !task.manageable() && task.runVersion() > 0;
@@ -1996,6 +2016,11 @@ public final class DollEditorScreen extends Screen {
             try {
                 var document = DollTaskGraph.stored(graph, true);
                 var moves = running ? actualRoute : document.movement(Map.of());
+                if (document.operations() && document.program().queryCount() > 0) {
+                    var p = document.program();
+                    lines.add(liveText("sensor_estimate", p.queryCount(), p.maxRadius(), p.queryPrice()));
+                    if (!running && moves.size() < document.moveCards()) lines.add(liveText("sensor_pending"));
+                }
                 lines.add(liveText("route", task.total()));
                 for (var move : moves) {
                     var target = move.target();

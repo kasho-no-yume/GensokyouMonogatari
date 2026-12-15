@@ -4,6 +4,7 @@ import com.bitsson.gensokyou.ritual.doll.DollVariables;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollOperations;
+import com.bitsson.gensokyou.ritual.doll.DollSensors;
 import com.bitsson.gensokyou.ritual.doll.DollWorldTarget;
 import com.google.gson.JsonPrimitive;
 import net.minecraft.client.gui.GuiGraphics;
@@ -75,6 +76,7 @@ final class DollGraphEditor extends Screen {
     }
     private Consumer<String> editorAction;
     private String original = "", recordSummary = "";
+    private java.util.function.Supplier<String> sensorSummary;
     private boolean stale;
     void live(ResourceLocation dimension, java.util.function.Supplier<String> status, Consumer<String> action) {
         worldDimension = dimension; saveStatus = status; editorAction = action;
@@ -84,6 +86,7 @@ final class DollGraphEditor extends Screen {
     boolean changedOriginal() { return detached() && !readOnly && !original.equals(graph.json()); }
     void stale(boolean value) { stale = value; }
     void recordSummary(String value) { recordSummary = value; }
+    void sensorSummary(java.util.function.Supplier<String> summary) { sensorSummary = summary; }
     void access(boolean valid) { accessValid = valid; }
     void capabilities(com.google.gson.JsonObject summary) {
         complexityLimit = summary.get("complexityLimit").getAsInt();
@@ -91,14 +94,18 @@ final class DollGraphEditor extends Screen {
         boolean variablesSupported = summary.has("graphVersion") && summary.get("graphVersion").getAsInt() >= DollTaskGraph.VARIABLE_VERSION
                 && summary.has("variablePort") && DollVariables.PORT.equals(summary.get("variablePort").getAsString());
         boolean operationsSupported = variablesSupported && summary.get("graphVersion").getAsInt() >= DollTaskGraph.OPERATIONS_VERSION;
+        boolean sensors = operationsSupported && summary.get("graphVersion").getAsInt() >= DollTaskGraph.SENSOR_VERSION
+                && summary.has("sensors") && summary.get("sensors").getAsBoolean();
         List<String> next = kinds.asList().stream().map(com.google.gson.JsonElement::getAsString)
                 .filter(DollTaskGraph.EDITABLE_KINDS::contains).filter(k -> variablesSupported || k.equals("move"))
-                .filter(k -> operationsSupported || !DollOperations.OPERATIONS.contains(k) && !k.equals(DollVariables.SET)).toList();
+                .filter(k -> operationsSupported || !DollOperations.OPERATIONS.contains(k) && !k.equals(DollVariables.SET))
+                .filter(k -> sensors || !DollSensors.KINDS.contains(k)).toList();
         if (!editableKinds.equals(next)) { editableKinds = next; build(); }
     }
     boolean stable() { return gesture == Gesture.NONE && modalKind.isEmpty() && variables == null; }
     void actualValues(Map<String, DollValue> changes) { graph.overrides = changes; graph.previewChanged(); }
     void observations(com.google.gson.JsonArray array) { graph.readObservations(array); }
+    void readings(com.google.gson.JsonObject data) { graph.readSensors(data); }
     String observationText() { return String.join("\n", graph.observationLines()); }
     boolean inputActive() { return !stable() || getFocused() instanceof EditBox; }
     String draftSnapshot() { return detached() ? savedDraft : graph.json(); }
@@ -116,6 +123,9 @@ final class DollGraphEditor extends Screen {
     static String title(String kind) { return text("node." + kind, DollGraph.DEFINITIONS.get(kind).title()); }
     private static String subtitle(String kind) { return text("subtitle." + kind, DollGraph.DEFINITIONS.get(kind).subtitle()); }
     private static String fieldLabel(String kind, DollGraph.Field field) { return text("field." + kind + "." + field.key(), field.label()); }
+    static String rowLabel(DollGraph.Node node, DollGraph.Row row) {
+        return node.definition().sensor() ? text("field." + node.kind + "." + row.key(), row.label()) : row.label();
+    }
     private static String outputLabel(DollGraph.Definition def, String key) {
         for (var out : def.outputs()) if (out.key().equals(key)) {
             String suffix = def.outputs().size() == 1 ? "" : "." + key;
@@ -190,6 +200,7 @@ final class DollGraphEditor extends Screen {
     void redo() { if (readOnly) return; graph.redo(); clearSelection(); build(); }
     void newDraft() { readOnly = false; savedDraft = null; draftBeforeView = null; graph.replace(preview ? DollGraph.blank() : DollGraph.liveBlank()); graph.name = text("unnamed", "未命名任务"); clearSelection(); modalKind = ""; cameraReady = false; build(); fit(); }
     void open(String source, String name, boolean readOnly) {
+        sensorSummary = null;
         if (savedDraft == null) { savedDraft = graph.json(); draftBeforeView = graph; savedX = cameraX; savedY = cameraY; savedZoom = zoom; }
         this.readOnly = readOnly; graph = DollGraph.read(source);
         if (preview) graph.name = name + (readOnly ? "" : text("copy_suffix", " · 副本"));
@@ -197,6 +208,7 @@ final class DollGraphEditor extends Screen {
         clearSelection(); modalKind = ""; build(); fit();
     }
     void returnDraft() {
+        sensorSummary = null;
         if (savedDraft == null) { newDraft(); return; }
         graph = draftBeforeView; cameraX = savedX; cameraY = savedY; zoom = savedZoom;
         savedDraft = null; draftBeforeView = null; readOnly = stale = diagnostics = false;
@@ -225,6 +237,7 @@ final class DollGraphEditor extends Screen {
         if (graph.connection(node.id, "target") != null) {
             var target = graph.targetAtStep(node);
             if (target != null) return target.dimension();
+            if (graph.pending(node)) return worldDimension;
             var position = graph.target(node).position();
             return position != null ? position.dimension() : worldDimension;
         }
@@ -305,9 +318,20 @@ final class DollGraphEditor extends Screen {
         paletteScroll = Math.clamp(paletteScroll, 0, Math.max(0, paletteContentHeight() - paletteClip.h()));
         int y = paletteClip.y() + unit(24, 16) - paletteScroll;
         for (var entry : palette.entrySet()) entry.getValue().visible = false;
-        for (String kind : visibleKinds()) { if (category == 1 && kind.equals("variable")) y += unit(26, 20); GraphButton card = palette.get(kind); card.setY(y); card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h(); y += stride; }
+        boolean sensors = false;
+        for (String kind : visibleKinds()) {
+            if (category == 1 && kind.equals("variable") || !sensors && DollSensors.KINDS.contains(kind)) y += unit(26, 20);
+            sensors |= DollSensors.KINDS.contains(kind);
+            GraphButton card = palette.get(kind); card.setY(y);
+            card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h();
+            y += stride;
+        }
     }
-    private int paletteContentHeight() { return visibleKinds().size() * unit(48, 41) + unit(24, 16) + (category == 1 && visibleKinds().contains("variable") ? unit(26, 20) : 0); }
+    private int paletteContentHeight() {
+        var kinds = visibleKinds();
+        return kinds.size() * unit(48, 41) + unit(24, 16)
+                + (category == 1 && kinds.contains("variable") || kinds.stream().anyMatch(DollSensors.KINDS::contains) ? unit(26, 20) : 0);
+    }
     private int settingsContentHeight() { return unit(245, 191); }
     private void buildSettings() {
         int pad = unit(25, 13), x = settings.x() + pad, w = settings.w() - pad * 2;
@@ -367,7 +391,7 @@ final class DollGraphEditor extends Screen {
         } else if (editorAction != null && variables == null && !modalOpen() && !diagnostics && gesture == Gesture.NONE) {
             var card = canvasVisibleAt(mouseX, mouseY) ? nodeAt(mouseX, mouseY) : null;
             if (card == null && zoom < .72) card = graph.node(selectedNode);
-            if (card != null && (card.definition().variable() || card.kind.equals("move") || card.kind.equals(DollVariables.SET))) {
+            if (card != null && (card.definition().sensor() || card.definition().variable() || card.kind.equals("move") || card.kind.equals(DollVariables.SET))) {
                 String tip = cardTip(card);
                 if (!tip.isBlank()) canvasTip(g, tip, mouseX, mouseY);
             }
@@ -382,7 +406,7 @@ final class DollGraphEditor extends Screen {
                 : text("parameter_out", "%s参数输出", port.label() + " · " + DollVariableDialog.type(port.type()));
         if (port.output()) return text("parameter_out", "%s参数输出", outputLabel(def, port.key()) + " · " + DollVariableDialog.type(port.type()));
         var row = graph.rows(node).stream().filter(entry -> entry.key().equals(port.key())).findFirst().orElse(null);
-        return text("parameter_in", "%s参数输入", (row == null ? port.key() : row.label()) + " · " + DollVariableDialog.type(port.type()));
+        return text("parameter_in", "%s参数输入", (row == null ? port.key() : rowLabel(node, row)) + " · " + DollVariableDialog.type(port.type()));
     }
     // Keep both the background and glyphs in the terminal's scaled coordinate space.
     private void canvasTip(GuiGraphics g, String value, int mouseX, int mouseY) {
@@ -530,9 +554,8 @@ final class DollGraphEditor extends Screen {
                 var rows = graph.rows(node);
                 if (!rows.isEmpty()) nodeText(g, rowSummary(node, rows.getFirst()).stripLeading(), x + 20, y + h / 2 + 8, w - 40, 0xff80613d, 1, .85);
             } else if (def.value() || node.kind.equals(DollVariables.SET)) {
-                boolean glyph = true;
-                if (glyph) icon(g, node.kind, x + (def.value() ? 23 : 27), y + (def.value() ? 23 : 29), def.value() ? 13 : 17);
-                int titleX = def.value() ? 48 : 51;
+                icon(g, node.kind, x + (def.sensor() ? 38 : def.value() ? 23 : 27), y + (def.sensor() ? 18 : def.value() ? 23 : 29), def.sensor() ? 18 : def.value() ? 13 : 17);
+                int titleX = def.sensor() ? 61 : def.value() ? 48 : 51;
                 String option = optionSummary(node);
                 int titleRoom = w - titleX - 22 - (option.isEmpty() ? 0 : 58);
                 nodeText(g, title(node.kind), x + titleX, y + (def.value() ? 23 : 29), titleRoom, INK, 1.05f, .95);
@@ -541,12 +564,13 @@ final class DollGraphEditor extends Screen {
                 for (int i = 0; i < rows.size(); i++) {
                     var row = rows.get(i);
                     int top = (int) DollGraph.rowY(node, i);
-                    nodeText(g, row.label(), x + 20, top + 8, row.key().equals("ref") ? 30 : 30, 0xff8b6d47, .95f, .85);
+                    nodeText(g, rowLabel(node, row), x + 20, top + 8, 32, 0xff8b6d47, .95f, .85);
                     DollGraph.Edge edge = row.config() ? null : graph.connection(node.id, row.key());
                     String value = row.key().equals("ref") ? targetSummary(node) : edge != null ? linkSummary(edge) : rowSummary(node, row);
                     fieldSurface(g, x + 54, top, w - 74, 27, value, edge != null || row.key().equals("ref"));
                 }
                 if (rows.isEmpty() && def.outputs().isEmpty()) nodeText(g, subtitle(node.kind), x + 22, y + 48, w - 44, MUTED, .9f, .8);
+                if (rows.isEmpty() && def.sensor()) nodeText(g, subtitle(node.kind), x + 22, y + 48, w - 44, MUTED, .9f, .8);
             } else for (int i = 0; i < def.fields().size(); i++) {
                 DollGraph.Field field = def.fields().get(i); int row = y + 54 + i * 33;
                 if (editorAction != null && node.kind.equals("move")) {
@@ -585,7 +609,8 @@ final class DollGraphEditor extends Screen {
                 int width = Math.min(room, (int)Math.ceil(font.width(name) * scale) + 2);
                 int baseline = (int) DollGraph.outputY(node, i) - Math.round(font.lineHeight * scale / 2);
                 nodeText(g, name, x + w - 28 - width, baseline, width, 0xff963919, 1f, .84);
-                if (!overview && room - width > font.width(text("returns", "返回")) + 12)
+                if (def.sensor()) nodeText(g, sensorState(node), x + 22, baseline, room - width - 6, MUTED, .95f, .8);
+                else if (!overview && room - width > font.width(text("returns", "返回")) + 12)
                     nodeText(g, text("returns", "返回"), x + 23, baseline, room - width - 6, MUTED, .95f, .8);
             }
             if (!overview && !def.variable() && def.branches().isEmpty() && def.outputs().isEmpty() && !node.kind.equals("move")) {
@@ -672,6 +697,7 @@ final class DollGraphEditor extends Screen {
     private void icon(GuiGraphics g, String kind, int x, int y, int size) {
         if (DollGraph.ACTIONS.contains(kind)) art.draw(g, "glyph-" + kind, x, y, size, size + 2);
         else { String id = switch (kind) {
+            case DollSensors.SELF, DollSensors.WORKSHOP, DollSensors.BAG, DollSensors.COUNT, DollSensors.CHESTS -> "minecraft:spyglass";
             case "branch", DollVariables.SET, "op_arithmetic" -> "minecraft:redstone";
             case "repeat", "op_concat" -> "minecraft:string";
             case "binding", "op_position", "op_split_position" -> "minecraft:compass";
@@ -681,8 +707,22 @@ final class DollGraphEditor extends Screen {
         }; g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(size / 16f, size / 16f, 1); flatItem(g, item(id), 0, 0); g.pose().popPose(); }
     }
     private ItemStack item(String id) { ResourceLocation location = ResourceLocation.tryParse(id); return location == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(location).map(ItemStack::new).orElse(ItemStack.EMPTY); }
+    private String sensorState(DollGraph.Node node) {
+        if (node.id.equals(graph.failedSensor)) return liveText(graph.readingStatus.equals("sensor_waiting") ? "sensor_waiting" : "sensor_failed");
+        for (var r : graph.readings.reversed()) if (r.sensor().equals(node.id)) {
+            if (r.value() instanceof DollValue.Sequence list) return liveText(r.truncated() ? "sensor_cut" : "sensor_total", list.items().size());
+            return DollVariableDialog.summary(r.value());
+        }
+        return liveText(graph.omittedSensors.contains(node.id) ? "sensor_omitted" : "sensor_pending");
+    }
     private String cardTip(DollGraph.Node card) {
         var definition = card.definition();
+        if (definition.sensor()) {
+            String tip = title(card.kind) + " · " + DollVariableDialog.type(DollSensors.output(card.kind))
+                    + "\n" + liveText("hint." + card.kind) + "\n" + sensorState(card);
+            for (var r : graph.readings) if (r.sensor().equals(card.id)) tip += "\n" + DollVariableDialog.readingTitle(r);
+            return tip;
+        }
         if (definition.variable()) {
             var declaration = graph.declaration(card);
             if (declaration == null) return "";
@@ -708,7 +748,7 @@ final class DollGraphEditor extends Screen {
         if (card.kind.equals("move")) {
             int step = graph.stepOf(card.id);
             var target = graph.targetAtStep(card);
-            String label = stepName(card.id) + "   " + (target == null ? liveText("unresolved")
+            String label = stepName(card.id) + "   " + (target == null ? liveText(graph.pending(card) ? "sensor_pending" : "unresolved")
                     : target.coordinates());
             var edge = graph.connection(card.id, "target");
             if (edge != null) label += " · " + linkSummary(edge);
@@ -723,7 +763,7 @@ final class DollGraphEditor extends Screen {
             var before = graph.valuesBefore(step).get(declaration.id());
             var after = graph.valueAtStep(card);
             return declaration.name() + " · " + DollVariableDialog.summary(before) + " → "
-                    + (after == null ? liveText("unresolved") : DollVariableDialog.summary(after));
+                    + (after == null ? liveText(graph.pending(card) ? "sensor_pending" : "unresolved") : DollVariableDialog.summary(after));
         }
         return "";
     }
@@ -731,6 +771,7 @@ final class DollGraphEditor extends Screen {
     private String rowSummary(DollGraph.Node node, DollGraph.Row row) {
         if (row.key().equals("ref")) return targetSummary(node);
         var raw = graph.rowValue(node, row.key());
+        if (raw == null && row.key().equals("center")) return liveText("sensor_default");
         if (raw == null) return text("unfilled", "待填写");
         try {
             var value = DollValue.read(row.type(), raw, true, d -> true);
@@ -767,6 +808,7 @@ final class DollGraphEditor extends Screen {
         DollGraph.Edge edge = graph.connection(node.id, field.key());
         if (editorAction != null && node.kind.equals("move")) {
             var resolved = graph.targetAtStep(node);
+            if (resolved == null && graph.pending(node)) return liveText("sensor_pending");
             String value = resolved != null ? resolved.coordinates() : DollVariableDialog.coordinate(graph.target(node));
             return (edge == null ? "" : DollVariableDialog.tr("link") + " · ") + value;
         }
@@ -844,6 +886,8 @@ final class DollGraphEditor extends Screen {
                 paletteClip.x() + 2, heading, paletteClip.w() - 36, 0xff806544, .9f);
         centered(g, Integer.toString(visibleKinds().size()), paletteClip.x() + paletteClip.w() - 31, heading - 2, 22, 14, 0xff806544, .8f);
         if (category == 1) { GraphButton variable = palette.get("variable"); if (variable != null && visibleKinds().contains("variable")) small(g, text("value_group", "变量与取值"), paletteClip.x() + 2, variable.getY() - unit(18, 15), paletteClip.w() - 10, 0xff806544, .9f); }
+        if (category == 0) visibleKinds().stream().filter(DollSensors.KINDS::contains).findFirst().ifPresent(kind ->
+                small(g, text("sensor_group", "探知卡"), paletteClip.x() + 2, palette.get(kind).getY() - unit(18, 15), paletteClip.w() - 10, 0xff806544, .9f));
         if (visibleKinds().isEmpty()) label(g, text("no_cards", "没有匹配的卡片"), paletteClip.x(), heading + 15, paletteClip.w(), MUTED);
         g.disableScissor();
         drawScrollbar(g, paletteClip.x() + paletteClip.w() + 1, paletteClip.y(), 2, paletteClip.h(), paletteScroll, paletteContentHeight());
@@ -870,11 +914,13 @@ final class DollGraphEditor extends Screen {
         int meter = y + unit(202, 162); g.fill(x, meter, x + w, meter + 3, 0xffe5d9bf);
         if (cost > 0) g.fill(x, meter, x + Math.max(3, w * Math.min(cost, complexityLimit) / complexityLimit), meter + 3, 0xff829e6c);
         small(g, text("power", "每轮最多耗灵"), x, y + unit(217, 174), w - 64, 0xff806544, .96f);
-        rightLabel(g, text("power_value", "%s 灵", preview ? cost * 2 : cost), x + w - 64, y + unit(217, 174), 64, INK, .96f);
+        int queries = !preview && graph.document() != null && graph.document().operations() ? graph.document().program().queryPrice() : 0;
+        rightLabel(g, text("power_value", "%s 灵", preview ? cost * 2 : cost + queries), x + w - 64, y + unit(217, 174), 64, INK, .96f);
         g.disableScissor();
         drawScrollbar(g, x + w + 4, settingsClip.y(), 3, settingsClip.h(), settingsScroll, settingsContentHeight());
         int footer = settings.y() + settings.h() - unit(128, 94); g.fill(x, footer, x + w, footer + 1, 0xffcfb98f);
-        String status = readOnly ? recordSummary : saveStatus == null ? text("saved", "本机草稿已保存") : saveStatus.get();
+        String status = readOnly ? (sensorSummary == null ? recordSummary : sensorSummary.get())
+                : saveStatus == null ? text("saved", "本机草稿已保存") : saveStatus.get();
         var lines = font.split(Component.literal(status), w);
         if (lines.size() == 1) centered(g, status, x, footer, w, 34, 0xff806544, 1f);
         else for (int i = 0; i < Math.min(3, lines.size()); i++) g.drawString(font, lines.get(i), x, footer + 4 + i * 10, 0xff806544, false);
@@ -1020,7 +1066,13 @@ final class DollGraphEditor extends Screen {
             }
         } else if (modalKind.equals("source") && node != null) { DollGraph.Field field = node.definition().fields().stream().filter(f -> f.key().equals(modalField)).findFirst().orElseThrow(); label(g, display(node, field), x, y + 12, w, INK); label(g, text("disconnect_tip", "断开后恢复卡片保存的立即值。"), x, y + 43, w, MUTED); }
         else if (modalKind.equals("estimate")) {
-            if (!preview) { label(g, liveText("work_cards", workCount()), x, y, w, INK); label(g, liveText("estimate", workCount()), x, y + 30, w, MUTED); }
+            if (!preview) {
+                label(g, liveText("work_cards", workCount()), x, y, w, INK);
+                var program = graph.document() == null ? null : graph.document().program();
+                int queries = program == null ? 0 : program.queryPrice();
+                label(g, liveText("estimate", workCount() + queries), x, y + 30, w, MUTED);
+                if (queries > 0) label(g, liveText("sensor_estimate", program.queryCount(), program.maxRadius(), queries), x, y + 60, w, INK);
+            }
             else { for (DollGraph.Node n : graph.nodes) if (!n.definition().endpoint() && !n.definition().value()) { label(g, title(n.kind) + "  " + (List.of("take", "put").contains(n.kind) ? n.value("count") + " × 2" : "1"), x, y, w, INK); y += 22; if (y > modal.y() + modal.h() - 88) break; } label(g, text("estimate_total", "含流程检查 3 点 · 共 %s 点 · 最多 %s 灵", graph.check().cost(), graph.check().cost() * 2), x, modal.y() + modal.h() - 68, w, MUTED); }
         }
         if (!message.isBlank()) label(g, message, x, modal.y() + modal.h() - 35, w - 100, 0xffbd725f);

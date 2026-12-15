@@ -5,6 +5,7 @@ import com.bitsson.gensokyou.block.ModelRitualAssembly;
 import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.item.DollIdentity;
+import com.bitsson.gensokyou.item.DollInventory;
 import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.registry.ModDataComponents;
 import com.bitsson.gensokyou.ritual.RitualBehaviors;
@@ -14,9 +15,14 @@ import com.bitsson.gensokyou.ritual.migration.RitualMigration;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
@@ -36,6 +42,7 @@ public final class DollJobLedger extends SavedData {
     private static final int MAX_WORKSHOPS_PER_TICK = 16;
     private final LinkedHashMap<UUID, DollWorkshop> workshops = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> scheduled = new LinkedHashSet<>();
+    private final DollQueryBudget queries = new DollQueryBudget();
     private final Map<UUID, CompoundTag> preserved = new LinkedHashMap<>();
     private CompoundTag unknown;
     private boolean durable = true;
@@ -314,7 +321,40 @@ public final class DollJobLedger extends SavedData {
             return new DollTickets.Demand(new DollTickets.Owner(level, w.id, w.epoch), e.targetChunk(), e.id);
         }
         @Override public int request(DollExecution e) { return DollTickets.request(demand(e)); }
-        @Override public void release(DollExecution e) { DollTickets.release(demand(e)); }
+        @Override public void release(DollExecution e) {
+            budget().release(e.id);
+            if (e.locked != null) DollTickets.release(demand(e));
+        }
+        @Override public ResourceLocation dimension() { return level.dimension().location(); }
+        @Override public DollQueryBudget budget() { return get(level).queries; }
+        @Override public DollValue.Sequence backpack(DollDeployment d) {
+            ItemStack stack;
+            try { stack = item(level, d); }
+            catch (RuntimeException badStack) { throw new IllegalArgumentException("sensor_custody"); }
+            if (!(stack.getItem() instanceof DollItem)) throw new IllegalArgumentException("sensor_custody");
+            var inventory = DollInventory.load(stack);
+            var items = new ArrayList<DollValue>();
+            for (int i = 0; i < DollInventory.BACKPACK_SIZE; i++) {
+                var slot = inventory.get(i);
+                if (!slot.isEmpty()) items.add(new DollValue.Demand(
+                        new DollValue.ItemType(BuiltInRegistries.ITEM.getKey(slot.getItem())), slot.getCount()));
+            }
+            return new DollValue.Sequence("item", items);
+        }
+        @Override public DollChestSearch.Area area(DollExecution job) {
+            var player = level.getServer().getPlayerList().getPlayer(job.dispatcher);
+            var reader = player != null && player.serverLevel() == level ? player
+                    : FakePlayerFactory.get(level, new GameProfile(job.dispatcher, "[DollReader]"));
+            var migration = MigrationLedger.get(level);
+            return new DollChestSearch.Area() {
+                public boolean inside(BlockPos p) { return level.isInWorldBounds(p) && level.getWorldBorder().isWithinBounds(p); }
+                public boolean readable(BlockPos p) { return level.mayInteract(reader, p) && !migration.blocked(level, p); }
+                public DollChestSearch.Chunk loaded(int x, int z) {
+                    var chunk = level.getChunkSource().getChunkNow(x, z);
+                    return chunk == null ? null : p -> chunk.getBlockState(p).is(Blocks.CHEST);
+                }
+            };
+        }
         @Override public void display(DollDeployment d, boolean visible) {
             if (visible) DollFlightObservers.track(level, d, false);
             else DollFlightObservers.remove(level, d);
@@ -379,6 +419,7 @@ public final class DollJobLedger extends SavedData {
         int now = level.getServer().getTickCount();
         if (!durable || unknown != null || now == lastTick) return;
         lastTick = now;
+        queries.beginTick();
         if (!restoredDisplays) {
             workshops.values().forEach(w -> restoreDisplays(level, w));
             restoredDisplays = true;
@@ -394,7 +435,10 @@ public final class DollJobLedger extends SavedData {
             lastWorkshop = id;
             var world = new World(level, w);
             try {
-                if (MigrationLedger.get(level).blocked(level, w.anchor)) continue;
+                if (MigrationLedger.get(level).blocked(level, w.anchor)) {
+                    w.jobs.values().forEach(job -> queries.release(job.id));
+                    continue;
+                }
                 if (w.retired) {
                     finishRevocation(world);
                     continue;

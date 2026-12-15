@@ -92,6 +92,14 @@ public final class DollTerminalSessions {
                     detail.addProperty("rounds", job.rounds);
                     detail.addProperty("node", job.currentNode());
                     detail.addProperty("reason", job.reason);
+                    if (job.document.operations() && job.document.program().queryCount() > 0) {
+                        sensorReason(job, detail);
+                        detail.addProperty("readingCount", job.readings.size());
+                        var readings = job.readings.detail(Math.min(12 * 1024, DollWorkshopStatePayload.MAX_JSON_BYTES
+                                - DollTaskGraph.bytes(detail.toString()) - 17 * 1024));
+                        detail.add("readings", readings);
+                        if (readings.size() < job.readings.size()) detail.add("omittedSensors", job.readings.omittedSensors(readings.size()));
+                    }
                     var values = new JsonArray();
                     int valueBytes = 0;
                     for (var declaration : job.document.variables().declarations()) {
@@ -100,7 +108,7 @@ public final class DollTerminalSessions {
                         var entry = new JsonObject();
                         entry.addProperty("id", declaration.id()); entry.addProperty("name", declaration.name());
                         entry.addProperty("type", declaration.type()); entry.add("value", value.json());
-                        valueBytes += entry.toString().length();
+                        valueBytes += DollTaskGraph.bytes(entry.toString()) + 1;
                         if (valueBytes > 8 * 1024) break;
                         values.add(entry);
                     }
@@ -109,7 +117,7 @@ public final class DollTerminalSessions {
                     int observationBytes = 0;
                     for (var observation : job.observations) {
                         var entry = observation.json();
-                        observationBytes += entry.toString().length();
+                        observationBytes += DollTaskGraph.bytes(entry.toString()) + 1;
                         if (observationBytes > 6 * 1024) break;
                         observations.add(entry);
                     }
@@ -247,6 +255,17 @@ public final class DollTerminalSessions {
         var link = ModelRitualAssembly.link(core.getLevel(), core.getBlockPos());
         return link == null ? List.copyOf(core.pedestalPositions()) : link.layout().pedestalPositions(core.getBlockPos());
     }
+    private static void sensorReason(DollExecution job, JsonObject info) {
+        if (job.reason.isEmpty()) return;
+        var reason = job.reason.split(":", 4);
+        if (reason.length >= 3) for (var node : job.document.nodes()) {
+            if (node.id().equals(reason[2]) && DollSensors.KINDS.contains(node.kind())) {
+                info.addProperty("sensorKind", node.kind());
+                break;
+            }
+        }
+    }
+
     public static JsonObject summary(RitualCoreBlockEntity core) {
         DollWorkshopState state = (DollWorkshopState) core.behaviorState(); var library = state.library();
         JsonObject root = new JsonObject(); root.addProperty("revision", library.revision()); root.addProperty("draftRevision", library.draftRevision());
@@ -258,7 +277,8 @@ public final class DollTerminalSessions {
         root.addProperty("runRevision", ready ? w.revision : 0);
         root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
-        root.addProperty("graphVersion", DollTaskGraph.OPERATIONS_VERSION);
+        root.addProperty("graphVersion", DollTaskGraph.SENSOR_VERSION);
+        root.addProperty("sensors", true);
         root.addProperty("operations", true);
         root.addProperty("variablePort", DollVariables.PORT);
         JsonArray tasks = new JsonArray();
@@ -285,15 +305,21 @@ public final class DollTerminalSessions {
                         t.addProperty("lastStep", job.step + 1);
                         t.addProperty("lastSpent", job.spent);
                     }
-                    try { t.addProperty("total", DollTaskGraph.stored(d.graph(), true).workCards()); }
+                    try {
+                        var doc = DollTaskGraph.stored(d.graph(), true);
+                        t.addProperty("total", doc.workCards());
+                        if (doc.price() != doc.workCards()) t.addProperty("price", doc.price());
+                    }
                     catch (IllegalArgumentException invalid) { t.addProperty("reason", "graph_format"); }
                 } else {
                     t.addProperty("status", job.status.name());
                     t.addProperty("reason", job.reason);
+                    sensorReason(job, t);
                     t.addProperty("spent", job.spent);
                     t.addProperty("reserved", job.reserved);
                     t.addProperty("step", job.step + 1);
                     t.addProperty("total", job.steps.size());
+                    if (job.document.price() != job.steps.size()) t.addProperty("price", job.document.price());
                     t.addProperty("assignment", job.assignment());
                     var target = job.currentTarget();
                     if (target != null) t.addProperty("target", target.coordinates());

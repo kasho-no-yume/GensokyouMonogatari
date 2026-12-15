@@ -1,5 +1,6 @@
 package com.bitsson.gensokyou.client.screen;
 
+import com.bitsson.gensokyou.ritual.doll.DollSensors;
 import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
 import com.bitsson.gensokyou.ritual.doll.DollValue;
 import com.bitsson.gensokyou.ritual.doll.DollVariables;
@@ -47,7 +48,7 @@ final class DollVariableDialog {
     }
 
     static String tr(String key, Object... args) { return Component.translatable("gui.gensokyou.doll_terminal.var." + key, args).getString(); }
-    private static String live(String key) { return Component.translatable("gui.gensokyou.doll_terminal.live." + key).getString(); }
+    static String live(String key) { return Component.translatable("gui.gensokyou.doll_terminal.live." + key).getString(); }
     static String type(String id) {
         String element = DollValue.element(id);
         return element.isEmpty() ? tr(id) : tr("list", tr(element));
@@ -78,6 +79,10 @@ final class DollVariableDialog {
         if (value instanceof DollValue.Demand demand) return detail(demand.item()) + " ×" + demand.count();
         if (value instanceof DollValue.ItemType item && item.available()) return summary(item) + " · " + item.id();
         return summary(value);
+    }
+
+    static String readingTitle(DollGraph.Reading r) {
+        return tr("reading", r.round(), r.step(), summary(r.value()), r.cost()) + (r.truncated() ? " · " + tr("truncated") : "");
     }
 
     void card(DollGraph graph, DollGraph.Node node, boolean readOnly) {
@@ -154,7 +159,7 @@ final class DollVariableDialog {
         final DollGraph.Node node;
         final boolean readOnly;
         String op, element, cardDimension;
-        boolean useBase;
+        boolean useBase, manualCenter;
         final Map<String, Field> fields = new LinkedHashMap<>();
         final Map<String, Boolean> linked = new LinkedHashMap<>();
         final Map<String, String> labels = new LinkedHashMap<>();
@@ -165,6 +170,7 @@ final class DollVariableDialog {
             super(() -> DollGraphEditor.title(node.kind));
             this.graph = graph; this.node = node; this.readOnly = readOnly;
             if (readOnly) action = "";
+            manualCenter = node.values.has("center");
             op = node.value("op"); if (op.isEmpty()) op = "add";
             element = node.value("element"); if (element.isEmpty()) element = "number";
             cardDimension = node.value("dimension"); if (cardDimension.isEmpty()) cardDimension = dimension.toString();
@@ -224,9 +230,15 @@ final class DollVariableDialog {
             }
             if (linked.getOrDefault(key, false)) {
                 var edge = graph.connection(node.id, key);
-                return tr("link") + " · " + (edge == null ? "" : sourceName(edge));
+                String link = tr("link") + " · " + (edge == null ? "" : sourceName(edge));
+                if (node.definition().sensor()) {
+                    var backup = parse(type, graph.rowValue(node, key));
+                    link += " · " + tr("backup", backup == null && key.equals("center") ? live("sensor_default") : summary(backup));
+                }
+                return link;
             }
             var raw = graph.rowValue(node, key);
+            if (key.equals("center") && raw == null) return live("sensor_default");
             if (raw == null) return tr("unfilled");
             try { return summary(DollValue.read(type, raw, true, d -> true)); }
             catch (RuntimeException invalid) { return tr("unfilled"); }
@@ -234,6 +246,35 @@ final class DollVariableDialog {
 
         void draw(GuiGraphics g) {
             int y = TOP - scroll, total = 0;
+            if (node.definition().sensor()) {
+                for (var line : font.split(Component.literal(live("hint." + node.kind)), 456)) {
+                    g.drawString(font, line, LEFT, y, MUTED, false);
+                    y += 15; total += 15;
+                }
+                y += 8; total += 8;
+                if (node.id.equals(graph.failedSensor)) {
+                    label(g, live(graph.readingStatus), LEFT, y, 462, INK);
+                    y += 23; total += 23;
+                } else if (graph.omittedSensors.contains(node.id)) {
+                    label(g, live("sensor_omitted"), LEFT, y, 462, MUTED);
+                    y += 23; total += 23;
+                } else if (graph.readings.stream().noneMatch(r -> r.sensor().equals(node.id))) {
+                    label(g, live("sensor_pending") + " · " + type(DollSensors.output(node.kind)), LEFT, y, 462, INK);
+                    y += 23; total += 23;
+                }
+                for (var reading : graph.readings) if (reading.sensor().equals(node.id)) {
+                    label(g, readingTitle(reading), LEFT, y, 462, INK);
+                    y += 22; total += 22;
+                    if (reading.value() instanceof DollValue.Sequence sequence) {
+                        int i = 0;
+                        for (var item : sequence.items()) {
+                            label(g, ++i + "   " + detail(item), LEFT + 10, y, 452, MUTED);
+                            y += 18; total += 18;
+                        }
+                    }
+                    y += 8; total += 8;
+                }
+            }
             if (node.kind.equals(DollVariables.SET)) {
                 label(g, tr("target"), LEFT, y + 8, 100, MUTED);
                 button(g, summaryOf("ref", ""), LEFT + 104, y, 358, false, this::chooseTarget);
@@ -294,8 +335,14 @@ final class DollVariableDialog {
                 String key = entry.getKey();
                 if (key.equals("ref")) continue;
                 if (node.kind.equals(DollVariables.SET) && key.equals("value") && graph.targetDeclaration(node) == null) continue;
-                String label = entry.getValue();
+                String label = node.definition().sensor() ? DollGraphEditor.text("field." + node.kind + "." + key, entry.getValue()) : entry.getValue();
                 String type = node.kind.equals(DollVariables.SET) ? targetType() : graph.inputType(node, key);
+                if (key.equals("center") && !readOnly && !linked.get(key)) {
+                    button(g, manualCenter ? tr("reset_center") : tr("manual_center"), LEFT, y, 462, false,
+                            () -> { manualCenter = !manualCenter; focus(null); });
+                    y += 34; total += 34;
+                    if (!manualCenter) continue;
+                }
                 label(g, label, LEFT, y, 460, MUTED);
                 y += 18;
                 boolean connected = linked.getOrDefault(key, false);
@@ -303,13 +350,13 @@ final class DollVariableDialog {
                 if (connected || readOnly) {
                     label(g, summaryOf(key, type), LEFT + 4, y + 8, 340, INK);
                     if (baseOptional && !readOnly && !connected) button(g, tr("remove"), RIGHT - 70, y, 70, false, () -> { useBase = false; rebuild(); });
-                    if (connected && !readOnly) button(g, tr("remove"), RIGHT - 70, y, 70, false, () -> {
+                    if (connected && !readOnly && !node.definition().sensor()) button(g, tr("remove"), RIGHT - 70, y, 70, false, () -> {
                         graph.disconnect(node.id, key); rebuild();
                     });
                     y += 34; total += 52;
                 } else {
                     var field = fields.get(key);
-                    if (field != null) { field.draw(g, y, false); int h = fieldHeight(field); y += h; total += 18 + h + 8; }
+                    if (field != null) { field.draw(g, y, false); int h = fieldHeight(field); y += h + 8; total += 18 + h + 8; }
                     if (baseOptional) button(g, tr("remove"), RIGHT - 70, y - 30, 70, false, () -> { useBase = false; rebuild(); });
                 }
             }
@@ -410,12 +457,18 @@ final class DollVariableDialog {
                     String key = entry.getKey();
                     if (key.equals("ref")) continue;
                     if (entry.getValue()) continue;
+                    if (key.equals("center") && !manualCenter) { values.remove(key); continue; }
                     if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.POSITION) && key.equals("base") && !useBase) {
                         values.remove("base"); continue;
                     }
                     var field = fields.get(key);
                     if (field == null) continue;
-                    values.add(key, field.value().json());
+                    var input = field.value();
+                    if (node.kind.equals(DollSensors.CHESTS)) {
+                        if (input instanceof DollValue.Position p) p.target();
+                        else DollSensors.positive(input, key);
+                    }
+                    values.add(key, input.json());
                 }
                 if (node.kind.equals(com.bitsson.gensokyou.ritual.doll.DollOperations.POSITION) && !useBase && !linked.getOrDefault("base", false))
                     values.remove("base");
@@ -744,7 +797,7 @@ final class DollVariableDialog {
         }
         g.fill(LEFT, 423, RIGHT, 424, GOLD);
         label(g, panel.error, LEFT, 429, 462, 0xffae3425);
-        if (panel instanceof Launch launch) label(g, tr("cost", launch.graph.workCards(), launch.graph.workCards()), LEFT, 454, 245, MUTED);
+        if (panel instanceof Launch launch) label(g, tr("cost", launch.graph.workCards(), launch.graph.price()), LEFT, 454, 245, MUTED);
         button(g, tr(panel.action.isEmpty() ? "back" : "cancel"), panel.action.isEmpty() ? 612 : 501, 446, 99, false, this::back);
         if (!panel.action.isEmpty()) button(g, waiting ? live("loading") : tr(panel.action), 612, 446, 99, true, panel::submit);
         if (!tip.isBlank()) {

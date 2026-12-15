@@ -92,6 +92,30 @@ class DollGraphTest {
         assertEquals(snapshot, DollGraph.read(snapshot).json());
     }
 
+    @Test void v6PendingSearchDoesNotReadDeclarationDefaultsAndRestoresManualInputs() {
+        var graph = DollGraph.read(com.bitsson.gensokyou.testkit.DollSensorRoute.nearby(null, 8).toString());
+        var search = graph.node("readboxes");
+        assertEquals(6, graph.version);
+        assertTrue(graph.check().issues().isEmpty(), graph.check().issues().toString());
+        assertTrue(graph.pending(graph.node("visit")));
+        assertNull(graph.targetAtStep(graph.node("back")));
+        assertEquals(10, graph.document().price());
+        assertEquals(List.of("position", "number", "number", "list<position>"), graph.ports(search).stream().map(DollGraph.Port::type).toList());
+        var count = graph.make("sensor_count", 0, 0, "count");
+        graph.make("op_arithmetic", 0, 0, "math");
+        graph.make("read_variable", 0, 0, "reader");
+        assertEquals(6, graph.version);
+        assertEquals("wire_type", graph.connect(graph.port(count.id, "value", true), graph.port(search.id, "center", false)));
+        assertEquals("", graph.connect(graph.port(count.id, "value", true), graph.port(search.id, "radius", false)));
+        assertEquals(16, graph.document().program().maxRadius());
+        graph.disconnect(search.id, "radius");
+        assertEquals(4, graph.document().program().maxRadius());
+        assertEquals("4", search.value("radius"));
+        assertEquals("", graph.connect(graph.port("readhome", "value", true), graph.port(search.id, "center", false)));
+        graph.disconnect(search.id, "center");
+        assertFalse(search.values.has("center"));
+    }
+
     @Test void v5SharedPositionCardReadsEachStepAndLaunchOverride() {
         var graph = DollGraph.read(DollOperationRoute.cruiseSource(80));
         assertEquals(DollTaskGraph.OPERATIONS_VERSION, graph.version);

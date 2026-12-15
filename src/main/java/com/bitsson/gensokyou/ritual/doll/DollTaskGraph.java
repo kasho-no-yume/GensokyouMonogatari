@@ -18,12 +18,15 @@ public final class DollTaskGraph {
     public static final int VERSION = 3;
     public static final int VARIABLE_VERSION = 4;
     public static final int OPERATIONS_VERSION = 5;
+    public static final int SENSOR_VERSION = 6;
     public static final int MAX_BYTES = 8128;
     public static final int MAX_NODES = 32;
-    public static final List<String> EDITABLE_KINDS = List.of("move", DollVariables.DECLARE, DollVariables.READ,
+    private static final List<String> OPERATION_KINDS = List.of("move", DollVariables.DECLARE, DollVariables.READ,
             DollVariables.SET, DollOperations.ARITHMETIC, DollOperations.CONCAT, DollOperations.POSITION,
             DollOperations.SPLIT_POSITION, DollOperations.ITEM, DollOperations.SPLIT_ITEM, DollOperations.LIST,
             DollOperations.APPEND, DollOperations.LENGTH, DollOperations.GET);
+    public static final List<String> EDITABLE_KINDS = java.util.stream.Stream.concat(
+            OPERATION_KINDS.stream(), DollSensors.KINDS.stream()).toList();
     public static final boolean EXECUTION_AVAILABLE = true;
 
     public record Node(String id, String kind, double x, double y, JsonObject values) {
@@ -63,6 +66,7 @@ public final class DollTaskGraph {
     public List<DollOperations.Step> steps() { return steps; }
     public boolean operations() { return program != null; }
     public int workCards() { return steps.size(); }
+    public int price() { return steps.size() + (program == null ? 0 : program.queryPrice()); }
     public int moveCards() { return (int) steps.stream().filter(step -> !step.assignment()).count(); }
 
     public record Move(String nodeId, DollWorldTarget target) { }
@@ -132,8 +136,9 @@ public final class DollTaskGraph {
             var version = root.get("version").getAsBigDecimal();
             boolean v3 = version.compareTo(java.math.BigDecimal.valueOf(VERSION)) == 0;
             boolean v4 = version.compareTo(java.math.BigDecimal.valueOf(VARIABLE_VERSION)) == 0;
-            boolean v5 = version.compareTo(java.math.BigDecimal.valueOf(OPERATIONS_VERSION)) == 0;
-            boolean extended = v4 || v5;
+            boolean v6 = version.compareTo(java.math.BigDecimal.valueOf(SENSOR_VERSION)) == 0;
+            boolean operations = v6 || version.compareTo(java.math.BigDecimal.valueOf(OPERATIONS_VERSION)) == 0;
+            boolean extended = v4 || operations;
             if (!extended && !v3) throw invalid("graph_version", "");
             if (extended) {
                 DollSource.checkDocument(source);
@@ -149,11 +154,11 @@ public final class DollTaskGraph {
             if (bytes(name) > 128 || publish && name.isBlank()) throw invalid("graph_name", "");
             if (!List.of("once", "shift").contains(mode)) throw invalid("graph_mode", "");
             JsonArray ns = root.getAsJsonArray("nodes"), es = root.getAsJsonArray("edges");
-            if (ns.size() < 2 || ns.size() > MAX_NODES || es.size() > (v5 ? 4 : extended ? 2 : 1) * MAX_NODES)
+            if (ns.size() < 2 || ns.size() > MAX_NODES || es.size() > (operations ? 4 : extended ? 2 : 1) * MAX_NODES)
                 throw invalid("graph_nodes", "");
             List<Node> nodes = new ArrayList<>(); List<Edge> edges = new ArrayList<>();
             List<DollWorldTarget> targets = new ArrayList<>(); Map<String, Node> byId = new HashMap<>();
-            List<String> allowed = v5 ? EDITABLE_KINDS : v4 ? List.of(DollVariables.DECLARE, DollVariables.READ) : List.of();
+            List<String> allowed = v6 ? EDITABLE_KINDS : operations ? OPERATION_KINDS : v4 ? List.of(DollVariables.DECLARE, DollVariables.READ) : List.of();
             for (var value : ns) {
                 JsonObject n = value.getAsJsonObject();
                 String id = identifier(n, "id"), kind = DollValue.string(n.get("kind"));
@@ -167,7 +172,7 @@ public final class DollTaskGraph {
                     throw invalid("graph_position", id);
                 JsonObject fields = n.getAsJsonObject("values");
                 if (fields == null || !kind.equals(DollVariables.DECLARE) && !kind.equals(DollVariables.READ)
-                        && !v5 && fields.keySet().stream().anyMatch(k -> !kind.equals("move") || !k.equals("target")))
+                        && !operations && fields.keySet().stream().anyMatch(k -> !kind.equals("move") || !k.equals("target")))
                     throw invalid("graph_fields", id);
                 if (kind.equals("move")) {
                     var target = fields.get("target");
@@ -202,20 +207,20 @@ public final class DollTaskGraph {
                 if (!edgeIds.add(edge.id())) throw invalid("graph_duplicate", edge.id());
                 if (a == null || b == null || a == b) throw invalid("graph_port", edge.id());
                 if (edge.type().equals("flow")) {
-                    boolean sourceOk = List.of("start", "move").contains(a.kind()) || v5 && a.kind().equals(DollVariables.SET);
-                    boolean targetOk = List.of("move", "end").contains(b.kind()) || v5 && b.kind().equals(DollVariables.SET);
+                    boolean sourceOk = List.of("start", "move").contains(a.kind()) || operations && a.kind().equals(DollVariables.SET);
+                    boolean targetOk = List.of("move", "end").contains(b.kind()) || operations && b.kind().equals(DollVariables.SET);
                     if (!sourceOk || !targetOk || !edge.output().equals("next") || !edge.input().equals("in"))
                         throw invalid("graph_port", edge.id());
                     if (!inputs.add(edge.to()) || next.putIfAbsent(edge.from(), edge.to()) != null)
                         throw invalid("graph_duplicate", edge.id());
                 } else {
-                    if (!v5) {
+                    if (!operations) {
                         if (!a.kind().equals(DollVariables.READ) || !b.kind().equals("move")) throw invalid("graph_port", edge.id());
                         variables.connect(edge);
                     }
                     dataEdges++;
                 }
-                if (next.size() > MAX_NODES || dataEdges > (v5 ? 4 : 1) * MAX_NODES) throw invalid("graph_nodes", edge.id());
+                if (next.size() > MAX_NODES || dataEdges > (operations ? 4 : 1) * MAX_NODES) throw invalid("graph_nodes", edge.id());
                 edges.add(edge);
             }
             String start = nodes.stream().filter(n -> n.kind().equals("start")).findFirst().orElseThrow().id();
@@ -229,10 +234,10 @@ public final class DollTaskGraph {
                     id = next.get(id);
                 }
             }
-            DollOperations program = v5 ? new DollOperations(nodes, edges, order, variables, publish, live, dimensions) : null;
+            DollOperations program = operations ? new DollOperations(nodes, edges, order, variables, publish, live, dimensions) : null;
             // Check all components, including disconnected cycles in an unfinished draft.
             for (Node node : nodes) {
-                if (node.kind.equals("move") && !v5) {
+                if (node.kind.equals("move") && !operations) {
                     var target = variables.target(node, Map.of());
                     if (publish || target.address() != null) targets.add(target.require(node.id));
                 }

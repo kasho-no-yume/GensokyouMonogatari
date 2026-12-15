@@ -70,7 +70,7 @@ final class DollTerminalTasks {
                 if (stand.has("id") && stand.get("id").getAsString().equals(t.get("doll").getAsString())) core = stand.get("slot").getAsInt() + 1;
             }
             String status = switch (t.get("status").getAsString()) {
-                case "RUNNING" -> "running"; case "WAITING", "WAITING_POWER", "LOADING", "WAITING_QUOTA", "BACKOFF" -> "waiting";
+                case "RUNNING" -> "running"; case "WAITING", "WAITING_POWER", "LOADING", "WAITING_QUOTA", "WAITING_READING", "BACKOFF" -> "waiting";
                 case "QUEUED" -> "queued"; case "PAUSED" -> "paused";
                 case "WAITING_OWNER", "FAILED", "TIMEOUT", "PAUSED_RECOVERY" -> "attention";
                 case "COMPLETED" -> "completed"; case "STOPPED", "CANCELLED", "INTERRUPTED" -> "cancelled"; default -> "stopped";

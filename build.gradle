@@ -699,7 +699,7 @@ tasks.named('runDollTerminalGuest').configure {
 tasks.named('runDollTerminalGameTest').configure {
     def testLog = layout.projectDirectory.file('build/doll-terminal-gametest/logs/latest.log').asFile
     doLast {
-        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 28 required tests passed'))
+        if (!testLog.exists() || !testLog.getText('UTF-8').contains('All 29 required tests passed'))
             throw new GradleException("Doll terminal GameTests did not all run and pass: ${testLog}")
     }
 }
@@ -707,7 +707,7 @@ tasks.named('runDollRuntimeProbe').configure {
     def phase = providers.gradleProperty('dollProbe').getOrElse('save')
     def report = layout.projectDirectory.file(phase == 'stress' ? 'build/doll-arrival-probe/stress.txt' : "build/doll-runtime-probe/${phase}.txt").asFile
     doFirst {
-        if (!(phase in ['save', 'resume', 'stress'])) throw new GradleException('Expected -PdollProbe=save, resume or stress')
+        if (!(phase in ['save', 'resume', 'stress', 'sensor-save', 'sensor-resume'])) throw new GradleException('Unknown doll probe phase')
         if (report.exists()) report.delete()
     }
     doLast {

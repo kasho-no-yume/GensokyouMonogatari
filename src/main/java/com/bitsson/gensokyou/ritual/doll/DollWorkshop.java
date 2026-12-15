@@ -47,6 +47,10 @@ public final class DollWorkshop {
         void display(DollDeployment doll, boolean visible);
         default void hover(DollDeployment doll) { display(doll, true); }
         default void validate(DollWorldTarget target, String node) { }
+        default ResourceLocation dimension() { throw new IllegalArgumentException("target_dimension"); }
+        default DollQueryBudget budget() { throw new IllegalArgumentException("sensor_denied"); }
+        default DollChestSearch.Area area(DollExecution job) { throw new IllegalArgumentException("sensor_denied"); }
+        default DollValue.Sequence backpack(DollDeployment doll) { throw new IllegalArgumentException("sensor_custody"); }
     }
 
     DollWorkshop(DollTaskLibrary library, BlockPos anchor, int tier, String layout, long epoch, long balance, Runnable dirty) {
@@ -86,8 +90,8 @@ public final class DollWorkshop {
         }
         for (var job : jobs.values()) {
             if (!job.status.pausable()) continue;
-            if (job.status == Status.WAITING_POWER && balance < job.steps.size()) continue;
-            if (job.status == Status.QUEUED && !available && balance >= job.steps.size()) continue;
+            if (job.status == Status.WAITING_POWER && balance < job.document.price()) continue;
+            if (job.status == Status.QUEUED && !available && balance >= job.document.price()) continue;
             return true;
         }
         return false;
@@ -112,9 +116,15 @@ public final class DollWorkshop {
     }
 
     private void refund(DollExecution e) {
-        credit += e.reserved;
+        int amount = e.reserved;
         e.reserved = 0;
         e.paid = false;
+        returnPower(amount);
+    }
+
+    void returnPower(int amount) {
+        if (amount == 0) return;
+        credit += amount;
         credit -= receive(credit);
     }
 
@@ -198,11 +208,13 @@ public final class DollWorkshop {
         } else if (op.equals("continue") && e.status == Status.PAUSED) {
             e.status = e.doll == null ? Status.QUEUED : Status.RUNNING;
         } else if (op.equals("retry") && (e.status == Status.TIMEOUT || e.status == Status.FAILED)) {
-            if (!e.assignment()) {
-                e.prepare();
-                validate.accept(new DollTaskGraph.Move(e.currentNode(), e.locked));
+            if (e.locked != null) validate.accept(new DollTaskGraph.Move(e.currentNode(), e.locked));
+            if (e.status == Status.FAILED) {
+                int price = e.remainingPrice();
+                if (balance < price) throw new IllegalArgumentException("run.waiting_power");
+                e.reserved = (int) extract(price);
+                e.attempt++;
             }
-            if (e.status == Status.FAILED) e.attempt++;
             e.clearWait();
             e.status = Status.RUNNING;
         } else if (op.equals("stop")) {
@@ -244,7 +256,7 @@ public final class DollWorkshop {
                     (d.custody == Custody.STAND || d.custody == Custody.REMOTE))
                     .sorted(Comparator.comparing(d -> d.custody == Custody.STAND)).iterator();
             for (DollExecution e : waiting) {
-                int price = e.steps.size();
+                int price = e.document.price();
                 if (balance < price) { e.status = Status.WAITING_POWER; continue; }
                 e.status = Status.QUEUED;
                 while (available.hasNext()) {
@@ -286,9 +298,12 @@ public final class DollWorkshop {
         for (int actions = 0; actions < 64; actions++) {
             if (e.status == Status.BACKOFF && --e.delay > 0) return;
             try {
-                if (e.phase == DollExecution.IDLE) e.prepare();
+                if (e.status == Status.WAITING_READING) { e.status = Status.RUNNING; e.reason = ""; }
+                if (e.phase == DollExecution.IDLE) e.prepare((node, input) -> e.readings.read(e, this, d, world, node, input));
                 if (e.assignment() && e.phase == DollExecution.PREPARED) {
+                    boolean sampled = !e.document.program().queries(e.steps.get(e.step)).isEmpty();
                     if (!e.commitAssignment()) { finishRound(e, d); return; }
+                    if (sampled) { world.hover(d); return; }
                     continue;
                 }
                 if (e.phase == DollExecution.PREPARED) {
@@ -297,6 +312,11 @@ public final class DollWorkshop {
                     e.markMoving();
                     d.depart(e.locked.feet());
                 }
+            } catch (DollReadings.Waiting waiting) {
+                e.status = Status.WAITING_READING;
+                e.reason = "sensor_waiting:" + e.currentNode() + ":" + waiting.node;
+                world.hover(d);
+                return;
             } catch (IllegalArgumentException rejected) {
                 e.reason = rejected.getMessage() == null ? "execution_invalid" : rejected.getMessage();
                 fail(e, world);
@@ -380,6 +400,7 @@ public final class DollWorkshop {
                 entry.remove("Doll");
                 entry.putInt("Reserved", 0);
                 entry.putBoolean("Paid", false);
+                entry.remove("RuntimeData");
                 entry.putString("Runtime", e.interruptedRuntime());
                 for (String key : List.of("LoadingTicks", "Retries", "Delay")) entry.remove(key);
             }

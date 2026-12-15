@@ -15,7 +15,7 @@ import java.util.UUID;
 /** A single invocation. Only the control revision changes on user commands and terminal transitions. */
 final class DollExecution {
     enum Status {
-        QUEUED, WAITING_POWER, RUNNING, WAITING_QUOTA, LOADING, BACKOFF, TIMEOUT, PAUSED, FAILED,
+        QUEUED, WAITING_POWER, RUNNING, WAITING_QUOTA, WAITING_READING, LOADING, BACKOFF, TIMEOUT, PAUSED, FAILED,
         COMPLETED, STOPPED, INTERRUPTED;
 
         boolean terminal() { return this == COMPLETED || this == STOPPED || this == INTERRUPTED; }
@@ -43,6 +43,7 @@ final class DollExecution {
     @Nullable DollWorldTarget locked;
     @Nullable DollValue pending;
     final List<DollOperations.Observation> observations = new ArrayList<>();
+    final DollReadings readings = new DollReadings();
 
     DollExecution(UUID id, UUID task, UUID dispatcher, int version, String graph) {
         this(id, task, dispatcher, version, graph, "", false);
@@ -70,6 +71,15 @@ final class DollExecution {
     String currentNode() { return steps.get(step).node(); }
     boolean assignment() { return steps.get(step).assignment(); }
 
+    int remainingPrice() {
+        int price = steps.size() - step - (paid ? 1 : 0);
+        if (document.operations()) for (int i = step; i < steps.size(); i++) {
+            for (var query : document.program().queries(steps.get(i)).entrySet())
+                if (readings.get(i + 1, query.getKey()) == null) price += query.getValue();
+        }
+        return price;
+    }
+
     /** The target of the current move, whether locked or still resolvable from this round's table. */
     @Nullable DollWorldTarget currentTarget() {
         if (locked != null) return locked;
@@ -86,14 +96,15 @@ final class DollExecution {
     /** The launch-value movement plan, kept for the phase-1 recovery checks and record display. */
     List<DollTaskGraph.Move> plan() { return document.movement(initial); }
 
-    /** Resolve and validate this step's value or target without writing or charging. */
-    void prepare() {
+    void prepare() { prepare(DollSensors.OFFLINE); }
+
+    void prepare(DollSensors.Resolver resolver) {
         if (phase != IDLE) return;
         if (assignment()) {
-            pending = document.valueAt(step, vars);
+            pending = document.program().value(steps.get(step), vars, resolver);
             phase = PREPARED;
         } else {
-            locked = document.targetAt(step, vars);
+            locked = document.operations() ? document.program().target(steps.get(step), vars, resolver) : document.targetAt(step, vars);
             phase = PREPARED;
         }
     }
@@ -136,6 +147,7 @@ final class DollExecution {
     void resetRound() {
         vars = new LinkedHashMap<>(initial);
         observations.clear();
+        readings.clear();
         paid = false;
         locked = null;
         pending = null;
@@ -157,21 +169,9 @@ final class DollExecution {
         reason = "";
     }
 
-    /** Every move this program will make with the round's starting values. */
+    /** Validate every statically resolvable step. Live targets are validated at departure. */
     List<DollTaskGraph.Move> preflight() {
-        var values = new LinkedHashMap<>(initial);
-        var plan = new ArrayList<DollTaskGraph.Move>();
-        for (int index = 0; index < steps.size(); index++) {
-            var current = steps.get(index);
-            if (!current.assignment()) {
-                plan.add(new DollTaskGraph.Move(current.node(), document.targetAt(index, values)));
-                continue;
-            }
-            var value = document.valueAt(index, values);
-            DollOperations.checkState(values, current.ref(), value, current.node());
-            values.put(current.ref(), value);
-        }
-        return plan;
+        return plan();
     }
 
     CompoundTag save() {
@@ -198,7 +198,10 @@ final class DollExecution {
         n.putInt("Retries", retries);
         n.putInt("Delay", delay);
         n.putString("Reason", reason);
-        n.putString("Runtime", runtime().toString());
+        var runtime = runtime().toString();
+        if (runtime.length() > 20_000) n.putByteArray("RuntimeData", runtime.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        else n.putString("Runtime", runtime);
+        readings.save(n);
         return n;
     }
 
@@ -242,11 +245,13 @@ final class DollExecution {
         e.reason = n.getString("Reason");
         if (n.contains("Steps") && n.getInt("Steps") != e.steps.size()) throw new IllegalArgumentException("Invalid execution");
         if (e.step < 0 || e.step >= e.steps.size()) throw new IllegalArgumentException("Invalid execution");
-        e.readRuntime(n.getString("Runtime"));
+        e.readings.load(n, e);
+        e.readRuntime(n.contains("RuntimeData") ? new String(n.getByteArray("RuntimeData"), java.nio.charset.StandardCharsets.UTF_8)
+                : n.getString("Runtime"));
         if (!e.currentNode().equals(n.getString("Node")) || e.revision <= 0 || e.attempt <= 0
-                || e.spent < 0 || e.reserved < 0 || e.reserved > e.steps.size()
+                || e.spent < 0 || e.reserved < 0 || e.reserved > e.document.price()
                 || e.doll == null && (e.reserved > 0 || e.paid) || e.doll != null && (e.status.terminal()
-                || e.reserved != e.steps.size() - e.step - (e.paid ? 1 : 0)
+                || e.reserved != (e.status == Status.FAILED ? 0 : e.remainingPrice())
                 || e.phase == PREPARED && e.paid || e.phase == MOVING && !e.paid)
                 || e.phase == PREPARED && !e.assignment() && e.locked == null)
             throw new IllegalArgumentException("Invalid execution");
@@ -265,7 +270,7 @@ final class DollExecution {
             return;
         }
         JsonObject root;
-        try { DollSource.checkDocument(source); root = DollSource.parse(source); }
+        try { root = DollSource.snapshot(source, 128 * 1024); }
         catch (RuntimeException invalid) { throw new IllegalArgumentException("Invalid execution"); }
         if (!root.has("vars") || !root.get("vars").isJsonPrimitive() || !root.getAsJsonPrimitive("vars").isString())
             throw new IllegalArgumentException("Invalid execution");
@@ -295,6 +300,7 @@ final class DollExecution {
                         ref, declaration.name(), before, after));
             }
         }
-        if (phase == PREPARED && assignment() && pending == null) pending = document.valueAt(step, vars);
+        if (phase == PREPARED && assignment()) pending = document.program().value(steps.get(step), vars,
+                (node, input) -> readings.get(step + 1, node.id()).value());
     }
 }

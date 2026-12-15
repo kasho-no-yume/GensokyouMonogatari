@@ -133,12 +133,13 @@ public final class DollTerminalAcceptance {
                 if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
                 return;
             }
-            if (++age < ((PHASE.equals("variables") || PHASE.equals("operations")) && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
+            if (++age < ((PHASE.equals("variables") || PHASE.equals("operations") || PHASE.equals("sensors")) && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
             if (PHASE.equals("variables") && stage >= 3) { variables(mc); return; }
             if (PHASE.equals("operations") && stage >= 4) { operations(mc); return; }
+            if (PHASE.equals("sensors") && stage >= 4) { sensors(mc); return; }
             switch (stage++) {
                 case 0 -> mc.getSingleplayerServer().execute(() -> {
                     try {
@@ -759,6 +760,146 @@ public final class DollTerminalAcceptance {
                 REPORT.put("route", "220,96,-40 / 0,70,0 / 220,96,-40"); REPORT.put("types", 6); finish(mc);
             }
             default -> throw new IllegalStateException("Unexpected variable stage");
+        }
+    }
+
+    private static int sensorWait;
+
+    private static void sensors(Minecraft mc) throws Exception {
+        var screen = terminal(mc);
+        var tasks = summary(mc).getAsJsonArray("tasks");
+        require((boolean)field(field(screen, "connection"), "valid"), "Terminal lease expired during sensor walkthrough");
+        require(++sensorWait < 180, "Sensor stage timed out: " + tasks);
+        switch (stage++) {
+            case 4 -> click(mc, "gui.gensokyou.doll_terminal.tab.editor");
+            case 5 -> {
+                var palette = (Map<?, ?>) field(graphScreen(mc), "palette");
+                require(palette.keySet().containsAll(com.bitsson.gensokyou.ritual.doll.DollSensors.KINDS), "Missing sensors");
+                var clip = field(graphScreen(mc), "paletteClip");
+                var p = screen.previewMousePoint(new DollEditorScreen.PreviewPoint(number(clip, "x") + 45, number(clip, "y") + 40));
+                screen.mouseScrolled(p.x(), p.y(), 0, -6);
+            }
+            case 6 -> {
+                capture(mc, "palette-zh"); clickGraph(mc, "node.sensor_chests");
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                var node = doc.nodes().stream().filter(n -> n.kind().equals("sensor_chests")).findFirst().orElseThrow();
+                require(node.values().get("radius").getAsInt() == 4 && node.values().get("limit").getAsInt() == 8, "Search defaults");
+                variableClick(mc, (int)node.x() + 62, (int)node.y() + 50);
+            }
+            case 7 -> {
+                require(field(graphScreen(mc), "variables") != null, "Search editor");
+                capture(mc, "search-zh");
+                screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); clickGraphLive(mc, "undo");
+                click(mc, "gui.gensokyou.doll_terminal.tab.tasks");
+                mc.getSingleplayerServer().execute(() -> {
+                    var level = mc.getSingleplayerServer().overworld();
+                    var core = (RitualCoreBlockEntity) level.getBlockEntity(AT);
+                    var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                    var center = new BlockPos(8, 70, 8);
+                    for (var pos : java.util.List.of(center.west(2), center.east(2), center.above(4)))
+                        level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 2);
+                    library.create(UUID.randomUUID(), library.revision(), DollSensorRoute.nearby(center, 2).toString(), d -> true);
+                    var far = DollSensorRoute.nearby(center.east(50000), 8);
+                    far.addProperty("name", "Remote search");
+                    library.create(UUID.randomUUID(), library.revision(), far.toString(), d -> true);
+                });
+            }
+            case 8 -> {
+                if (tasks.isEmpty() || !widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                require(tasks.get(0).getAsJsonObject().get("price").getAsInt() == 10, "Five work steps plus five spirit");
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 9 -> {
+                var task = tasks.get(0).getAsJsonObject();
+                require(!task.get("status").getAsString().equals("FAILED"), task.toString());
+                if (task.get("step").getAsInt() == 4 && task.has("target")) {
+                    require(task.get("target").getAsString().equals("6, 70, 8"), "Closest chest");
+                    REPORT.put("nearest", "6, 70, 8");
+                }
+                if (task.get("step").getAsInt() == 5 && task.has("target")) REPORT.put("home", task.get("target").getAsString());
+                if (!task.get("status").getAsString().equals("COMPLETED")) { stage--; return; }
+                require(REPORT.containsKey("nearest") && REPORT.containsKey("home") && task.get("spent").getAsInt() == 10, "Return to start");
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 10 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var editor = graphScreen(mc);
+                var readings = (java.util.List<?>) field(field(editor, "graph"), "readings");
+                require(readings.size() == 3 && (boolean) field(readings.getLast(), "truncated"), "Ordered readings");
+                var p = screen.previewMousePoint(variablePoint(mc, 108, 466));
+                double old = (double) field(editor, "zoom");
+                screen.mouseScrolled(p.x(), p.y(), 0, 4);
+                require((double) field(editor, "zoom") > old, "Record zoom");
+            }
+            case 11 -> { capture(mc, "record-zh"); variableClick(mc, 108, 466); }
+            case 12 -> {
+                require(field(graphScreen(mc), "variables") != null, "Reading details");
+                capture(mc, "detail-zh");
+                mc.options.languageCode = "en_us"; mc.getLanguageManager().setSelected("en_us");
+                languageReload = mc.reloadResourcePacks();
+                mc.getWindow().setWindowed(1280, 720); mc.resizeDisplay();
+            }
+            case 13 -> {
+                if (!languageReload.isDone()) { stage--; return; }
+                languageReload.join();
+                if (field(graphScreen(mc), "variables") == null) variableClick(mc, 108, 466);
+            }
+            case 14 -> {
+                require(field(graphScreen(mc), "variables") != null, "Reading dialog after resize");
+                capture(mc, "detail-en"); screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            }
+            case 15 -> {
+                require(tasks.get(0).getAsJsonObject().get("spent").getAsInt() == 10, "Viewing charged again");
+                capture(mc, "record-en"); clickGraphLive(mc, "return");
+                mc.getSingleplayerServer().execute(() -> {
+                    var level = mc.getSingleplayerServer().overworld();
+                    var center = new BlockPos(8, 70, 8);
+                    for (var pos : java.util.List.of(center.west(2), center.east(2), center.above(4))) level.removeBlock(pos, false);
+                });
+            }
+            case 16 -> {
+                if (!widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 17 -> {
+                var job = tasks.get(0).getAsJsonObject();
+                if (!job.get("status").getAsString().equals("FAILED")) { stage--; return; }
+                require(job.get("reason").getAsString().equals("expr_index:visit:nearest:1:0") && job.get("spent").getAsInt() == 8,
+                        "Paid empty search, no move");
+                capture(mc, "empty-en"); click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 18 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var readings = (java.util.List<?>) field(field(graphScreen(mc), "graph"), "readings");
+                var list = (com.bitsson.gensokyou.ritual.doll.DollValue.Sequence) field(readings.getLast(), "value");
+                require(list.items().isEmpty() && list.element().equals("position"), "Typed empty list");
+                REPORT.put("empty", "step 4, item 1 of 0, spent 8"); clickGraphLive(mc, "return");
+            }
+            case 19 -> taskAction(mc, "select", 1);
+            case 20 -> {
+                if (!widgetReady(mc, "gui.gensokyou.doll_terminal.live.start")) { stage--; return; }
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 21 -> {
+                var job = tasks.get(1).getAsJsonObject();
+                if (!job.get("status").getAsString().equals("FAILED")) { stage--; return; }
+                require(job.get("reason").getAsString().equals("sensor_unloaded:setboxes:readboxes") && job.get("spent").getAsInt() == 4,
+                        "Incomplete coverage before search fee");
+                REPORT.put("unloaded", "step 3, spent 4"); capture(mc, "unloaded-en");
+                click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 22 -> {
+                if (!field(screen, "page").toString().equals("EDITOR")) { stage--; return; }
+                var graph = field(graphScreen(mc), "graph");
+                require(field(graph, "failedSensor").equals("readboxes") && ((java.util.List<?>) field(graph, "readings")).size() == 2,
+                        "Failure did not identify search");
+                variableClick(mc, 108, 466);
+            }
+            case 23 -> {
+                require(field(graphScreen(mc), "variables") != null, "Failure detail");
+                capture(mc, "unloaded-detail-en"); finish(mc);
+            }
+            default -> throw new IllegalStateException("Unexpected sensor stage");
         }
     }
 

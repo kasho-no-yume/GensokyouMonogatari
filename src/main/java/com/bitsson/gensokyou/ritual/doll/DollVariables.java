@@ -109,7 +109,7 @@ public final class DollVariables {
     /** Round snapshots are read back against the bound document, never against a newer definition. */
     public Map<String, DollValue> readValues(String source, boolean live) {
         JsonObject root;
-        try { DollSource.checkDocument(source); root = DollSource.parse(source); }
+        try { root = DollSource.snapshot(source, DollOperations.MAX_STATE_BYTES); }
         catch (RuntimeException invalid) { throw new IllegalArgumentException("value_format"); }
         if (!root.keySet().equals(Set.of("values")) || !(root.get("values") instanceof JsonArray entries)
                 || entries.size() > declarations.size()) throw new IllegalArgumentException("value_format");
