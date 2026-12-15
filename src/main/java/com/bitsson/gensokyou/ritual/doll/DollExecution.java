@@ -18,7 +18,7 @@ final class DollExecution {
 
     final UUID id, task, dispatcher;
     final int version;
-    final String graph;
+    final String graph, inputs;
     final List<DollTaskGraph.Move> plan;
     final boolean shift;
     Status status = Status.QUEUED;
@@ -29,13 +29,20 @@ final class DollExecution {
     String reason = "";
 
     DollExecution(UUID id, UUID task, UUID dispatcher, int version, String graph) {
+        this(id, task, dispatcher, version, graph, "", false);
+    }
+
+    DollExecution(UUID id, UUID task, UUID dispatcher, int version, String graph, String inputs, boolean restoring) {
         this.id = id;
         this.task = task;
         this.dispatcher = dispatcher;
         this.version = version;
         this.graph = graph;
-        var document = DollTaskGraph.read(graph, true, dim -> true);
-        this.plan = document.movement();
+        this.inputs = inputs;
+        var document = restoring ? DollTaskGraph.stored(graph, true) : DollTaskGraph.read(graph, true, dim -> true);
+        if (inputs.isEmpty() && !document.variables().parameters().isEmpty())
+            throw new IllegalArgumentException("input_format");
+        this.plan = inputs.isEmpty() ? document.movement() : document.movement(document.variables().overrides(inputs, !restoring));
         this.shift = document.mode().equals("shift");
     }
 
@@ -62,6 +69,7 @@ final class DollExecution {
         n.putUUID("Dispatcher", dispatcher);
         n.putInt("DefinitionVersion", version);
         n.putString("Graph", graph);
+        if (!inputs.isEmpty()) n.putString("Inputs", inputs);
         n.putString("Status", status.name());
         if (doll != null) n.putUUID("Doll", doll);
         n.putLong("Revision", revision);
@@ -82,7 +90,7 @@ final class DollExecution {
 
     static DollExecution load(CompoundTag n) {
         DollExecution e = new DollExecution(n.getUUID("Id"), n.getUUID("Task"), n.getUUID("Dispatcher"),
-                n.getInt("DefinitionVersion"), n.getString("Graph"));
+                n.getInt("DefinitionVersion"), n.getString("Graph"), n.getString("Inputs"), true);
         e.status = Status.valueOf(n.getString("Status"));
         if (n.hasUUID("Doll")) e.doll = n.getUUID("Doll");
         e.revision = n.getLong("Revision");

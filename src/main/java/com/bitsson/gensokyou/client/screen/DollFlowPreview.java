@@ -14,7 +14,8 @@ final class DollFlowPreview {
     private final DollTerminalTasks.Task task;
     private final DollGraph graph;
     private final List<String> order;
-    private final List<List<DollGraph.Point>> paths = new ArrayList<>();
+    private record Path(String type, List<DollGraph.Point> points) { }
+    private final List<Path> paths = new ArrayList<>();
     private final double minZoom;
     private double zoom, cameraX, cameraY;
     private int dragButton = -1;
@@ -26,17 +27,17 @@ final class DollFlowPreview {
         double left = Double.POSITIVE_INFINITY, top = left, right = -left, bottom = right;
         for (var node : graph.nodes) {
             left = Math.min(left, node.x); top = Math.min(top, node.y);
-            right = Math.max(right, node.x + node.definition().width());
+            right = Math.max(right, node.x + node.definition().width() + 12);
             bottom = Math.max(bottom, node.y + node.definition().height());
         }
         for (var edge : graph.edges) {
-            if (!edge.type().equals("flow")) continue;
             var from = graph.port(edge.from(), edge.output(), true);
             var to = graph.port(edge.to(), edge.input(), false);
             if (from == null || to == null) continue;
-            var path = DollGraphEditor.flowRoute(from, to);
-            paths.add(path);
+            var path = DollGraphEditor.route(graph, from, to);
+            paths.add(new Path(edge.type(), path));
             for (var point : path) {
+                left = Math.min(left, point.x()); right = Math.max(right, point.x());
                 top = Math.min(top, point.y()); bottom = Math.max(bottom, point.y());
             }
         }
@@ -78,7 +79,7 @@ final class DollFlowPreview {
         g.enableScissor(X + 5, Y + 5, X + W - 5, Y + H - 5);
         g.pose().translate(cameraX, cameraY, 0);
         g.pose().scale((float) zoom, (float) zoom, 1);
-        for (var path : paths) DollGraphEditor.paintWire(g, path, "flow", zoom, false, false);
+        for (var path : paths) DollGraphEditor.paintWire(g, path.points, path.type, zoom, false, false);
         for (var node : graph.nodes) {
             var def = node.definition();
             int x = (int) node.x, y = (int) node.y, w = (int) def.width(), h = (int) def.height();
@@ -86,14 +87,28 @@ final class DollFlowPreview {
             if (def.endpoint()) {
                 art.draw(g, node.kind, x, y, w, h);
                 g.drawString(font, name, x + (w - font.width(name)) / 2 - 3, y + h / 2 - 7, 0xff654325, false);
+            } else if (def.variable()) {
+                art.sliced(g, "card-value", x, y, w, h);
+                var d = graph.declaration(node);
+                if (d != null) {
+                    g.drawString(font, name, x + 32, y + 22, 0xff654325, false);
+                    g.drawString(font, font.plainSubstrByWidth(d.name() + " · " + DollVariableDialog.type(d.type()), w - 48), x + 24, y + 49, 0xff654325, false);
+                    g.drawString(font, font.plainSubstrByWidth(DollVariableDialog.summary(d.initial()), w - 48), x + 24, y + 75, 0xff754983, false);
+                }
             } else {
                 art.sliced(g, "card-action-rim", x, y, w, h);
                 int step = order.indexOf(node.id) + 1;
                 if (step > 0) name = String.format(Locale.ROOT, "%02d  %s", step, name);
-                String value = node.value("target");
+                String value = node.kind.equals("move") && !task.legacy() ? DollVariableDialog.coordinate(graph.target(node)) : node.value("target");
+                if (graph.connection(node.id, "target") != null) value = DollVariableDialog.tr("link") + " · " + value;
                 int mid = y + h / 2 - font.lineHeight / 2;
                 g.drawString(font, name, x + (w - font.width(name)) / 2, value.isEmpty() ? mid : mid - 13, 0xff654325, false);
                 g.drawString(font, value, x + (w - font.width(value)) / 2, mid + 11, 0xff80613d, false);
+            }
+            for (var port : graph.ports(node)) if (!port.type().equals("flow")) {
+                int tip = (int) port.x();
+                DollGraphEditor.arrow(g, tip - (port.output() ? 30 : 41), tip, (int) port.y(), 2,
+                        port.output(), port.output() ? 0xffbe4725 : 0xff116e94);
             }
         }
         g.disableScissor();

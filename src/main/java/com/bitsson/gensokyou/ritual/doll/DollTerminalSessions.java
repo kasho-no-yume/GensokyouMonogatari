@@ -82,7 +82,9 @@ public final class DollTerminalSessions {
                     detail.addProperty("id", job.task.toString());
                     detail.addProperty("version", job.version);
                     detail.addProperty("rev", job.revision);
+                    detail.addProperty("execution", job.id.toString());
                     detail.addProperty("graph", job.graph);
+                    detail.addProperty("inputs", job.inputs);
                     detail.addProperty("step", job.step + 1);
                     detail.addProperty("total", job.plan.size());
                     detail.addProperty("status", job.status.name());
@@ -133,12 +135,15 @@ public final class DollTerminalSessions {
                     if (result.success()) { core.markDirty(); broadcast(core); }
                     else if (result.code().equals("conflict") && command.operation().equals("save")) draft(viewer, library, NONE);
                 }
-                case "start", "pause", "stop", "continue", "retry", "pause_all" -> {
+                case "start", "start_inputs", "pause", "stop", "continue", "retry", "pause_all" -> {
                     var world = player.serverLevel();
                     var w = state.runtime();
                     if (command.data().isEmpty() || command.request().equals(NONE)) throw new IllegalArgumentException("conflict");
+                    boolean withInputs = command.operation().equals("start_inputs");
+                    if (withInputs != (command.definitionVersion() > 0)) throw new IllegalArgumentException("command_invalid");
                     var result = w.command(player.getUUID(), command.request(), command.operation(), command.task(),
-                            Integer.parseInt(command.data()), command.expected(), move -> move.target().validateMovement(world, move.nodeId()),
+                            withInputs ? command.definitionVersion() : Integer.parseInt(command.data()), command.expected(),
+                            withInputs ? command.data() : "", move -> move.target().validateMovement(world, move.nodeId()),
                             new DollJobLedger.World(world, w));
                     JsonObject receipt = new JsonObject();
                     receipt.addProperty("runRevision", result.revision());
@@ -199,9 +204,12 @@ public final class DollTerminalSessions {
         viewer.receipts.put(command.request(), receipt); PacketDistributor.sendToPlayer(viewer.player, receipt);
     }
     private static void send(Viewer viewer, String kind, UUID request, String code, JsonObject data, ItemStack doll) {
-        var payload = packet(viewer, kind, request, code, data, doll);
+        DollWorkshopStatePayload payload;
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), viewer.player.registryAccess());
-        try { DollWorkshopStatePayload.STREAM_CODEC.encode(buffer, payload); }
+        try {
+            payload = packet(viewer, kind, request, code, data, doll);
+            DollWorkshopStatePayload.STREAM_CODEC.encode(buffer, payload);
+        }
         catch (RuntimeException error) {
             payload = packet(viewer, kind, request, "detail_size", new JsonObject(), ItemStack.EMPTY);
         } finally { buffer.release(); }
@@ -226,6 +234,8 @@ public final class DollTerminalSessions {
         root.addProperty("runRevision", ready ? w.revision : 0);
         root.addProperty("reserved", ready ? w.reserved() : 0);
         JsonArray kinds = new JsonArray(); DollTaskGraph.EDITABLE_KINDS.forEach(kinds::add); root.add("editableKinds", kinds);
+        root.addProperty("graphVersion", DollTaskGraph.VARIABLE_VERSION);
+        root.addProperty("variablePort", DollVariables.PORT);
         JsonArray tasks = new JsonArray();
         for (var d : library.definitions().stream().limit(64).toList()) {
             JsonObject t = new JsonObject(); t.addProperty("id", d.id().toString()); t.addProperty("version", d.version());
@@ -240,17 +250,19 @@ public final class DollTerminalSessions {
                 var job = ready ? w.jobs.get(d.id()) : null;
                 t.addProperty("rev", job == null ? 0 : job.revision);
                 t.addProperty("manageable", ready && w.managementBlock(d).isEmpty());
-                if (job != null) t.addProperty("runVersion", job.version);
+                if (job != null) {
+                    t.addProperty("runVersion", job.version);
+                    t.addProperty("execution", job.id.toString());
+                }
                 if (job == null || job.version != d.version()) {
                     if (job != null) {
                         t.addProperty("lastStatus", job.status.name());
                         t.addProperty("lastStep", job.step + 1);
                         t.addProperty("lastSpent", job.spent);
                     }
-                    try { t.addProperty("total", DollTaskGraph.read(d.graph(), true, dim -> true).workCards()); }
+                    try { t.addProperty("total", DollTaskGraph.stored(d.graph(), true).workCards()); }
                     catch (IllegalArgumentException invalid) { t.addProperty("reason", "graph_format"); }
                 } else {
-                    t.addProperty("execution", job.id.toString());
                     t.addProperty("status", job.status.name());
                     t.addProperty("reason", job.reason);
                     t.addProperty("spent", job.spent);

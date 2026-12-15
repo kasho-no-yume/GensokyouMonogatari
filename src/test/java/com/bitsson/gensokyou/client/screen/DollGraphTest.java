@@ -1,10 +1,53 @@
 package com.bitsson.gensokyou.client.screen;
 
+import com.bitsson.gensokyou.ritual.doll.DollValue;
+import com.bitsson.gensokyou.ritual.doll.DollVariables;
+import com.bitsson.gensokyou.testkit.DollVariableRoute;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class DollGraphTest {
+    @Test void v4DataLinksSurviveRebindingFailureUndoRedoAndDetachedCopies() {
+        var graph = DollGraph.read(DollVariableRoute.graph(3, false).toString());
+        assertEquals(3, graph.check().cost()); assertEquals(3, graph.steps().size());
+        assertTrue(graph.ports(graph.node("east")).isEmpty());
+        assertEquals(1, graph.ports(graph.node("read")).size());
+        var original = graph.json();
+        var d = graph.declaration(graph.node("read"));
+        graph.define(new DollVariables.Declaration(d.id(), "东侧仓库", d.type(), true, d.initial()));
+        assertEquals("东侧仓库", graph.port("read", "value", true).label());
+        assertEquals("东仓", DollGraph.read(original).declarations().getFirst().name());
+        var other = graph.make(DollVariables.DECLARE, 0, 400, "other");
+        graph.define(new DollVariables.Declaration(other.id, "other", "number", false, DollValue.number("42")));
+        var snapshot = graph.json();
+        assertThrows(IllegalArgumentException.class, () -> graph.bind(graph.node("read"), "other"));
+        assertThrows(IllegalArgumentException.class, () -> graph.define(new DollVariables.Declaration(d.id(), "east", "number", true, DollValue.number("1"))));
+        assertThrows(IllegalArgumentException.class, () -> graph.delete(d.id(), null));
+        assertEquals(snapshot, graph.json());
+        var c = DollValue.read("position", DollVariableRoute.position(220, 96, -40), true, dim -> true);
+        graph.define(new DollVariables.Declaration(other.id, "other", "position", false, c));
+        var reader = graph.make(DollVariables.READ, 200, 0, "second"); graph.bind(reader, "other");
+        graph.connect(graph.port("second", "value", true), graph.port("m0", "target", false));
+        assertEquals(220, graph.target(graph.node("m0")).address().pos().getX());
+        graph.undo(); assertEquals(120, graph.target(graph.node("m0")).address().pos().getX());
+        graph.redo(); assertEquals(220, graph.target(graph.node("m0")).address().pos().getX());
+        graph.undo(); graph.delete("read", null);
+        assertEquals(10, graph.target(graph.node("m0")).address().pos().getX());
+        assertEquals(-10, graph.target(graph.node("m2")).address().pos().getX());
+        graph.undo(); assertEquals(120, graph.target(graph.node("m2")).address().pos().getX());
+        assertEquals(120, graph.target(graph.node("m0")).address().pos().getX());
+    }
+
+    @Test void addingAReaderUpgradesOnlyTheWorkingDocumentAndPreservesEmptyInputs() {
+        var graph = DollGraph.liveBlank(); var old = graph.json();
+        graph.remember(); graph.make(DollVariables.READ, 10, 20, null); assertEquals(4, graph.version);
+        graph.undo(); assertEquals(3, graph.version); assertEquals(old, graph.json());
+        var other = DollGraph.read(DollVariableRoute.graph(1, false).toString());
+        other.delete(null, "dm0"); assertNull(other.target(other.node("m0")).address());
+        assertFalse(other.check().issues().isEmpty()); other.undo(); assertTrue(other.check().issues().isEmpty());
+    }
+
     @Test void replacingSourceAndUndoingRestoresBothEdgeAndLiteral() {
         var graph = DollGraph.example();
         assertTrue(graph.check().issues().isEmpty());

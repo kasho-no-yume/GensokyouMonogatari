@@ -6,6 +6,8 @@ import com.bitsson.gensokyou.block.entity.RitualPedestalBlockEntity;
 import com.bitsson.gensokyou.item.DollInventory;
 import com.bitsson.gensokyou.registry.ModItems;
 import com.bitsson.gensokyou.ritual.doll.*;
+import com.bitsson.gensokyou.testkit.DollVariableRoute;
+import com.bitsson.gensokyou.network.DollWorkshopSubmitPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -110,20 +112,27 @@ public final class DollRuntimeProbe {
             var player = actor(level, HOME);
             try {
                 for (int i = 0; i < 2; i++) ((RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(i))).setHeld(filledDoll());
-                core.receive(19);
+                core.receive(2);
                 check(DollTerminalSessions.open(player, core), "No workshop lease");
                 workshop = ((DollWorkshopState) core.behaviorState()).library().id();
                 start(core, player, to(level, HOME.east(256), false));
-                start(core, player, to(level, HOME.north(384), false));
+                var library = ((DollWorkshopState) core.behaviorState()).library();
+                var task = library.create(UUID.randomUUID(), library.revision(), DollVariableRoute.graph(1, true).toString(), d -> true).taskId();
+                var target = new DollWorldTarget(level.dimension().location(), HOME.north(384), null);
+                var packet = command(player, "start_inputs", task, 0, DollVariableRoute.inputs(target.json()), UUID.randomUUID());
+                DollTerminalSessions.command(player, new DollWorkshopSubmitPayload(packet.session(), workshop, packet.request(),
+                        packet.operation(), task, 0, packet.data(), 1));
+                check(DollTerminalSessions.summary(core).getAsJsonArray("tasks").get(1).getAsJsonObject().get("target")
+                        .getAsString().equals(target.coordinates()), "Shift did not use override");
             } finally { cleanup(player); }
         }
         check(ticks < 1800, "No owned ticking ticket");
         if (!ticket()) return null;
         before = snapshot();
-        check(before.getLong("Balance") == 17 && DollTickets.heldCount(workshop) == 1, "Expected two charges and one live ticket");
+        check(before.getLong("Balance") == 0 && DollTickets.heldCount(workshop) == 1, "Expected two charges and one live ticket");
         check(!level.hasChunkAt(HOME), "Workshop remained loaded");
         NbtIo.writeCompressed(before, checkpoint);
-        return "unloaded workshop=" + workshop + " target=" + TARGET + " held=1 balance=17";
+        return "unloaded workshop=" + workshop + " v3 target=" + TARGET + " held=1 v4 shift=" + HOME.north(384) + " balance=0";
     }
 
     private static String resume() {
@@ -141,13 +150,14 @@ public final class DollRuntimeProbe {
             var current = snapshot();
             var jobs = current.getList("Jobs", Tag.TAG_COMPOUND);
             var dolls = current.getList("Dolls", Tag.TAG_COMPOUND);
-            if (restoredTicket && jobs.stream().allMatch(e -> ((CompoundTag)e).getString("Status").equals("COMPLETED")))
+            if (restoredTicket && jobs.stream().allMatch(e -> ((CompoundTag)e).getLong("Rounds") == 1))
                 level.getServer().tickRateManager().setTickRate(80);
-            check(jobs.size() == 2 && dolls.size() == 2 && current.getLong("Balance") == 17, "Restart changed assignments or charge");
+            check(jobs.size() == 2 && dolls.size() == 2 && current.getLong("Balance") == 0, "Restart changed assignments or charge");
             for (int i = 0; i < 2; i++) {
                 var job = jobs.getCompound(i);
                 check(job.getLong("Spent") == 1 && job.getUUID("Id").equals(before.getList("Jobs", 10).getCompound(i).getUUID("Id")), "Replayed execution");
-                if (!job.getString("Status").equals("COMPLETED") || !dolls.getCompound(i).getString("Location").equals("HOME_PENDING")) return null;
+                if (!job.getString("Status").equals(job.contains("Inputs") ? "WAITING_POWER" : "COMPLETED")
+                        || !dolls.getCompound(i).getString("Location").equals("HOME_PENDING")) return null;
             }
             check(restoredTicket && !ticket() && DollTickets.heldCount(workshop) + DollTickets.queuedCount(workshop) == 0, "Ticket not restored and released");
             reloaded = ticks;
@@ -161,7 +171,15 @@ public final class DollRuntimeProbe {
         var core = (RitualCoreBlockEntity) level.getBlockEntity(HOME);
         if (core == null || core.activeMatch() == null || ((DollWorkshopState) core.behaviorState()).runtime() == null
                 || snapshot().getList("Dolls", Tag.TAG_COMPOUND).stream().anyMatch(d -> !((CompoundTag)d).getString("Custody").equals("STAND"))) return null;
-        check(core.getStored() == 17, "Restored core did not bind to the settled balance");
+        check(core.getStored() == 0, "Restored core did not bind to the settled balance");
+        var shift = DollTerminalSessions.summary(core).getAsJsonArray("tasks").get(1).getAsJsonObject();
+        check(shift.get("rounds").getAsLong() == 1 && shift.get("target").getAsString().equals("8199, 220, 7815"), "Next round lost override");
+        var player = actor(level, HOME);
+        try {
+            check(DollTerminalSessions.open(player, core), "No fresh workshop lease");
+            DollTerminalSessions.command(player, command(player, "stop", UUID.fromString(shift.get("id").getAsString()),
+                    shift.get("rev").getAsLong(), "1", UUID.randomUUID()));
+        } finally { cleanup(player); }
         for (var value : before.getList("Dolls", Tag.TAG_COMPOUND)) {
             var d = (CompoundTag) value;
             var p = (RitualPedestalBlockEntity) level.getBlockEntity(BlockPos.of(d.getLong("Stand")));
@@ -170,6 +188,7 @@ public final class DollRuntimeProbe {
         }
         var home = new ChunkPos(HOME);
         level.setChunkForced(home.x, home.z, false);
-        return "exact restart, restored target ticket, 2 completed offline, home pending=" + reloaded + ", checked in 2 x 11 slots, balance=17";
+        return "exact restart, v3 ticket restored, v4 shift round 1 finished offline, next target=" + shift.get("target")
+                + ", home pending=" + reloaded + ", checked in 2 x 11 slots, spent=2 balance=0";
     }
 }

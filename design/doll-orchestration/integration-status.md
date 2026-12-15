@@ -4,11 +4,13 @@
 
 ## 运行接续（先读）
 
+- 2026-12-15 [一期任务变量](../../openspec/changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) 使用图 v4。「流程 → 变量」放置声明和读取，读取以声明节点 ID 绑定。坐标输出可以接到多个移动目标，断开各自恢复手填位。任务页启动表单只显示显式入参。「查看编排」显示初值，运行详情与「执行记录」按当次取值回看。服务端从原图和可选 `Inputs` 重建不可变移动计划，每轮沿用该次启动值。
+- 图 v3 继续用于纯移动任务。编辑副本首次添加变量时升到 v4。任务库 NBT 仍为 v3，单图和独立启动数据各限 8,128 UTF-8 字节，每图最多 32 个节点、32 条流程线、32 条数据线，每库 64 项合计 512 KiB。后续赋值和运算从 `DollVariables` 的声明、启动覆盖和目标解析接续。
 - 2026-12-14 任务管理使用 v2 验收布局与实机反馈修订。未启动或结算完毕时，行尾可编辑和删除。更新沿用原身份和排序，上次执行按启动时的图查看。确认删除同时移除上次执行。「查看编排」在列表上方展示可平移、缩放的流程图，Esc 收起。新建编排自动保存到工房，点「任务」页签返回。悬停端口可读方向和参数名。移动卡分别输入 X、Y、Z，应用时采用工房所在维度。
 - 任务库 v3 的可选 `Commits` 保存最近 256 次更新和删除的最小回执及原创建关联。迁移携带任务库和最近执行，回滚恢复原快照。提交时同时核验定义版本和执行修订。升级前留存世界快照，降级时配套恢复原模组和存档。
 - `DollFlightObservers` 依据玩家已接收的区块同步本体。工位旁及沿线仅能看见提线的玩家接收低频端点校正，转向和停走立即同步。`ClientDollFlights` 按渲染时钟平滑播放已提交位置，本体和提线共用同一上身锚点。提线独立裁到相机有效视距，每条最多 16 段。沿途观察复用玩家已加载区块，目标加载和费用由账本结算。
 - [任务管理与远行验收](../../openspec/changes/archive/2026-12-15-improve-doll-task-management-and-flight-visibility/acceptance.md) 记录终端实机截图、任务版本、双端接力、重启、跟飞与集中可见压测。[运行与远程移动验收](../../openspec/changes/archive/2026-12-13-enable-doll-runtime-and-remote-movement/acceptance.md) 记录迁移与目标加载压测。[共享任务库与终端验收](../../openspec/changes/archive/2026-12-12-bind-doll-terminal-to-ritual-state/acceptance.md) 记录编辑器和工坊升阶接入。
-- 操演阵成型后即可派工。从核心「编排任务」创建 schema v3 同维度移动图，在任务页启动一次或轮班任务。按流程边依次飞行，每轮预留全部费用，每个移动节点开始时消耗 1 灵力。完成即释放指派，返航途中可接单。暂停保留位置、指派和库存，停止退还未用预留。
+- 操演阵成型后即可派工。从核心「编排任务」创建同维度移动图，在任务页启动一次或轮班任务。按流程边依次飞行，每轮预留全部费用，每个移动节点开始时消耗 1 灵力。完成即释放指派，返航途中可接单。暂停保留位置、指派和库存，停止退还未用预留。
 - `DollJobLedger` 在每维度的 `gensokyou_doll_jobs.dat` 保存任务、余额、托管栈与代次。`DollWorkshop` 在派工者离线、工房卸载后继续推进。每维度每 tick 最多轮转 16 座工房。暂停、缺灵和无人可派的任务等命令或资源变化唤醒，`HOME_PENDING` 等核心与工位重新可用后对账。
 - `DollJourney` 以 6.4 格/秒飞行，64 格后使用分段开方时间，两端各保留 4 格演出。`DollTickets` 全服按维度和目标区块去重，最多同时持有 8 个目标，每 tick 新增 1 个。单次加载限 1200 运行 tick，超时后间隔 40、80 tick 自动重试。`DollFlights` 在可追踪的近端维护唯一投影。
 - 物品、坐台、终端头像和外勤人形共用七色外观和四组配饰。离台工位显示同色丝光，提线从本台 locator 连接上身。双手和九格背包在封存、出勤、归台、迁移和真实撤销时按同一身份交接。
@@ -59,6 +61,7 @@
 
 | 检查/命令 | 结果/退出码/required与跳过 | 覆盖阶级 | 报告/截图 |
 |---|---|---|---|
+| 一期任务变量 `test --tests '*Doll*' runDollTerminalGameTest verifyNoTestContent`、客户端 `variables` 与双端、专服 `save` → `resume` | 70 项单测、27 项 required 全通过，0 跳过。六类入参、同版本重派、两端争用及 v3/v4 同世界重启通过 | T3 实机、T3–T5 回归 | [一期验收与截图](../../openspec/changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) |
 | `python design/doll-orchestration/build_doll_orchestration.py` | 源模型生成，绕序/选中框分组双射/同层间距/`idle` 无缝断言；通行校验覆盖楼梯、平台、桥道和各层回廊，玩家宽 0.6 格、高 1.8 格，横向额外留 1u 余量，按脚印支撑面检查全身与约 30u 头顶空间；结果见本轮 `stats.json` | T3 / T4 / T5 | `stats.json`, `circulation.json`, `preview_t3.png`, `preview_t4.png`, `preview_t5.png`, `preview_all_tiers_lineup.png`, `preview_t5_interior.png`, `preview_architecture.png`, `slot_map.png`, `slot_map_floors.png` |
 | `python design/doll-orchestration/build_doll_orchestration.py --check` | 只读复核已生成模型、图集、统计和动线交接与生成器一致，并重跑几何通行/屋面接缝校验 | T3 / T4 / T5 | `stats.json`, `circulation.json` |
 | `python -m unittest discover -s design/doll-orchestration -p test_architecture.py -v` | 6 项回归通过：堵墙、断桥、屋面接缝偏移检测及楼板/桥道/踏步边界检查 | T4 / T5（通用建筑检查） | `test_architecture.py` |

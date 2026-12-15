@@ -53,6 +53,7 @@ public final class DollTerminalGameTests {
     @GameTestGenerator public static Collection<TestFunction> tests() {
         List<TestFunction> tests = new ArrayList<>();
         tests.add(test("shared_commands_and_conflict", DollTerminalGameTests::shared));
+        tests.add(test("variable_dispatch_and_record", DollTerminalGameTests::variables));
         tests.add(test("permissions_and_stale_instance", DollTerminalGameTests::access));
         tests.add(test("world_targets_inventory_and_start_rejection", DollTerminalGameTests::details));
         for (int tier : new int[]{3, 4, 5}) tests.add(test("logical_slots_and_packet_t" + tier, h -> slots(h, tier)));
@@ -165,6 +166,43 @@ public final class DollTerminalGameTests {
         if (!receipt(player, request).code().equals("accepted")) throw new IllegalStateException(receipt(player, request).code());
         return id;
     }
+
+    private static void variables(GameTestHelper h) {
+        var core = build(h, 3); var library = library(core);
+        var player = actor(h.getLevel(), core.getBlockPos());
+        try {
+            h.assertTrue(DollTerminalSessions.open(player, core), "open");
+            var graph = com.bitsson.gensokyou.testkit.DollVariableRoute.graph(3, false);
+            var extra = com.bitsson.gensokyou.testkit.DollVariableRoute.node(graph, "text", "declare_variable", 0, 440);
+            extra.addProperty("name", "清单"); extra.addProperty("type", "list<string>"); extra.addProperty("parameter", true);
+            extra.add("initial", new JsonArray());
+            String source = padded(graph.toString());
+            var task = library.create(UUID.randomUUID(), 0, source, d -> true).taskId();
+            var changes = new JsonArray();
+            changes.add("中文\"\\".repeat(300)); changes.add(" 东仓 ".repeat(200));
+            String data = padded("{\"inputs\":[{\"id\":\"text\",\"value\":" + changes + "},{\"id\":\"east\",\"value\":"
+                    + com.bitsson.gensokyou.testkit.DollVariableRoute.position(220, 96, -40) + "}]}");
+            var p = command(player, "start_inputs", task, 0, data, UUID.randomUUID());
+            var start = new DollWorkshopSubmitPayload(p.session(), p.workshop(), p.request(), p.operation(), task, 0, data, 1);
+            DollTerminalSessions.command(player, start); DollTerminalSessions.command(player, start);
+            h.assertValueEqual(receipt(player, p.request()).code(), "accepted", "idempotent dispatch");
+            var job = execution(core, 0);
+            h.assertValueEqual(job.get("total").getAsInt(), 3, "work only");
+            h.assertValueEqual(job.get("target").getAsString(), "220, 96, -40", "actual first target");
+            h.assertValueEqual(job.get("rev").getAsLong(), 1L, "only one start");
+            var detail = new JsonObject(); detail.addProperty("graph", source); detail.addProperty("inputs", data);
+            var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            try {
+                DollWorkshopStatePayload.STREAM_CODEC.encode(buf, new DollWorkshopStatePayload(h.getLevel().dimension().location(),
+                        core.getBlockPos(), p.workshop(), p.session(), 3, "record", p.request(), "", detail.toString(), ItemStack.EMPTY));
+                h.assertValueEqual(DollWorkshopStatePayload.STREAM_CODEC.decode(buf).json(), detail.toString(), "escaped record round trip");
+            } finally { buf.release(); }
+            h.assertValueEqual(library.find(task).graph(), source, "preserved definition");
+            h.succeed();
+        } finally { cleanup(player); }
+    }
+
+    private static String padded(String source) { return source + " ".repeat(DollTaskGraph.MAX_BYTES - DollTaskGraph.bytes(source)); }
 
     private static void flight(GameTestHelper h) {
         var world = h.getLevel(); var core = build(h, 3); var at = core.getBlockPos();

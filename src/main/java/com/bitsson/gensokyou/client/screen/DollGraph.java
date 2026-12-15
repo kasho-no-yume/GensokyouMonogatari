@@ -1,5 +1,8 @@
 package com.bitsson.gensokyou.client.screen;
 
+import com.bitsson.gensokyou.ritual.doll.DollTaskGraph;
+import com.bitsson.gensokyou.ritual.doll.DollValue;
+import com.bitsson.gensokyou.ritual.doll.DollVariables;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -15,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Client-local v2 graph. Geometry is in world units and never determines execution order. */
+/** Editable document. Geometry is in world units and never determines execution order. */
 final class DollGraph {
     record Field(String key, String label, String type, JsonPrimitive initial) { }
     record Output(String key, String label, String type) { }
@@ -23,7 +26,8 @@ final class DollGraph {
                       List<Output> outputs, List<String> branches) {
         boolean endpoint() { return kind.equals("start") || kind.equals("end"); }
         boolean flowGroup() { return List.of("branch", "repeat", "variable", "binding", "number").contains(kind); }
-        double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : value ? 166 : 224; }
+        boolean variable() { return kind.equals(DollVariables.DECLARE) || kind.equals(DollVariables.READ); }
+        double width() { return endpoint() ? kind.equals("start") ? 140 : 170 : variable() ? 196 : value ? 166 : 224; }
         double height() {
             if (endpoint()) return kind.equals("start") ? 104 : 63;
             int rows = Math.max(0, outputs.size() - (branches.isEmpty() ? 1 : 0));
@@ -45,6 +49,8 @@ final class DollGraph {
                 List.of(field("target", "向", "target", "东炉 · 原料槽"), field("item", "存", "item", "minecraft:sand"), field("count", "数量", "number", 8)),
                 "count", "实存数量", "number", List.of());
         define("move", "移动到位置", "前往一个作业点", false, List.of(field("target", "位置", "position", "工房入口")), "", "", "", List.of());
+        define(DollVariables.DECLARE, "声明变量", "设置初值与入参", true, List.of(), "", "", "", List.of());
+        define(DollVariables.READ, "读取变量", "选择本任务变量", true, List.of(), "", "", "", List.of());
         define("wait", "等待时长", "到时继续下一步", false, List.of(field("count", "秒数", "number", 5)), "", "", "", List.of());
         define("notify", "通知终端", "记录一条任务消息", false, List.of(field("text", "内容", "text", "备料完成")), "", "", "", List.of());
         define("branch", "条件分支", "根据条件选择一条路", false, List.of(field("test", "条件", "boolean", true)), "", "", "", List.of("yes", "no"));
@@ -74,7 +80,7 @@ final class DollGraph {
         Definition definition() { return DEFINITIONS.get(kind); }
         String value(String key) {
             if (values.get(key) instanceof JsonPrimitive p) return p.getAsString();
-            if (values.get(key) instanceof JsonObject target) {
+            if (key.equals("target") && values.get(key) instanceof JsonObject target) {
                 try { return com.bitsson.gensokyou.ritual.doll.DollWorldTarget.read(target).coordinates(); }
                 catch (RuntimeException ignored) { return ""; }
             }
@@ -93,6 +99,62 @@ final class DollGraph {
     private int serial = 10;
     private final Deque<String> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private String importIssue = "";
+    private String checkedDocument;
+    private Check checkedResult;
+    Map<String, DollValue> overrides = Map.of();
+
+    DollVariables.Declaration declaration(Node node) {
+        if (node != null && node.kind.equals(DollVariables.READ)) node = node(node.value("ref"));
+        return node != null && node.kind.equals(DollVariables.DECLARE)
+                ? DollVariables.Declaration.read(node.id, node.values, false, dim -> true) : null;
+    }
+
+    List<DollVariables.Declaration> declarations() {
+        return nodes.stream().filter(n -> n.kind.equals(DollVariables.DECLARE)).map(this::declaration).toList();
+    }
+
+    DollVariables.Target target(Node move) {
+        var edge = connection(move.id, "target");
+        return DollVariables.resolve(move.values.get("target"), edge != null, edge == null ? null : declaration(node(edge.from())), overrides);
+    }
+
+    List<Node> readers(String id) {
+        return nodes.stream().filter(n -> n.kind.equals(DollVariables.READ) && id.equals(n.value("ref"))).toList();
+    }
+
+    void define(DollVariables.Declaration declaration) {
+        var node = node(declaration.id());
+        String name = declaration.name().strip();
+        if (name.isEmpty() || DollTaskGraph.bytes(name) > 128) throw new IllegalArgumentException("variable_name");
+        if (declarations().stream().anyMatch(d -> !d.id().equals(node.id) && name.equals(d.name())))
+            throw new IllegalArgumentException("variable_duplicate");
+        for (var reader : readers(node.id)) checkOutputs(reader, declaration.type());
+        var fields = declaration.fields(); fields.addProperty("name", name);
+        DollVariables.Declaration.read(node.id, fields, true, d -> true);
+        remember(); node.values.keySet().clear(); fields.entrySet().forEach(e -> node.values.add(e.getKey(), e.getValue()));
+    }
+
+    void bind(Node reader, String id) {
+        var source = node(id);
+        if (source == null || !source.kind.equals(DollVariables.DECLARE)) throw new IllegalArgumentException("variable_ref");
+        checkOutputs(reader, source.value("type"));
+        remember(); reader.values.addProperty("ref", id);
+    }
+
+    private void checkOutputs(Node reader, String type) {
+        for (var edge : edges) if (edge.from().equals(reader.id) && !edge.type().equals(type))
+            throw new IllegalArgumentException("variable_linked:" + edge.to());
+    }
+
+    void delete(String id, String edge) {
+        if (edge == null && !readers(id).isEmpty()) throw new IllegalArgumentException("variable_used");
+        remember();
+        if (edge != null) edges.removeIf(e -> e.id().equals(edge));
+        else {
+            nodes.removeIf(n -> n.id.equals(id));
+            edges.removeIf(e -> e.from().equals(id) || e.to().equals(id));
+        }
+    }
 
     Node node(String id) { return nodes.stream().filter(n -> n.id.equals(id)).findFirst().orElse(null); }
     List<String> steps() {
@@ -109,6 +171,12 @@ final class DollGraph {
     Node make(String kind, double x, double y, String id) {
         JsonObject values = new JsonObject();
         for (Field field : DEFINITIONS.get(kind).fields()) values.add(field.key(), field.initial().deepCopy());
+        if (version >= 3 && kind.equals("move")) values.addProperty("target", "");
+        if (DEFINITIONS.get(kind).variable()) {
+            version = DollTaskGraph.VARIABLE_VERSION;
+            if (kind.equals(DollVariables.DECLARE)) values = new DollVariables.Declaration("", "", "position", false, null).fields();
+            else values.addProperty("ref", "");
+        }
         if (id == null) { do { id = "n" + ++serial; } while (node(id) != null); }
         Node node = new Node(id, kind, x, y, values);
         nodes.add(node);
@@ -178,7 +246,8 @@ final class DollGraph {
     private static DollGraph readV2(JsonObject root) {
         DollGraph graph = new DollGraph(); graph.name = string(root, "name", ""); graph.mode = string(root, "mode", "once");
         graph.version = root.has("version") ? root.get("version").getAsInt() : 2;
-        graph.serial = root.has("serial") ? Math.max(10, root.get("serial").getAsInt()) : 10;
+        if (root.get("serial") instanceof JsonPrimitive serial && serial.isNumber())
+            graph.serial = Math.clamp(serial.getAsInt(), 10, Integer.MAX_VALUE - 1000);
         graph.importIssue = string(root, "importIssue", "");
         for (JsonElement entry : root.getAsJsonArray("nodes")) {
             JsonObject n = entry.getAsJsonObject(); String kind = n.get("kind").getAsString();
@@ -219,6 +288,11 @@ final class DollGraph {
             else for (int i = 0; i < def.branches().size(); i++) ports.add(new Port(node.id, def.branches().get(i), true, "flow", def.branches().get(i), node.x + w * (i + 1) / (def.branches().size() + 1), node.y + h - 17));
         }
         if (!def.value()) for (int i = 0; i < def.fields().size(); i++) { Field f = def.fields().get(i); ports.add(new Port(node.id, f.key(), false, f.type(), f.label(), node.x + w + 12, node.y + 67 + i * 33)); }
+        if (node.kind.equals(DollVariables.READ)) {
+            var d = node(node.value("ref"));
+            ports.add(new Port(node.id, "value", true, d == null ? "" : d.value("type"), d == null ? "" : d.value("name"),
+                    node.x + w + 12, node.y + 82));
+        }
         for (int i = 0; i < def.outputs().size(); i++) {
             Output out = def.outputs().get(i);
             ports.add(new Port(node.id, out.key(), true, out.type(), out.label(), node.x + w + 12, node.y + def.outputY(i)));
@@ -235,9 +309,12 @@ final class DollGraph {
         if (edges.stream().anyMatch(e -> e.from().equals(out.node()) && e.output().equals(out.key()) && e.to().equals(in.node()) && e.input().equals(in.key()) && e.type().equals(out.type()))) return "";
         List<Edge> next = new ArrayList<>(edges);
         next.removeIf(e -> e.type().equals(in.type()) && e.to().equals(in.node()) && e.input().equals(in.key()) || out.type().equals("flow") && e.type().equals("flow") && e.from().equals(out.node()) && e.output().equals(out.key()));
-        next.add(new Edge("e" + (serial + 1), out.node(), out.key(), in.node(), in.key(), out.type()));
+        int number = serial + 1;
+        Set<String> ids = new HashSet<>(); edges.forEach(e -> ids.add(e.id()));
+        while (ids.contains("e" + number)) number++;
+        next.add(new Edge("e" + number, out.node(), out.key(), in.node(), in.key(), out.type()));
         if (cycle(next, out.type().equals("flow"))) return out.type().equals("flow") ? "wire_cycle" : "value_cycle";
-        remember(); serial++; edges.clear(); edges.addAll(next); return "";
+        remember(); serial = number; edges.clear(); edges.addAll(next); return "";
     }
     private boolean cycle(List<Edge> candidates, boolean flow) {
         Set<String> done = new HashSet<>(), active = new HashSet<>();
@@ -250,12 +327,18 @@ final class DollGraph {
         active.remove(id); return false;
     }
     Check check() {
-        if (version == 3) {
-            try { com.bitsson.gensokyou.ritual.doll.DollTaskGraph.read(json(), true, dimension -> true); return new Check(List.of(), 0); }
+        if (version >= 3) {
+            String source = json();
+            if (source.equals(checkedDocument)) return checkedResult;
+            try { var doc = DollTaskGraph.read(source, true, dimension -> true); checkedResult = new Check(List.of(), doc.workCards()); }
             catch (RuntimeException error) {
-                String[] issue = (error.getMessage() == null ? "graph_format" : error.getMessage()).split(":", 2);
-                return new Check(List.of(new Issue(issue.length > 1 ? issue[1] : "", "server", issue[0])), 0);
+                String[] issue = (error.getMessage() == null ? "graph_format" : error.getMessage()).split(":", 3);
+                String id = issue.length > 1 ? issue[1] : "";
+                if (node(id) == null) for (var edge : edges) if (edge.id.equals(id)) id = edge.to;
+                checkedResult = new Check(List.of(new Issue(id, "server", issue[0], issue.length > 2 ? issue[2] : "")), 0);
             }
+            checkedDocument = source;
+            return checkedResult;
         }
         List<Issue> issues = new ArrayList<>(); Set<String> reachable = new HashSet<>();
         Node start = nodes.stream().filter(n -> n.kind.equals("start")).findFirst().orElse(null);

@@ -55,6 +55,9 @@ final class DollTerminalConnection {
     }
     void save(String source) {
         if (!valid || !draftLoaded || conflict || saving != null || source.equals(confirmed) || source.equals(rejected)) return;
+        if (com.bitsson.gensokyou.ritual.doll.DollTaskGraph.bytes(source) > DollWorkshopStatePayload.MAX_PROGRAM_BYTES) {
+            notice = "graph_size"; rejected = source; return;
+        }
         observed = sending = source; notice = "saving";
         saving = send("save", DollWorkshopSubmitPayload.NONE, draftRevision, source);
     }

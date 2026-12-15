@@ -1,6 +1,6 @@
 # 七色人形操演阵 · 一期交互走查
 
-这是供下一次开发使用的文字线框和验收路径。基准为已有 [编辑原任务](../archive/2026-12-15-improve-doll-task-management-and-flight-visibility/ui/edit.png)、[新建任务](../archive/2026-12-15-improve-doll-task-management-and-flight-visibility/ui/create.png) 和 [任务列表](../archive/2026-12-15-improve-doll-task-management-and-flight-visibility/ui/tasks.png)。操作和示例值与 [设计稿](design.md) 一致。下面的示意符号代表动态控件，正式界面使用现有终端字体和图标。
+这是供下一次开发使用的文字线框和验收路径。基准为已有 [编辑原任务](../2026-12-15-improve-doll-task-management-and-flight-visibility/ui/edit.png)、[新建任务](../2026-12-15-improve-doll-task-management-and-flight-visibility/ui/create.png) 和 [任务列表](../2026-12-15-improve-doll-task-management-and-flight-visibility/ui/tasks.png)。操作和示例值与 [设计稿](design.md) 一致。下面的示意符号代表动态控件，正式界面使用现有终端字体和图标。
 
 ## 1. 在操形页放两种变量卡
 
@@ -8,9 +8,9 @@
 
 | 卡片 | 底板 | 可见标识 |
 | --- | --- | --- |
-| 移动到位置 | [蝴蝶结](../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-action-rim.png) | 流程菱形、步骤序号、右侧蓝色输入箭头 |
-| 声明变量 | [火漆印](../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-value.png) | 「声明变量」、名称、类型、初始值、可选「入参」标记。四周无端口 |
-| 读取变量 | [火漆印](../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-value.png) | 「读取变量」、所选名称、值摘要和类型。右侧仅有一个朱红输出箭头 |
+| 移动到位置 | [蝴蝶结](../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-action-rim.png) | 流程菱形、步骤序号、右侧蓝色输入箭头 |
+| 声明变量 | [火漆印](../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-value.png) | 「声明变量」、名称、类型、初始值、可选「入参」标记。四周无端口 |
+| 读取变量 | [火漆印](../../../../src/main/resources/assets/gensokyou/textures/gui/doll_terminal/desktop/card-value.png) | 「读取变量」、所选名称、值摘要和类型。右侧仅有一个朱红输出箭头 |
 
 ```text
   声明卡                            读取卡

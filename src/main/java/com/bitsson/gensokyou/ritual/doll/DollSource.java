@@ -2,10 +2,47 @@ package com.bitsson.gensokyou.ritual.doll;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.HashSet;
 
 /** Limit nesting before Gson materialises a submitted draft, even inside unknown fields. */
 public final class DollSource {
     private DollSource() {}
+
+    // Gson's tree parser accepts unquoted names and silently overwrites duplicate keys.
+    // Reject ambiguous documents before relying on a declaration or a dispatch envelope.
+    static void checkDocument(String source) {
+        try (var reader = new JsonReader(new StringReader(source))) {
+            checkValue(reader, 0);
+            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("graph_format");
+        } catch (IOException | IllegalStateException error) { throw new IllegalArgumentException("graph_format"); }
+    }
+
+    private static void checkValue(JsonReader reader, int depth) throws IOException {
+        if (depth > 16) throw new IllegalArgumentException("graph_format");
+        switch (reader.peek()) {
+            case BEGIN_OBJECT -> {
+                reader.beginObject();
+                var names = new HashSet<String>();
+                while (reader.hasNext()) {
+                    if (!names.add(reader.nextName())) throw new IllegalArgumentException("graph_format");
+                    checkValue(reader, depth + 1);
+                }
+                reader.endObject();
+            }
+            case BEGIN_ARRAY -> {
+                reader.beginArray();
+                while (reader.hasNext()) checkValue(reader, depth + 1);
+                reader.endArray();
+            }
+            case NUMBER, STRING, BOOLEAN, NULL -> reader.skipValue();
+            default -> throw new IllegalArgumentException("graph_format");
+        }
+    }
 
     public static JsonObject parse(String source) {
         if (source == null || source.length() > 8192) throw new IllegalArgumentException("程序文本过长");

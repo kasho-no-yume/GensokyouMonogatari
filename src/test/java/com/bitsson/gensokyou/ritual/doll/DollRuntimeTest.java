@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static com.bitsson.gensokyou.ritual.doll.DollExecution.Status;
+import static com.bitsson.gensokyou.testkit.DollVariableRoute.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DollRuntimeTest {
@@ -58,6 +59,51 @@ class DollRuntimeTest {
     private DollTaskLibrary.Result manage(String operation, UUID task, long expected) {
         return w.manage(UUID.randomUUID(), operation, task, 1, expected,
                 operation.equals("delete") ? "" : DollTaskLibraryTest.graph(), dim -> true);
+    }
+
+    @Test void parameterizedShiftPreservesPaidStepAndActualRouteAcrossRestartAndMigration() {
+        var source = graph(3, true).toString(); var data = inputs(position(220, 96, -40));
+        var id = w.library.create(UUID.randomUUID(), 0, source, d -> true).taskId();
+        var request = UUID.randomUUID();
+        var start = w.command(actor, request, "start_inputs", id, 1, 0, data, move -> {}, world);
+        assertEquals("accepted", start.code());
+        deploy(Vec3.ZERO); w.receive(2); ticks(1);
+        assertEquals(Status.WAITING_POWER, w.jobs.get(id).status);
+        w.receive(1);
+        for (int i = 0; i < 2000 && w.jobs.get(id).spent < 2; i++) ticks(1);
+        command("pause", id, w.revision); reload();
+        var job = w.jobs.get(id);
+        assertEquals(2, job.spent); assertEquals(1, job.reserved); assertTrue(job.paid); assertEquals("m1", job.current().nodeId());
+        assertEquals(List.of(220, 0, 220), job.plan.stream().map(m -> m.target().pos().getX()).toList());
+        assertEquals(start, w.command(actor, request, "start_inputs", id, 1, 0, data, move -> fail(), world));
+        var migrated = new DollWorkshop(w.library, BlockPos.ZERO, 4, "T4", 4, 1, () -> {});
+        migrated.readJobs(w.history()); var prior = migrated.jobs.get(id);
+        assertEquals(Status.INTERRUPTED, prior.status); assertEquals(job.plan, prior.plan); assertEquals(data, prior.inputs);
+        command("continue", id, w.revision); ticks(3000);
+        assertEquals(1, job.rounds); assertEquals(3, job.spent); assertEquals(0, w.balance());
+        w.receive(3); ticks(1); assertEquals(4, job.spent); assertEquals(220, job.current().target().pos().getX());
+        command("stop", id, w.revision);
+        assertEquals("accepted", w.command(actor, UUID.randomUUID(), "start_inputs", id, 1, w.revision,
+                "{\"inputs\":[]}", move -> {}, world).code());
+        assertEquals(120, w.jobs.get(id).current().target().pos().getX());
+        assertEquals(source, w.library.find(id).graph());
+    }
+
+    @Test void badOverridesAndLateTargetRejectionLeavePreviousJobAndBalanceUntouched() {
+        var root = graph(3, false);
+        var fields = node(root, "locked", "declare_variable", 0, 0);
+        fields.addProperty("name", "locked"); fields.addProperty("type", "number"); fields.addProperty("initial", 0); fields.addProperty("parameter", false);
+        var id = w.library.create(UUID.randomUUID(), 0, root.toString(), d -> true).taskId();
+        String good = inputs(position(220, 96, -40));
+        w.command(actor, UUID.randomUUID(), "start_inputs", id, 1, 0, good, move -> {}, world);
+        command("stop", id, w.revision); var old = w.jobs.get(id); w.receive(3);
+        for (String bad : List.of("1", "{}", good.replace("east", "unknown"), good.replace("east", "locked"),
+                good.replace("220", "220.5"), good.replace("220", "true"), good.replace("]", "," + good.substring(11, good.length() - 2) + "]"))) {
+            assertNotEquals("accepted", w.command(actor, UUID.randomUUID(), "start_inputs", id, 1, w.revision, bad, m -> fail(), world).code());
+        }
+        assertEquals("target_range:m2", w.command(actor, UUID.randomUUID(), "start_inputs", id, 1, w.revision, good,
+                m -> { if (m.nodeId().equals("m2")) throw new IllegalArgumentException("target_range:m2"); }, world).code());
+        assertSame(old, w.jobs.get(id)); assertEquals(0, w.reserved()); assertEquals(3, w.balance());
     }
 
     @Test void directManagementChecksSettlementAndBothRevisions() {

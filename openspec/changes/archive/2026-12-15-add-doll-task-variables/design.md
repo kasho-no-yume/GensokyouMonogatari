@@ -17,7 +17,7 @@
 
 ### 正式运行基线
 
-先参考 [当前交接](../../../design/doll-orchestration/integration-status.md) 的「运行接续」与 [终端规格](../../specs/doll-terminal-ui/spec.md)。`add-doll-orchestration` 描述长期工房愿景，`gui-redesign.html` 和 `DollGraph.example()` 展示预览能力。正式路径从成型核心的「编排任务」进入，运行的是服务端 v3 线性移动图。
+先参考 [当前交接](../../../../design/doll-orchestration/integration-status.md) 的「运行接续」与 [终端规格](../../../specs/doll-terminal-ui/spec.md)。`add-doll-orchestration` 描述长期工房愿景，`gui-redesign.html` 和 `DollGraph.example()` 展示预览能力。正式路径从成型核心的「编排任务」进入，运行的是服务端 v3 线性移动图。
 
 | 代码位置（相对 `src/main/java/com/bitsson/gensokyou/`） | 当前约束和接入点 |
 | --- | --- |
@@ -159,7 +159,7 @@
 
 ## 后续衔接
 
-以下四期已分别建立 change，入口见[五期总览](../../doll-programming-roadmap.md)。当前 change 的验收止于上面的变量读取和启动参数。一期的线性流程、预先生成移动计划和只按移动计费适用于 v3 与一期变量图。后续版本逐项扩展，旧图保留原语义。
+以下四期已分别建立 change，入口见[五期总览](../../../doll-programming-roadmap.md)。当前 change 的验收止于上面的变量读取和启动参数。一期的线性流程、预先生成移动计划和只按移动计费适用于 v3 与一期变量图。后续版本逐项扩展，旧图保留原语义。
 
 | 阶段 | 期望能力 | 后续要单独解决的问题 |
 | --- | --- | --- |

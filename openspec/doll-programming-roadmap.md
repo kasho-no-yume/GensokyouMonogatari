@@ -4,7 +4,7 @@
 
 | 顺序与提案 | 交互走查 | 交付判断 | 任务 |
 | --- | --- | --- | --- |
-| ① [数据类型与任务变量](changes/add-doll-task-variables/proposal.md) | [东仓往返](changes/add-doll-task-variables/interaction.md) | 同一个坐标可供两步移动，派工临时改值，断线恢复各自原值 | [一期](changes/add-doll-task-variables/tasks.md) |
+| ① [数据类型与任务变量](changes/archive/2026-12-15-add-doll-task-variables/proposal.md)（已归档） | [东仓往返](changes/archive/2026-12-15-add-doll-task-variables/interaction.md) | 同一个坐标可供两步移动，派工临时改值，断线恢复各自原值 | [一期 31/31](changes/archive/2026-12-15-add-doll-task-variables/tasks.md) · [验收](changes/archive/2026-12-15-add-doll-task-variables/acceptance.md) |
 | ② [赋值与运算](changes/add-doll-variable-operations/proposal.md) | [巡航高度](changes/add-doll-variable-operations/interaction.md) | 同一读取卡先返回 80，赋值后返回 96。暂停和重载保持当前轮 | [二期](changes/add-doll-variable-operations/tasks.md) |
 | ③ [探知卡](changes/add-doll-sensors/proposal.md) | [就近查箱](changes/add-doll-sensors/interaction.md) | 读取自身位置和背包，给定范围找箱子，能保存搜索结果并取最近一项 | [三期](changes/add-doll-sensors/tasks.md) |
 | ④ [条件与逻辑](changes/add-doll-conditional-flow/proposal.md) | [有箱去箱，无箱回程](changes/add-doll-conditional-flow/interaction.md) | 空列表安全走另一条路，汇合后只继续一次，日志显示实际选择 | [四期](changes/add-doll-conditional-flow/tasks.md) |
@@ -16,7 +16,7 @@
 
 | 本期实施入口 | 开始前可用的能力 | 本期交给下一期的能力 |
 | --- | --- | --- |
-| `/opsx-apply add-doll-task-variables` | 正式三栏终端、线性移动执行 | 声明身份、类型化值、连接与启动快照 |
+| [一期正式规格](specs/doll-task-variables/spec.md) | 正式三栏终端、线性移动执行 | 声明身份、类型化值、连接与启动快照 |
 | `/opsx-apply add-doll-variable-operations` | 上述静态变量图 | 可恢复执行位置、变量表、按步取值、运算和赋值 |
 | `/opsx-apply add-doll-sensors` | 可在一个消费步骤内复用取值 | 现场快照、有类型的空结果、查询额度和费用 |
 | `/opsx-apply add-doll-conditional-flow` | 可保存读数、取得列表长度及元素 | 显式布尔、短路、配对区域、实际路径和分支上界 |
@@ -41,7 +41,7 @@
 - **任务内定义。** 声明卡无端口，读取卡显示名称、内部按稳定身份关联。输入框只有手填或外部接线，接线后只读，断线恢复本地备份。六类值在一期统一，布尔在四期扩展。复合值按值传递。
 - **流程与数据。** 上下菱形控制先后，右侧箭头表达数据。查看、预估、拖动和渲染只消费已知值。取值卡依赖有向无环，只有明确执行的步骤可以写入、采样或改变流程。第五期迭代由执行器推进。
 - **时间与身份。** 执行绑定启动时的图和实际入参。变量每轮重置，暂停、等待与正常重启延续原轮。记录以执行、轮次、调用路径、迭代、节点及本次进入序号区分。早期平面图的调用路径为空。画布和历史分别使用定义值与当时的值。
-- **版本兼容。** v3 为现有移动图，v4 是一期建议的变量图。后续按能力扩展，文中期数不等于存档版本。旧图保持原校验、计费、在途恢复和展示规则。后续的新增规格只作用于支持相应能力的图，遇到冲突按图能力和阶段确定规则。归档时检查与前一期已生效条款的衔接。
+- **版本兼容。** 纯移动图沿用 v3，编辑副本首次添加变量时升级为 v4，任务库 NBT 仍为 v3。后续按能力扩展，文中期数不等于存档版本。旧图保持原校验、计费、在途恢复和展示规则。后续的新增规格只作用于支持相应能力的图，遇到冲突按图能力和阶段确定规则。归档时检查与前一期已生效条款的衔接。
 - **实施证据。** 真实成型工房、服务端权威、共享草稿、多人冲突、按需详情和旧存档往返贯穿各期。后续每期复用前期的一条成功路线和一条异常路线。按仓库 `AGENTS.md` 经 Gradle wrapper 运行人形测试，按需扩充客户端、GameTest、双端和新进程重载验收。界面核对中英文、1920×1080、1280×720 与画布缩放。交付记录列出实际场景、命令、结果和剩余问题。
 
 ## 本轮补充的设计默认值

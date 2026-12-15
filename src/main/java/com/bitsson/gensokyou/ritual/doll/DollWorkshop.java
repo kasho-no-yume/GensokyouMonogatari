@@ -149,12 +149,20 @@ public final class DollWorkshop {
 
     Receipt command(UUID actor, UUID request, String operation, UUID task, int version, long expected,
                     Consumer<DollTaskGraph.Move> validate, Environment world) {
+        return command(actor, request, operation, task, version, expected, "", validate, world);
+    }
+
+    Receipt command(UUID actor, UUID request, String operation, UUID task, int version, long expected, String inputs,
+                    Consumer<DollTaskGraph.Move> validate, Environment world) {
         if (!active()) return new Receipt("recovery", null, revision);
+        boolean hasInputs = !inputs.isEmpty();
+        if (request.equals(new UUID(0, 0)) || operation.equals("start_inputs") != hasInputs)
+            return new Receipt("command_invalid", null, revision);
         var prior = receipts.get(request);
         if (prior != null) return prior;
         Receipt result;
         try {
-            result = apply(actor, operation, task, version, expected, validate, world);
+            result = apply(actor, operation, task, version, expected, inputs, validate, world);
         } catch (IllegalArgumentException rejected) {
             result = new Receipt(rejected.getMessage(), null, revision);
         }
@@ -164,7 +172,7 @@ public final class DollWorkshop {
         return result;
     }
 
-    private Receipt apply(UUID actor, String op, UUID task, int version, long expected,
+    private Receipt apply(UUID actor, String op, UUID task, int version, long expected, String inputs,
                           Consumer<DollTaskGraph.Move> validate, Environment world) {
         if (op.equals("pause_all")) {
             if (expected != revision || version != VERSION) throw new IllegalArgumentException("conflict");
@@ -176,8 +184,8 @@ public final class DollWorkshop {
         if (definition.legacy()) throw new IllegalArgumentException("kind_unavailable");
         var e = jobs.get(task);
         if (version != definition.version() || expected != (e == null ? 0 : e.revision)) throw new IllegalArgumentException("conflict");
-        if (op.equals("start") && (e == null || e.status.terminal())) {
-            e = new DollExecution(UUID.randomUUID(), task, actor, version, definition.graph());
+        if ((op.equals("start") || op.equals("start_inputs")) && (e == null || e.status.terminal())) {
+            e = new DollExecution(UUID.randomUUID(), task, actor, version, definition.graph(), inputs, false);
             if (e.plan.size() > DollWorkshopState.budget(tier)) throw new IllegalArgumentException("graph_nodes");
             e.plan.forEach(validate);
             jobs.put(task, e);

@@ -67,6 +67,7 @@ public final class DollTerminalAcceptance {
     private static EditBox pendingInput;
     private static DollEditorScreen.PreviewPoint hoverPoint;
     private static volatile DollWorkshopStatePayload delayedUpdateAck;
+    private static volatile DollWorkshopStatePayload previousRecord;
     private static net.minecraft.client.gui.components.EditBox retainedSearch;
     private static Map<String, Object> retainedView;
     private static int windowCase, saveY;
@@ -131,10 +132,11 @@ public final class DollTerminalAcceptance {
                 if (com.bitsson.gensokyou.testkit.scenario.DollVisualAcceptance.tick(mc, REPORT)) finish(mc);
                 return;
             }
-            if (++age < (stage >= 50 ? 21 : 50)) return;
+            if (++age < (PHASE.equals("variables") && stage >= 3 ? 10 : stage >= 50 ? 21 : 50)) return;
             age = 0;
             mc.getToasts().clear();
             if (PHASE.equals("reload")) { reload(mc); return; }
+            if (PHASE.equals("variables") && stage >= 3) { variables(mc); return; }
             switch (stage++) {
                 case 0 -> mc.getSingleplayerServer().execute(() -> {
                     try {
@@ -156,6 +158,7 @@ public final class DollTerminalAcceptance {
                         var level = player.serverLevel();
                         var core = (RitualCoreBlockEntity) level.getBlockEntity(AT);
                         require(core.activeMatch() != null, "Real model core did not form");
+                        if (PHASE.equals("variables")) player.getInventory().setItem(4, new ItemStack(net.minecraft.world.item.Items.EMERALD, 7));
                         core.receive(123456);
                         for (int slot : new int[]{0, 3, 15}) {
                             var stand = (RitualPedestalBlockEntity) level.getBlockEntity(core.pedestalPositions().get(slot));
@@ -553,6 +556,222 @@ public final class DollTerminalAcceptance {
                 default -> throw new IllegalStateException("Unknown acceptance stage");
             }
         } catch (Throwable error) { fail(mc, error); }
+    }
+
+    private static JsonObject allValues() {
+        var graph = DollVariableRoute.graph(3, false);
+        var types = java.util.List.of("list<item>", "number", "string", "item_type", "item");
+        var values = java.util.List.of("[{\"id\":\"minecraft:sand\",\"count\":32},{\"id\":\"minecraft:coal\",\"count\":4},{\"id\":\"minecraft:sand\",\"count\":32}]",
+                "-3.25", "\" 0012 东仓 02 " + "巡查记录 ".repeat(70) + "\"", "\"minecraft:sand\"", "{\"id\":\"minecraft:sand\",\"count\":96}");
+        for (int i = 0; i < types.size(); i++) {
+            var fields = DollVariableRoute.node(graph, "v" + i, "declare_variable", 530, 10 + i * 125);
+            fields.addProperty("name", java.util.List.of("补给", "高度", "备注", "材料", "用量").get(i));
+            fields.addProperty("type", types.get(i)); fields.addProperty("parameter", true);
+            fields.add("initial", JsonParser.parseString(values.get(i)));
+            DollVariableRoute.node(graph, "r" + i, "read_variable", 750, 10 + i * 125).addProperty("ref", "v" + i);
+        }
+        graph.addProperty("name", "六类入参"); return graph;
+    }
+
+    private static DollEditorScreen.PreviewPoint variablePoint(Minecraft mc, int x, int y) {
+        var editor = graphScreen(mc); var viewport = field(editor, "viewport"); double zoom = (double) field(editor, "zoom");
+        return new DollEditorScreen.PreviewPoint(number(viewport, "x") + (double) field(editor, "cameraX") + x * zoom,
+                number(viewport, "y") + (double) field(editor, "cameraY") + y * zoom);
+    }
+
+    private static void variableClick(Minecraft mc, int x, int y) {
+        var p = variablePoint(mc, x, y); clickPoint(mc, p.x(), p.y());
+    }
+
+    private static void variables(Minecraft mc) throws Exception {
+        var screen = terminal(mc);
+        var tasks = summary(mc).getAsJsonArray("tasks");
+        switch (stage++) {
+            case 3 -> {
+                clickGraph(mc, "flows"); clickGraph(mc, "node.declare_variable");
+                require(screen.graphSnapshot().contains("declare_variable"), "Flow palette did not add declaration");
+                var definition = JsonParser.parseString(screen.graphSnapshot()).getAsJsonObject().getAsJsonArray("nodes").get(2).getAsJsonObject();
+                variableClick(mc, definition.get("x").getAsInt() + 65, definition.get("y").getAsInt() + 52);
+                stage = 39;
+            }
+            case 39 -> {
+                var popup = field(graphScreen(mc), "variables");
+                var panel = ((java.util.Deque<?>)field(popup, "stack")).peek();
+                enter(mc, screen, (EditBox)field(panel, "name"), "东仓");
+                for (String axis : java.util.List.of("120", "80", "-30")) {
+                    screen.keyPressed(GLFW.GLFW_KEY_TAB, 0, 0);
+                    for (char c : axis.toCharArray()) screen.charTyped(c, 0);
+                }
+                clickPoint(mc, 315, 332); screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+                var graph = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                require(graph.variables().parameters().getFirst().initial().json().equals(DollVariableRoute.position(120, 80, -30)), "Declaration form");
+                var reader = graphControl(mc, "graph.node.read_variable");
+                var from = screen.previewMousePoint(new DollEditorScreen.PreviewPoint(reader.getX() + 10, reader.getY() + 15));
+                var to = screen.previewMousePoint(variablePoint(mc, 97, 171));
+                screen.mouseClicked(from.x(), from.y(), 0); screen.mouseDragged(to.x(), to.y(), 0, to.x()-from.x(), to.y()-from.y());
+                screen.mouseReleased(to.x(), to.y(), 0);
+                require(screen.graphSnapshot().contains("read_variable"), "Reader drag failed");
+                variableClick(mc, 91, 186);
+            }
+            case 40 -> {
+                clickPoint(mc, 390, 122);
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), false);
+                require(doc.nodes().getLast().values().get("ref").getAsString().equals(doc.variables().parameters().getFirst().id()), "Reader selection");
+                REPORT.put("declareDragBind", "PASS");
+                for (int i = 0; i < 4; i++) clickGraphLive(mc, "undo");
+                require(DollTaskGraph.stored(screen.graphSnapshot(), false).nodes().size() == 2, "Undo variable placement");
+                click(mc, "gui.gensokyou.doll_terminal.tab.tasks"); stage = 4;
+                mc.getSingleplayerServer().execute(() -> {
+                    var core = (RitualCoreBlockEntity) mc.getSingleplayerServer().overworld().getBlockEntity(AT);
+                    var library = ((com.bitsson.gensokyou.ritual.doll.DollWorkshopState) core.behaviorState()).library();
+                    var graph = DollVariableRoute.graph(3, false);
+                    graph.getAsJsonArray("edges").asList().removeIf(e -> e.getAsJsonObject().get("type").getAsString().equals("position"));
+                    library.create(UUID.randomUUID(), library.revision(), graph.toString(), d -> true);
+                    library.create(UUID.randomUUID(), library.revision(), allValues().toString(), d -> true);
+                });
+            }
+            case 4 -> { if (tasks.size() < 2) { stage--; return; } taskAction(mc, "edit"); }
+            case 5 -> {
+                var from = screen.previewMousePoint(variablePoint(mc, 208, 280));
+                var to = screen.previewMousePoint(variablePoint(mc, 471, 172));
+                screen.mouseClicked(from.x(), from.y(), 0); screen.mouseDragged(to.x(), to.y(), 0, to.x()-from.x(), to.y()-from.y());
+                screen.mouseReleased(to.x(), to.y(), 0); variableClick(mc, 208, 280); variableClick(mc, 471, 448);
+                var document = DollTaskGraph.stored(screen.graphSnapshot(), true);
+                require(document.edges().size() == 6 && document.targets().getFirst().equals(document.targets().getLast()), "Fan-out gesture failed");
+                variableClick(mc, 320, 172); variableClick(mc, 320, 172);
+                require(field(graphScreen(mc), "modalKind").equals(""), "Linked field opened");
+                hoverPoint = variablePoint(mc, 320, 172);
+            }
+            case 6 -> { capture(mc, "connected"); hoverPoint = null; variableClick(mc, 84, 93); }
+            case 7 -> {
+                require(field(graphScreen(mc), "variables") != null, "Declaration hit"); capture(mc, "declaration");
+                screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); clickGraphLive(mc, "update_return");
+            }
+            case 8 -> { if (tasks.get(0).getAsJsonObject().get("version").getAsInt() != 2) { stage--; return; } click(mc, "gui.gensokyou.doll_terminal.live.graph"); }
+            case 9 -> {
+                require(((java.util.List<?>)field(field(screen, "flowPreview"), "paths")).size() == 6, "Definition data paths");
+                capture(mc, "defaults"); screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 10 -> {
+                fillPosition(mc, "220", "96", "-40"); capture(mc, "before-change");
+                screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); click(mc, "gui.gensokyou.doll_terminal.live.start");
+            }
+            case 11 -> fillPosition(mc, "220", "96", "-40");
+            case 12 -> {
+                capture(mc, "launch");
+                mc.getConnection().getConnection().channel().pipeline().addBefore("packet_handler", "doll-observe-record",
+                        new io.netty.channel.ChannelInboundHandlerAdapter() {
+                            @Override public void channelRead(io.netty.channel.ChannelHandlerContext context, Object message) throws Exception {
+                                if (message instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket packet
+                                        && packet.payload() instanceof DollWorkshopStatePayload data && data.kind().equals("record") && previousRecord == null)
+                                    previousRecord = data;
+                                super.channelRead(context, message);
+                            }
+                        });
+                clickPoint(mc, 659, 460); screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            }
+            case 13 -> {
+                var route = (java.util.List<?>) field(screen, "actualRoute");
+                if (route == null && tasks.get(0).getAsJsonObject().has("target")) { stage--; return; }
+                require(route != null && route.size() == 3 && route.getFirst().toString().contains("220") && route.getLast().toString().contains("220"), "Actual route");
+                capture(mc, "route"); click(mc, "gui.gensokyou.doll_terminal.live.log");
+            }
+            case 14 -> { capture(mc, "actual"); variableClick(mc, 95, 133); }
+            case 15 -> {
+                require(field(graphScreen(mc), "variables") != null, "Read-only value hit"); capture(mc, "values");
+                screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); clickGraphLive(mc, "return");
+            }
+            case 16 -> { taskAction(mc, "stop"); stage = 32; }
+            case 32 -> click(mc, "gui.gensokyou.doll_terminal.live.start");
+            case 33 -> { fillPosition(mc, "225", "98", "-44"); clickPoint(mc, 660, 458); }
+            case 34 -> {
+                var route = field(screen, "actualRoute");
+                require(previousRecord != null && route != null && route.toString().contains("225"), "Same-version restart lost route");
+                screen.receive(previousRecord);
+                require(field(screen, "actualRoute") == route, "Late previous record replaced this execution");
+                mc.getConnection().getConnection().channel().pipeline().remove("doll-observe-record");
+                REPORT.put("lateRecordAfterRestart", "PASS"); taskAction(mc, "select", 1); stage = 17;
+            }
+            case 17 -> click(mc, "gui.gensokyou.doll_terminal.live.start");
+            case 18 -> {
+                var form = field(screen, "launch"); require(form != null, "Six-value form");
+                capture(mc, "six"); fillPosition(mc, "230", "80", "-30");
+                enter(mc, screen, launchBox(mc, 2), "-"); screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+                require(field(screen, "launch") == form && launchBox(mc, 2).getValue().equals("-") && launchBox(mc, 2).isFocused(), "Invalid input lost");
+                enter(mc, screen, launchBox(mc, 2), "0"); clickPoint(mc, 380, 255);
+            }
+            case 19 -> { capture(mc, "list"); clickPoint(mc, 398, 164); }
+            case 20 -> clickPoint(mc, 360, 215);
+            case 21 -> {
+                var form = field(screen, "launch"); var layers = (java.util.Deque<?>) field(form, "stack");
+                require(layers.size() == 4, "Nested picker");
+                var search = (EditBox) field(layers.peek(), "search"); enter(mc, screen, search, "minecraft:coal");
+                pendingInput = search;
+            }
+            case 22 -> {
+                int[] test = WINDOWS[windowCase]; mc.options.guiScale().set(test[2]); mc.getWindow().setWindowed(test[0], test[1]); mc.resizeDisplay();
+                if (windowCase == 3) {
+                    mc.options.languageCode = "en_us"; mc.getLanguageManager().setSelected("en_us"); languageReload = mc.reloadResourcePacks();
+                }
+            }
+            case 23 -> {
+                int[] test = WINDOWS[windowCase]; require(mc.getWindow().getWidth() == test[0] && mc.getWindow().getHeight() == test[1], "Frame size");
+                require(pendingInput.isFocused() && pendingInput.getValue().equals("minecraft:coal"), "Picker focus lost");
+                capture(mc, "picker-" + windowCase); clickPoint(mc, 263, 164);
+                if (++windowCase < WINDOWS.length) stage = 22;
+            }
+            case 24 -> clickPoint(mc, 660, 459);
+            case 25 -> clickPoint(mc, 660, 459);
+            case 26 -> { capture(mc, "changed-list"); clickPoint(mc, 602, 164); clickPoint(mc, 660, 459); }
+            case 27 -> { for (int i = 0; i < 12; i++) screen.mouseScrolled(400, 300, 0, -1); }
+            case 28 -> {
+                capture(mc, "last");
+                enter(mc, screen, launchBox(mc, 3), " 0012 仓库 "); enter(mc, screen, launchBox(mc, 5), "129");
+                clickPoint(mc, 338, 261); stage = 35;
+            }
+            case 35 -> clickPoint(mc, 660, 121);
+            case 36 -> { clickPoint(mc, 263, 164); }
+            case 37 -> { capture(mc, "inventory"); clickPoint(mc, 660, 459); }
+            case 38 -> {
+                var sample = mc.player.getInventory().getItem(4);
+                require(sample.is(net.minecraft.world.item.Items.EMERALD) && sample.getCount() == 7, "Inventory sample was consumed");
+                capture(mc, "changed-inputs"); clickPoint(mc, 660, 459); stage = 29;
+            }
+            case 29 -> { require(tasks.get(1).getAsJsonObject().has("execution"), "Second dispatch failed"); click(mc, "gui.gensokyou.doll_terminal.live.log"); }
+            case 30 -> {
+                var doc = DollTaskGraph.stored(screen.graphSnapshot(), true);
+                require(doc.variables().parameters().size() == 6, "Lost variable type");
+                var actual = (Map<?, ?>)field(field(graphScreen(mc), "graph"), "overrides");
+                require(actual.size() == 6 && actual.get("v0") instanceof com.bitsson.gensokyou.ritual.doll.DollValue.Sequence list
+                        && list.items().getFirst().json().getAsJsonObject().get("count").getAsInt() == 4
+                        && list.items().get(1).json().getAsJsonObject().get("id").getAsString().equals("minecraft:coal")
+                        && actual.get("v1").equals(com.bitsson.gensokyou.ritual.doll.DollValue.number("0"))
+                        && actual.get("v2").equals(new com.bitsson.gensokyou.ritual.doll.DollValue.Text(" 0012 仓库 "))
+                        && actual.get("v3").toString().contains("emerald") && actual.get("v4").toString().contains("129")
+                        && actual.get("east").toString().contains("230"), "Override mismatch: " + actual);
+                capture(mc, "all-values"); variableClick(mc, 600, 351);
+            }
+            case 31 -> {
+                require(field(graphScreen(mc), "variables") != null, "Long text detail"); capture(mc, "long-text");
+                REPORT.put("route", "220,96,-40 / 0,70,0 / 220,96,-40"); REPORT.put("types", 6); finish(mc);
+            }
+            default -> throw new IllegalStateException("Unexpected variable stage");
+        }
+    }
+
+    private static EditBox launchBox(Minecraft mc, int index) {
+        var layers = (java.util.Deque<?>) field(field(mc.screen, "launch"), "stack");
+        var input = ((java.util.List<?>) field(layers.peek(), "fields")).get(index);
+        return (EditBox) ((java.util.List<?>) field(input, "boxes")).getFirst();
+    }
+
+    static void fillPosition(Minecraft mc, String x, String y, String z) {
+        var form = field(mc.screen, "launch"); var layers = (java.util.Deque<?>) field(form, "stack");
+        var first = ((java.util.List<?>) field(layers.peek(), "fields")).getFirst();
+        var axes = (java.util.List<?>) field(first, "boxes");
+        require(((EditBox) axes.getFirst()).getValue().equals("120"), "Form retained previous override");
+        for (int i = 0; i < 3; i++) enter(mc, terminal(mc), (EditBox) axes.get(i), java.util.List.of(x,y,z).get(i));
     }
 
     private static void click(Minecraft mc, String key) {
