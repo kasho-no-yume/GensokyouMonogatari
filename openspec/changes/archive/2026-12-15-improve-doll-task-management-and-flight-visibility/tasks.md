@@ -38,4 +38,4 @@
 ## 6. 验证与交付
 
 - [x] 6.1 更新与本变更相关的中英文指导书和运行交接说明，核对任务操作与远行规则，运行 `python tools/lang_audit.py`。
-- [ ] 6.2 经仓库 Gradle wrapper 完成人形单测、`runDollTerminalGameTest`、重启与客户端验收，汇总实机截图、跟飞和压测证据，运行 `openspec validate improve-doll-task-management-and-flight-visibility --strict`。
+- [x] 6.2 经仓库 Gradle wrapper 完成人形单测、`runDollTerminalGameTest`、重启与客户端验收，汇总[实机截图、跟飞和压测证据](acceptance.md)，运行 `openspec validate improve-doll-task-management-and-flight-visibility --strict`。
