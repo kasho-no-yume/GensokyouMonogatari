@@ -1,6 +1,6 @@
 ## Why
 
-按[项目总纲](../../project.md)的仪式自动化目标，玩家希望人形找到箱子就前往，找不到就回到指定地点。承接三期 `add-doll-sensors`，任务需要依据实际数据选择一条路径，再继续共同步骤。
+按[项目总纲](../../../project.md)的仪式自动化目标，玩家希望人形找到箱子就前往，找不到就回到指定地点。承接三期 `add-doll-sensors`，任务需要依据实际数据选择一条路径，再继续共同步骤。
 
 ## What Changes
 
@@ -24,4 +24,4 @@
 
 涉及类型目录、图验证、流程执行与费用分析、任务详情和画布。依赖二期的变量与按步求值、三期的可靠空结果。五期组合内部可以继续使用本期的结构化分支。
 
-[五期总览](../../doll-programming-roadmap.md) · [分支设计](design.md) · [空列表分路交互](interaction.md) · [实施清单](tasks.md)
+[五期总览](../../../doll-programming-roadmap.md) · [分支设计](design.md) · [空列表分路交互](interaction.md) · [实施清单](tasks.md)
