@@ -2,6 +2,8 @@
 
 预览（两个角度）：[爱丽丝宅与阵庭](alice.png) · [雾雨魔法店](marisa.png) · [断冠空树](tree.png) · [巨树纵剖面](tree-section.png)。预览以 landmark 实际色表着色，原版方块只作示意，阵庭以游戏内方块及染色玻璃为准。
 
+[离线多视角走查](../../docs/landmark-building-guide.md#离线多视角走查)：`uv run tools/preview_landmark.py tree` 从当前分发 NBT 生成 `build/landmark-previews/tree/sheet.png`。修改 [tree-views.json](tree-views.json) 可调整第一人称机位。
+
 ## 三条游览路线
 
 新世界中可用 `/gs_debug tp gensokyo magic_forest alice`、`marisa` 或 `tree`（替换末尾站点名）到对应入口附近。以生存或冒险模式进入巨树才会触发守卫。

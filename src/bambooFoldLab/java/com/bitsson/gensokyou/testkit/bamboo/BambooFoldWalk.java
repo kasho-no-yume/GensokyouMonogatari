@@ -1,0 +1,175 @@
+package com.bitsson.gensokyou.testkit.bamboo;
+
+import com.bitsson.gensokyou.Gensokyou;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import qouteall.imm_ptl.core.chunk_loading.ImmPtlChunkTracking;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.EnumSet;
+
+/** Each observer acknowledges a rendered frame before the next scene is staged. Results are observations, not verdicts. */
+@EventBusSubscriber(modid = Gensokyou.MODID)
+public final class BambooFoldWalk {
+    static final boolean FLIGHT = Boolean.getBoolean("gensokyou.bambooFoldFlight");
+
+    enum Shot {
+        ORIGINAL(90), LINKED, STRAFE, PLACE, REMOVE, VISIBLE, PUSH, BREAK, HIDDEN, TRY_HIDDEN, PASS_HIDDEN,
+        AD_START, AD_HALF, AD_THROUGH, AD_BACK, CB_START, CB_HALF, CB_THROUGH, CB_BACK,
+        FAST_START(100), FAST, FAST_BACK, HIGH_START, HIGH,
+        DEPART(200), COLD(290), RETURN, RESET(200), COLD_FAST(110),
+        RESET_DELAY(200), DELAY(170), RECOVER, ENTITY_RESET(200), ENTITY_DELAY(150), ENTITY_RECOVER, LEAVE(200);
+
+        final int ticks;
+        Shot() { this(36); }
+        Shot(int ticks) { this.ticks = ticks; }
+    }
+
+    static final Shot[] SHOTS = (FLIGHT ? EnumSet.range(Shot.FAST_START, Shot.LEAVE)
+            : EnumSet.range(Shot.ORIGINAL, Shot.CB_BACK)).toArray(Shot[]::new);
+    private static final BlockPos B = new BlockPos(16, 81, 5);
+    private static final BlockPos D = new BlockPos(1040, 81, 517);
+    private static final BlockPos MARKER = new BlockPos(1041, 80, 517);
+    private static final Path STEP = Path.of("step.txt");
+    private static final Path REPORT = Path.of("observations.txt");
+    private static int index = -1;
+    private static int waiting;
+    private static boolean running;
+
+    private BambooFoldWalk() {}
+
+    static void begin() throws IOException {
+        Files.deleteIfExists(Path.of("a.ack"));
+        Files.deleteIfExists(Path.of("b.ack"));
+        Files.writeString(STEP, "WAIT");
+        running = true;
+    }
+
+    @SubscribeEvent
+    public static void tick(ServerTickEvent.Post event) throws IOException {
+        if (!running) return;
+        var server = event.getServer();
+        if (++waiting > 3600) {
+            Gensokyou.LOGGER.error("[BAMBOO] Timed out at step {}", index);
+            server.halt(false);
+            running = false;
+            return;
+        }
+        var players = server.getPlayerList();
+        boolean pair = server.isDedicatedServer();
+        var a = players.getPlayerByName("FoldA");
+        var b = players.getPlayerByName("FoldB");
+        if (a == null || (pair && b == null)) return;
+        var level = server.overworld();
+        if (FLIGHT && index >= 0) {
+            var chunks = level.getChunkSource();
+            String line = SHOTS[index] + " " + waiting + " " + a.getX() + " " + a.getY() + " " + a.getZ()
+                    + " " + a.getAbilities().flying + " " + (chunks.getChunkNow(65, 32) != null)
+                    + " " + ImmPtlChunkTracking.isPlayerWatchingChunk(a, level.dimension(), 65, 32)
+                    + " " + ImmPtlChunkTracking.getPlayerInfo(a).loadedChunks
+                    + " " + ImmPtlChunkTracking.getLoadedChunkNum(level.dimension()) + " " + chunks.getLoadedChunksCount()
+                    + " " + server.getAverageTickTimeNanos() + " " + FoldGate.ready(a, BambooFoldScene.eastFromA(level));
+            Files.writeString(Path.of("loading.txt"), line + "\n", StandardOpenOption.APPEND);
+        }
+        if (waiting % 5 != 0) return;
+        if (index >= 0) {
+            Shot current = SHOTS[index];
+            if (!captured("a", current) || (pair && !captured("b", current))) return;
+            String row = current + " A=" + a.position() + (pair ? " B=" + b.position() : "")
+                    + (FLIGHT ? " flying=" + a.getAbilities().flying
+                    : " wallB=" + level.getBlockState(B).getBlock() + " wallD=" + level.getBlockState(D).getBlock()
+                    + " marker=" + level.getBlockState(MARKER).getBlock()) + " loaded=" + level.getChunkSource().getLoadedChunksCount();
+            Gensokyou.LOGGER.info("[BAMBOO] {}", row);
+            Files.writeString(REPORT, row + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        }
+        waiting = 0;
+        if (++index == SHOTS.length) {
+            Files.writeString(REPORT, "DONE\n", StandardOpenOption.APPEND);
+            Files.writeString(STEP, "DONE");
+            running = false;
+            if (pair) server.halt(false);
+            return;
+        }
+        stage(SHOTS[index], level, a, b);
+        Files.writeString(STEP, SHOTS[index].name());
+    }
+
+    private static boolean captured(String player, Shot shot) throws IOException {
+        Path ack = Path.of(player + ".ack");
+        return Files.exists(ack) && Files.readString(ack).equals(shot.name());
+    }
+
+    // Teleports only position actors before independent trials. Crossing and collision use client movement.
+    private static void stage(Shot shot, ServerLevel level, ServerPlayer a, ServerPlayer b) throws IOException {
+        switch (shot) {
+            case ORIGINAL -> {
+                a.connection.teleport(15, 80, 5.5, -90, 0);
+                if (b != null) b.connection.teleport(17, 80, 5.5, 90, 0);
+            }
+            case LINKED -> {
+                if (b != null) b.connection.teleport(1041, 80, 517.5, 90, 0);
+            }
+            case PLACE, REMOVE -> {
+                a.connection.teleport(15, 80, 5.5, -90, b == null ? (shot == Shot.PLACE ? 32 : 27) : 14);
+                if (b != null) b.connection.teleport(1043.5, 80, 517.5, 90, shot == Shot.PLACE ? 39 : 32);
+                (b == null ? a : b).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH));
+            }
+            case VISIBLE, HIDDEN, AD_START, CB_START -> {
+                level.setBlockAndUpdate(MARKER, Blocks.AIR.defaultBlockState());
+                wall(level, B, shot == Shot.HIDDEN ? Blocks.BLUE_CONCRETE : Blocks.AIR);
+                wall(level, D, shot == Shot.VISIBLE ? Blocks.LIME_CONCRETE : Blocks.AIR);
+                if (shot == Shot.CB_START) {
+                    a.connection.teleport(1039, 80, 517.5, -90, 0);
+                    if (b != null) b.connection.teleport(19.5, 80, 5.5, 90, 0);
+                } else {
+                    a.connection.teleport(15, 80, 5.5, -90, 0);
+                    if (b != null) b.connection.teleport(1043.5, 80, 517.5, 90, 0);
+                }
+            }
+            case FAST_START, HIGH_START -> {
+                if (shot == Shot.FAST_START) {
+                    Files.writeString(Path.of("loading.txt"),
+                            "step tick x y z flying DFull DWatched playerChunks trackedChunks chunkHolders avgTickNs ADReady\n");
+                }
+                int y = shot == Shot.FAST_START ? 81 : 384;
+                flyAt(a, 3.75, y, 5.5, -90);
+                flyAt(b, 1046, y, 517.5, 90);
+            }
+            case ENTITY_RESET -> {
+                flyAt(a, -176.25, 81, 5.5, -90);
+                flyAt(b, 1046, 81, 517.5, 90);
+            }
+            case DEPART, RESET, RESET_DELAY, LEAVE -> {
+                double x = shot == Shot.LEAVE ? -5000.25 : shot == Shot.RESET_DELAY ? -48.25 : -176.25;
+                flyAt(a, x, 81, 5.5, -90);
+                flyAt(b, shot == Shot.LEAVE ? x : -176.25, 81, 12.5, -90);
+            }
+            default -> { }
+        }
+    }
+
+    private static void flyAt(ServerPlayer actor, double x, double y, double z, float yaw) {
+        actor.connection.teleport(x, y, z, yaw, 0);
+        actor.connection.resetPosition();
+        actor.getAbilities().flying = true;
+        actor.onUpdateAbilities();
+    }
+
+    private static void wall(ServerLevel level, BlockPos center, Block block) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(0, -1, -1), center.offset(0, 1, 1))) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+        }
+    }
+}

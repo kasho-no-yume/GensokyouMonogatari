@@ -1,0 +1,12 @@
+alpha
+[Render thread/INFO] [net.minecraft.client.multiplayer.ClientPacketListener/]: [ImmPtl] Client accepted position packet minecraft:overworld 3.75 12288.0 5.5
+[Render thread/ERROR] [net.neoforged.bus.EventBus/EVENTBUS]: Exception caught during firing event: invalid resident coordinate
+java.lang.IllegalArgumentException: invalid resident coordinate
+	at TRANSFORMER/gensokyou@1.1.0/com.bitsson.gensokyou.client.resident.ResidentRoute$Point.<init>(ResidentRoute.java:78)
+	at TRANSFORMER/gensokyou@1.1.0/com.bitsson.gensokyou.client.resident.ClientResidents.tick(ClientResidents.java:43)
+beta
+[Render thread/INFO] [net.minecraft.client.multiplayer.ClientPacketListener/]: [ImmPtl] Client accepted position packet minecraft:overworld 1046.0 12288.0 517.5
+[Render thread/ERROR] [net.neoforged.bus.EventBus/EVENTBUS]: Exception caught during firing event: invalid resident coordinate
+java.lang.IllegalArgumentException: invalid resident coordinate
+	at TRANSFORMER/gensokyou@1.1.0/com.bitsson.gensokyou.client.resident.ResidentRoute$Point.<init>(ResidentRoute.java:78)
+	at TRANSFORMER/gensokyou@1.1.0/com.bitsson.gensokyou.client.resident.ClientResidents.tick(ClientResidents.java:43)

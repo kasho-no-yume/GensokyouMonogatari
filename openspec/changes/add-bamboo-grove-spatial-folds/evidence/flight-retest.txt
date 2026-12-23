@@ -1,0 +1,248 @@
+[flight/server/observations.txt]
+FAST_START A=(3.75, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=4734
+FAST A=(1042.75, 81.0, 517.5) B=(1046.0, 81.0, 517.5) flying=true loaded=4734
+FAST_BACK A=(3.75, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=4734
+HIGH_START A=(3.75, 384.0, 5.5) B=(1046.0, 384.0, 517.5) flying=true loaded=4734
+HIGH A=(1042.75, 384.0, 517.5) B=(1046.0, 384.0, 517.5) flying=true loaded=4734
+DEPART A=(-176.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=3523
+COLD A=(1042.75, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=5829
+RETURN A=(12.75, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=5829
+RESET A=(-176.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=3523
+COLD_FAST A=(1042.75, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=5829
+RESET_DELAY A=(-48.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=4083
+DELAY A=(12.0, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=4794
+RECOVER A=(1042.0, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=5829
+ENTITY_RESET A=(-176.25, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=5451
+ENTITY_DELAY A=(12.0, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=4734
+ENTITY_RECOVER A=(1042.0, 81.0, 517.5) B=(1046.0, 81.0, 517.5) flying=true loaded=4734
+LEAVE A=(-5000.25, 81.0, 5.5) B=(-5000.25, 81.0, 12.5) flying=true loaded=2210
+DONE
+
+[flight/alpha/loading.txt: endpoints, transitions, holds, crossings]
+step tick x y z flying C D clientChunks reading nanoTime ADReady deferred peer
+FAST 1 3.75 81.0 5.5 true true true 267 true 800729928800000 true false true
+FAST 5 13.75 81.0 5.5 true true true 267 true 800730139447100 true false true
+FAST 6 1040.25 81.0 517.5 true true true 267 true 800730198289300 true false true
+FAST 36 1042.75 81.0 517.5 true true true 314 true 800731684020500 true false true
+FAST_BACK 1 1042.75 81.0 517.5 true true true 314 true 800731930030100 true false true
+FAST_BACK 2 1040.25 81.0 517.5 true true true 314 true 800731984158600 true false true
+FAST_BACK 3 13.75 81.0 5.5 true true true 314 true 800732025740800 true false true
+FAST_BACK 36 3.75 81.0 5.5 true true true 314 true 800733677331400 true false true
+HIGH 1 3.75 384.0 5.5 true true true 267 true 800735931784000 true false true
+HIGH 6 16.25 384.0 5.5 true true true 267 true 800736182795800 true false true
+HIGH 7 1042.75 384.0 517.5 true true true 267 true 800736251442700 true false true
+HIGH 36 1042.75 384.0 517.5 true true true 314 true 800737684519900 true false true
+COLD 1 -176.25 81.0 5.5 true false false 171 true 800748180112000 false false true
+COLD 175 -45.75 81.0 5.5 true false false 234 true 800756873023300 false false true
+COLD 176 -45.0 81.0 5.5 true false false 213 true 800756923621000 false false false
+COLD 195 -30.75 81.0 5.5 true false false 213 true 800757879491300 false false false
+COLD 196 -30.0 81.0 5.5 true true true 249 true 800757930879100 false false false
+COLD 223 -9.75 81.0 5.5 true true true 280 true 800759293523800 false false false
+COLD 224 -9.0 81.0 5.5 true true true 280 true 800759326986700 true false false
+COLD 257 15.75 81.0 5.5 true true true 299 true 800760989015900 true false false
+COLD 258 1040.5 81.0 517.5 true true true 299 true 800761034348900 true false false
+COLD 262 1042.75 81.0 517.5 true true true 346 true 800761230471100 true false false
+COLD 290 1042.75 81.0 517.5 true true true 330 true 800762624531700 true false false
+RETURN 1 1042.75 81.0 517.5 true true true 330 true 800762687211000 true false false
+RETURN 4 1040.5 81.0 517.5 true true true 330 true 800762837650600 true false false
+RETURN 5 15.75 81.0 5.5 true true true 330 true 800762887651000 true false false
+RETURN 36 12.75 81.0 5.5 true true true 314 true 800764428387800 true false false
+COLD_FAST 1 -176.25 81.0 5.5 true false false 171 true 800774932698900 false false true
+COLD_FAST 63 -21.25 81.0 5.5 true false false 339 true 800778037749900 false false true
+COLD_FAST 64 -18.75 81.0 5.5 true true true 384 true 800778082659700 false false true
+COLD_FAST 66 -13.75 81.0 5.5 true true true 403 true 800778182957500 false false true
+COLD_FAST 67 -11.25 81.0 5.5 true true true 403 true 800778233132100 true false true
+COLD_FAST 77 13.75 81.0 5.5 true true true 407 true 800778725290400 true false true
+COLD_FAST 78 1040.25 81.0 517.5 true true true 454 true 800778789219000 true false true
+COLD_FAST 90 1042.75 81.0 517.5 true true true 467 true 800779384409500 true false true
+COLD_FAST 95 1042.75 81.0 517.5 true true true 467 true 800779635086700 true false true
+COLD_FAST 96 1042.75 81.0 517.5 true true true 425 true 800779686124400 true false false
+COLD_FAST 110 1042.75 81.0 517.5 true true true 383 true 800780375927800 true false false
+DELAY 1 -48.25 81.0 5.5 true false false 171 false 800790424847900 false false false
+DELAY 85 12.0 81.0 5.5 true false false 171 false 800794627898300 false false false
+DELAY 95 12.0 81.0 5.5 true false false 171 false 800795123967900 false false false
+DELAY 109 12.0 81.0 5.5 true false false 171 false 800795824993100 false false false
+DELAY 110 12.0 81.0 5.5 true false false 171 false 800795872982500 false false false
+DELAY 111 12.0 81.0 5.5 true false false 171 true 800795923748100 false false false
+DELAY 112 12.0 81.0 5.5 true true true 283 true 800795973715500 false false false
+DELAY 113 12.0 81.0 5.5 true true true 283 true 800796024215500 false false false
+DELAY 114 12.0 81.0 5.5 true true true 283 true 800796075702500 true false false
+DELAY 120 12.0 81.0 5.5 true true true 283 true 800796378960000 true false false
+DELAY 170 12.0 81.0 5.5 true true true 267 true 800798885025800 true false false
+RECOVER 1 12.0 81.0 5.5 true true true 267 true 800799184290800 true false false
+RECOVER 6 15.75 81.0 5.5 true true true 267 true 800799430161000 true false false
+RECOVER 7 1040.5 81.0 517.5 true true true 267 true 800799475074300 true false false
+RECOVER 36 1042.0 81.0 517.5 true true true 314 true 800800934268300 true false false
+ENTITY_DELAY 1 -176.25 81.0 5.5 true false false 171 true 800811176474700 false false false
+ENTITY_DELAY 53 -46.25 81.0 5.5 true false false 318 true 800813780203900 false false false
+ENTITY_DELAY 54 -43.75 81.0 5.5 true true true 369 true 800813831822000 false false false
+ENTITY_DELAY 59 -31.25 81.0 5.5 true true true 369 true 800814082112300 false false false
+ENTITY_DELAY 60 -28.75 81.0 5.5 true true true 369 true 800814132114200 false true false
+ENTITY_DELAY 85 12.0 81.0 5.5 true true true 441 true 800815375497400 false true false
+ENTITY_DELAY 95 12.0 81.0 5.5 true true true 399 true 800815873249300 false true false
+ENTITY_DELAY 109 12.0 81.0 5.5 true true true 357 true 800816587626900 false true false
+ENTITY_DELAY 110 12.0 81.0 5.5 true true true 357 true 800816631375500 false true false
+ENTITY_DELAY 111 12.0 81.0 5.5 true true true 357 true 800816681568400 false false true
+ENTITY_DELAY 112 12.0 81.0 5.5 true true true 315 true 800816731711400 true false true
+ENTITY_DELAY 113 12.0 81.0 5.5 true true true 315 true 800816781842300 true false true
+ENTITY_DELAY 114 12.0 81.0 5.5 true true true 315 true 800816831838600 true false true
+ENTITY_DELAY 120 12.0 81.0 5.5 true true true 315 true 800817134183300 true false true
+ENTITY_DELAY 150 12.0 81.0 5.5 true true true 267 true 800818623261200 true false true
+ENTITY_RECOVER 1 12.0 81.0 5.5 true true true 267 true 800818685413500 true false true
+ENTITY_RECOVER 6 15.75 81.0 5.5 true true true 267 true 800818934296000 true false true
+ENTITY_RECOVER 7 1040.5 81.0 517.5 true true true 267 true 800818984237000 true false true
+ENTITY_RECOVER 36 1042.0 81.0 517.5 true true true 314 true 800820427475200 true false true
+LEAVE 1 -5000.25 81.0 5.5 true true true 314 true 800820782830800 true false true
+LEAVE 2 -5000.25 81.0 5.5 true true true 314 true 800820827575100 false false true
+LEAVE 3 -5000.25 81.0 5.5 true true true 314 true 800820877649800 false false false
+LEAVE 10 -5000.25 81.0 5.5 true true true 435 true 800821230777500 false false false
+LEAVE 11 -5000.25 81.0 5.5 true true true 435 true 800821281143200 false false true
+LEAVE 62 -5000.25 81.0 5.5 true true true 388 true 800823833907800 false false true
+LEAVE 63 -5000.25 81.0 5.5 true false false 121 true 800823884624600 false false true
+LEAVE 200 -5000.25 81.0 5.5 true false false 121 true 800830728972900 false false true
+
+[flight/server/loading.txt: endpoints, transitions, holds, crossings]
+step tick x y z flying DFull DWatched playerChunks trackedChunks chunkHolders avgTickNs ADReady
+FAST 1 6.25 81.0 5.5 true true true 267 314 4734 5758723 true
+FAST 5 13.75 81.0 5.5 true true true 267 314 4734 4865543 true
+FAST 6 1042.75 81.0 517.5 true true true 267 314 4734 4631377 true
+FAST 40 1042.75 81.0 517.5 true true true 267 314 4734 2182224 true
+FAST_BACK 1 1040.25 81.0 517.5 true true true 267 314 4734 2187560 true
+FAST_BACK 2 13.75 81.0 5.5 true true true 267 314 4734 2181406 true
+FAST_BACK 40 3.75 81.0 5.5 true true true 267 314 4734 1991094 true
+HIGH 1 6.25 384.0 5.5 true true true 267 314 4734 2100586 true
+HIGH 5 13.75 384.0 5.5 true true true 267 314 4734 2100831 true
+HIGH 6 1042.75 384.0 517.5 true true true 267 314 4734 2099119 true
+HIGH 40 1042.75 384.0 517.5 true true true 267 314 4734 2035496 true
+COLD 1 -175.5 81.0 5.5 true false false 171 171 3523 1432617 false
+COLD 181 -40.5 81.0 5.5 true false false 171 350 4083 1563871 false
+COLD 182 -39.75 81.0 5.5 true true false 171 350 4182 1573205 false
+COLD 194 -30.75 81.0 5.5 true true false 195 380 4182 1598497 false
+COLD 195 -30.0 81.0 5.5 true true true 195 380 4378 1605832 false
+COLD 222 -9.75 81.0 5.5 true true true 227 418 4582 1725659 false
+COLD 223 -9.0 81.0 5.5 true true true 227 418 4582 1728361 true
+COLD 257 15.75 81.0 5.5 true true true 267 459 4794 2009245 true
+COLD 258 1041.25 81.0 517.5 true true true 267 459 4794 2011053 true
+COLD 259 1042.0 81.0 517.5 true true true 267 506 4794 2012557 true
+COLD 290 1042.75 81.0 517.5 true true true 267 501 5829 2508338 true
+RETURN 1 1042.0 81.0 517.5 true true true 267 501 5829 2508160 true
+RETURN 4 1040.5 81.0 517.5 true true true 267 501 5829 2527626 true
+RETURN 5 15.0 81.0 5.5 true true true 267 501 5829 2525959 true
+RETURN 40 12.75 81.0 5.5 true true true 267 485 5829 2506654 true
+COLD_FAST 1 -173.75 81.0 5.5 true false false 171 171 3523 1371001 false
+COLD_FAST 62 -21.25 81.0 5.5 true false false 198 403 4083 1546058 false
+COLD_FAST 63 -18.75 81.0 5.5 true true true 198 403 4407 1577430 false
+COLD_FAST 65 -13.75 81.0 5.5 true true true 198 403 4407 1576899 false
+COLD_FAST 66 -11.25 81.0 5.5 true true true 198 403 4407 1578473 true
+COLD_FAST 77 13.75 81.0 5.5 true true true 267 504 4794 1680838 true
+COLD_FAST 78 1042.75 81.0 517.5 true true true 267 504 4794 1765935 true
+COLD_FAST 88 1042.75 81.0 517.5 true true true 267 551 4794 1864213 true
+COLD_FAST 110 1042.75 81.0 517.5 true true true 267 521 5829 2352481 true
+DELAY 1 -47.5 81.0 5.5 true false false 171 309 4083 1539924 false
+DELAY 12 -39.25 81.0 5.5 true false false 171 330 4083 1568381 false
+DELAY 13 -38.5 81.0 5.5 true true false 171 330 4182 1573252 false
+DELAY 25 -29.5 81.0 5.5 true true false 195 370 4182 1578691 false
+DELAY 26 -28.75 81.0 5.5 true true true 195 370 4378 1587418 false
+DELAY 85 12.0 81.0 5.5 true true true 267 459 4794 1743720 false
+DELAY 95 12.0 81.0 5.5 true true true 267 459 4794 1768684 false
+DELAY 109 12.0 81.0 5.5 true true true 267 459 4794 1807343 false
+DELAY 110 12.0 81.0 5.5 true true true 267 454 4794 1810051 false
+DELAY 111 12.0 81.0 5.5 true true true 267 454 4794 1810848 false
+DELAY 112 12.0 81.0 5.5 true true true 267 454 4794 1809286 false
+DELAY 113 12.0 81.0 5.5 true true true 267 454 4794 1805651 true
+DELAY 114 12.0 81.0 5.5 true true true 267 454 4794 1794582 true
+DELAY 120 12.0 81.0 5.5 true true true 267 454 4794 1795637 true
+DELAY 175 12.0 81.0 5.5 true true true 267 438 4794 1709810 true
+RECOVER 1 12.75 81.0 5.5 true true true 267 438 4794 1710214 true
+RECOVER 6 15.75 81.0 5.5 true true true 267 438 4794 1690171 true
+RECOVER 7 1041.25 81.0 517.5 true true true 267 438 4794 1690077 true
+RECOVER 40 1042.0 81.0 517.5 true true true 267 485 5829 1909630 true
+ENTITY_DELAY 1 -173.75 81.0 5.5 true true false 171 438 5451 1734593 false
+ENTITY_DELAY 52 -46.25 81.0 5.5 true true false 180 530 5668 1941048 false
+ENTITY_DELAY 53 -43.75 81.0 5.5 true true true 180 530 5730 1955832 false
+ENTITY_DELAY 85 12.0 81.0 5.5 true true true 267 446 5532 3202693 false
+ENTITY_DELAY 95 12.0 81.0 5.5 true true true 267 446 5334 3647941 false
+ENTITY_DELAY 109 12.0 81.0 5.5 true true true 267 404 5136 4074275 false
+ENTITY_DELAY 110 12.0 81.0 5.5 true true true 267 404 5136 4077959 false
+ENTITY_DELAY 111 12.0 81.0 5.5 true true true 267 362 5136 4078278 true
+ENTITY_DELAY 112 12.0 81.0 5.5 true true true 267 362 5136 4476876 true
+ENTITY_DELAY 113 12.0 81.0 5.5 true true true 267 362 4938 4464531 true
+ENTITY_DELAY 114 12.0 81.0 5.5 true true true 267 362 4938 4449188 true
+ENTITY_DELAY 120 12.0 81.0 5.5 true true true 267 362 4938 4398999 true
+ENTITY_DELAY 150 12.0 81.0 5.5 true true true 267 314 4734 4611607 true
+ENTITY_RECOVER 1 12.75 81.0 5.5 true true true 267 314 4734 4609175 true
+ENTITY_RECOVER 6 15.75 81.0 5.5 true true true 267 314 4734 4592586 true
+ENTITY_RECOVER 7 1041.25 81.0 517.5 true true true 267 314 4734 4583076 true
+ENTITY_RECOVER 40 1042.0 81.0 517.5 true true true 267 314 4734 2851507 true
+LEAVE 1 -5000.25 81.0 5.5 true true true 267 314 5263 2855130 false
+LEAVE 63 -5000.25 81.0 5.5 true true true 121 388 5068 3422395 false
+LEAVE 64 -5000.25 81.0 5.5 true true false 121 121 5068 3429392 false
+LEAVE 65 -5000.25 81.0 5.5 true false false 121 121 5068 4075388 false
+LEAVE 205 -5000.25 81.0 5.5 true false false 121 121 2210 943425 false
+
+[flight/beta/observations.txt: peer samples]
+FAST_START (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST-0 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST-1 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST-2 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(4.06665821870168, 81.0, 5.5)
+FAST-3 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(4.533324887355168, 81.0, 5.5)
+FAST-4 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(4.983324905236562, 81.0, 5.5)
+FAST-5 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(5.649980306625365, 81.0, 5.5)
+FAST-6 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(6.8166470196512, 81.0, 5.5)
+FAST-7 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(7.827758093674977, 81.0, 5.5)
+FAST-8 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(8.916646987199783, 81.0, 5.5)
+FAST-9 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(9.809244297168872, 81.0, 5.5)
+FAST-10 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(10.668503531703243, 81.0, 5.5)
+FAST-11 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(11.438873785513419, 81.0, 5.5)
+FAST-12 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(12.268503418675175, 81.0, 5.5)
+FAST-13 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(13.391953118053484, 81.0, 5.5)
+FAST-14 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(14.55861970230385, 81.0, 5.5)
+FAST-15 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(15.984545684890982, 81.0, 5.5)
+FAST-16 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1041.1512123979169, 81.0, 517.5)
+FAST-17 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.5339284163933, 81.0, 517.5)
+FAST-18 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST-19 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST-20 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST_BACK-0 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST_BACK-1 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.75, 81.0, 517.5)
+FAST_BACK-2 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1042.350008527438, 81.0, 517.5)
+FAST_BACK-3 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1041.600008547306, 81.0, 517.5)
+FAST_BACK-4 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1041.0833418766658, 81.0, 517.5)
+FAST_BACK-5 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(1039.9944644901489, 81.0, 517.5)
+FAST_BACK-6 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(14.827797777122944, 81.0, 5.5)
+FAST_BACK-7 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(13.661131064097102, 81.0, 5.5)
+FAST_BACK-8 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(12.50002384185792, 81.0, 5.5)
+FAST_BACK-9 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(11.064838645634836, 81.0, 5.5)
+FAST_BACK-10 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(9.814838457990582, 81.0, 5.5)
+FAST_BACK-11 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(8.500633798999557, 81.0, 5.5)
+FAST_BACK-12 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(7.601868363074319, 81.0, 5.5)
+FAST_BACK-13 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(6.735201661969412, 81.0, 5.5)
+FAST_BACK-14 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(5.804337491223844, 81.0, 5.5)
+FAST_BACK-15 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(4.937670790118937, 81.0, 5.5)
+FAST_BACK-16 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(4.006806619373369, 81.0, 5.5)
+FAST_BACK-17 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST_BACK-18 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST_BACK-19 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+FAST_BACK (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=- peer=6@(3.75, 81.0, 5.5)
+HIGH_START (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(3.75, 384.0, 5.5)
+HIGH-0 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(3.75, 384.0, 5.5)
+HIGH-1 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(3.75, 384.0, 5.5)
+HIGH-2 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(4.2666590213775635, 384.0, 5.5)
+HIGH-3 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(4.783325692017873, 384.0, 5.5)
+HIGH-4 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(5.316659013430277, 384.0, 5.5)
+HIGH-5 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(6.3499821888075925, 384.0, 5.5)
+HIGH-6 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(7.594426605436537, 384.0, 5.5)
+HIGH-7 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(8.761093318462372, 384.0, 5.5)
+HIGH-8 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(9.868504912764937, 384.0, 5.5)
+HIGH-9 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(10.875912419071904, 384.0, 5.5)
+HIGH-10 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(11.85369023570308, 384.0, 5.5)
+HIGH-11 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(13.003066660445414, 384.0, 5.5)
+HIGH-12 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(15.120350652270847, 384.0, 5.5)
+HIGH-13 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=- peer=6@(16.41664700007733, 384.0, 5.5)
+HIGH-14 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1041.6265236772138, 384.0, 517.5)
+HIGH-15 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1042.75, 384.0, 517.5)
+HIGH-16 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1042.75, 384.0, 517.5)
+HIGH-17 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1042.75, 384.0, 517.5)
+HIGH-18 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1042.75, 384.0, 517.5)
+HIGH (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=- peer=6@(1042.75, 384.0, 517.5)

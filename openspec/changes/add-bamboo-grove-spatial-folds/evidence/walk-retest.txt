@@ -1,0 +1,104 @@
+[solo]
+ORIGINAL A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+LINKED A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+STRAFE A=(15.0, 80.0, 7.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+PLACE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:torch} loaded=3699
+REMOVE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+VISIBLE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=3699
+PUSH A=(15.69999998807916, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=3699
+BREAK A=(15.69999998807916, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+HIDDEN A=(15.0, 80.0, 5.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+TRY_HIDDEN A=(15.0, 80.0, 5.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+PASS_HIDDEN A=(1041.0000000000002, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4765
+AD_START A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4765
+AD_HALF A=(15.920000000000002, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+AD_THROUGH A=(1040.8400000000001, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+AD_BACK A=(15.000000000000071, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+CB_START A=(1039.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4660
+CB_HALF A=(1039.92, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3699
+CB_THROUGH A=(16.84000000000007, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+CB_BACK A=(1039.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+
+[server]
+ORIGINAL A=(15.0, 80.0, 5.5) B=(17.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=3804
+LINKED A=(15.0, 80.0, 5.5) B=(1041.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4765
+STRAFE A=(15.0, 80.0, 7.5) B=(1041.0, 80.0, 519.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+PLACE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:torch} loaded=4734
+REMOVE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+VISIBLE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=4734
+PUSH A=(15.69999998807916, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=4734
+BREAK A=(15.69999998807916, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+HIDDEN A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+TRY_HIDDEN A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+PASS_HIDDEN A=(1041.0000000000002, 80.0, 517.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+AD_START A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+AD_HALF A=(15.920000000000002, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+AD_THROUGH A=(1040.8400000000001, 80.0, 517.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+AD_BACK A=(15.000000000000071, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+CB_START A=(1039.0, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4796
+CB_HALF A=(1039.92, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+CB_THROUGH A=(16.84000000000008, 80.0, 5.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+CB_BACK A=(1039.0, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=4734
+
+[solo/client]
+ORIGINAL (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+LINKED (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+STRAFE (15.0, 80.0, 7.5) camera=(15.0, 81.61999988555908, 7.5) local=MISS remote=1042, 81, 519/west
+PLACE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=1041, 80, 517/west
+REMOVE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=1042, 79, 517/up
+VISIBLE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=1040, 81, 517/west
+PUSH (15.69999998807916, 80.0, 5.5) camera=(15.69999998807916, 81.61999988555908, 5.5) local=MISS remote=1040, 81, 517/west
+BREAK (15.69999998807916, 80.0, 5.5) camera=(15.69999998807916, 81.61999988555908, 5.5) local=MISS remote=MISS
+HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+TRY_HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+PASS_HIDDEN (1041.0000000000002, 80.0, 517.5) camera=(1041.0000000000002, 81.61999988555908, 517.5) local=MISS remote=-
+AD_START (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_HALF (15.920000000000002, 80.0, 5.5) camera=(15.920000000000002, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_THROUGH (1040.8400000000001, 80.0, 517.5) camera=(1040.8400000000001, 81.61999988555908, 517.5) local=MISS remote=-
+AD_BACK (15.000000000000071, 80.0, 5.5) camera=(15.000000000000071, 81.61999988555908, 5.5) local=MISS remote=MISS
+CB_START (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_HALF (1039.92, 80.0, 517.5) camera=(1039.92, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_THROUGH (16.84000000000007, 80.0, 5.5) camera=(16.84000000000007, 81.61999988555908, 5.5) local=MISS remote=-
+CB_BACK (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+
+[alpha]
+ORIGINAL (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+LINKED (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+STRAFE (15.0, 80.0, 7.5) camera=(15.0, 81.61999988555908, 7.5) local=MISS remote=1042, 81, 519/west
+PLACE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+REMOVE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+VISIBLE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=1040, 81, 517/west
+PUSH (15.69999998807916, 80.0, 5.5) camera=(15.69999998807916, 81.61999988555908, 5.5) local=MISS remote=1040, 81, 517/west
+BREAK (15.69999998807916, 80.0, 5.5) camera=(15.69999998807916, 81.61999988555908, 5.5) local=MISS remote=MISS
+HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+TRY_HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+PASS_HIDDEN (1041.0000000000002, 80.0, 517.5) camera=(1041.0000000000002, 81.61999988555908, 517.5) local=ENTITY remote=-
+AD_START (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_HALF (15.920000000000002, 80.0, 5.5) camera=(15.920000000000002, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_THROUGH (1040.8400000000001, 80.0, 517.5) camera=(1040.8400000000001, 81.61999988555908, 517.5) local=ENTITY remote=-
+AD_BACK (15.000000000000071, 80.0, 5.5) camera=(15.000000000000071, 81.61999988555908, 5.5) local=MISS remote=MISS
+CB_START (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_HALF (1039.92, 80.0, 517.5) camera=(1039.92, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_THROUGH (16.84000000000008, 80.0, 5.5) camera=(16.84000000000008, 81.61999988555908, 5.5) local=ENTITY remote=-
+CB_BACK (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+
+[beta]
+ORIGINAL (17.0, 80.0, 5.5) camera=(17.0, 81.61999988555908, 5.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+LINKED (1041.0, 80.0, 517.5) camera=(1041.0, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+STRAFE (1041.0, 80.0, 519.5) camera=(1041.0, 81.61999988555908, 519.5) local=MISS remote=13, 81, 7/east peer=6@(15.0, 80.0, 7.5)
+PLACE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1041, 80, 517/east remote=- peer=6@(15.0, 80.0, 5.5)
+REMOVE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 79, 517/up remote=- peer=6@(15.0, 80.0, 5.5)
+VISIBLE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 81, 517/east remote=- peer=6@(15.0, 80.0, 5.5)
+PUSH (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 81, 517/east remote=- peer=6@(15.699951171875, 80.0, 5.5)
+BREAK (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.699951171875, 80.0, 5.5)
+HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+TRY_HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+PASS_HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1041.0, 80.0, 517.5)
+AD_START (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+AD_HALF (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.919921875, 80.0, 5.5)
+AD_THROUGH (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=ENTITY remote=- peer=6@(1040.840087890625, 80.0, 517.5)
+AD_BACK (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=6@(15.0, 80.0, 5.5)
+CB_START (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=6@(1039.0, 80.0, 517.5)
+CB_HALF (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=6@(1039.919921875, 80.0, 517.5)
+CB_THROUGH (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=ENTITY remote=- peer=6@(16.840087890625, 80.0, 5.5)
+CB_BACK (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=6@(1039.0, 80.0, 517.5)

@@ -1,5 +1,27 @@
 # 幻想建筑块制作与预览
 
+## 离线多视角走查
+
+在仓库根目录执行 `uv run tools/preview_landmark.py tree`。先读 `build/landmark-previews/tree/sheet.png`，再打开同目录的单张原图。巨树默认输出 4 个外观角度、俯视、3 个剖面，以及从入口到树冠的 8 张第一人称视图。站点按 `forest_landmarks/layout.json` 的引用及偏移拼合 NBT，叠加 `.local.bin` 里的 GLC3 原始配色。换成 `alice`、`marisa` 或独立结构文件可查看其他建筑。
+
+```powershell
+# 看断桥附近两层方块；裁剪可以在三轴叠加，首尾坐标都保留
+uv run tools/preview_landmark.py tree --slice y 26 27 --slice x -21 14 --slice z -4 1
+# 沿南侧看向北半棵树；方位角从正南向东转，仰角 90 度为俯视
+uv run tools/preview_landmark.py tree --slice z -60 0 --angle 15 12
+# 在桥上用玩家眼高看对岸，FOV 为垂直视场角
+uv run tools/preview_landmark.py tree --eye -6.5 28.62 -0.5 --look 2.5 26.2 -1 --fov 70
+# 固定机位复查。给两个版本分别指定 --out，保留对比图
+uv run tools/preview_landmark.py tree --view entrance --view bridge --view dials --out build/before
+uv run tools/preview_landmark.py tree --cameras build/before/views.json --out build/after
+# 独立 NBT 从模板最小角起算，自动寻找同名 .local.bin，也可以用 --colors 指定
+uv run tools/preview_landmark.py src/main/resources/data/gensokyou/structure/hv_machiya_v01.nbt
+```
+
+自选视图默认写入对应站点的 `detail/`，每次都保存 `views.json`，多张时拼出 `sheet.png`。在 [tree-views.json](../design/magic-forest/tree-views.json) 中可编辑站点机位。坐标以站点地坪中心为原点，+X 向东、+Y 向上、+Z 向南。站在方块 `(x,y,z)` 顶面中心时，眼睛位于 `(x+0.5,y+2.62,z+0.5)`。正交视图按裁剪后有方块的范围自动取景。粗看可用 `--size 640 480 --aa 1`。
+
+首次 `uv run` 准备 Python 依赖，之后可用 `uv run --offline`。也可在装有 nbtlib、NumPy、Numba 和 Pillow 的 Python 环境直接运行脚本。原版贴图取自本地开发资源 jar（见下方 `createMinecraftArtifacts`）；缺少模型或贴图时查看终端的 `Proxy cubes` 和 `Untextured`。预览采用简化光照、水面和透明度、常见方块的盒形模型，适合审查体量、视线和遮挡。地形融合、动态机关和实际通行在游戏内验收。
+
 ## 在游戏里看样件
 
 在仓库根目录启动开发客户端，进入启用了命令的测试世界。专服玩家需要拥有管理员权限。

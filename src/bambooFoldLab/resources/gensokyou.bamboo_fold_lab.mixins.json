@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.bitsson.gensokyou.testkit.bamboo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FoldCollisionMixin", "FoldReachMixin", "FoldPrefetchMixin", "FoldServerMoveMixin", "FoldServerTeleportMixin"],
+  "client": ["FoldPickMixin", "FoldRemotePlayerMixin", "FoldLocalMoveMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

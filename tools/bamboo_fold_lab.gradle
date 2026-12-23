@@ -1,0 +1,69 @@
+// Opt-in only: see add-bamboo-grove-spatial-folds/design.md section 4 for the pinned Modrinth files.
+def lab = file('build/bamboo-fold-lab')
+def portals = new File(lab, 'mods/immersive_portals-6.0.7-all.jar')
+def cloth = new File(lab, 'mods/cloth-config-15.0.140-neoforge.jar')
+for (jarFile in [portals, cloth]) {
+    if (!jarFile.isFile()) throw new GradleException("Missing bamboo lab candidate: $jarFile")
+}
+sourceSets.main.java.srcDir 'src/bambooFoldLab/java'
+sourceSets.main.resources.srcDir 'src/bambooFoldLab/resources'
+tasks.named('processResources') {
+    inputs.property 'bambooFoldLabMixins', true
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line ->
+            line == 'config="gensokyou.mixins.json"' ? line + '\n[[mixins]]\nconfig="gensokyou.bamboo_fold_lab.mixins.json"' : line
+        }
+    }
+}
+dependencies {
+    compileOnly files(portals)
+    localRuntime files(portals, cloth)
+}
+
+def flight = providers.gradleProperty('bambooFoldLab').get() == 'flight'
+['fixture', 'solo', 'server', 'alpha', 'beta'].each { role ->
+    def flightRun = flight && role in ['server', 'alpha', 'beta']
+    def dir = new File(lab, flightRun ? "flight/$role" : role)
+    def dedicated = role in ['fixture', 'server']
+    neoForge.runs.create("bambooFold${role.capitalize()}") {
+        if (dedicated) {
+            server()
+            programArguments.addAll '--nogui', role == 'fixture' ? '--port=0' : '--port=25582'
+        } else {
+            client()
+            programArguments.addAll '--username', role == 'beta' ? 'FoldB' : 'FoldA', '--width', '960', '--height', '540'
+        }
+        gameDirectory = dir
+        systemProperty 'gensokyou.bambooFoldLab', role
+        systemProperty 'gensokyou.bambooFoldFlight', flightRun.toString()
+        jvmArguments.addAll '-Xms128M', '-Xmx1500M', '-XX:ActiveProcessorCount=4'
+    }
+    tasks.named("runBambooFold${role.capitalize()}").configure {
+        def report = new File(dir, role == 'fixture' ? 'geometry.txt' : 'observations.txt')
+        doFirst {
+            dir.mkdirs()
+            if (report.exists() && !report.delete()) throw new GradleException("Cannot clear $report")
+            if (dedicated) new File(dir, 'server.properties').setText("""server-ip=127.0.0.1
+online-mode=false
+enforce-secure-profile=false
+gamemode=creative
+allow-flight=true
+spawn-protection=0
+difficulty=peaceful
+level-name=fold-${UUID.randomUUID()}
+level-type=minecraft:flat
+generator-settings={"layers":[{"block":"minecraft:bedrock","height":1}],"biome":"minecraft:plains"}
+level-seed=424242
+generate-structures=false
+view-distance=5
+simulation-distance=3
+""", 'UTF-8')
+        }
+        doLast {
+            def text = report.isFile() ? report.getText('UTF-8') : ''
+            if (!(role == 'fixture' ? text.startsWith('PASS ') : text.endsWith('DONE\n'))) {
+                throw new GradleException("Four-chunk lab incomplete; see $dir/logs/latest.log")
+            }
+        }
+    }
+}

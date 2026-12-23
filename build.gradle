@@ -581,6 +581,11 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 }
 
+// Keep the candidate portal API and the disposable four-chunk lab out of normal builds.
+if (providers.gradleProperty('bambooFoldLab').isPresent()) {
+    apply from: 'tools/bamboo_fold_lab.gradle'
+}
+
 // This block of code expands all declared replace properties in the specified resource targets.
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
