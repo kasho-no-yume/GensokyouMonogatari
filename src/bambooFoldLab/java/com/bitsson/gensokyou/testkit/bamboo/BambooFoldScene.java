@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.testkit.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.GameRules;
@@ -42,6 +43,11 @@ public final class BambooFoldScene {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
             level.setDayTime(6000);
+            if (BambooFoldWalk.GROVE) {
+                BambooGroveRun.prepare(server);
+                BambooFoldWalk.begin();
+                return;
+            }
             build(level, AB, Blocks.RED_CONCRETE, Blocks.BLUE_CONCRETE);
             build(level, CD, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE);
             connect(level, AB, CD); // A east -> D west, D west -> A east

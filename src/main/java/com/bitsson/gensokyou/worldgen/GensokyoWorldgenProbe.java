@@ -5,6 +5,8 @@ import com.bitsson.gensokyou.command.DimensionDebugTeleport;
 import com.bitsson.gensokyou.registry.ModBlocks;
 import com.bitsson.gensokyou.registry.ModEntityTypes;
 import com.bitsson.gensokyou.ritual.behavior.BarrierBreakBehavior;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooSites;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooProbe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -70,7 +72,7 @@ public final class GensokyoWorldgenProbe {
                 if (!actual.equals(expected)) {
                     throw new AssertionError(region + " biome mismatch at " + x + "," + z + ": " + actual.location());
                 }
-                int height = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+                int height = terrainTop(level, x, z) + 1;
                 if (height <= GensokyoLayout.SEA_LEVEL + 1) {
                     throw new AssertionError(region + " landmark is not dry land (height=" + height + ")");
                 }
@@ -109,11 +111,11 @@ public final class GensokyoWorldgenProbe {
             if (!level.getBlockState(mountainTop).is(ModBlocks.GENSOKYO_GRASS_BLOCK.get())) {
                 throw new AssertionError("Moriya high ground is not grass-covered at " + mountainTop);
             }
-            verifyMineralsAndBamboo(level);
+            BambooProbe.verify(level, layout);
+            verifyMineralsAndBamboo(level, layout);
             verifyStarcrownGrove(level);
             MagicForestEcologyProbe.verify(level);
             verifyProportions(level, layout);
-            verifyNaturalMaterials(level);
             verifyBiomeTransitions(level, layout);
             verifyRoutes(level);
             BlockPos shaft = new BlockPos(-1600, 120, 2050);
@@ -122,6 +124,7 @@ public final class GensokyoWorldgenProbe {
                 throw new AssertionError("Chireiden rift entrance shaft is blocked at " + shaft);
             }
             verifyTwinPortalSingleton(server.overworld());
+            verifyNaturalMaterials(level);
 
             Path exportDirectory = server.getWorldPath(LevelResource.ROOT).resolve("gensokyo-layout-exports");
             Files.createDirectories(exportDirectory);
@@ -152,25 +155,30 @@ public final class GensokyoWorldgenProbe {
         System.out.println("GENSOKYO_SHORE_PROBE PASS water=" + water + " dry=" + dry);
     }
 
-    private static void verifyMineralsAndBamboo(ServerLevel level) {
+    private static void verifyMineralsAndBamboo(ServerLevel level, GensokyoLayout layout) {
         var region = GensokyoLayout.Region.BAMBOO;
         int startX = (region.anchorX() >> 4) << 4;
         int startZ = (region.anchorZ() >> 4) << 4;
-        int iron = 0;
-        int cinnabar = 0;
+        int iron = countBlocks(level, startX, startZ, ModBlocks.SPIRIT_IRON_ORE.get(), -48, 56);
+        int cinnabar = countBlocks(level, startX, startZ, ModBlocks.CINNABAR.get(), -48, 56);
+        if (!layout.foldedBamboo()) throw new AssertionError("Use a fresh world for the folded bamboo probe");
+
+        // Keep the ore control at the anchor. The fixed natural stand is 16 chunks east of it.
+        startX += 256;
+        if (layout.bambooZone(startX >> 4, startZ >> 4) != GensokyoLayout.BambooZone.INTERIOR)
+            throw new AssertionError("Bamboo sample is outside the interior");
+        level.getChunk(startX >> 4, startZ >> 4);
         int tallBamboo = 0;
         var pos = new BlockPos.MutableBlockPos();
         for (int x = startX; x < startX + 16; x++) {
             for (int z = startZ; z < startZ + 16; z++) {
-                for (int y = -48; y <= 56; y++) {
-                    var state = level.getBlockState(pos.set(x, y, z));
-                    if (state.is(ModBlocks.SPIRIT_IRON_ORE.get())) iron++;
-                    if (state.is(ModBlocks.CINNABAR.get())) cinnabar++;
-                }
-                // Bamboo can contribute to the ocean-floor heightmap. Count down from its top.
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int floor = terrainTop(level, x, z) + 1;
+                var soil = level.getBlockState(pos.set(x, floor - 1, z));
+                if (floor != region.landmarkY() || !(soil.is(ModBlocks.FOREST_HUMUS.get())
+                        || soil.is(ModBlocks.GENSOKYO_GRASS_BLOCK.get()) || soil.is(ModBlocks.MOON_SAND.get())))
+                    throw new AssertionError("Bamboo natural floor " + pos + " " + soil);
                 int height = 0;
-                while (level.getBlockState(pos.set(x, top - height, z)).is(Blocks.BAMBOO)) {
+                while (level.getBlockState(pos.set(x, floor + height, z)).is(Blocks.BAMBOO)) {
                     height++;
                 }
                 if (height >= 16) tallBamboo++;
@@ -180,8 +188,24 @@ public final class GensokyoWorldgenProbe {
             throw new AssertionError("Sparse bamboo or missing ores: iron=" + iron
                     + " cinnabar=" + cinnabar + " tallBamboo=" + tallBamboo);
         }
-        System.out.println("GENSOKYO_RESOURCES_PROBE PASS iron=" + iron
-                + " cinnabar=" + cinnabar + " tallBamboo=" + tallBamboo);
+        int radius = BambooSites.CLEARANCE;
+        int clear = 0, apron = 0;
+        for (int dx = -radius - 16; dx <= radius + 16; dx++) for (int dz = -radius - 16; dz <= radius + 16; dz++) {
+            int d2 = dx * dx + dz * dz;
+            if (d2 > (radius + 16) * (radius + 16)) continue;
+            int x = region.anchorX() + dx, z = region.anchorZ() + dz;
+            level.getChunk(x >> 4, z >> 4);
+            int floor = terrainTop(level, x, z) + 1;
+            if (floor != region.landmarkY()) throw new AssertionError("Bamboo pad slope at " + x + "," + z);
+            boolean bamboo = level.getBlockState(pos.set(x, floor, z)).is(Blocks.BAMBOO);
+            if (d2 <= radius * radius) {
+                if (bamboo) throw new AssertionError("Bamboo in landmark clearance at " + pos);
+                clear++;
+            } else if (bamboo) apron++;
+        }
+        if (apron == 0) throw new AssertionError("Bamboo missing from natural buffer");
+        System.out.println("GENSOKYO_RESOURCES_PROBE PASS iron=" + iron + " cinnabar=" + cinnabar
+                + " tallBamboo=" + tallBamboo + " natural=" + startX + "," + startZ + " Y=80 clear=" + clear + " apron=" + apron);
     }
 
     private static void verifyStarcrownGrove(ServerLevel level) {
@@ -319,6 +343,13 @@ public final class GensokyoWorldgenProbe {
         }
         int checked = 0;
         for (GensokyoLayout.Region region : GensokyoLayout.Region.values()) {
+            // human-village-services reserves the entire village biome as a peaceful settlement.
+            if (region == GensokyoLayout.Region.HUMAN_VILLAGE) {
+                var village = level.getBiome(new BlockPos(region.anchorX(), 80, region.anchorZ())).value();
+                if (!village.getMobSettings().getMobs(MobCategory.MONSTER).unwrap().isEmpty())
+                    throw new AssertionError("Hostile spawn in Human Village");
+                continue;
+            }
             if (!hasFairySpawns(level, region.anchorX(), region.anchorZ())) {
                 throw new AssertionError("Fairy spawn check failed at " + region);
             }
@@ -327,7 +358,7 @@ public final class GensokyoWorldgenProbe {
         if (!hasFairySpawns(level, 1500, -1750) || !hasFairySpawns(level, GensokyoLayout.ISLAND_RADIUS + 256, 0)) {
             throw new AssertionError("Fairy spawn check failed in misty lake or sanzu river");
         }
-        System.out.println("GENSOKYO_FAIRY_SPAWN_PROBE PASS biomes=" + (checked + 2));
+        System.out.println("GENSOKYO_FAIRY_SPAWN_PROBE PASS biomes=" + (checked + 2) + " village=peaceful");
     }
 
     private static boolean hasFairySpawns(ServerLevel level, int x, int z) {
@@ -411,7 +442,7 @@ public final class GensokyoWorldgenProbe {
                         continue;
                     }
                     level.getChunk(x >> 4, z >> 4);
-                    int height = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+                    int height = terrainTop(level, x, z) + 1;
                     if (hasLast) {
                         int jump = Math.abs(height - lastHeight);
                         maxJump = Math.max(maxJump, jump);
@@ -565,7 +596,7 @@ public final class GensokyoWorldgenProbe {
             ImageIO.write(biomes, "png", directory.resolve("biomes-" + seed + ".png").toFile());
             ImageIO.write(heights, "png", directory.resolve("heights-" + seed + ".png").toFile());
             ImageIO.write(relief, "png", directory.resolve("relief-" + seed + ".png").toFile());
-            System.out.println("GENSOKYO_WORLDGEN_EXPORT PASS seed=" + seed + " size="
+            Gensokyou.LOGGER.info("GENSOKYO_WORLDGEN_EXPORT PASS seed=" + seed + " size="
                     + SAMPLES * CELL_PIXELS + "x" + SAMPLES * CELL_PIXELS + " samples=" + sample
                     + " floorHeightRange=" + minHeight + ".." + maxHeight
                     + " files=" + directory.resolve("biomes-" + seed + ".png")

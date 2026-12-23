@@ -35,6 +35,13 @@ public final class GensokyoIslandDensity implements DensityFunction.SimpleFuncti
         this.layout = GensokyoLayoutDensity.layoutOf(layoutField);
     }
 
+    public static boolean usesLayout(DensityFunction function, GensokyoLayout layout) {
+        while (function instanceof net.minecraft.world.level.levelgen.DensityFunctions.HolderHolder holder) {
+            function = holder.function().value();
+        }
+        return function instanceof GensokyoIslandDensity terrain && terrain.layout == layout;
+    }
+
     @Override
     public double compute(FunctionContext context) {
         if (layout.isChireidenRiftVoid(context.blockX(), context.blockY(), context.blockZ())) {

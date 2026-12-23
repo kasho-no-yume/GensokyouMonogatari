@@ -69,6 +69,8 @@ description='''
 #      The specified resource 'xxx.mixins.json' was invalid or could not be read
 [[mixins]]
 config="gensokyou.mixins.json"
+[[mixins]]
+config="gensokyou.bamboo.mixins.json"
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
@@ -123,6 +125,20 @@ config="gensokyou.mixins.json"
     modId="patchouli"
     type="required"
     versionRange="[1.21.1-93-NEOFORGE,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="imm_ptl"
+    type="required"
+    versionRange="[6.0.7]"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="cloth_config"
+    type="required"
+    versionRange="[15.0.140,16)"
     ordering="AFTER"
     side="BOTH"
 

@@ -1,6 +1,6 @@
-package com.bitsson.gensokyou.testkit.bamboo.mixin;
+package com.bitsson.gensokyou.bamboo.mixin;
 
-import com.bitsson.gensokyou.testkit.bamboo.FoldFace;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -23,6 +23,6 @@ abstract class FoldServerMoveMixin {
         if (!packet.hasPosition()) return;
         Vec3 to = new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0));
         FoldFace face = FoldFace.crossing(player.level(), player.position(), to);
-        if (face != null && face.distance(to) < 0) ci.cancel();
+        if (face != null) ci.cancel();
     }
 }

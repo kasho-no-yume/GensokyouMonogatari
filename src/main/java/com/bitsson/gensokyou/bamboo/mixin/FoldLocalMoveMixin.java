@@ -1,6 +1,6 @@
-package com.bitsson.gensokyou.testkit.bamboo.mixin;
+package com.bitsson.gensokyou.bamboo.mixin;
 
-import com.bitsson.gensokyou.testkit.bamboo.FoldClientGate;
+import com.bitsson.gensokyou.bamboo.FoldClientGate;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;

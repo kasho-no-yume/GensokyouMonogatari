@@ -1,6 +1,6 @@
-package com.bitsson.gensokyou.testkit.bamboo.mixin;
+package com.bitsson.gensokyou.bamboo.mixin;
 
-import com.bitsson.gensokyou.testkit.bamboo.FoldFace;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

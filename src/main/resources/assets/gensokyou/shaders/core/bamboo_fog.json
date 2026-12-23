@@ -1,0 +1,12 @@
+{
+  "vertex": "gensokyou:bamboo_fog",
+  "fragment": "gensokyou:bamboo_fog",
+  "samplers": [{"name":"Sampler0"}, {"name":"Sampler1"}],
+  "uniforms": [
+    {"name":"InverseView", "type":"matrix4x4", "count":16, "values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"Eye", "type":"float", "count":3, "values":[0,0,0]},
+    {"name":"Range", "type":"float", "count":1, "values":[128]},
+    {"name":"Cut", "type":"float", "count":4, "values":[0,0,0,0]},
+    {"name":"FogColor", "type":"float", "count":4, "values":[1,1,1,1]}
+  ]
+}

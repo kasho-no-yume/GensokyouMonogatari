@@ -5,7 +5,7 @@
 ## 技术信息
 
 - **平台**：Minecraft 1.21.1 · NeoForge 21.1 · Java 21（Gradle + ModDevGradle 2.0）
-- **依赖**：Patchouli（指导书框架，外部安装、不内嵌）、GeckoLib 为硬依赖；JEI 可选（仪式配方展示）
+- **依赖**：客户端和服务端安装 Patchouli、GeckoLib、[Immersive Portals NeoForge 6.0.7](https://modrinth.com/mod/immersive-portals-neoforge/version/HbBv6YVB) 和 [Cloth Config NeoForge 15.0.140](https://modrinth.com/mod/cloth-config/version/izKINKFg)；JEI 可选（仪式配方展示）
 - **构建**：
   ```powershell
   gradlew build        # 打包 jar

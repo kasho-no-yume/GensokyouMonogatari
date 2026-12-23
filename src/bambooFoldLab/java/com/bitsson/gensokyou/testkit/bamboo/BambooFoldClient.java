@@ -1,6 +1,8 @@
 package com.bitsson.gensokyou.testkit.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.bamboo.FoldClientGate;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import com.bitsson.gensokyou.testkit.bamboo.BambooFoldWalk.Shot;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -31,6 +33,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import qouteall.imm_ptl.core.block_manipulation.BlockManipulationClient;
 import qouteall.imm_ptl.core.miscellaneous.IPortalInitialScreen;
 import qouteall.imm_ptl.core.render.context_management.RenderStates;
+import qouteall.imm_ptl.core.portal.global_portals.GlobalPortalStorage;
+import qouteall.imm_ptl.core.ducks.IEWorldRenderer;
+import qouteall.imm_ptl.core.render.ImmPtlViewArea;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,6 +45,7 @@ import java.util.UUID;
 
 import static com.bitsson.gensokyou.testkit.bamboo.BambooFoldScene.ROLE;
 import static com.bitsson.gensokyou.testkit.bamboo.BambooFoldWalk.FLIGHT;
+import static com.bitsson.gensokyou.testkit.bamboo.BambooFoldWalk.GROVE;
 import static com.bitsson.gensokyou.testkit.bamboo.BambooFoldWalk.SHOTS;
 
 /** Rendered integrated or TCP observer. Records both the vanilla hit and IP's redirected hit. */
@@ -54,6 +60,8 @@ public final class BambooFoldClient {
     private static boolean launched, captured;
     private static int age, waiting, frameIndex;
     private static int lastCapturedTick;
+    private static long lastFrame;
+    private static final StringBuilder frames = new StringBuilder();
     private static RemotePlayer deferredPeer;
 
     private BambooFoldClient() {}
@@ -90,6 +98,20 @@ public final class BambooFoldClient {
             captured = false;
         }
         age++;
+        if (GROVE) {
+            if (!BETA) {
+                double speed = switch (shot) {
+                    case THROUGH, REPLAY, SOUTH_THROUGH -> age <= 8 ? 0.25 : 0;
+                    case BACK, REVERSE, SOUTH_BACK -> age <= 8 ? -0.25 : 0;
+                    case FLY, BELOW -> age <= 6 ? 2.5 : 0;
+                    case FLY_BACK -> age <= 6 ? -2.5 : 0;
+                    default -> 0;
+                };
+                boolean south = shot == Shot.SOUTH_THROUGH || shot == Shot.SOUTH_BACK;
+                mc.player.setDeltaMovement(south ? 0 : speed, mc.player.getDeltaMovement().y, south ? speed : 0);
+            }
+            return;
+        }
         if (FLIGHT) {
             if (!BETA) fly(mc);
             return;
@@ -161,6 +183,7 @@ public final class BambooFoldClient {
         if (!SOLO && (!Files.exists(SYNC.resolve("step.txt")) || !Files.readString(SYNC.resolve("step.txt")).equals("WAIT"))) return;
         Files.createDirectories(FRAMES);
         Files.deleteIfExists(REPORT);
+        if (GROVE) Files.writeString(Path.of("frame-times.csv"), "step,tick,ns,chunks,received\n");
         if (FLIGHT && !BETA) {
             Files.writeString(Path.of("loading.txt"), "step tick x y z flying C D clientChunks reading nanoTime ADReady deferred peer\n");
         }
@@ -189,8 +212,16 @@ public final class BambooFoldClient {
         if (shot == null || captured) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+        if (GROVE) {
+            long now = System.nanoTime();
+            if (lastFrame != 0) frames.append(shot).append(',').append(age).append(',').append(now - lastFrame)
+                    .append(',').append(mc.level.getChunkSource().getLoadedChunksCount()).append(',')
+                    .append(mc.getConnection().getConnection().getAverageReceivedPackets()).append('\n');
+            lastFrame = now;
+        }
         if (age < shot.ticks) {
             if ((shot == Shot.AD_THROUGH || shot == Shot.CB_THROUGH || shot == Shot.FAST
+                    || shot == Shot.THROUGH || shot == Shot.FLY || shot == Shot.SOUTH_THROUGH
                     || shot == Shot.FAST_BACK || shot == Shot.HIGH) && age <= 12) {
                 saveFrame(mc, shot + "-" + frameIndex++);
             } else if (FLIGHT && !BETA && age != lastCapturedTick && sampleApproach()) {
@@ -200,6 +231,11 @@ public final class BambooFoldClient {
             return;
         }
         saveFrame(mc, shot.name());
+        if (GROVE) {
+            Files.writeString(Path.of("frame-times.csv"), frames, StandardOpenOption.APPEND);
+            frames.setLength(0);
+            lastFrame = 0;
+        }
         if (shot == SHOTS[SHOTS.length - 1]) Files.writeString(REPORT, "DONE\n", StandardOpenOption.APPEND);
         Files.writeString(SYNC.resolve(BETA ? "b.ack" : "a.ack"), shot.name());
         captured = true;
@@ -224,6 +260,23 @@ public final class BambooFoldClient {
         if (BETA) {
             for (var other : mc.level.players()) {
                 if (other != mc.player) row += " peer=" + other.getId() + "@" + other.getPosition(RenderStates.getPartialTick());
+            }
+        }
+        if (GROVE && !name.contains("-")) {
+            for (var portal : GlobalPortalStorage.getGlobalPortals(mc.level)) {
+                var face = new FoldFace(portal);
+                if (!FoldFace.matches(portal) || face.direction() < 0 || portal.getDistanceToNearestPointInPortal(mc.player.position()) > 20) continue;
+                row += " ready=" + FoldClientGate.ready(face);
+                if (((IEWorldRenderer) mc.levelRenderer).ip_getBuiltChunkStorage() instanceof ImmPtlViewArea area) {
+                    for (var dest : face.columns(false)) {
+                        row += " " + dest + ":" + mc.level.hasChunk(dest.x, dest.z);
+                        for (int y = 4; y <= 6; y++) {
+                            var section = area.rawGet(dest.x, y, dest.z);
+                            row += section == null ? "-" : section.getCompiled() == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED
+                                    ? (section.hasAllNeighbors() ? "U" : "N") : "C";
+                        }
+                    }
+                }
             }
         }
         Files.writeString(REPORT, row + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);

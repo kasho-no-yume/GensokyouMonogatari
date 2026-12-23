@@ -95,12 +95,19 @@ public final class GensokyoLayout {
     }
 
     private static final Region[] REGIONS = Region.values();
+    private static final double[] BAMBOO_BISECTORS = java.util.Arrays.stream(REGIONS)
+            .mapToDouble(r -> 2 * Math.hypot(r.anchorX - Region.BAMBOO.anchorX, r.anchorZ - Region.BAMBOO.anchorZ))
+            .toArray();
+    private static final int BAMBOO_TRANSITION = 160;
+    private volatile boolean foldedBamboo;
+    private final long layoutSeed;
     private final double coastPhase;
     private final double xPhase;
     private final double zPhase;
     private final double reliefPhase;
 
     public GensokyoLayout(long seed) {
+        layoutSeed = seed;
         var random = new java.util.SplittableRandom(seed);
         coastPhase = random.nextDouble(2.0 * Math.PI);
         xPhase = random.nextDouble(2.0 * Math.PI);
@@ -133,6 +140,53 @@ public final class GensokyoLayout {
             return null;
         }
         return nearestRegion(x, z);
+    }
+
+    /** Set once on the wired level layout, before terrain or the column caches are sampled. */
+    public void enableBambooFolds() {
+        foldedBamboo = true;
+    }
+
+    public boolean foldedBamboo() {
+        return foldedBamboo;
+    }
+
+    /** Derived from the two continent noise samples, independent of the world seed used for cuts. */
+    public long layoutSeed() { return layoutSeed; }
+
+    // Signed distance to the nearest Voronoi bisector in the same warped space as nearestRegion.
+    private static double bambooMargin(double wx, double wz) {
+        double own = squaredDistance(wx, wz, Region.BAMBOO);
+        double margin = Double.POSITIVE_INFINITY;
+        for (Region other : REGIONS) if (other != Region.BAMBOO) {
+            margin = Math.min(margin, (squaredDistance(wx, wz, other) - own) / BAMBOO_BISECTORS[other.ordinal()]);
+        }
+        return margin;
+    }
+
+    private double bambooMargin(int x, int z) {
+        return bambooMargin(x + regionWarp(z, x, xPhase), z + regionWarp(x, -z, zPhase));
+    }
+
+    public enum BambooZone { OUTSIDE, MIXED, FRINGE, COAST, INTERIOR }
+
+    public BambooZone bambooZone(int chunkX, int chunkZ) {
+        int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
+        double margin = bambooMargin(x, z);
+        double inland = coastDistance(x, z);
+        // Even with the warp (<2.1x) the 12-block half diagonal plus biome jitter fits in 32.
+        // Only chunks straddling an actual boundary need all 16 noise-biome samples.
+        if (Math.min(margin, inland) < -32) return BambooZone.OUTSIDE;
+        if (Math.min(margin, inland) <= 32) {
+            int samples = 0;
+            for (int dx = -8; dx < 8; dx += 4) for (int dz = -8; dz < 8; dz += 4) {
+                if (regionAt(x + dx, z + dz) == Region.BAMBOO) samples++;
+            }
+            if (samples == 0) return BambooZone.OUTSIDE;
+            if (samples < 16) return BambooZone.MIXED;
+        }
+        if (inland < BAMBOO_TRANSITION + 32) return BambooZone.COAST;
+        return margin < BAMBOO_TRANSITION + 32 ? BambooZone.FRINGE : BambooZone.INTERIOR;
     }
 
     public boolean isMistyLake(int x, int z) {
@@ -269,6 +323,11 @@ public final class GensokyoLayout {
             height = lerp(height, shrineTarget, blend);
         }
         height = sculptHakureiOuterGrounds(height, x, z);
+        if (foldedBamboo) {
+            double depth = Math.min(inland, bambooMargin(warpedX, warpedZ));
+            if (depth >= BAMBOO_TRANSITION) return Region.BAMBOO.landmarkY;
+            if (depth > 0) return lerp(height, Region.BAMBOO.landmarkY, smoothstep(depth / BAMBOO_TRANSITION));
+        }
         return height;
     }
 

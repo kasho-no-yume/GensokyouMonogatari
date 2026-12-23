@@ -1,4 +1,4 @@
-package com.bitsson.gensokyou.testkit.bamboo;
+package com.bitsson.gensokyou.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.network.ModNetworking;
@@ -84,34 +84,43 @@ public final class FoldClientGate {
     }
 
     private static boolean drawable(Minecraft mc, FoldFace face, Window window, boolean prewarm) {
-        ChunkPos dest = face.destination(), behind = face.backing();
         var source = mc.level.getChunkSource();
-        if (!source.hasChunk(dest.x, dest.z) || !source.hasChunk(behind.x, behind.z)) return false;
+        var columns = face.columns(false);
+        for (var behind : face.columns(true)) if (!source.hasChunk(behind.x, behind.z)) return false;
         // The vanilla section lookup wraps by the active camera's view distance. Fetch the actual IP column.
         if (!(((IEWorldRenderer) mc.levelRenderer).ip_getBuiltChunkStorage() instanceof ImmPtlViewArea area)) return false;
         boolean drawable = true;
+        for (var dest : columns) {
+            if (!source.hasChunk(dest.x, dest.z)) return false;
+            drawable &= drawableColumn(mc, dest, area, prewarm);
+        }
+        for (int id : window.view.players()) {
+            if (!(mc.level.getEntity(id) instanceof RemotePlayer peer) || peer.isRemoved() || !columns.contains(peer.chunkPosition())) return false;
+        }
+        return drawable;
+    }
+
+    private static boolean drawableColumn(Minecraft mc, ChunkPos dest, ImmPtlViewArea area, boolean prewarm) {
+        boolean drawable = true;
         var chunk = mc.level.getChunk(dest.x, dest.z);
-        // In this scene the entire near field (ground, walls, bamboo, markers) straddles Y=80.
-        int ground = SectionPos.blockToSectionCoord((int) face.portal().getDestPos().y);
-        for (int y = ground - 1; y <= ground; y++) {
+        int eye = SectionPos.blockToSectionCoord(mc.player.getBlockY());
+        int ground = SectionPos.blockToSectionCoord(80);
+        for (int y = chunk.getMinSection(); y < chunk.getMaxSection(); y++) {
+            if (Math.abs(y - ground) > 1 && Math.abs(y - eye) > 1) continue;
             if (chunk.getSection(chunk.getSectionIndexFromSectionY(y)).hasOnlyAir()) continue;
             var section = prewarm ? area.rawFetch(dest.x, y, dest.z, System.nanoTime()) : area.rawGet(dest.x, y, dest.z);
             if (section == null || section.getCompiled() == CompiledSection.UNCOMPILED) {
                 drawable = false;
-                if (prewarm && section != null && section.isDirty() && section.hasAllNeighbors()
-                        && mc.level.getLightEngine().lightOnInSection(SectionPos.of(dest.x, y, dest.z))) {
+                if (prewarm && section != null && section.isDirty() && section.hasAllNeighbors()) {
                     section.rebuildSectionAsync(mc.levelRenderer.getSectionRenderDispatcher(), new RenderRegionCache());
                     section.setNotDirty();
                 }
             }
         }
-        for (int id : window.view.players()) {
-            if (!(mc.level.getEntity(id) instanceof RemotePlayer peer) || peer.isRemoved() || !dest.equals(peer.chunkPosition())) return false;
-        }
         return drawable;
     }
 
-    static boolean ready(FoldFace face) {
+    public static boolean ready(FoldFace face) {
         Minecraft mc = Minecraft.getInstance();
         Window w = WINDOWS.get(face.portal().getUUID());
         return w != null && w.confirmed >= 0 && w.view.tick() - w.confirmed + mc.player.tickCount - w.received < FoldGate.LIFETIME
@@ -120,15 +129,17 @@ public final class FoldClientGate {
 
     /** Hold only the component into a cut. A player can strafe, fly up or retreat while waiting. */
     public static Vec3 limit(LocalPlayer player, Vec3 move) {
-        if (move.x == 0) return move;
+        if (move.x == 0 && move.z == 0) return move;
         Vec3 from = player.position();
         Vec3 to = from.add(move);
         FoldFace face = FoldFace.crossing(player.level(), from, to);
         if (face == null) {
-            face = FoldFace.crossing(player.level(), to, to.add(Math.copySign(SAFETY_DISTANCE, move.x), 0, 0));
+            face = FoldFace.crossing(player.level(), to, to.add(move.scale(SAFETY_DISTANCE / move.horizontalDistance())));
         }
         if (face == null || ready(face)) return move;
         double safe = Math.max(0, face.distance(from) - SAFETY_DISTANCE);
-        return new Vec3(Math.copySign(Math.min(safe, Math.abs(move.x)), move.x), move.y, move.z);
+        double component = face.normal(move);
+        double allowed = Math.copySign(Math.min(safe, Math.abs(component)), component);
+        return face.xAxis() ? new Vec3(allowed, move.y, move.z) : new Vec3(move.x, move.y, allowed);
     }
 }

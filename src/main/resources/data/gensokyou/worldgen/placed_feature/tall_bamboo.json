@@ -10,6 +10,7 @@
         { "type": "minecraft:would_survive", "state": { "Name": "minecraft:bamboo" } }
       ]
     } },
+    { "type": "gensokyou:landmark_clearance", "folded_bamboo_only": true },
     { "type": "minecraft:biome" }
   ]
 }

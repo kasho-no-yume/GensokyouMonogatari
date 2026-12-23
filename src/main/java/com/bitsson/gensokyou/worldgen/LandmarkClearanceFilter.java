@@ -1,5 +1,7 @@
 package com.bitsson.gensokyou.worldgen;
 
+import com.bitsson.gensokyou.worldgen.bamboo.BambooSites;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -10,13 +12,28 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 /** Leaves room for landmark footprints, crown overhangs, and the Hakurei pilgrimage approach road. */
 public final class LandmarkClearanceFilter extends PlacementFilter {
     private static final GensokyoLayout.Region[] REGIONS = GensokyoLayout.Region.values();
-    public static final MapCodec<LandmarkClearanceFilter> CODEC = MapCodec.unit(new LandmarkClearanceFilter());
+    public static final MapCodec<LandmarkClearanceFilter> CODEC = Codec.BOOL.optionalFieldOf("folded_bamboo_only", false)
+            .xmap(LandmarkClearanceFilter::new, filter -> filter.foldedBambooOnly);
     public static final PlacementModifierType<LandmarkClearanceFilter> TYPE = () -> CODEC;
+    private final boolean foldedBambooOnly;
+
+    public LandmarkClearanceFilter() {
+        this(false);
+    }
+
+    private LandmarkClearanceFilter(boolean foldedBambooOnly) {
+        this.foldedBambooOnly = foldedBambooOnly;
+    }
 
     @Override
     protected boolean shouldPlace(PlacementContext context, RandomSource random, BlockPos pos) {
         int x = pos.getX();
         int z = pos.getZ();
+        if (foldedBambooOnly) {
+            var source = context.getLevel().getLevel().getChunkSource();
+            if (!(source.getGenerator().getBiomeSource() instanceof GensokyoBiomeSource)
+                    || !GensokyoLayoutDensity.layoutOf(source.randomState().sampler().continentalness()).foldedBamboo()) return true;
+        }
         if (com.bitsson.gensokyou.worldgen.forest.ForestSites.reservesColumn(context.getLevel().getLevel(), x, z,
                 com.bitsson.gensokyou.worldgen.forest.ForestSitePlan.VEGETATION_MARGIN)) return false;
         // Keep finished living surfaces clear; grass pockets may still carry shrubs and soil patches.
@@ -36,7 +53,7 @@ public final class LandmarkClearanceFilter extends PlacementFilter {
             return false;
         }
         // Keep the Hakurei-to-Human-Village pilgrimage road clear of blocking tree trunks.
-        if (x >= GensokyoLayout.HAKUREI_ROAD_END_X && x <= GensokyoLayout.HAKUREI_ROAD_START_X) {
+        if (!foldedBambooOnly && x >= GensokyoLayout.HAKUREI_ROAD_END_X && x <= GensokyoLayout.HAKUREI_ROAD_START_X) {
             long seed = context.getLevel().getSeed();
             GensokyoLayout layout = new GensokyoLayout(seed);
             if (layout.hakureiRoadDistance(x, z) <= 6.5) {
@@ -49,7 +66,11 @@ public final class LandmarkClearanceFilter extends PlacementFilter {
             }
             long dx = (long) x - region.landmarkX();
             long dz = (long) z - region.landmarkZ();
-            long radius = region == GensokyoLayout.Region.HUMAN_VILLAGE ? 215L : 80L;
+            long radius = switch (region) {
+                case HUMAN_VILLAGE -> 215L;
+                case BAMBOO -> BambooSites.CLEARANCE;
+                default -> 80L;
+            };
             if (dx * dx + dz * dz <= radius * radius) return false;
         }
         return true;

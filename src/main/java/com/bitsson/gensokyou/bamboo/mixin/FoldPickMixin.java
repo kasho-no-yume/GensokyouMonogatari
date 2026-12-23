@@ -1,9 +1,8 @@
-package com.bitsson.gensokyou.testkit.bamboo.mixin;
+package com.bitsson.gensokyou.bamboo.mixin;
 
-import com.bitsson.gensokyou.testkit.bamboo.FoldFace;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.NeoForge;
@@ -29,8 +28,7 @@ abstract class FoldPickMixin {
         if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY
                 && pick.face().distance(mc.hitResult.getLocation()) > 0) return;
         mc.crosshairPickEntity = null;
-        mc.hitResult = BlockHitResult.miss(pick.cut(), pick.face().direction() > 0 ? Direction.WEST : Direction.EAST,
-                BlockPos.containing(pick.cut()));
+        mc.hitResult = BlockHitResult.miss(pick.cut(), pick.face().hitSide(), BlockPos.containing(pick.cut()));
         if (!pick.face().portal().isInteractableBy(mc.player)
                 || !NeoForge.EVENT_BUS.post(new BlockManipulationServer.CrossPortalInteractionEvent(mc.player)).canDo()) return;
         BlockManipulationClient.remoteHitResult = pick.remote();

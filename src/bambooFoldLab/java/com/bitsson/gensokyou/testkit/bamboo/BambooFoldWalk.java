@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.testkit.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.bamboo.FoldGate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,20 +25,24 @@ import java.util.EnumSet;
 @EventBusSubscriber(modid = Gensokyou.MODID)
 public final class BambooFoldWalk {
     static final boolean FLIGHT = Boolean.getBoolean("gensokyou.bambooFoldFlight");
+    static final boolean GROVE = Boolean.getBoolean("gensokyou.bambooFoldGrove");
 
     enum Shot {
         ORIGINAL(90), LINKED, STRAFE, PLACE, REMOVE, VISIBLE, PUSH, BREAK, HIDDEN, TRY_HIDDEN, PASS_HIDDEN,
         AD_START, AD_HALF, AD_THROUGH, AD_BACK, CB_START, CB_HALF, CB_THROUGH, CB_BACK,
         FAST_START(100), FAST, FAST_BACK, HIGH_START, HIGH,
         DEPART(200), COLD(290), RETURN, RESET(200), COLD_FAST(110),
-        RESET_DELAY(200), DELAY(170), RECOVER, ENTITY_RESET(200), ENTITY_DELAY(150), ENTITY_RECOVER, LEAVE(200);
+        RESET_DELAY(200), DELAY(170), RECOVER, ENTITY_RESET(200), ENTITY_DELAY(150), ENTITY_RECOVER, LEAVE(200),
+        WOODS(360), GROVE_ORIGINAL(400), GROVE_LINKED(260), THROUGH, BACK, REPLAY, REVERSE,
+        SAME_EIGHT(80), FOLD_EIGHT(80), CANOPY(60), ABOVE(60), FLY_START(80), FLY, FLY_BACK,
+        TUNNEL(100), BELOW, SOUTH(240), SOUTH_THROUGH, SOUTH_BACK, ROOF(120), OUTSIDE(160), RELEASE(240);
 
         final int ticks;
         Shot() { this(36); }
         Shot(int ticks) { this.ticks = ticks; }
     }
 
-    static final Shot[] SHOTS = (FLIGHT ? EnumSet.range(Shot.FAST_START, Shot.LEAVE)
+    static final Shot[] SHOTS = (GROVE ? EnumSet.range(Shot.WOODS, Shot.RELEASE) : FLIGHT ? EnumSet.range(Shot.FAST_START, Shot.LEAVE)
             : EnumSet.range(Shot.ORIGINAL, Shot.CB_BACK)).toArray(Shot[]::new);
     private static final BlockPos B = new BlockPos(16, 81, 5);
     private static final BlockPos D = new BlockPos(1040, 81, 517);
@@ -72,7 +77,8 @@ public final class BambooFoldWalk {
         var a = players.getPlayerByName("FoldA");
         var b = players.getPlayerByName("FoldB");
         if (a == null || (pair && b == null)) return;
-        var level = server.overworld();
+        var level = GROVE ? BambooGroveRun.level(server) : server.overworld();
+        if (GROVE && index >= 0) BambooGroveRun.observe(SHOTS[index], waiting, level, a, b);
         if (FLIGHT && index >= 0) {
             var chunks = level.getChunkSource();
             String line = SHOTS[index] + " " + waiting + " " + a.getX() + " " + a.getY() + " " + a.getZ()
@@ -88,7 +94,7 @@ public final class BambooFoldWalk {
             Shot current = SHOTS[index];
             if (!captured("a", current) || (pair && !captured("b", current))) return;
             String row = current + " A=" + a.position() + (pair ? " B=" + b.position() : "")
-                    + (FLIGHT ? " flying=" + a.getAbilities().flying
+                    + (GROVE ? BambooGroveRun.summary(level, a) : FLIGHT ? " flying=" + a.getAbilities().flying
                     : " wallB=" + level.getBlockState(B).getBlock() + " wallD=" + level.getBlockState(D).getBlock()
                     + " marker=" + level.getBlockState(MARKER).getBlock()) + " loaded=" + level.getChunkSource().getLoadedChunksCount();
             Gensokyou.LOGGER.info("[BAMBOO] {}", row);
@@ -102,7 +108,8 @@ public final class BambooFoldWalk {
             if (pair) server.halt(false);
             return;
         }
-        stage(SHOTS[index], level, a, b);
+        if (GROVE) BambooGroveRun.stage(SHOTS[index], level, a, b);
+        else stage(SHOTS[index], level, a, b);
         Files.writeString(STEP, SHOTS[index].name());
     }
 

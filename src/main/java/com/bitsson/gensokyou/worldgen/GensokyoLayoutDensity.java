@@ -15,6 +15,11 @@ public final class GensokyoLayoutDensity implements DensityFunction.SimpleFuncti
     private final GensokyoLayout layout;
 
     public GensokyoLayoutDensity(DensityFunction seedNoise) {
+        // HOLDER_HELPER_CODEC wraps even inline noises. The sampler and each NoiseChunk strip
+        // that holder; normalize it here so that this is not mistaken for a new seed in mapAll.
+        while (seedNoise instanceof net.minecraft.world.level.levelgen.DensityFunctions.HolderHolder holder) {
+            seedNoise = holder.function().value();
+        }
         this.seedNoise = seedNoise;
         long first = Double.doubleToLongBits(seedNoise.compute(new SinglePointContext(1024, 0, -2048)));
         long second = Double.doubleToLongBits(seedNoise.compute(new SinglePointContext(-8192, 0, 4096)));
@@ -29,6 +34,18 @@ public final class GensokyoLayoutDensity implements DensityFunction.SimpleFuncti
             return layoutOf(holder.function().value());
         }
         throw new IllegalStateException("Gensokyo noise router is missing its layout field");
+    }
+
+    // RandomState's wiring visitor interns equal functions within one router. The three references
+    // (continents, initial and final terrain) must share the level's choice even for equal world seeds.
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof GensokyoLayoutDensity field && seedNoise.equals(field.seedNoise);
+    }
+
+    @Override
+    public int hashCode() {
+        return seedNoise.hashCode();
     }
 
     @Override

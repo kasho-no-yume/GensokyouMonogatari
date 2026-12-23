@@ -54,6 +54,12 @@ tasks.named('jar', Jar).configure {
 }
 
 repositories {
+    ivy {
+        url = uri('https://cdn.modrinth.com/data/')
+        patternLayout { artifact '[organisation]/versions/[revision]/[module].[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'zf4Szzx2'; includeGroup '9s6osm5g' }
+    }
     maven { url = uri('https://maven.blamejared.com/') }
     // GeckoLib (animation engine) — Cloudsmith.
     maven { url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/') }
@@ -295,8 +301,10 @@ neoForge {
         gensokyoWorldgenProbe {
             server()
             programArgument '--nogui'
-            programArgument '--port=25566'
-            gameDirectory = project.file('build/gensokyo-worldgen-probe')
+            def seed = providers.gradleProperty('worldgenProbeSeed').orNull
+            programArgument(seed == null ? '--port=25566' : '--port=0')
+            gameDirectory = project.file('build/gensokyo-worldgen-probe' + (seed == null ? '' : "/seed-${Long.parseLong(seed)}"))
+            if (seed != null) jvmArguments.addAll '-Xmx4G', '-XX:ActiveProcessorCount=6'
             systemProperty 'gensokyou.worldgenProbe', 'true'
         }
         landmarkSampleProbe {
@@ -538,6 +546,29 @@ neoForge {
     }
 }
 
+if (providers.gradleProperty('worldgenProbeSeed').isPresent()) {
+    def seed = Long.parseLong(providers.gradleProperty('worldgenProbeSeed').get())
+    def probe = file("build/gensokyo-worldgen-probe/seed-${seed}")
+    tasks.named('runGensokyoWorldgenProbe').configure {
+        doFirst {
+            probe.mkdirs()
+            new File(probe, 'server.properties').setText("""server-ip=127.0.0.1
+level-name=probe-${UUID.randomUUID()}
+level-seed=${seed}
+max-tick-time=-1
+view-distance=4
+simulation-distance=3
+""", 'UTF-8')
+        }
+        doLast {
+            def log = new File(probe, 'logs/latest.log').getText('UTF-8')
+            if (!log.contains("GENSOKYO_WORLDGEN_EXPORT PASS seed=${seed} ")) {
+                throw new GradleException("Incomplete worldgen probe: $probe/logs/latest.log")
+            }
+        }
+    }
+}
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
@@ -547,6 +578,14 @@ configurations {
 }
 
 dependencies {
+    // The original four-chunk lab may already have these exact NeoForge artifacts locally.
+    def portalMod = { String id, String filename, String version ->
+        def jar = file("build/bamboo-fold-lab/mods/${filename}.jar")
+        jar.isFile() ? files(jar) : "${id}:${filename}:${version}@jar"
+    }
+    implementation portalMod('zf4Szzx2', 'immersive_portals-6.0.7-all', 'HbBv6YVB')
+    runtimeOnly portalMod('9s6osm5g', 'cloth-config-15.0.140-neoforge', 'izKINKFg')
+
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     if (!providers.gradleProperty('withoutJei').isPresent()) {
@@ -581,7 +620,7 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 }
 
-// Keep the candidate portal API and the disposable four-chunk lab out of normal builds.
+// Only the disposable scene and scripted players are opt-in.
 if (providers.gradleProperty('bambooFoldLab').isPresent()) {
     apply from: 'tools/bamboo_fold_lab.gradle'
 }

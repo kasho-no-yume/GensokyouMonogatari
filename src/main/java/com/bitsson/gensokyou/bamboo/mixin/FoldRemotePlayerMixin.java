@@ -1,6 +1,6 @@
-package com.bitsson.gensokyou.testkit.bamboo.mixin;
+package com.bitsson.gensokyou.bamboo.mixin;
 
-import com.bitsson.gensokyou.testkit.bamboo.FoldFace;
+import com.bitsson.gensokyou.bamboo.FoldFace;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;

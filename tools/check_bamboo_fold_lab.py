@@ -2,6 +2,8 @@
 import csv
 import math
 import re
+import statistics
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -118,7 +120,38 @@ def loading(role):
     print('PASS', role, 'flight, cold approaches and release')
 
 
-if __name__ == '__main__':
+def grove():
+    root = LAB / 'grove'
+    server = reports(root / 'server/observations.txt')
+    for role in ('alpha', 'beta'):
+        reports(root / role / 'observations.txt')
+    for step, expected in {
+        'THROUGH': (2353, 80, 2615.5), 'BACK': (2159, 80, 2615.5),
+        'REPLAY': (2353, 80, 2615.5), 'REVERSE': (2159, 80, 2615.5),
+        'FLY': (2354.75, 384, 2615.5), 'FLY_BACK': (2147.75, 384, 2615.5),
+        'BELOW': (2354.75, 27, 2615.5), 'SOUTH_THROUGH': (2408.5, 80, 1601),
+        'SOUTH_BACK': (1928.5, 80, 2303),
+    }.items():
+        actual = tuple(map(float, server[step].split('A=(')[1].split(')')[0].split(',')))
+        assert math.dist(actual, expected) < 1e-5 and 'flying=true' in server[step], server[step]
+    assert ' faces=0 ' in server['RELEASE'], server['RELEASE']
+    with (root / 'server/metrics.csv').open(encoding='utf-8') as f:
+        ticks = list(csv.DictReader(f))
+    for name in ('WOODS', 'GROVE_LINKED', 'RELEASE'):
+        tail = [r for r in ticks if r['step'] == name][-80:]
+        print(name, 'server last 80 ticks, medians:', {k: statistics.median(float(r[k]) for r in tail)
+              for k in ('faces', 'tracked', 'playerChunks', 'sentA', 'sentB', 'avgTickNs')})
+        for role in ('alpha', 'beta'):
+            with (root / role / 'frame-times.csv').open(encoding='utf-8') as f:
+                rows = [r for r in csv.DictReader(f) if r['step'] == name]
+            times = sorted(float(r['ns']) / 1e6 for r in rows if int(r['tick']) > int(rows[-1]['tick']) - 80)
+            print(role, 'frame ms p50/p95', round(statistics.median(times), 2), round(times[int(len(times) * .95)], 2))
+    print('PASS grove: return, replay, above ceiling, tunnel, north/south and release')
+
+
+if __name__ == '__main__' and '--grove' in sys.argv:
+    grove()
+elif __name__ == '__main__':
     walk()
     for observer in ('alpha', 'beta'):
         frames(observer)
