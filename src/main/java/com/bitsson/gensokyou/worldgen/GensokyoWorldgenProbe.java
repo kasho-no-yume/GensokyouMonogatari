@@ -154,8 +154,10 @@ public final class GensokyoWorldgenProbe {
 
     private static void verifyMineralsAndBamboo(ServerLevel level) {
         var region = GensokyoLayout.Region.BAMBOO;
-        int startX = (region.anchorX() >> 4) << 4;
+        // The landmark and its vegetation margin now occupy the original sample chunk.
+        int startX = GensokyoLayout.EIENTEI_MIN_X - 64;
         int startZ = (region.anchorZ() >> 4) << 4;
+        level.getChunk(startX >> 4, startZ >> 4);
         int iron = 0;
         int cinnabar = 0;
         int tallBamboo = 0;
@@ -412,6 +414,11 @@ public final class GensokyoWorldgenProbe {
                     }
                     level.getChunk(x >> 4, z >> 4);
                     int height = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+                    // The pagoda is taller than the terrain jump limit. Sample the finished grade under it.
+                    if (GensokyoLayout.inEientei(x, z, 0)) {
+                        var grade = new BlockPos(x, GensokyoLayout.Region.BAMBOO.landmarkY(), z);
+                        if (com.bitsson.gensokyou.worldgen.eientei.Eientei.protects(level, grade)) height = grade.getY()+1;
+                    }
                     if (hasLast) {
                         int jump = Math.abs(height - lastHeight);
                         maxJump = Math.max(maxJump, jump);

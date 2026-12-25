@@ -48,6 +48,6 @@ uv run tools/preview_landmark.py scarlet
 
 `drawing.py` 定义共用形体和交互标记，`exterior.py`、`interior.py`、`arenas.py` 分别绘制庄园、探索区和战厅。导出器将 637,015 格幻想建筑块写入 42 份 NBT，并按固定世界坐标生成 `scarlet_mansion.bin`。`--check` 比对分发资源，核对四厅边界、净空、门印落点及从庄园南门到所有机关和宝箱的两格净高路线。预览器直接复原 NBT 与 GLC2，宝箱以代理方块标出；`--view moon` 等机位见 `views.json`。
 
-`ScarletMansionFeature` 在新区块的地表修饰阶段取本区块所属的 48×48 模板，以 16×16 窗口裁剪地下开挖和模板写入。结构与颜色均以固定原点对齐。红月露台跨越世界 Y=192 的原版云层；镜头处于厅内时，`ScarletVaultCloudMixin` 让穹顶星空和月轮完整可见。
+`TiledLandmarkFeature` 在新区块的地表修饰阶段取本区块所属的 48×48 模板，以 16×16 窗口裁剪地下开挖和模板写入。结构与颜色均以固定原点对齐。红月露台跨越世界 Y=192 的原版云层；镜头处于厅内时，`ScarletVaultCloudMixin` 让穹顶星空和月轮完整可见。
 
 `-PscarletProbe` 在 `build/scarlet-mansion-checks` 下创建独立存档。探针检查 378 个区块的地坪、四座战厅的中央净高与前后墙，分别开启四类宝箱，并通过生存玩家的实际方块交互复查阶级、谜题和进出落点。客户端收到玩具室地坪后核对色值，在 `screenshots/` 下保存五处实机视图。成功标记为 `SCARLET_MANSION_PROBE PASS`。

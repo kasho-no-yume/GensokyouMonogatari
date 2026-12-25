@@ -118,6 +118,11 @@ neoForge {
                 systemProperty 'gensokyou.scarletProbe', 'true'
                 jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
             }
+            if (providers.gradleProperty('eienteiProbe').isPresent()) {
+                gameDirectory = project.file('build/eientei-checks')
+                systemProperty 'gensokyou.eienteiProbe', 'true'
+                jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
+            }
             if (providers.gradleProperty('inverseRain').isPresent()) {
                 gameDirectory = project.file('build/inverse-rain-client')
                 systemProperty 'gensokyou.inverseRain', 'true'

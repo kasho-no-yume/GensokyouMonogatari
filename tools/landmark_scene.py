@@ -73,6 +73,7 @@ def load_blocks(source, colors_path=None):
     """Combine a standalone NBT or the exact pieces of a site in one coordinate space."""
     source = str(source)
     standalone = source.lower().endswith('.nbt')
+    fixed = {'scarlet': 'scarlet_mansion', 'eientei': 'eientei'}.get(source)
     if standalone:
         path = Path(source)
         template = nbtlib.load(path)
@@ -85,12 +86,12 @@ def load_blocks(source, colors_path=None):
                 sibling = LANDMARK_COLORS / sibling.resolve().relative_to(STRUCTURES)
             if sibling.exists():
                 colors_path = sibling
-    elif source == 'scarlet':
-        layout = json.loads((STRUCTURES.parent / 'scarlet_mansion/layout.json').read_text(encoding='utf-8'))
+    elif fixed:
+        layout = json.loads((STRUCTURES.parent / fixed / 'layout.json').read_text(encoding='utf-8'))
         origin, size, tile = layout['minimum'], layout['size'], layout['tile']
-        pieces = [(STRUCTURES / f'scarlet/m_{i}_{j}.nbt', (origin[0]+i*tile, origin[1], origin[2]+j*tile))
+        pieces = [(STRUCTURES / f'{source}/m_{i}_{j}.nbt', (origin[0]+i*tile, origin[1], origin[2]+j*tile))
                   for i in range(size[0]//tile) for j in range(size[2]//tile)]
-        colors_path = colors_path or LANDMARK_COLORS / 'scarlet_mansion.bin'
+        colors_path = colors_path or LANDMARK_COLORS / f'{fixed}.bin'
     else:
         sites = {s['id']: s for s in json.loads(FOREST.read_text(encoding='utf-8'))['sites']}
         if source not in sites:
@@ -102,7 +103,7 @@ def load_blocks(source, colors_path=None):
                   for p in site['pieces']]
         colors_path = colors_path or LANDMARK_COLORS / 'forest' / f'{source}.local.bin'
 
-    if source == 'scarlet':
+    if fixed:
         colors = read_fixed_colors(colors_path, layout['origin'])
     else:
         colors = read_colors(colors_path, size, origin) if colors_path else {}
@@ -125,11 +126,11 @@ def load_blocks(source, colors_path=None):
                 grid[index] = -1  # reject overlaps with explicit air too
                 continue
             expected, rgb = colors.pop(pos, (None, None))
-            if source == 'scarlet' and expected != name:
+            if fixed and expected != name:
                 raise ValueError(f'{path}: mismatched GLC2 tint at {pos}')
             key = name, props, rgb if name == expected else None
             grid[index] = states.setdefault(key, len(states) + 1)
-    if source == 'scarlet':
+    if fixed:
         if colors:
             raise ValueError(f'Unmatched GLC2 tint at {next(iter(colors))}')
         for c in layout['chests']:

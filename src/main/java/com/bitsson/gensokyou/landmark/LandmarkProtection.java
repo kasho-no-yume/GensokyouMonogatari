@@ -1,5 +1,6 @@
 package com.bitsson.gensokyou.landmark;
 
+import com.bitsson.gensokyou.worldgen.eientei.Eientei;
 import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import com.bitsson.gensokyou.worldgen.scarlet.ScarletMansion;
 import net.minecraft.core.BlockPos;
@@ -18,7 +19,7 @@ public final class LandmarkProtection {
     private LandmarkProtection() {}
 
     public static boolean isProtected(ServerLevel level, BlockPos pos) {
-        return ForestSites.isProtected(level, pos) || ScarletMansion.protects(level, pos);
+        return ForestSites.isProtected(level, pos) || ScarletMansion.protects(level, pos) || Eientei.protects(level, pos);
     }
 
     @SubscribeEvent public static void breaking(BlockEvent.BreakEvent event) {

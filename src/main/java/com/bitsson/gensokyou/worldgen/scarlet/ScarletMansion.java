@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.worldgen.scarlet;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.registry.LandmarkBlocks;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
+import com.bitsson.gensokyou.worldgen.TiledLandmarkFeature;
 import com.google.gson.Gson;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -24,12 +25,15 @@ public final class ScarletMansion {
     private static final List<BoundingBox> CELLARS = PLAN.excavations.stream().map(c -> bounds(c).inflatedBy(1)).toList();
 
     record Plan(int[] origin, int[] minimum, int[] size, int tile, List<int[]> excavations,
-                Map<String, int[]> arenas, List<Gate> gates, List<Key> keys, List<Chest> chests) {}
-    record Chest(int x, int y, int z, String facing, String loot) {}
+                Map<String, int[]> arenas, List<Gate> gates, List<Key> keys, List<TiledLandmarkFeature.Chest> chests) {}
     record Key(int x, int y, int z, String puzzle, int value) {}
     record Gate(String name, int tier, int[] front, int[] back, String requires) {}
 
     private ScarletMansion() {}
+
+    public static TiledLandmarkFeature feature() {
+        return new TiledLandmarkFeature("scarlet", ORIGIN, MIN, PLAN.size, PLAN.tile, PLAN.excavations, PLAN.chests);
+    }
 
     private static Plan readPlan() {
         try (var reader = new InputStreamReader(Objects.requireNonNull(ScarletMansion.class.getResourceAsStream(

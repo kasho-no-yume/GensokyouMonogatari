@@ -29,6 +29,7 @@ public final class LandmarkBlockColors {
         LandmarkColors shrinePreviewColors = load(HakureiShrinePreview.ID.getPath());
         LandmarkColors gensokyoShrineColors = load(HakureiShrineLandmark.COLOR_ID.getPath());
         LandmarkColors scarlet = load("scarlet_mansion");
+        LandmarkColors eientei = load("eientei");
         LandmarkColors[] gensokyoColors = {
                 gensokyoShrineColors,
                 load(HakureiOuterGrounds.FRONT.colorId().getPath()),
@@ -48,6 +49,9 @@ public final class LandmarkBlockColors {
             if (level.dimension().equals(HakureiShrineLandmark.GENSOKYO_DIMENSION)) {
                 if (scarlet != null && com.bitsson.gensokyou.worldgen.GensokyoLayout.inScarletCourt(pos.getX(), pos.getZ(), 0)) {
                     return scarlet.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);
+                }
+                if (eientei != null && com.bitsson.gensokyou.worldgen.GensokyoLayout.inEientei(pos.getX(), pos.getZ(), 0)) {
+                    return eientei.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);
                 }
                 for (LandmarkColors colors : gensokyoColors) {
                     if (colors == null) {

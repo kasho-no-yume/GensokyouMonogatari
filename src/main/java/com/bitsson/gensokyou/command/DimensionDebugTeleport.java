@@ -50,10 +50,11 @@ public final class DimensionDebugTeleport {
     }
 
     private static int visitBiome(CommandSourceStack source, GensokyoLayout.Region region) throws CommandSyntaxException {
-        if (region == GensokyoLayout.Region.SCARLET_MANSION) {
+        if (region == GensokyoLayout.Region.SCARLET_MANSION || region == GensokyoLayout.Region.BAMBOO) {
             ServerLevel level = source.getServer().getLevel(GensokyoDebugMapItem.DIMENSION);
             if (level != null) {
-                BlockPos road = findLanding(level, region.landmarkX(), region.landmarkZ() + 136, region.biomePath(), false);
+                int approach = region == GensokyoLayout.Region.BAMBOO ? 238 : 136;
+                BlockPos road = findLanding(level, region.landmarkX(), region.landmarkZ() + approach, region.biomePath(), false);
                 return teleportTo(source, source.getPlayerOrException(), level, road,
                         Component.translatable("biome.gensokyou." + region.biomePath()), 180, -10);
             }

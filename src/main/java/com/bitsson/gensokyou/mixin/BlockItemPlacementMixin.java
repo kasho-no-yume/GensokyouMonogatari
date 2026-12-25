@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.mixin;
 
 import com.bitsson.gensokyou.landmark.LandmarkSample;
+import com.bitsson.gensokyou.worldgen.eientei.Eientei;
 import com.bitsson.gensokyou.worldgen.scarlet.ScarletMansion;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -40,7 +41,7 @@ abstract class BlockItemPlacementMixin {
 
     @Unique
     private static boolean gensokyou$protected(Level level, BlockPos pos) {
-        return LandmarkSample.contains(level, pos) || ScarletMansion.protects(level, pos);
+        return LandmarkSample.contains(level, pos) || ScarletMansion.protects(level, pos) || Eientei.protects(level, pos);
     }
 
     @Unique
