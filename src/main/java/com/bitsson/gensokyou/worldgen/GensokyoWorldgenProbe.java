@@ -443,6 +443,11 @@ public final class GensokyoWorldgenProbe {
                     }
                     level.getChunk(x >> 4, z >> 4);
                     int height = terrainTop(level, x, z) + 1;
+                    // The pagoda is taller than the terrain jump limit. Sample the finished grade under it.
+                    if (GensokyoLayout.inEientei(x, z, 0)) {
+                        var grade = new BlockPos(x, GensokyoLayout.Region.BAMBOO.landmarkY(), z);
+                        if (com.bitsson.gensokyou.worldgen.eientei.Eientei.protects(level, grade)) height = grade.getY()+1;
+                    }
                     if (hasLast) {
                         int jump = Math.abs(height - lastHeight);
                         maxJump = Math.max(maxJump, jump);

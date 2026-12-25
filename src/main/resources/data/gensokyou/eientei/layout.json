@@ -1,0 +1,771 @@
+{
+  "origin": [
+    1650,
+    80,
+    2300
+  ],
+  "minimum": [
+    -194,
+    -32,
+    -236
+  ],
+  "size": [
+    384,
+    160,
+    480
+  ],
+  "tile": 48,
+  "excavations": [
+    [
+      -161,
+      -31,
+      31,
+      -103,
+      -7,
+      89
+    ],
+    [
+      -95,
+      -31,
+      31,
+      -37,
+      -7,
+      89
+    ],
+    [
+      -29,
+      -31,
+      31,
+      29,
+      -7,
+      89
+    ],
+    [
+      37,
+      -31,
+      31,
+      95,
+      -7,
+      89
+    ],
+    [
+      103,
+      -31,
+      31,
+      161,
+      -7,
+      89
+    ]
+  ],
+  "arenas": {
+    "eirin": [
+      -149,
+      1,
+      -199,
+      -25,
+      55,
+      -75
+    ],
+    "kaguya": [
+      17,
+      1,
+      -207,
+      157,
+      69,
+      -67
+    ]
+  },
+  "outdoors": {
+    "courtyard": [
+      -65,
+      1,
+      2,
+      65,
+      64,
+      120
+    ],
+    "grove": [
+      88,
+      1,
+      13,
+      168,
+      48,
+      93
+    ]
+  },
+  "gates": [
+    {
+      "name": "entrance",
+      "tier": 3,
+      "front": [
+        0,
+        0,
+        158
+      ],
+      "back": [
+        0,
+        0,
+        158
+      ],
+      "requires": "compass"
+    },
+    {
+      "name": "courtyard",
+      "tier": 3,
+      "front": [
+        0,
+        0,
+        128
+      ],
+      "back": [
+        0,
+        0,
+        128
+      ],
+      "requires": "ears"
+    },
+    {
+      "name": "mist",
+      "tier": 4,
+      "front": [
+        0,
+        0,
+        -10
+      ],
+      "back": [
+        0,
+        0,
+        -10
+      ],
+      "requires": "ears"
+    },
+    {
+      "name": "observatory",
+      "tier": 4,
+      "front": [
+        -87,
+        0,
+        -39
+      ],
+      "back": [
+        -87,
+        0,
+        -39
+      ],
+      "requires": "medicine"
+    },
+    {
+      "name": "eirin",
+      "tier": 4,
+      "front": [
+        -87,
+        0,
+        -74
+      ],
+      "back": [
+        -87,
+        0,
+        -74
+      ],
+      "requires": "stars"
+    },
+    {
+      "name": "stillness",
+      "tier": 5,
+      "front": [
+        87,
+        0,
+        -63
+      ],
+      "back": [
+        -132,
+        -32,
+        90
+      ],
+      "requires": "eirin"
+    },
+    {
+      "name": "branch",
+      "tier": 5,
+      "front": [
+        -132,
+        -32,
+        30
+      ],
+      "back": [
+        -66,
+        -32,
+        90
+      ],
+      "requires": "bowl"
+    },
+    {
+      "name": "robe",
+      "tier": 5,
+      "front": [
+        -66,
+        -32,
+        30
+      ],
+      "back": [
+        0,
+        -32,
+        90
+      ],
+      "requires": "branch"
+    },
+    {
+      "name": "dragon",
+      "tier": 5,
+      "front": [
+        0,
+        -32,
+        30
+      ],
+      "back": [
+        66,
+        -32,
+        90
+      ],
+      "requires": "robe"
+    },
+    {
+      "name": "swallow",
+      "tier": 5,
+      "front": [
+        66,
+        -32,
+        30
+      ],
+      "back": [
+        132,
+        -32,
+        90
+      ],
+      "requires": "dragon"
+    },
+    {
+      "name": "kaguya",
+      "tier": 5,
+      "front": [
+        132,
+        -32,
+        30
+      ],
+      "back": [
+        87,
+        0,
+        -66
+      ],
+      "requires": "swallow"
+    }
+  ],
+  "keys": [
+    {
+      "x": 0,
+      "y": 2,
+      "z": 167,
+      "puzzle": "compass",
+      "value": 0
+    },
+    {
+      "x": 55,
+      "y": 2,
+      "z": 187,
+      "puzzle": "compass",
+      "value": 1
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 205,
+      "puzzle": "compass",
+      "value": 2
+    },
+    {
+      "x": -55,
+      "y": 2,
+      "z": 187,
+      "puzzle": "compass",
+      "value": 3
+    },
+    {
+      "x": -139,
+      "y": 2,
+      "z": -24,
+      "puzzle": "medicine",
+      "value": 0
+    },
+    {
+      "x": -113,
+      "y": 2,
+      "z": -24,
+      "puzzle": "medicine",
+      "value": 1
+    },
+    {
+      "x": -87,
+      "y": 2,
+      "z": -24,
+      "puzzle": "medicine",
+      "value": 2
+    },
+    {
+      "x": -61,
+      "y": 2,
+      "z": -24,
+      "puzzle": "medicine",
+      "value": 3
+    },
+    {
+      "x": -35,
+      "y": 2,
+      "z": -24,
+      "puzzle": "medicine",
+      "value": 4
+    },
+    {
+      "x": -119,
+      "y": 2,
+      "z": -48,
+      "puzzle": "stars",
+      "value": 0
+    },
+    {
+      "x": -87,
+      "y": 2,
+      "z": -48,
+      "puzzle": "stars",
+      "value": 1
+    },
+    {
+      "x": -55,
+      "y": 2,
+      "z": -48,
+      "puzzle": "stars",
+      "value": 2
+    },
+    {
+      "x": -150,
+      "y": -30,
+      "z": 70,
+      "puzzle": "bowl",
+      "value": 0
+    },
+    {
+      "x": -132,
+      "y": -30,
+      "z": 70,
+      "puzzle": "bowl",
+      "value": 1
+    },
+    {
+      "x": -114,
+      "y": -30,
+      "z": 70,
+      "puzzle": "bowl",
+      "value": 2
+    },
+    {
+      "x": -84,
+      "y": -24,
+      "z": 60,
+      "puzzle": "branch",
+      "value": 0
+    },
+    {
+      "x": -48,
+      "y": -23,
+      "z": 60,
+      "puzzle": "branch",
+      "value": 1
+    },
+    {
+      "x": -66,
+      "y": -22,
+      "z": 42,
+      "puzzle": "branch",
+      "value": 2
+    },
+    {
+      "x": 48,
+      "y": -30,
+      "z": 60,
+      "puzzle": "dragon",
+      "value": 0
+    },
+    {
+      "x": 66,
+      "y": -30,
+      "z": 42,
+      "puzzle": "dragon",
+      "value": 1
+    },
+    {
+      "x": 84,
+      "y": -30,
+      "z": 60,
+      "puzzle": "dragon",
+      "value": 2
+    },
+    {
+      "x": 66,
+      "y": -30,
+      "z": 78,
+      "puzzle": "dragon",
+      "value": 3
+    },
+    {
+      "x": 110,
+      "y": -30,
+      "z": 63,
+      "puzzle": "swallow",
+      "value": 0
+    },
+    {
+      "x": 121,
+      "y": -30,
+      "z": 63,
+      "puzzle": "swallow",
+      "value": 1
+    },
+    {
+      "x": 132,
+      "y": -30,
+      "z": 63,
+      "puzzle": "swallow",
+      "value": 2
+    },
+    {
+      "x": 143,
+      "y": -30,
+      "z": 63,
+      "puzzle": "swallow",
+      "value": 3
+    },
+    {
+      "x": 154,
+      "y": -30,
+      "z": 63,
+      "puzzle": "swallow",
+      "value": 4
+    }
+  ],
+  "chests": [
+    {
+      "x": -175,
+      "y": 1,
+      "z": -141,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": -83,
+      "y": 1,
+      "z": -219,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": -106,
+      "y": 1,
+      "z": 109,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -149,
+      "y": 1,
+      "z": 175,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -106,
+      "y": 8,
+      "z": 135,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -149,
+      "y": 1,
+      "z": 137,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": 175,
+      "y": 1,
+      "z": -141,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": 83,
+      "y": 1,
+      "z": -219,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": 106,
+      "y": 1,
+      "z": 109,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 113,
+      "y": 1,
+      "z": 175,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 156,
+      "y": 8,
+      "z": 135,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": 113,
+      "y": 1,
+      "z": 137,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -81,
+      "y": 1,
+      "z": 168,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -39,
+      "y": 1,
+      "z": 196,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -68,
+      "y": 1,
+      "z": 207,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 81,
+      "y": 1,
+      "z": 168,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 39,
+      "y": 1,
+      "z": 196,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 68,
+      "y": 1,
+      "z": 207,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -30,
+      "y": 1,
+      "z": 147,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -30,
+      "y": 1,
+      "z": 139,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 30,
+      "y": 1,
+      "z": 147,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": 30,
+      "y": 1,
+      "z": 139,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -129,
+      "y": 1,
+      "z": 57,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -161,
+      "y": 1,
+      "z": 18,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -143,
+      "y": 1,
+      "z": 89,
+      "facing": "south",
+      "loot": "caravan"
+    },
+    {
+      "x": -149,
+      "y": 1,
+      "z": -36,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -102,
+      "y": 1,
+      "z": -36,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -71,
+      "y": 1,
+      "z": -36,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -25,
+      "y": 1,
+      "z": -36,
+      "facing": "south",
+      "loot": "medicine"
+    },
+    {
+      "x": -142,
+      "y": 1,
+      "z": -69,
+      "facing": "north",
+      "loot": "stars"
+    },
+    {
+      "x": -32,
+      "y": 1,
+      "z": -69,
+      "facing": "north",
+      "loot": "stars"
+    },
+    {
+      "x": 35,
+      "y": 1,
+      "z": -60,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": 139,
+      "y": 1,
+      "z": -60,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": 61,
+      "y": 1,
+      "z": -13,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": 113,
+      "y": 1,
+      "z": -13,
+      "facing": "south",
+      "loot": "stars"
+    },
+    {
+      "x": -150,
+      "y": -31,
+      "z": 43,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": -114,
+      "y": -31,
+      "z": 43,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": -84,
+      "y": -31,
+      "z": 66,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": -48,
+      "y": -31,
+      "z": 66,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": -24,
+      "y": -31,
+      "z": 54,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": 24,
+      "y": -31,
+      "z": 68,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": 44,
+      "y": -31,
+      "z": 39,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": 88,
+      "y": -31,
+      "z": 39,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": 114,
+      "y": -31,
+      "z": 46,
+      "facing": "south",
+      "loot": "treasure"
+    },
+    {
+      "x": 150,
+      "y": -31,
+      "z": 46,
+      "facing": "south",
+      "loot": "treasure"
+    }
+  ]
+}

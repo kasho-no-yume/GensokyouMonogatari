@@ -47,6 +47,10 @@ public final class ModNetworking {
                 com.bitsson.gensokyou.client.ClientVillageColors::handle);
         registrar.playToClient(ForestSitesSyncPayload.TYPE, ForestSitesSyncPayload.STREAM_CODEC,
                 com.bitsson.gensokyou.client.ClientForestColors::handle);
+        registrar.versioned("9").playToClient(InverseRainSyncPayload.TYPE, InverseRainSyncPayload.STREAM_CODEC,
+                com.bitsson.gensokyou.client.ClientInverseRain::handle);
+        registrar.playToClient(InverseRainGateFlashPayload.TYPE, InverseRainGateFlashPayload.STREAM_CODEC,
+                com.bitsson.gensokyou.client.ClientInverseRain::flash);
         registrar.playToClient(ProgramDataPayload.TYPE, ProgramDataPayload.STREAM_CODEC,
                 com.bitsson.gensokyou.client.ProgramClientNetwork::handle);
         registrar.playToServer(ProgramResyncPayload.TYPE, ProgramResyncPayload.STREAM_CODEC,

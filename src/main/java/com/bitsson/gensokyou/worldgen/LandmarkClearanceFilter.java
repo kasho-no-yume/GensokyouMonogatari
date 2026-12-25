@@ -34,6 +34,7 @@ public final class LandmarkClearanceFilter extends PlacementFilter {
             if (!(source.getGenerator().getBiomeSource() instanceof GensokyoBiomeSource)
                     || !GensokyoLayoutDensity.layoutOf(source.randomState().sampler().continentalness()).foldedBamboo()) return true;
         }
+        if (GensokyoLayout.inScarletCourt(x, z, 8) || GensokyoLayout.inEientei(x, z, 8)) return false;
         if (com.bitsson.gensokyou.worldgen.forest.ForestSites.reservesColumn(context.getLevel().getLevel(), x, z,
                 com.bitsson.gensokyou.worldgen.forest.ForestSitePlan.VEGETATION_MARGIN)) return false;
         // Keep finished living surfaces clear; grass pockets may still carry shrubs and soil patches.

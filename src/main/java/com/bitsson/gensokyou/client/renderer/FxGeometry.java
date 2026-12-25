@@ -11,19 +11,18 @@ import org.joml.Vector3f;
 
 /**
  * 仪式运行态特效共享几何（ritual-fx-overhaul D2）：从 {@link LaserDanmakuRenderer}
- * 提炼的中性发射器——方向对齐米字面片、竖直火柱面片、端点十字光斑、单位经纬球。
- * 全部配合 {@link DanmakuRenderTypes} 的加法混合 RenderType（NEW_ENTITY 格式）使用；
- * 自发光固定满亮度。刻意不依赖摄像机向量：单面条带在掠射角会棱边消失，
- * 交叉多面从任意角度都有正对分量（实机验证过的激光路线）。
+ * 提炼的中性发射器——方向对齐米字面片、竖直光柱、端点光斑、单位经纬球。
+ * 光束和光斑使用 NEW_ENTITY，球体使用 POSITION_COLOR_NORMAL。
  */
 public final class FxGeometry {
 
     /** 自发光满亮度（不受环境光影响）。 */
     public static final int FULL_BRIGHT = 0xF000F0;
 
-    /** 单位经纬球切片数（24×24=576 面片；5 阶大半径下仍要够细）。 */
+    /** 两层球共用单位顶点；法线在局部原点求出，避免把相机平移算进光照。 */
     private static final int SPHERE_STACKS = 24;
-    private static final int SPHERE_SLICES = 24;
+    private static final int SPHERE_SLICES = 48;
+    private static final Vector3f[][] SPHERE = sphereNormals();
 
     private static final double RAD = 180.0D / Math.PI;
 
@@ -109,7 +108,7 @@ public final class FxGeometry {
      * 沿 a→b 的米字交叉平面光束（激光渲染器已实机验证的几何路线，逐段版）：
      * 局部系内把 +Z 对齐段方向，绕 Z 均布 planes 个矩形面片。
      * U 横跨束宽（0..1）、V 沿长度（v0 起每格约 0.7uv，滚动即能量流）。
-     * 闪电弧/雾带共用；调用方 poseStack 处于特效局部系。
+     * 闪电弧/汇流束共用；调用方 poseStack 处于特效局部系。
      */
     public static void emitAlignedBeam(PoseStack pose, VertexConsumer c,
                                        float ax, float ay, float az, float bx, float by, float bz,
@@ -145,7 +144,7 @@ public final class FxGeometry {
     }
 
     /**
-     * 竖直米字交叉面片（火柱主体）：绕局部竖轴均布 planes 个平面（各 180/planes 步进），
+     * 竖直米字交叉面片（光柱主体）：绕局部竖轴均布 planes 个平面（各 180/planes 步进），
      * 宽度 2*halfWidth、高 height，UV：U 满幅 0..1、V 从 v1(底) 到 v0(顶)（滚动即上升）；
      * 底缘 alpha=baseAlpha、顶缘 alpha=0，叠加纹理向黑渐变收束出火尖。
      * 调用方需把 poseStack 移到柱底中心（局部坐标）。
@@ -281,49 +280,37 @@ public final class FxGeometry {
         pose.popPose();
     }
 
-    /**
-     * 发射一颗中心在局部原点、半径 {@code radius} 的经纬球（POSITION_COLOR_TEX_LIGHTMAP 格式（多出的 lightmap 槽着色器未声明即忽略），
-     * 供 {@link SpiritOrbRenderTypes} 用）。UV=（极角、方位角）参数化，着色器按 Time
-     * 滚动采样雾噪声出"气"的流动；法线由 normalize(Position) 推导。
-     * 顶点色白 + alpha 承载整体淡入淡出包络。调用方负责 translate 到球心。
-     */
+    private static Vector3f[][] sphereNormals() {
+        var grid = new Vector3f[SPHERE_STACKS + 1][SPHERE_SLICES];
+        for (int i = 0; i <= SPHERE_STACKS; i++) {
+            double phi = Math.PI * i / SPHERE_STACKS;
+            float r = (float) Math.sin(phi), y = (float) Math.cos(phi);
+            for (int j = 0; j < SPHERE_SLICES; j++) {
+                double theta = 2 * Math.PI * j / SPHERE_SLICES;
+                grid[i][j] = new Vector3f(r * (float) Math.cos(theta), y, r * (float) Math.sin(theta));
+            }
+        }
+        return grid;
+    }
+
+    /** 八方归元球体；外向绕序，顶点色携带亮度与启停包络。 */
     public static void emitUnitSphere(VertexConsumer c, PoseStack.Pose pose,
                                       float radius, int r, int g, int b, int a) {
-        final float stepPhi = (float) Math.PI / SPHERE_STACKS;      // 极角
-        final float stepTheta = 2.0F * (float) Math.PI / SPHERE_SLICES; // 方位角
         for (int i = 0; i < SPHERE_STACKS; i++) {
-            float p0 = i * stepPhi;
-            float p1 = p0 + stepPhi;
-            float y0 = (float) Math.cos(p0);
-            float y1 = (float) Math.cos(p1);
-            float rr0 = (float) Math.sin(p0);
-            float rr1 = (float) Math.sin(p1);
-            float u0 = i * stepPhi / (float) Math.PI;
-            float u1 = (i + 1) * stepPhi / (float) Math.PI;
             for (int j = 0; j < SPHERE_SLICES; j++) {
-                float t0 = j * stepTheta;
-                float t1 = t0 + stepTheta;
-                float v0 = j / (float) SPHERE_SLICES;
-                float v1 = (j + 1) / (float) SPHERE_SLICES;
-                float cx0 = (float) Math.cos(t0);
-                float sz0 = (float) Math.sin(t0);
-                float cx1 = (float) Math.cos(t1);
-                float sz1 = (float) Math.sin(t1);
-                orbVertex(c, pose, radius, rr0 * cx0, y0, rr0 * sz0, u0, v0, r, g, b, a);
-                orbVertex(c, pose, radius, rr1 * cx0, y1, rr1 * sz0, u1, v0, r, g, b, a);
-                orbVertex(c, pose, radius, rr1 * cx1, y1, rr1 * sz1, u1, v1, r, g, b, a);
-                orbVertex(c, pose, radius, rr0 * cx1, y0, rr0 * sz1, u0, v1, r, g, b, a);
+                int next = (j + 1) % SPHERE_SLICES;
+                orbVertex(c, pose, radius, SPHERE[i][j], r, g, b, a);
+                orbVertex(c, pose, radius, SPHERE[i][next], r, g, b, a);
+                orbVertex(c, pose, radius, SPHERE[i + 1][next], r, g, b, a);
+                orbVertex(c, pose, radius, SPHERE[i + 1][j], r, g, b, a);
             }
         }
     }
 
-    private static void orbVertex(VertexConsumer c, PoseStack.Pose pose, float radius,
-                                  float nx, float ny, float nz, float u, float v,
+    private static void orbVertex(VertexConsumer c, PoseStack.Pose pose, float radius, Vector3f n,
                                   int r, int g, int b, int a) {
-        // BufferBuilder 强制格式全元素写入（崩过 Missing UV2）：lightmap 槽填满亮度，着色器未声明即忽略
-        c.addVertex(pose.pose(), nx * radius, ny * radius, nz * radius)
+        c.addVertex(pose.pose(), n.x * radius, n.y * radius, n.z * radius)
                 .setColor(r, g, b, a)
-                .setUv(u, v)
-                .setLight(FULL_BRIGHT);
+                .setNormal(pose, n.x, n.y, n.z);
     }
 }

@@ -35,6 +35,22 @@ public final class GensokyoLayout {
 
     public static final int MISTY_LAKE_X = 1500;
     public static final int MISTY_LAKE_Z = -1750;
+    // Chunk-aligned footprint of the fixed mansion, including its outer wall and carriage court.
+    public static final int SCARLET_MIN_X = 2032, SCARLET_MAX_X = 2367;
+    public static final int SCARLET_MIN_Z = -1248, SCARLET_MAX_Z = -961;
+    public static final int EIENTEI_MIN_X = 1456, EIENTEI_MAX_X = 1839;
+    public static final int EIENTEI_MIN_Z = 2064, EIENTEI_MAX_Z = 2543;
+
+    /** Reserve the whole compound as one contiguous site, including the compass grove. */
+    public static boolean inEientei(int x, int z, int margin) {
+        return x >= EIENTEI_MIN_X - margin && x <= EIENTEI_MAX_X + margin
+                && z >= EIENTEI_MIN_Z - margin && z <= EIENTEI_MAX_Z + margin;
+    }
+
+    public static boolean inScarletCourt(int x, int z, int margin) {
+        return x >= SCARLET_MIN_X - margin && x <= SCARLET_MAX_X + margin
+                && z >= SCARLET_MIN_Z - margin && z <= SCARLET_MAX_Z + margin;
+    }
 
     public enum Region {
         HAKUREI("hakurei_shrine", 3072, 128, 3072, 128, 96, 86),
@@ -136,6 +152,9 @@ public final class GensokyoLayout {
     }
 
     public Region regionAt(int x, int z) {
+        // Include the biome sampling fringe: a seeded regional boundary must not cut off a wing.
+        if (inScarletCourt(x, z, 12)) return Region.SCARLET_MANSION;
+        if (inEientei(x, z, 12)) return Region.BAMBOO;
         if (!isIsland(x, z)) {
             return null;
         }
@@ -275,6 +294,22 @@ public final class GensokyoLayout {
 
         // Pads are tied to their world positions, including their grading around the edges.
         for (Region region : REGIONS) {
+            if (region == Region.BAMBOO) {
+                if (inEientei(x, z, 68)) {
+                    double edge = rectangleDistance(x, z, EIENTEI_MIN_X, EIENTEI_MIN_Z, EIENTEI_MAX_X, EIENTEI_MAX_Z);
+                    height = lerp(region.landmarkY, height, smoothstep((edge - 4) / 64));
+                    break;
+                }
+                continue;
+            }
+            if (region == Region.SCARLET_MANSION) {
+                if (inScarletCourt(x, z, 68)) {
+                    double edge = rectangleDistance(x, z, SCARLET_MIN_X, SCARLET_MIN_Z, SCARLET_MAX_X, SCARLET_MAX_Z);
+                    height = lerp(region.landmarkY, height, smoothstep((edge - 4) / 64));
+                    break;
+                }
+                continue;
+            }
             if (region == Region.HAKUREI || region == Region.HUMAN_VILLAGE) {
                 continue; // Hakurei Shrine uses a sculpted stepped hillside shoulder below.
             }

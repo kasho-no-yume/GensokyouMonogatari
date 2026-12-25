@@ -1,38 +1,34 @@
 #version 150
 
-uniform vec4 Tint;
+uniform float Time;
 uniform float Fill;
-uniform sampler2D Sampler0;
-
 in vec4 vertexColor;
 in vec3 viewNormal;
 in vec3 viewPos;
-in vec2 scrollCoord;
-
+in vec3 flowPos;
 out vec4 fragColor;
 
-/* Qi FIELD, not a ball. Three deliberate departures from the original shell:
-     1. fresnel exponent 2.2 -> 1.2, so density falls off slowly along the view ray and
-        the outer edge has no recognisable silhouette;
-     2. a faint interior term `Fill` (0 at the silhouette, strongest looking straight
-        through the middle) so the body is neither fully transparent nor solid;
-     3. the shell term is scaled down, because it now only supplies the rim sheen.
-   Additive blending (SRC_ALPHA, ONE) => rgb is NOT premultiplied by a; all density is
-   expressed through alpha. */
 void main() {
-    vec3 N = normalize(viewNormal);
-    vec3 V = normalize(-viewPos);
-    float ndv = abs(dot(N, V));
-    float rim = pow(1.0 - ndv, 1.2);
-    /* Two noise layers at different drift rates (the second scaled 1.7x relative to
-       scrollCoord, which already carries the Time factor) produce the wisps. */
-    float n1 = texture(Sampler0, scrollCoord).r;
-    float n2 = texture(Sampler0, scrollCoord * 1.7 + 0.31).r;
-    float noise = clamp(n1 * 1.4 * n2 * 1.4 + 0.12, 0.0, 1.0);
-    float shell = rim * rim * 0.9 + rim * 0.35;
-    float fill = Fill * (0.5 + 0.5 * ndv);
-    float a = clamp(shell * 0.85 + fill + 0.05 * ndv * noise, 0.0, 1.0)
-            * (0.35 + 0.75 * noise);
-    vec3 rgb = Tint.rgb * (0.55 + 1.1 * rim) * vertexColor.rgb;
-    fragColor = vec4(rgb, a * vertexColor.a);
+    vec3 n = normalize(viewNormal);
+    float facing = dot(n, normalize(-viewPos));
+    float depth = clamp(abs(facing), 0.0, 1.0);
+
+    // A transparent emerald body with folded, wind-swept bands of mint light.
+    vec3 p = normalize(flowPos);
+    vec3 curl = sin(3.6 * p.zxy + vec3(Time, -2.0 * Time, Time) + 1.25 * sin(p.yzx * 4.2));
+    vec3 q = p + .23 * curl;
+    float tide = 8.0 * q.y + 2.2 * q.x + 1.45 * sin(3.0 * q.z - Time) + 2.0 * Time;
+    float fold = sin(tide + .42 * sin(7.0 * q.x + 5.0 * q.z + Time));
+    float mist = smoothstep(-.82, .98, fold) * (.68 + .32 * curl.x);
+    float silk = exp(-22.0 * abs(fold - .48)) * smoothstep(-.6, .6, curl.z);
+    float rim = pow(1.0 - depth, 2.2);
+    float light = .5 + .5 * dot(n, normalize(vec3(-.48, .78, .4)));
+    vec3 color = mix(vec3(.008, .19, .15), vec3(.04, .79, .32), .62 * light + .38 * mist);
+    color += vec3(.34, .45, .23) * mist + vec3(.48, .74, .51) * (silk + rim);
+    color += vec3(.22, .86, .34) * pow(depth, 5.0) * .46;
+
+    // Inside the field, keep the altar and its focus clearly visible.
+    float coverage = Fill + .39 + .46 * mist + .26 * rim + .45 * silk;
+    coverage *= smoothstep(.0, .16, depth) * (facing < 0.0 ? .14 : 1.0);
+    fragColor = vec4(color * vertexColor.rgb, coverage * vertexColor.a);
 }

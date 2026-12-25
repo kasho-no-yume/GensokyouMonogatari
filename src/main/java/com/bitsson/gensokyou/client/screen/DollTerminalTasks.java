@@ -44,9 +44,14 @@ final class DollTerminalTasks {
                 actions.addAll(rowActions());
                 return actions;
             }
-            if (List.of("running", "waiting", "attention").contains(state)) return List.of("pause", "stop", "log");
-            return switch (state) { case "paused" -> List.of("continue", "stop", "log"); case "queued" -> List.of("stop", "log");
-                case "stopped", "cancelled" -> List.of("start", "edit", "log"); case "completed" -> List.of("start", "log"); default -> List.of("log"); };
+            return switch (state) {
+                case "running", "waiting", "attention" -> List.of("pause", "stop", "graph", "log");
+                case "paused" -> List.of("continue", "stop", "graph", "log");
+                case "queued" -> List.of("graph", "log", "stop");
+                case "stopped", "cancelled" -> List.of("start", "edit", "graph", "log");
+                case "completed" -> List.of("graph", "log", "start");
+                default -> List.of("graph", "log");
+            };
         }
     }
     private final DollLocalTasks rehearsal;

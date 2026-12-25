@@ -26,23 +26,25 @@ TARGET = ROOT / "src/main/resources/assets/gensokyou/textures/gui/doll_terminal/
 # name: (source insets L/T/R/B, logical insets L/T/R/B, canonical output size,
 #        content safe insets L/T/R/B). The latter also documents header clearance.
 SLICES = {
-    "frame-library": ((42, 119, 42, 35), (28, 84, 28, 25), (218, 133), (22, 59, 22, 28)),
-    "frame-directory": ((41, 118, 41, 36), (27, 79, 27, 26), (218, 129), (22, 59, 22, 28)),
-    "frame-settings": ((46, 123, 46, 30), (30, 81, 30, 24), (270, 129), (23, 59, 23, 28)),
-    "frame-detail": ((46, 123, 46, 30), (30, 81, 30, 24), (286, 129), (22, 59, 22, 28)),
+    # Match each panel's actual width. Keep the bows and the entire lower scrollwork
+    # in the fixed caps; only a single scanline of the gold rails can grow vertically.
+    "frame-library": ((45, 105, 45, 69), (31, 72, 31, 47), (176, 120), (22, 50, 22, 28)),
+    "frame-directory": ((45, 104, 45, 71), (27, 63, 27, 43), (158, 107), (22, 42, 22, 28)),
+    "frame-settings": ((46, 122, 46, 49), (32, 84, 32, 34), (216, 119), (23, 50, 23, 28)),
+    "frame-detail": ((46, 122, 46, 53), (34, 91, 34, 40), (232, 132), (22, 59, 22, 28)),
     "core-tray": ((38, 38, 38, 38), (38, 38, 38, 38), (403, 114), (24, 24, 24, 24)),
     "card-action-rim": ((37, 38, 37, 35), (32, 33, 32, 30), (224, 184), (25, 48, 25, 30)),
     "card-storage-rim": ((37, 38, 37, 35), (32, 33, 32, 30), (224, 184), (25, 48, 25, 30)),
     "card-value": ((37, 38, 37, 35), (23, 25, 23, 24), (166, 120), (20, 40, 20, 24)),
-    "button-primary": ((36, 26, 36, 26), (21, 15, 21, 15), (210, 45), (23, 12, 23, 12)),
+    "button-primary": ((40, 17, 40, 17), (17, 7, 17, 7), (166, 33), (18, 7, 18, 7)),
     "button-new": ((34, 18, 34, 18), (34, 18, 34, 18), (203, 64), (40, 18, 40, 18)),
     **{name: ((34, 24, 34, 24), (12, 9, 12, 9), (152, 36), (14, 8, 14, 8)) for name in
        ("task-button", "task-button-start", "task-button-pause", "task-button-stop", "task-button-selected")},
 }
 FIXED = {
-    "identity": (233, 66), "global-state": (237, 65),
-    "tab-task": (130, 58), "tab-editor": (130, 58),
-    "stained-glass": (249, 69), "header-drapery": (548, 73), "header-cloth": (127, 24),
+    "identity": (233, 66), "global-state": (237, 78),
+    "tab-task": (120, 62), "tab-editor": (120, 60),
+    "stained-glass": (152, 42), "header-drapery": (296, 79), "header-cloth": (127, 24),
     "start": (140, 104), "end": (170, 62),
     "summary-running": (340, 77), "summary-idle": (340, 77), "summary-attention": (340, 77),
     "star-chart": (320, 399), "canvas-paper": (1100, 840), "paper": (170, 58),

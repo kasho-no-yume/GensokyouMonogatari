@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "gensokyou:memory_fragment"}]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        {"type": "minecraft:item", "name": "gensokyou:talisman_paper", "weight": 5},
+        {"type": "minecraft:item", "name": "gensokyou:cinnabar", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:inkglow_stone", "weight": 2},
+        {"type": "minecraft:item", "name": "minecraft:book", "weight": 2},
+        {"type": "minecraft:item", "name": "gensokyou:broken_spell_card_star"}
+      ]
+    }
+  ]
+}

@@ -42,6 +42,13 @@ public final class MagicForestStructureProbe {
         try {
             var level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Gensokyou.id("gensokyo")));
             if (level == null) throw new AssertionError("missing dimension");
+            if (ForestSites.inverseRainAnchors(level).isPresent()) {
+                check(level, origin(level, "marisa").offset(3, 7, 0), "forest_telescope");
+                check(level, origin(level, "alice").offset(-1, 1, 0), "landmark_brick_stairs");
+                InverseRainChecks.verify(level, origin(level, "tree"));
+                Gensokyou.LOGGER.info("MAGIC_FOREST_PROBE PASS seed={} layout=inverse_rain_v2", level.getSeed());
+                return;
+            }
             var alice = origin(level, "alice");
             var core = alice.offset(12, 2, 0);
             var match = java.util.Optional.ofNullable(com.bitsson.gensokyou.block.ModelRitualAssembly.match(level, core)).orElseThrow(() -> new AssertionError("no array at " + core));

@@ -1,6 +1,5 @@
 package com.bitsson.gensokyou.client.renderer;
 
-import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.client.VisualPreferences;
 import com.bitsson.gensokyou.ritual.model.ModelRitualLayout;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -9,7 +8,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import org.joml.Vector3f;
 
@@ -17,50 +15,29 @@ import java.util.*;
 
 /** Model-surface fire, sampled once per resource reload; no particles, world scans or network ticks. */
 final class KagutsuchiFlameRenderer {
-    private static final ResourceLocation WHITE = Gensokyou.id("textures/ran/white.png");
-    private static final Map<ModelRitualLayout, List<Vector3f>> SURFACES = new IdentityHashMap<>();
+    private record FireBed(List<Vector3f> points, float hearth) {}
+    private static final Map<ModelRitualLayout, FireBed> SURFACES = new IdentityHashMap<>();
 
     static void clear() { SURFACES.clear(); }
 
     static void render(ModelRitualLayout layout, double now, float envelope, PoseStack pose, MultiBufferSource buffers) {
-        var points = SURFACES.computeIfAbsent(layout, KagutsuchiFlameRenderer::surface);
-        var out = buffers.getBuffer(DanmakuRenderTypes.translucent(WHITE));
+        var bed = SURFACES.computeIfAbsent(layout, KagutsuchiFlameRenderer::surface);
+        var points = bed.points();
+        var stroke = new RitualGlow.Stroke(buffers.getBuffer(RitualGlow.SOFT), pose.last());
         float tier = layout.level();
-        float phaseOffset = (float) ((now / 1900) % (Math.PI * 2));
         double density = VisualPreferences.density();
         for (int i = 0; i < points.size(); i++) {
             // Hash-based thinning keeps coverage distributed across the whole model at low quality.
             if ((i * 0.61803398875) % 1 > density) continue;
             var p = points.get(i);
-            float phase = i * 2.399963F;
-            float cycle = (float) ((now / (29 + i % 17) + i * .381966) % 1);
-            float life = Mth.sin(cycle * Mth.PI);
-            float height = (.9F + tier * .32F) * (.6F + 1.1F * life);
-            float width = (.31F + tier * .035F) * (.75F + life * .25F);
-            float angle = phase + phaseOffset;
-            FlameAuraGeometry.emit(out, pose.last(), p.x, p.y - .04F + cycle * .13F, p.z,
-                    height, width, angle, now, phase, 175 * envelope * life);
-            // A short, brighter heart makes each root read as fire while leaving the model legible.
-            FlameAuraGeometry.emit(out, pose.last(), p.x, p.y - .025F, p.z,
-                    height * .42F, width * .52F, angle + Mth.HALF_PI, now, phase + 1.2F,
-                    145 * envelope * life);
+            FlameAuraGeometry.HEARTH.emit(stroke, p.x, p.y - .04F, p.z,
+                    .37F + tier * .032F, 1.16F + tier * .25F, 4, now, i * 2.399963F, .61F * envelope);
         }
-        // Broad overlapping waves around the central furnace replace the rigid orange flame mesh.
-        int crown = VisualPreferences.countMin1(12 + layout.level() * 4);
-        float radius = .38F + tier * .24F;
-        float hearth = .7F + tier * .6F;
-        for (int i = 0; i < crown; i++) {
-            float angle = i * 2 * Mth.PI / crown;
-            float cycle = (float) ((now / (33 + i % 9) + i * .2718) % 1);
-            float life = Mth.sin(cycle * Mth.PI);
-            FlameAuraGeometry.emit(out, pose.last(), .5F + Mth.cos(angle) * radius,
-                    hearth + cycle * .24F, .5F + Mth.sin(angle) * radius,
-                    (2 + tier * .85F) * (.65F + life * .65F), .48F + tier * .14F,
-                    angle + Mth.HALF_PI, now, i * 1.7F, 165 * envelope * life);
-        }
+        FlameAuraGeometry.HEARTH.emit(stroke, .5F, bed.hearth(), .5F, .72F + tier * .31F,
+                2.15F + tier * 1.12F, VisualPreferences.countMin1(14 + layout.level() * 3), now, 1.3F, .86F * envelope);
     }
 
-    private static List<Vector3f> surface(ModelRitualLayout layout) {
+    private static FireBed surface(ModelRitualLayout layout) {
         var triangles = new ArrayList<Vector3f[]>();
         // Static body contains the actual floor, sloped roofs, torii, rocks and furnace ledges.
         var id = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(
@@ -77,8 +54,11 @@ final class KagutsuchiFlameRenderer {
         var points = new ArrayList<Vector3f>();
         var bounds = layout.bounds();
         float spacing = .72F + layout.level() * .045F;
-        for (float x = (float) bounds.minX + .35F; x < bounds.maxX - .2; x += spacing) {
-            for (float z = (float) bounds.minZ + .35F; z < bounds.maxZ - .2; z += spacing) {
+        Random random = new Random(layout.id().hashCode());
+        for (float sx = (float) bounds.minX + .35F; sx < bounds.maxX - .2; sx += spacing) {
+            for (float sz = (float) bounds.minZ + .35F; sz < bounds.maxZ - .2; sz += spacing) {
+                float x = sx + (random.nextFloat() - .5F) * spacing * .6F;
+                float z = sz + (random.nextFloat() - .5F) * spacing * .6F;
                 float floor = Float.POSITIVE_INFINITY, top = Float.NEGATIVE_INFINITY;
                 for (Vector3f[] tri : triangles) {
                     float y = height(tri, x, z);
@@ -92,8 +72,11 @@ final class KagutsuchiFlameRenderer {
             }
         }
         // Interleave rather than row-thin when quality is reduced.
-        Collections.shuffle(points, new Random(layout.id().hashCode()));
-        return List.copyOf(points);
+        Collections.shuffle(points, random);
+        // Use the authored fire pivot, including the raised bowls on the two upper tiers.
+        float hearth = (float) layout.bones(true).stream().filter(b -> !ModelRitualAnimations.visible(layout, b))
+                .mapToDouble(b -> b.y() / 16).findFirst().orElse(.7 + layout.level() * .6);
+        return new FireBed(List.copyOf(points), hearth);
     }
 
     private static float height(Vector3f[] triangle, float x, float z) {

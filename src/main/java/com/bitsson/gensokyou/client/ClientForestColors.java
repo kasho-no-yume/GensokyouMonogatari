@@ -35,7 +35,13 @@ public final class ClientForestColors {
     }
 
     private static void install(ForestSitesSyncPayload payload) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !level.dimension().equals(HakureiShrineLandmark.GENSOKYO_DIMENSION)) {
+            clear();
+            return;
+        }
         descriptors = payload;
+        ClientInverseRain.bind(descriptors.inverseRainOrigin());
         rebuild(Minecraft.getInstance().getResourceManager());
     }
 
@@ -61,11 +67,17 @@ public final class ClientForestColors {
         }
     }
 
-    public static int colorAt(int x, int y, int z, ResourceLocation block) { return index.colorAt(x, y, z, block); }
+    public static int colorAt(int x, int y, int z, ResourceLocation block) {
+        return ClientInverseRain.colorAt(x, y, z, block, index);
+    }
     @SubscribeEvent public static void reload(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) ClientForestColors::rebuild);
     }
-    private static void clear() { index = EMPTY; descriptors = new ForestSitesSyncPayload(List.of()); }
+    private static void clear() {
+        index = EMPTY;
+        descriptors = new ForestSitesSyncPayload(List.of());
+        ClientInverseRain.bind(descriptors.inverseRainOrigin());
+    }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); }
     @SubscribeEvent public static void unload(LevelEvent.Unload event) { if (event.getLevel().isClientSide()) clear(); }
 }

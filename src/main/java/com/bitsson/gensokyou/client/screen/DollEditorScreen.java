@@ -913,8 +913,8 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void buildTabs() {
-        int tasksH = page == Page.TASKS ? 66 : 46;
-        int editorH = page == Page.EDITOR ? 66 : 46;
+        int tasksH = page == Page.TASKS ? 45 : 36;
+        int editorH = page == Page.EDITOR ? 45 : 36;
         addButton(tr("gui.gensokyou.doll_terminal.tab.tasks", "任务"), outerX + 6, bodyTop - tasksH, 120, tasksH,
                 ButtonStyle.TAB, "tab-task", () -> changePage(Page.TASKS), true, null);
         addButton(tr("gui.gensokyou.doll_terminal.tab.editor", "操形"), outerX + 128, bodyTop - editorH, 120, editorH,
@@ -969,14 +969,19 @@ public final class DollEditorScreen extends Screen {
         if (fullLayout || overlay == Overlay.DETAIL) buildTaskDetailWidgets(false);
     }
 
+    private int directoryStride(boolean desktop) {
+        return desktop ? Math.clamp(taskDirectoryScrollBox.h() / FILTERS.length, 28, 48) : 23;
+    }
+
     private void buildTaskDirectoryWidgets(boolean desktop) {
         Box box = directoryBounds();
         int pad = desktop ? 24 : 12, x = box.x() + pad, w = box.w() - pad * 2;
         addButton(tr("gui.gensokyou.doll_terminal.new_task", "＋ 编排新任务"), x, box.y() + (desktop ? 53 : 31),
                 w, desktop ? 42 : 23, ButtonStyle.PRIMARY, "task-button-start", this::composeLocalTask, true, null);
         int top = box.y() + (desktop ? 106 : 62);
-        int stride = desktop ? Math.min(48, Math.max(28, (box.h() - 142) / FILTERS.length)) : 23;
-        taskDirectoryScrollBox = new Box(x, top, w, Math.max(1, box.y() + box.h() - top - 8));
+        int listEnd = desktop ? taskNoticeBox().y() - 6 : box.y() + box.h() - 8;
+        taskDirectoryScrollBox = new Box(x, top, w, Math.max(1, listEnd - top));
+        int stride = directoryStride(desktop);
         int rows = fullLayout ? FILTERS.length : (FILTERS.length + 1) / 2;
         taskDirectoryScroll = Math.clamp(taskDirectoryScroll, 0, Math.max(0, rows * stride - taskDirectoryScrollBox.h()));
         buildingClip = taskDirectoryScrollBox;
@@ -1028,6 +1033,13 @@ public final class DollEditorScreen extends Screen {
     private void buildTaskDetailWidgets(boolean desktop) {
         Box box = detailBounds();
         DollTerminalTasks.Task task = localTasks.find(selectedTask);
+        if (desktop && selectedDoll > 0) {
+            addRenderableWidget(new TaskDetailButton(new Box(box.x() + 24, box.y() + box.h() - 51, box.w() - 48, 26),
+                    task == null ? liveText("return") : localText("back_to_task"), "task-button", () -> {
+                        selectedDoll = detailScroll = 0;
+                        updateTaskWidgets();
+                    }));
+        }
         if (task != null && selectedDoll == 0) {
             List<String> actions = task.actions();
             int pad = desktop ? 24 : 12, gap = desktop ? 10 : 4;
@@ -1391,7 +1403,8 @@ public final class DollEditorScreen extends Screen {
         if ((fullLayout || overlay == Overlay.DIRECTORY) && taskDirectoryScrollBox != null
                 && directoryBounds().contains(mouseX, mouseY)) {
             int rows = fullLayout ? FILTERS.length : (FILTERS.length + 1) / 2;
-            int stride = desktopLayout ? Math.min(48, Math.max(28, (directoryBounds().h() - 142) / FILTERS.length)) : 23;
+            int stride = directoryStride(desktopLayout);
+            if (rows * stride <= taskDirectoryScrollBox.h()) return true;
             taskDirectoryScroll = Math.clamp(taskDirectoryScroll - (int) (deltaY * 22),
                     0, Math.max(0, rows * stride - taskDirectoryScrollBox.h()));
             refreshWidgets();
@@ -1419,6 +1432,7 @@ public final class DollEditorScreen extends Screen {
         int index = visible.indexOf(Integer.toString(selectedTask));
         if (keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_UP) {
             int next = Math.clamp(index + (keyCode == GLFW.GLFW_KEY_DOWN ? 1 : -1), 0, visible.size() - 1);
+            selectedDoll = 0;
             selectedTask = Integer.parseInt(visible.get(next));
             int shown = Math.max(1, (taskListBox.h() - 4) / taskRowHeight());
             if (next < taskScroll) taskScroll = next;
@@ -1428,6 +1442,7 @@ public final class DollEditorScreen extends Screen {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
+            selectedDoll = 0;
             if (index < 0) selectedTask = Integer.parseInt(visible.getFirst());
             if (!fullLayout) overlay = Overlay.DETAIL;
             detailScroll = 0;
@@ -1520,30 +1535,37 @@ public final class DollEditorScreen extends Screen {
             buildTaskDetailWidgets(true);
         }
         g.fill(outerX - 2, outerY - 2, outerX + outerW + 2, outerY + outerH + 2, 0xff4a3527);
-        g.fill(outerX, outerY, outerX + outerW, outerY + outerH, 0xfff7f0df);
+        g.fill(outerX, outerY, outerX + outerW, outerY + outerH, 0xffeadcc2);
         g.fill(outerX, outerY, outerX + outerW, outerY + headerH, 0xff503226);
         clip(g, new Box(outerX, outerY, outerW, headerH));
         int clothWidth = headerH * 127 / 24;
         for (int x = outerX; x < outerX + outerW; x += clothWidth)
             desktopArt.draw(g, "header-cloth", x, outerY, clothWidth, headerH);
-        g.disableScissor();
-        clip(g, new Box(outerX, outerY, outerW, headerH));
-        desktopArt.draw(g, "header-drapery", outerX + 250, bodyTop - 76, 234, 88);
-        desktopArt.draw(g, "header-drapery", outerX + 484, bodyTop - 76, 234, 88);
-        desktopArt.draw(g, "stained-glass", outerX + 363, bodyTop - 60, 242, 67);
-        desktopArt.draw(g, "global-state", outerX + outerW - 242, outerY + 15);
+        int center = outerX + outerW / 2;
+        g.fillGradient(outerX, outerY, outerX + outerW, bodyTop, 0x55210f24, 0x101d0c18);
+        centered(g, tr("gui.gensokyou.doll_terminal.title", "七色人形操演阵"), outerX + 12, outerY + 13,
+                230, 0xffffdfaa, true, 1.23f);
+        for (int side : new int[]{-1, 1}) {
+            int end = center + side * 209;
+            g.fill(end, outerY + 39, center + side * 144, outerY + 40, GOLD);
+            g.fill(end - 1, outerY + 37, end + 2, outerY + 42, GOLD);
+            g.fill(end - 2, outerY + 38, end + 3, outerY + 41, 0xffffdea3);
+        }
+        desktopArt.draw(g, "header-drapery", center - 148, bodyTop - 79);
+        desktopArt.draw(g, "stained-glass", center - 76, bodyTop - 39);
+        desktopArt.draw(g, "global-state", outerX + outerW - 242, outerY);
         g.disableScissor();
         int statusX = outerX + outerW - 214;
         drawDesktopText(g, headerStatus(),
-                statusX, outerY + 33, 91, 0xfff1d7ab, true, 1.05f);
+                statusX, outerY + 25, 91, 0xfff1d7ab, true, 1.05f);
         drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.dolls", "人形数：%s/%s").formatted(localTasks.coreCount(), standCount),
-                statusX, outerY + 48, 91, 0xfffff2d6, false, 1.0f);
-        g.fill(statusX + 91, outerY + 32, statusX + 92, outerY + 57, 0xff98794c);
+                statusX, outerY + 42, 91, 0xfffff2d6, false, 1.0f);
+        g.fill(statusX + 91, outerY + 24, statusX + 92, outerY + 53, 0xff98794c);
         drawDesktopText(g, tr("gui.gensokyou.doll_terminal.header.cache", "灵力缓存"),
-                statusX + 100, outerY + 33, 94, 0xfff1d7ab, true, 1.05f);
+                statusX + 100, outerY + 25, 94, 0xfff1d7ab, true, 1.05f);
         drawDesktopText(g, connection != null ? compactPower(connection.summary.get("stored").getAsLong()) + " / " + compactPower(connection.summary.get("capacity").getAsLong())
                         : preview ? tr("gui.gensokyou.doll_terminal.header.sample_cache", "960 万 / 1,600 万") : "—",
-                statusX + 100, outerY + 48, 83, 0xfffff2d6, false, 0.95f);
+                statusX + 100, outerY + 42, 83, 0xfffff2d6, false, 0.95f);
         g.fill(outerX, bodyTop - 2, outerX + outerW, bodyTop, 0xffbb9453);
 
         if (page == Page.EDITOR) graphEditor.render(g, mouseX, mouseY, 0);
@@ -1558,8 +1580,10 @@ public final class DollEditorScreen extends Screen {
         desktopArt.sliced(g, "frame-detail", taskDetailBox.x(), taskDetailBox.y(), taskDetailBox.w(), taskDetailBox.h());
         g.fill(taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.x() + taskCenterBox.w(), taskCenterBox.y() + taskCenterBox.h(), 0xfffaf6e9);
         g.renderOutline(taskCenterBox.x(), taskCenterBox.y(), taskCenterBox.w(), taskCenterBox.h(), 0xffc6ad80);
-        centered(g, tr("gui.gensokyou.doll_terminal.task_directory", "任务目录"), taskDirectoryBox.x()+31, bodyTop+19, taskDirectoryBox.w()-62, INK, true, 1.35f);
-        centered(g, tr("gui.gensokyou.doll_terminal.task_detail", "任务详情"), taskDetailBox.x()+43, bodyTop+19, taskDetailBox.w()-86, INK, true, 1.35f);
+        centered(g, tr("gui.gensokyou.doll_terminal.task_directory", "任务目录"), taskDirectoryBox.x()+26, bodyTop+16, taskDirectoryBox.w()-52, INK, true, 1.3f);
+        String heading = selectedDoll > 0 ? localText("doll_detail", String.format(Locale.ROOT, "%02d", selectedDoll))
+                : tr("gui.gensokyou.doll_terminal.task_detail", "任务详情");
+        centered(g, heading, taskDetailBox.x() + 40, bodyTop + 19, taskDetailBox.w() - 88, INK, true, 1.3f);
         drawDesktopTaskCenter(g);
         drawDesktopTaskDetail(g);
     }
@@ -1610,10 +1634,20 @@ public final class DollEditorScreen extends Screen {
         g.pose().popPose();
     }
 
+    private int labelWidth(String value, boolean bold) {
+        return bold ? font.width(Component.literal(value).withStyle(net.minecraft.ChatFormatting.BOLD)) : font.width(value);
+    }
+
+    private static float labelScale(int pixels, int width, float desired) {
+        return Math.min(desired, Math.max(.85f, (width - 1f) / Math.max(1, pixels)));
+    }
+
     private void centered(GuiGraphics g, String value, int x, int y, int width, int color, boolean bold, float scale) {
-        int textWidth = bold ? font.width(Component.literal(value).withStyle(net.minecraft.ChatFormatting.BOLD)) : font.width(value);
-        int offset = Math.max(0, (width - (int)Math.ceil(textWidth * scale)) / 2);
-        drawDesktopText(g, value, x + offset, y, width - offset, color, bold, scale);
+        int textWidth = labelWidth(value, bold);
+        float fit = labelScale(textWidth, width, scale);
+        y += Math.round((scale - fit) * font.lineHeight / 2);
+        int offset = Math.max(0, (width - (int)Math.ceil(textWidth * fit)) / 2);
+        drawDesktopText(g, value, x + offset, y, width - offset, color, bold, fit);
     }
 
     private void drawDesktopButton(GuiGraphics g, TerminalButton button) {
@@ -1625,7 +1659,8 @@ public final class DollEditorScreen extends Screen {
             if (chosen || button.isHoveredOrFocused()) g.fill(x,y,x+w,y+h,chosen ? 0xffeadff2 : 0xfff4e6c9);
             if (chosen) g.fill(x,y,x+3,y+h,VIOLET);
             g.fill(x+5,y+h,x+w-5,y+h+1,0xffe6d6b9);
-            drawDesktopText(g, label,x+8,y+(h-10)/2,w-32,chosen ? VIOLET : INK,chosen,1.15f);
+            float scale = labelScale(labelWidth(label, chosen), w - 32, 1.15f);
+            drawDesktopText(g, label, x + 8, y + (h - 10) / 2, w - 32, chosen ? VIOLET : INK, chosen, scale);
             centered(g,Integer.toString(localTasks.count(key)),x+w-24,y+(h-10)/2,24,chosen ? VIOLET : MUTED,true,1.12f);
             return;
         }
@@ -1635,17 +1670,18 @@ public final class DollEditorScreen extends Screen {
             boolean tasks = button.artName.equals("tab-task");
             boolean selectedTab = tasks == (page == Page.TASKS);
             clip(g, new Box(x,y,w,h));
-            desktopArt.draw(g, button.artName, x, y-10, w, h+31);
+            desktopArt.draw(g, button.artName, x, y - 3);
             if (!selectedTab) g.fill(x+7,y+7,x+w-7,y+h, button.isHoveredOrFocused() ? 0x23533222 : 0x53533222);
             else {
                 g.fillGradient(x+9,y+h-16,x+w-9,y+h,0x00f7f0df,PAPER);
                 g.fill(x+6,y+h-2,x+w-6,y+h,PAPER);
             }
             g.disableScissor();
-            int iconH = selectedTab ? 29 : 21;
-            desktopArt.draw(g, tasks ? "medal-blue" : "tab-quill", x + 22, y + (h-iconH)/2 + 2, selectedTab ? 22 : 16, iconH);
-            centered(g, button.getMessage().getString(), x + 43, y + (h - 13) / 2 + 2,
-                    w - 63, selectedTab ? INK : MUTED, selectedTab, selectedTab ? 1.75f : 1.4f);
+            int iconH = selectedTab ? 25 : 19;
+            int iconW = tasks ? iconH * 15 / 21 : iconH;
+            desktopArt.draw(g, tasks ? "medal-blue" : "tab-quill", x + 31 - iconW / 2, y + (h-iconH)/2 + 2, iconW, iconH);
+            centered(g, button.getMessage().getString(), x + 44, y + (h - 13) / 2 + 2,
+                    w - 57, selectedTab ? INK : MUTED, selectedTab, selectedTab ? 1.75f : 1.4f);
             return;
         } else if (button.artName.equals("button-primary") || button.artName.equals("button-new")) {
             desktopArt.sliced(g, button.artName, x, y, w, h);
@@ -1854,9 +1890,10 @@ public final class DollEditorScreen extends Screen {
             if (desktopLayout) desktopArt.draw(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
             else drawArt(g, busy ? "task-stand-busy" : "task-stand-idle", x, y, standSize, standSize);
             drawDollPortrait(g, number, x, y, standSize);
-            if (busy && owner.id() == selectedTask) g.renderOutline(x-1,y,standSize+2,standSize+1,VIOLET);
+            boolean selected = selectedDoll > 0 ? number == selectedDoll : busy && owner.id() == selectedTask;
+            if (selected) g.renderOutline(x-2,y,standSize+4,standSize+2,VIOLET);
             if (busy && owner.state().equals("attention")) g.fill(x+24,y+1,x+29,y+6,0xffb63f33);
-            centered(g, String.format(Locale.ROOT, "%02d", number), x, y+standSize+3, standSize, busy ? GREEN : MUTED, busy, 1f);
+            centered(g, String.format(Locale.ROOT, "%02d", number), x, y+standSize+3, standSize, selected ? VIOLET : busy ? GREEN : MUTED, selected || busy, 1f);
             Box hit = intersectTaskBox(new Box(cellX, y, cellW, cellHeight), clipBox);
             if (hit != null) coreHits.add(new CoreHit(hit, number));
             if (hit != null && hit.contains(pointerX, pointerY)) g.renderOutline(x-1,y,standSize+2,standSize+1,GOLD);
@@ -1904,9 +1941,9 @@ public final class DollEditorScreen extends Screen {
         taskDetailContentHeight = 2 + nameHeight + 3 + 14 + 24 + 14 + detailHeight
                 + (body == null ? 0 : 3 + bodyHeight + 6) + (attention ? actionHeight + 4 : 0) + 8
                 + (occupied ? 100 : coreHeight + 6) + 14 + stepsHeight + 4
-                + (occupied ? 0 : 14) + actionHeight + 6;
+                + (occupied ? 0 : 14);
         int top = box.y() + (desktopLayout ? 50 : 35), bottom = taskActionsTop(box, task) - 8;
-        taskDetailScrollBox = new Box(box.x() + 9, top, box.w() - 18, Math.max(1, bottom - top));
+        taskDetailScrollBox = new Box(x, top, w + 6, Math.max(1, bottom - top));
         detailScroll = Math.clamp(detailScroll, 0, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
         int y = top + 2 - detailScroll;
         clip(g, taskDetailScrollBox);
@@ -1981,9 +2018,6 @@ public final class DollEditorScreen extends Screen {
             drawTaskText(g, localText("spirit_spent", task.spent()), x, y, w, MUTED, false, 0.9f);
             y += 14;
         }
-        Box graphLink = new Box(x, y, w, actionHeight);
-        drawTaskAction(g, graphLink, localText("action.graph"), "task-button");
-        addTaskHit(graphLink, taskDetailScrollBox, task.id(), "graph");
         g.disableScissor();
         drawTaskScrollMarker(g, taskDetailScrollBox, detailScroll, Math.max(0, taskDetailContentHeight - taskDetailScrollBox.h()));
         int actionTop = taskActionsTop(box, task);
@@ -2117,10 +2151,10 @@ public final class DollEditorScreen extends Screen {
     private void drawDollDetail(GuiGraphics g, Box box) {
         int x = box.x() + 24, w = box.w() - 48, top = box.y() + 54;
         var stand = localTasks.stand(selectedDoll);
-        List<String> lines = new ArrayList<>(); lines.add(tr("gui.gensokyou.doll_terminal.doll_number", "人形 %s").formatted(selectedDoll));
+        List<String> lines = new ArrayList<>();
         if (stand == null || !stand.get("loaded").getAsBoolean() || !stand.has("id")) {
             lines.add(stand == null || !stand.get("loaded").getAsBoolean() ? liveText("loading") : localText("empty_slot"));
-            drawRealLines(g, lines, x, top, w, box.y() + box.h() - 10); return;
+            drawRealLines(g, lines, x, top, w, box.y() + box.h() - 60); return;
         }
         var appearance = dollAppearance(selectedDoll);
         if (appearance != null) {
@@ -2134,8 +2168,9 @@ public final class DollEditorScreen extends Screen {
         lines.add(liveText("location." + stand.get("location").getAsString().toLowerCase(Locale.ROOT)) + " · "
                 + liveText("custody." + stand.get("custody").getAsString().toLowerCase(Locale.ROOT)));
         if (stand.has("eta")) lines.add(liveText("eta", (stand.get("eta").getAsLong() + 19) / 20));
-        drawRealLines(g, lines, x, top, w, box.y() + box.h() - 156);
-        int y = box.y() + box.h() - 145;
+        int y = box.y() + box.h() - 164;
+        drawRealLines(g, lines, x, top, w, y - 17);
+        g.fill(x, y - 12, x + w, y - 11, 0xffd8c4a0);
         ItemStack doll = dollDetails.get(selectedDoll);
         var identity = doll == null ? null : doll.get(com.bitsson.gensokyou.registry.ModDataComponents.DOLL_IDENTITY.get());
         if (identity == null || !identity.id().toString().equals(stand.get("id").getAsString())) {
@@ -2242,8 +2277,7 @@ public final class DollEditorScreen extends Screen {
     }
 
     private void drawTaskAction(GuiGraphics g, Box box, String text, String sprite) {
-        if (desktopLayout && sprite.equals("button-primary")) desktopArt.draw(g, sprite, box.x(), box.y(), box.w(), box.h());
-        else if (desktopLayout) desktopArt.sliced(g, sprite, box.x(), box.y(), box.w(), box.h());
+        if (desktopLayout) desktopArt.sliced(g, sprite, box.x(), box.y(), box.w(), box.h());
         else drawNine(g, sprite, box.x(), box.y(), box.w(), box.h(), 12, 8);
         if (box.contains(pointerX,pointerY)) g.renderOutline(box.x(), box.y(), box.w(), box.h(), GOLD);
         boolean primary = sprite.equals("button-primary");
@@ -2305,6 +2339,11 @@ public final class DollEditorScreen extends Screen {
         g.fill(x,y,x+3,y+thumb,0xffa18457);
     }
 
+    private Box taskNoticeBox() {
+        return new Box(taskDirectoryBox.x() + 24, taskDirectoryBox.y() + taskDirectoryBox.h() - 68,
+                taskDirectoryBox.w() - 48, 40);
+    }
+
     private void drawTaskNotice(GuiGraphics g) {
         boolean active = System.currentTimeMillis() < taskNoticeUntil;
         String notice = active ? hint : connection == null ? localText("scope") : connection.statusText();
@@ -2312,15 +2351,24 @@ public final class DollEditorScreen extends Screen {
             drawText(g, notice, outerX + 10, footerY + 10, outerW - 20, MUTED, false);
             return;
         }
-        centered(g, connection == null ? localText("scope") : connection.statusText(), taskDirectoryBox.x() + 24,
-                taskDirectoryBox.y() + taskDirectoryBox.h() - 35, taskDirectoryBox.w() - 48, MUTED, false, 1f);
+        Box b = taskNoticeBox();
         if (active) {
-            int w = Math.min(taskCenterBox.w() - 32, Math.max(180, font.width(notice) + 28));
-            int x = taskCenterBox.x() + (taskCenterBox.w() - w) / 2, y = bodyTop + 14;
-            g.fill(x, y, x + w, y + 27, 0xff62472f);
-            g.renderOutline(x, y, w, 27, GOLD);
-            drawDesktopText(g, notice, x + 12, y + 9, w - 24, 0xfffff0cc, false, 1.0f);
+            g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), 0xff55405d);
+            g.fill(b.x(), b.y(), b.x() + 2, b.y() + b.h(), GOLD);
         }
+        int lineWidth = b.w() - 8;
+        if (font.width(notice) > lineWidth && font.width(notice) <= lineWidth * 2)
+            lineWidth = Math.min(lineWidth, font.width(notice) / 2 + 10);
+        var lines = font.split(Component.literal(notice), lineWidth);
+        int shown = Math.min(3, lines.size());
+        int y = b.y() + (b.h() - shown * 11) / 2 + 1;
+        for (int i = 0; i < shown; i++) {
+            var line = lines.get(i);
+            g.drawString(font, line, b.x() + (b.w() - font.width(line)) / 2, y + i * 11,
+                    active ? 0xfffff0cf : MUTED, false);
+        }
+        if (shown < lines.size() && b.contains(pointerX, pointerY))
+            g.renderTooltip(font, Component.literal(notice), pointerX, pointerY);
     }
 
     private void setTaskNotice(String text) {
@@ -2383,7 +2431,7 @@ public final class DollEditorScreen extends Screen {
         if (variables() != null) { variables().render(graphics, x, y); return; }
         if (flowPreview != null) { flowPreview.render(graphics, font, desktopArt); return; }
         if (prompt != null) { drawPrompt(graphics, mouseX, mouseY, partialTick); return; }
-        if (connection != null && mouseX >= outerW - 116 && mouseY >= 30 && mouseY < 65) {
+        if (connection != null && mouseX >= outerW - 116 && mouseY >= 22 && mouseY < 56) {
             graphics.renderTooltip(font, Component.literal(connection.summary.get("stored").getAsLong() + " / " + connection.summary.get("capacity").getAsLong()), mouseX, mouseY);
         }
         for (var renderable : renderables) {

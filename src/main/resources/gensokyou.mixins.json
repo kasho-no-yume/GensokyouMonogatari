@@ -3,9 +3,16 @@
   "minVersion": "0.8.5",
   "package": "com.bitsson.gensokyou.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BlockItemPlacementMixin"],
+  "mixins": [
+    "BlockItemPlacementMixin",
+    "InverseRainFireMixin",
+    "InverseRainWaterMixin",
+    "InverseRainBucketMixin",
+    "InverseRainTeleportAccessor"
+  ],
   "client": [
     "client.LevelRendererShakeMixin",
+    "client.ScarletVaultCloudMixin",
     "client.VillageSiteBlockUpdateMixin",
     "client.RenderChunkRegionAccessor",
     "client.SoulBurnFireAnimationMixin",

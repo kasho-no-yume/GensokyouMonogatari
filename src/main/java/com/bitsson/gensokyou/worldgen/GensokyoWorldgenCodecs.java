@@ -31,5 +31,9 @@ public final class GensokyoWorldgenCodecs {
                 () -> HakureiAncientSacredTreeFeature.INSTANCE);
         event.register(Registries.FEATURE, Gensokyou.id("hakurei_wilderness_poi"),
                 () -> HakureiWildernessPoiFeature.INSTANCE);
+        event.register(Registries.FEATURE, Gensokyou.id("scarlet_mansion"),
+                com.bitsson.gensokyou.worldgen.scarlet.ScarletMansion::feature);
+        event.register(Registries.FEATURE, Gensokyou.id("eientei"),
+                com.bitsson.gensokyou.worldgen.eientei.Eientei::feature);
     }
 }

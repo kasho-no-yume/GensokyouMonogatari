@@ -1182,8 +1182,11 @@ final class DollGraph {
     }
     static DollGraph example() {
         DollGraph graph = new DollGraph(); graph.name = "给东炉备料";
-        graph.make("start", 312, -18, "start"); graph.make("take", 270, 95, "take");
-        graph.make("put", 270, 307, "put"); graph.make("end", 297, 519, "end"); graph.make("binding", 20, 125, "binding");
+        graph.make("start", 312, -18, "start");
+        var take = graph.make("take", 270, 95, "take");
+        var put = graph.make("put", 270, take.y + height(take) + 38, "put");
+        graph.make("end", 297, put.y + height(put) + 20, "end");
+        graph.make("binding", 20, 125, "binding");
         graph.edges.addAll(List.of(new Edge("e1", "start", "next", "take", "in", "flow"), new Edge("e2", "take", "next", "put", "in", "flow"),
                 new Edge("e3", "put", "next", "end", "in", "flow"), new Edge("e4", "binding", "target", "take", "target", "target"), new Edge("e5", "take", "count", "put", "count", "number")));
         return graph;

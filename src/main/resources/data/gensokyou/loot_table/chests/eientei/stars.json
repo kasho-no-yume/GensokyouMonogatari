@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "gensokyou:moon_sand"}],
+      "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 5}}]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:amethyst_shard", "weight": 4},
+        {"type": "minecraft:item", "name": "gensokyou:ringed_jade", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:echo_crystal_shard", "weight": 2},
+        {"type": "minecraft:item", "name": "minecraft:spyglass"},
+        {"type": "minecraft:item", "name": "gensokyou:star_silver"}
+      ]
+    }
+  ]
+}

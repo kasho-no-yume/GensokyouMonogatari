@@ -1,0 +1,604 @@
+{
+  "origin": [
+    2200,
+    96,
+    -1100
+  ],
+  "minimum": [
+    -168,
+    -80,
+    -148
+  ],
+  "size": [
+    336,
+    256,
+    288
+  ],
+  "tile": 48,
+  "excavations": [
+    [
+      -59,
+      -79,
+      24,
+      59,
+      -70,
+      122
+    ],
+    [
+      -9,
+      -79,
+      -16,
+      9,
+      -73,
+      22
+    ],
+    [
+      -59,
+      -79,
+      -136,
+      59,
+      -19,
+      -18
+    ]
+  ],
+  "arenas": {
+    "patchouli": [
+      -142,
+      1,
+      -109,
+      -46,
+      47,
+      -5
+    ],
+    "sakuya": [
+      46,
+      1,
+      -109,
+      142,
+      47,
+      -5
+    ],
+    "remilia": [
+      -53,
+      75,
+      -134,
+      53,
+      119,
+      -28
+    ],
+    "flandre": [
+      -59,
+      -79,
+      -136,
+      59,
+      -19,
+      -18
+    ]
+  },
+  "gates": [
+    {
+      "name": "rays",
+      "tier": 5,
+      "front": [
+        0,
+        -80,
+        23
+      ],
+      "back": [
+        0,
+        -80,
+        23
+      ],
+      "requires": "mirror"
+    },
+    {
+      "name": "entrance",
+      "tier": 3,
+      "front": [
+        0,
+        0,
+        69
+      ],
+      "back": [
+        0,
+        0,
+        69
+      ],
+      "requires": ""
+    },
+    {
+      "name": "basement",
+      "tier": 5,
+      "front": [
+        24,
+        0,
+        0
+      ],
+      "back": [
+        0,
+        -80,
+        123
+      ],
+      "requires": ""
+    },
+    {
+      "name": "clock",
+      "tier": 4,
+      "front": [
+        0,
+        22,
+        0
+      ],
+      "back": [
+        0,
+        22,
+        0
+      ],
+      "requires": ""
+    },
+    {
+      "name": "gallery",
+      "tier": 4,
+      "front": [
+        0,
+        28,
+        -76
+      ],
+      "back": [
+        0,
+        28,
+        -76
+      ],
+      "requires": "gear"
+    },
+    {
+      "name": "patchouli",
+      "tier": 3,
+      "front": [
+        -94,
+        0,
+        -4
+      ],
+      "back": [
+        -94,
+        0,
+        -4
+      ],
+      "requires": "elements"
+    },
+    {
+      "name": "sakuya",
+      "tier": 3,
+      "front": [
+        94,
+        0,
+        -4
+      ],
+      "back": [
+        94,
+        0,
+        -4
+      ],
+      "requires": "pendulum"
+    },
+    {
+      "name": "remilia",
+      "tier": 4,
+      "front": [
+        0,
+        28,
+        -119
+      ],
+      "back": [
+        0,
+        74,
+        -27
+      ],
+      "requires": "mist"
+    },
+    {
+      "name": "flandre",
+      "tier": 5,
+      "front": [
+        0,
+        -80,
+        -17
+      ],
+      "back": [
+        0,
+        -80,
+        -17
+      ],
+      "requires": "beam"
+    }
+  ],
+  "keys": [
+    {
+      "x": -54,
+      "y": -78,
+      "z": 65,
+      "puzzle": "mirror",
+      "value": 0
+    },
+    {
+      "x": 54,
+      "y": -78,
+      "z": 65,
+      "puzzle": "mirror",
+      "value": 1
+    },
+    {
+      "x": 54,
+      "y": -78,
+      "z": 81,
+      "puzzle": "mirror",
+      "value": 2
+    },
+    {
+      "x": -54,
+      "y": -78,
+      "z": 81,
+      "puzzle": "mirror",
+      "value": 3
+    },
+    {
+      "x": -134,
+      "y": 2,
+      "z": 38,
+      "puzzle": "elements",
+      "value": 2
+    },
+    {
+      "x": -119,
+      "y": 2,
+      "z": 18,
+      "puzzle": "elements",
+      "value": 0
+    },
+    {
+      "x": -106,
+      "y": 2,
+      "z": 38,
+      "puzzle": "elements",
+      "value": 3
+    },
+    {
+      "x": -82,
+      "y": 2,
+      "z": 18,
+      "puzzle": "elements",
+      "value": 4
+    },
+    {
+      "x": -69,
+      "y": 2,
+      "z": 38,
+      "puzzle": "elements",
+      "value": 1
+    },
+    {
+      "x": -20,
+      "y": 2,
+      "z": 55,
+      "puzzle": "pendulum",
+      "value": 1
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 55,
+      "puzzle": "pendulum",
+      "value": 2
+    },
+    {
+      "x": 20,
+      "y": 2,
+      "z": 55,
+      "puzzle": "pendulum",
+      "value": 0
+    },
+    {
+      "x": 2,
+      "y": 25,
+      "z": -13,
+      "puzzle": "gear",
+      "value": 0
+    },
+    {
+      "x": 2,
+      "y": 26,
+      "z": -25,
+      "puzzle": "gear",
+      "value": 1
+    },
+    {
+      "x": 2,
+      "y": 27,
+      "z": -37,
+      "puzzle": "gear",
+      "value": 2
+    },
+    {
+      "x": 2,
+      "y": 28,
+      "z": -49,
+      "puzzle": "gear",
+      "value": 3
+    },
+    {
+      "x": 2,
+      "y": 29,
+      "z": -61,
+      "puzzle": "gear",
+      "value": 4
+    },
+    {
+      "x": -22,
+      "y": 30,
+      "z": -86,
+      "puzzle": "mist",
+      "value": 1
+    },
+    {
+      "x": 0,
+      "y": 30,
+      "z": -86,
+      "puzzle": "mist",
+      "value": 2
+    },
+    {
+      "x": 22,
+      "y": 30,
+      "z": -86,
+      "puzzle": "mist",
+      "value": 0
+    },
+    {
+      "x": -22,
+      "y": 30,
+      "z": -97,
+      "puzzle": "mist",
+      "value": 4
+    },
+    {
+      "x": 0,
+      "y": 30,
+      "z": -97,
+      "puzzle": "mist",
+      "value": 5
+    },
+    {
+      "x": 22,
+      "y": 30,
+      "z": -97,
+      "puzzle": "mist",
+      "value": 3
+    },
+    {
+      "x": -22,
+      "y": 30,
+      "z": -108,
+      "puzzle": "mist",
+      "value": 7
+    },
+    {
+      "x": 0,
+      "y": 30,
+      "z": -108,
+      "puzzle": "mist",
+      "value": 8
+    },
+    {
+      "x": 22,
+      "y": 30,
+      "z": -108,
+      "puzzle": "mist",
+      "value": 6
+    }
+  ],
+  "chests": [
+    {
+      "x": -83,
+      "y": 1,
+      "z": 66,
+      "facing": "south",
+      "loot": "estate"
+    },
+    {
+      "x": -149,
+      "y": 1,
+      "z": -117,
+      "facing": "north",
+      "loot": "library"
+    },
+    {
+      "x": -154,
+      "y": 1,
+      "z": 115,
+      "facing": "east",
+      "loot": "estate"
+    },
+    {
+      "x": 83,
+      "y": 1,
+      "z": 66,
+      "facing": "south",
+      "loot": "estate"
+    },
+    {
+      "x": 149,
+      "y": 1,
+      "z": -117,
+      "facing": "north",
+      "loot": "library"
+    },
+    {
+      "x": 154,
+      "y": 1,
+      "z": 115,
+      "facing": "west",
+      "loot": "estate"
+    },
+    {
+      "x": -55,
+      "y": -79,
+      "z": 29,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": 55,
+      "y": -79,
+      "z": 29,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": 55,
+      "y": -79,
+      "z": 117,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": -55,
+      "y": -79,
+      "z": 117,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": -7,
+      "y": -79,
+      "z": -14,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": 7,
+      "y": -79,
+      "z": -14,
+      "facing": "south",
+      "loot": "vault"
+    },
+    {
+      "x": -39,
+      "y": 1,
+      "z": 6,
+      "facing": "south",
+      "loot": "estate"
+    },
+    {
+      "x": 39,
+      "y": 1,
+      "z": 6,
+      "facing": "south",
+      "loot": "estate"
+    },
+    {
+      "x": -139,
+      "y": 1,
+      "z": 3,
+      "facing": "east",
+      "loot": "library"
+    },
+    {
+      "x": -109,
+      "y": 1,
+      "z": 53,
+      "facing": "east",
+      "loot": "library"
+    },
+    {
+      "x": -51,
+      "y": 1,
+      "z": 10,
+      "facing": "east",
+      "loot": "library"
+    },
+    {
+      "x": -96,
+      "y": 10,
+      "z": 59,
+      "facing": "north",
+      "loot": "library"
+    },
+    {
+      "x": 49,
+      "y": 1,
+      "z": 4,
+      "facing": "north",
+      "loot": "estate"
+    },
+    {
+      "x": 140,
+      "y": 1,
+      "z": 34,
+      "facing": "north",
+      "loot": "estate"
+    },
+    {
+      "x": 58,
+      "y": 1,
+      "z": 60,
+      "facing": "north",
+      "loot": "estate"
+    },
+    {
+      "x": 136,
+      "y": 1,
+      "z": 59,
+      "facing": "north",
+      "loot": "estate"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 16,
+      "facing": "north",
+      "loot": "library"
+    },
+    {
+      "x": -27,
+      "y": 17,
+      "z": -30,
+      "facing": "south",
+      "loot": "clock"
+    },
+    {
+      "x": -27,
+      "y": 29,
+      "z": -72,
+      "facing": "south",
+      "loot": "clock"
+    },
+    {
+      "x": 27,
+      "y": 17,
+      "z": -30,
+      "facing": "south",
+      "loot": "clock"
+    },
+    {
+      "x": 27,
+      "y": 29,
+      "z": -72,
+      "facing": "south",
+      "loot": "clock"
+    },
+    {
+      "x": -37,
+      "y": 29,
+      "z": -114,
+      "facing": "south",
+      "loot": "clock"
+    },
+    {
+      "x": 37,
+      "y": 29,
+      "z": -114,
+      "facing": "south",
+      "loot": "clock"
+    }
+  ]
+}

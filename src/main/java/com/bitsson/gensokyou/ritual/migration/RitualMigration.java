@@ -689,7 +689,7 @@ public final class RitualMigration {
         if (!level.hasChunkAt(pos)) throw new IllegalArgumentException("unloaded");
         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.mayInteract(player, pos)
                 || !player.mayBuild() || level.isDebug() || reserved(level, pos)
-                || com.bitsson.gensokyou.worldgen.forest.ForestSites.isProtected(level, pos)) throw new IllegalArgumentException("permission");
+                || com.bitsson.gensokyou.landmark.LandmarkProtection.isProtected(level, pos)) throw new IllegalArgumentException("permission");
         if (WujinzangRecovery.get(level).blocked(level, pos, null)) throw new IllegalArgumentException("legacy_pending");
         if (breaking) {
             CHECKING_PERMISSIONS.set(true);

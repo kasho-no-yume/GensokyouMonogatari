@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "gensokyou:yen"}],
+      "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 10}}]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        {"type": "minecraft:item", "name": "gensokyou:scarlet_dew_rose", "weight": 4},
+        {"type": "minecraft:item", "name": "minecraft:pumpkin_pie", "weight": 4},
+        {"type": "minecraft:item", "name": "minecraft:honey_bottle", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:rose_garnet", "weight": 2},
+        {"type": "minecraft:item", "name": "gensokyou:memory_fragment"}
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.network.ForestSitesSyncPayload;
 import com.bitsson.gensokyou.registry.ModBlocks;
 import com.bitsson.gensokyou.worldgen.GensokyoLayoutDensity;
+import com.bitsson.gensokyou.worldgen.forest.dungeon.TreeDungeonLayout;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -34,6 +36,8 @@ public final class ForestSites {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private final ServerLevel level;
     private final ForestSiteData data;
+    private final InverseRainStructure inverseRain;
+    private final InverseRainExpedition expedition;
     private final List<ForestSitePlan.Placement> active;
     private final LinkedHashSet<Long> queue = new LinkedHashSet<>();
     private boolean placing;
@@ -41,8 +45,30 @@ public final class ForestSites {
     private ForestSites(ServerLevel level) {
         this.level = level;
         data = level.getDataStorage().computeIfAbsent(ForestSiteData.FACTORY, ForestSiteData.NAME);
-        if (!data.planned()) plan();
+        var saved = data.sites().stream().map(ForestSitePlan.Placement::site)
+                .filter(s -> s.version() == ForestSiteManifest.Version.INVERSE_RAIN).findFirst();
+        boolean preview = !data.planned() && !FMLEnvironment.production && Boolean.getBoolean("gensokyou.inverseRain");
+        var tree = saved.orElse(null);
+        InverseRainStructure verified = null;
+        if (preview || tree != null) {
+            var resources = level.getServer().getResourceManager();
+            try {
+                if (preview) try (var reader = resources.openAsReader(InverseRainStructure.LAYOUT)) {
+                    tree = ForestSiteManifest.readInverseRain(reader);
+                }
+                var snapshot = InverseRainStructure.load(resources, level.getStructureManager(), tree);
+                if (data.planned() && !data.inverseRainRevision().equals(snapshot.revision()))
+                    throw new IllegalStateException("Inverse rain assets differ from the saved plan");
+                verified = snapshot;
+            } catch (Exception error) {
+                LogUtils.getLogger().error("Cannot activate inverse_rain_v2; skipping placement and target", error);
+            }
+        }
+        inverseRain = verified;
+        if (!data.planned() && (!preview || verified != null)) plan(tree);
         active = data.sites().stream().filter(this::resourcesValid).toList();
+        expedition = active.stream().filter(p -> p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN)
+                .findFirst().map(p -> new InverseRainExpedition(level, p, data, inverseRain)).orElse(null);
     }
 
     static void initialize(ServerLevel level) {
@@ -58,26 +84,90 @@ public final class ForestSites {
      * A not-yet-visited tree may be returned: its complete footprint was verified during level initialization.
      */
     public static Optional<BlockPos> origin(ServerLevel level, String id) {
-        var sites = LEVELS.get(level);
-        if (sites == null || id == null || !ForestSiteManifest.IDS.contains(id)) return Optional.empty();
-        return sites.active.stream().filter(p -> p.site().id().equals(id)).map(ForestSitePlan.Placement::origin).findFirst();
+        return placement(level, id).map(ForestSitePlan.Placement::origin);
     }
 
-    /** Shared with natural-feature placement. Margin is measured outside the full author-owned bounds. */
+    public static Optional<ForestSitePlan.Placement> placement(ServerLevel level, String id) {
+        var sites = LEVELS.get(level);
+        if (sites == null || id == null || !ForestSiteManifest.IDS.contains(id)) return Optional.empty();
+        return sites.active.stream().filter(p -> p.site().id().equals(id)).findFirst();
+    }
+
+    public static Optional<InverseRainAnchors> inverseRainAnchors(ServerLevel level) {
+        var sites = LEVELS.get(level);
+        if (sites == null || sites.inverseRain == null || placement(level, "tree").isEmpty()) return Optional.empty();
+        return Optional.of(sites.inverseRain.anchors());
+    }
+
+    public static Optional<InverseRainExpedition> expedition(ServerLevel level) {
+        var sites = LEVELS.get(level);
+        return sites == null ? Optional.empty() : Optional.ofNullable(sites.expedition);
+    }
+
+    public static Map<String, BlockPos> treeQuestAnchors(ServerLevel level) {
+        return origin(level, "tree").map(origin -> inverseRainAnchors(level)
+                .map(anchors -> anchors.questAnchors(origin)).orElseGet(() -> TreeDungeonLayout.anchors(origin)))
+                .orElse(Map.of());
+    }
+
+    /** Debug travel is the only eager path. Finish just the destination chunk before testing collision. */
+    public static Optional<BlockPos> prepareEntrance(ServerLevel level) {
+        var entrance = inverseRainAnchors(level).map(a -> a.feet().get("entrance"));
+        if (entrance.isEmpty()) return Optional.empty();
+        var pos = origin(level, "tree").orElseThrow().offset(entrance.get());
+        var chunk = new ChunkPos(pos);
+        level.getChunk(chunk.x, chunk.z);
+        return LEVELS.get(level).populate(chunk) ? Optional.of(pos) : Optional.empty();
+    }
+
+    /** Shared with natural-feature placement. The v2 margin follows branches and roots. */
     public static boolean reservesColumn(ServerLevel level, int x, int z, int margin) {
         var sites = LEVELS.get(level);
-        return sites != null && sites.data.sites().stream().anyMatch(p -> p.column(x, z, Math.max(0, margin)));
+        if (sites == null) return false;
+        margin = Math.max(0, margin);
+        for (var p : sites.data.sites()) if (p.column(x, z, margin)) {
+            if (p.site().version() == ForestSiteManifest.Version.V1 || sites.inverseRain == null
+                    || sites.inverseRain.terrain().reserves(x - p.origin().getX(), z - p.origin().getZ(), margin)) return true;
+        }
+        return false;
     }
 
     /** Includes functional vanilla/mod blocks and empty interior space, but never unrelated player rituals. */
     public static boolean isProtected(ServerLevel level, BlockPos pos) {
         var sites = LEVELS.get(level);
-        return sites != null && sites.data.sites().stream().anyMatch(p -> p.contains(pos));
+        if (sites == null) return false;
+        for (var p : sites.data.sites()) if (p.contains(pos) && sites.protects(p, pos)) return true;
+        return false;
     }
 
-    private void plan() {
+    private boolean protects(ForestSitePlan.Placement p, BlockPos pos) {
+        return p.site().version() == ForestSiteManifest.Version.V1 || inverseRain == null
+                || inverseRain.terrain().protects(pos.getX() - p.origin().getX(), pos.getY() - p.origin().getY(),
+                pos.getZ() - p.origin().getZ());
+    }
+
+    public static boolean inverseRainProtected(ServerLevel level, BlockPos pos) {
+        var sites = LEVELS.get(level);
+        if (sites == null) return false;
+        for (var p : sites.data.sites()) if (p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN && p.contains(pos))
+            return sites.protects(p, pos);
+        return false;
+    }
+
+    public static boolean staticPool(ServerLevel level, BlockPos pos) {
+        var sites = LEVELS.get(level);
+        if (sites == null) return false;
+        for (var p : sites.data.sites()) if (p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN && p.contains(pos)) {
+            return sites.inverseRain == null || sites.inverseRain.terrain().pool(pos.getX() - p.origin().getX(),
+                    pos.getY() - p.origin().getY(), pos.getZ() - p.origin().getZ());
+        }
+        return false;
+    }
+
+    private void plan(ForestSiteManifest.Site tree) {
         try (var reader = level.getServer().getResourceManager().openAsReader(ForestSiteManifest.RESOURCE)) {
-            var manifest = ForestSiteManifest.read(reader);
+            var manifest = ForestSiteManifest.read(reader).stream()
+                    .map(site -> tree != null && site.id().equals("tree") ? tree : site).toList();
             // Do not clear terrain or publish telescope targets when any author resource is incomplete.
             for (var site : manifest) if (!resourcesValid(new ForestSitePlan.Placement(site, BlockPos.ZERO))) return;
             var source = level.getChunkSource();
@@ -87,9 +177,9 @@ public final class ForestSites {
             for (var site : manifest) if (candidates.stream().noneMatch(p -> p.site().id().equals(site.id())))
                 LogUtils.getLogger().warn("No supported, in-forest location found for forest site {}", site.id());
             for (var p : candidates) {
-                LogUtils.getLogger().info("Forest site {} floor origin {}", p.site().id(), p.origin());
+                LogUtils.getLogger().info("Forest site {} floor origin {} layout={}", p.site().id(), p.origin(), p.site().version().key);
             }
-            data.plan(candidates);
+            data.plan(candidates, inverseRain == null ? "" : inverseRain.revision());
         } catch (Exception error) {
             LogUtils.getLogger().error("Could not resolve forest landmark sites; no forest terrain will be changed", error);
         }
@@ -135,6 +225,7 @@ public final class ForestSites {
     }
 
     private boolean resourcesValid(ForestSitePlan.Placement p) {
+        if (p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN) return inverseRain != null;
         for (var piece : p.site().pieces()) {
             var template = level.getStructureManager().get(piece.template()).orElse(null);
             if (template == null) {
@@ -150,15 +241,28 @@ public final class ForestSites {
     }
 
     void enqueue(ChunkPos chunk) {
+        if (expedition != null) expedition.loaded(chunk);
         if (!data.placed(chunk.toLong()) && active.stream().anyMatch(p -> p.intersects(chunk, ForestSitePlan.APRON))) queue.add(chunk.toLong());
+    }
+
+    void sent(ChunkPos chunk) {
+        if (expedition == null) return;
+        expedition.changed(chunk);
+        // An entrance ticket can expire between Load and FULL, then be replaced by player tracking
+        // without a second Load. Sent proves the chunk is ready. Retry only unreceipted v2 chunks.
+        if (!data.placed(chunk.toLong()) && active.stream().anyMatch(p -> p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN
+                && p.intersects(chunk, ForestSitePlan.APRON))) queue.add(chunk.toLong());
     }
 
     void tick() {
         // One loaded chunk per tick, never the full tree or adjacent chunks.
-        if (queue.isEmpty()) return;
-        var iterator = queue.iterator(); long key = iterator.next(); iterator.remove();
-        if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null)
-            populate(new ChunkPos(key));
+        if (!queue.isEmpty()) {
+            long key = queue.removeFirst();
+            int x = ChunkPos.getX(key), z = ChunkPos.getZ(key);
+            if (level.getChunkSource().getChunkNow(x, z) != null) populate(new ChunkPos(key));
+            else if (level.getChunkSource().hasChunk(x, z)) queue.add(key); // still promoting, yield to other chunks
+        }
+        if (expedition != null) expedition.tick();
     }
 
     boolean populate(ChunkPos chunk) {
@@ -178,7 +282,8 @@ public final class ForestSites {
                 var settings = new StructurePlaceSettings().setBoundingBox(clip).setIgnoreEntities(true).setKnownShape(true)
                         .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
                 for (var piece : site.site().pieces()) {
-                    var template = level.getStructureManager().get(piece.template()).orElseThrow();
+                    var template = site.site().version() == ForestSiteManifest.Version.INVERSE_RAIN
+                            ? inverseRain.templates().get(piece.template()) : level.getStructureManager().get(piece.template()).orElseThrow();
                     var pivot = piece.pivot(site.origin());
                     var size = template.getSize();
                     if (pivot.getX() > clip.maxX() || pivot.getX() + size.getX() - 1 < clip.minX()
@@ -188,14 +293,18 @@ public final class ForestSites {
                 }
             }
             data.mark(chunk.toLong());
+            if (expedition != null) expedition.loaded(chunk);
             return true;
         } finally { placing = false; }
     }
 
     private void prepare(ForestSitePlan.Placement p, ChunkPos chunk) {
+        var mask = p.site().version() == ForestSiteManifest.Version.INVERSE_RAIN ? inverseRain.terrain() : null;
         for (int x = Math.max(chunk.getMinBlockX(), p.minX() - ForestSitePlan.APRON); x <= Math.min(chunk.getMaxBlockX(), p.maxX() + ForestSitePlan.APRON); x++) {
             for (int z = Math.max(chunk.getMinBlockZ(), p.minZ() - ForestSitePlan.APRON); z <= Math.min(chunk.getMaxBlockZ(), p.maxZ() + ForestSitePlan.APRON); z++) {
-                double distance = Math.hypot(Math.max(0, Math.max(p.minX() - x, x - p.maxX())), Math.max(0, Math.max(p.minZ() - z, z - p.maxZ())));
+                double distance = mask == null
+                        ? Math.hypot(Math.max(0, Math.max(p.minX() - x, x - p.maxX())), Math.max(0, Math.max(p.minZ() - z, z - p.maxZ())))
+                        : mask.distance(x - p.origin().getX(), z - p.origin().getZ());
                 if (distance >= ForestSitePlan.APRON) continue;
                 int natural = estimatedGround(x, z);
                 double blend = Math.clamp(distance / ForestSitePlan.APRON, 0, 1);
@@ -216,7 +325,10 @@ public final class ForestSites {
         if (!level.getBlockState(pos).equals(state)) level.setBlock(pos, state, FLAGS);
     }
 
-    void sync(ServerPlayer player) { PacketDistributor.sendToPlayer(player, ForestSitesSyncPayload.of(active)); }
+    void sync(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, ForestSitesSyncPayload.of(active));
+        if (expedition != null) expedition.forget(player);
+    }
     List<ForestSitePlan.Placement> placements() { return active; }
     ForestSiteData data() { return data; }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{"type": "minecraft:item", "name": "gensokyou:broken_spell_card_star"}]
+    },
+    {
+      "rolls": 4,
+      "entries": [
+        {"type": "minecraft:item", "name": "gensokyou:star_silver", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:mistband_crystal", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:rose_garnet", "weight": 3},
+        {"type": "minecraft:item", "name": "gensokyou:sukima_fragment", "weight": 2},
+        {"type": "minecraft:item", "name": "minecraft:golden_apple"}
+      ]
+    }
+  ]
+}

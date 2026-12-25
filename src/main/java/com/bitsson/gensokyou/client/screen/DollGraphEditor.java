@@ -37,8 +37,10 @@ final class DollGraphEditor extends Screen {
     }
     private record Surface(Rect box, Rect clip, EditBox widget) { }
     private record WireHit(String id, List<DollGraph.Point> points) { }
+    private record IssueHit(Rect bounds, DollGraph.Issue issue) { }
     private enum Gesture { NONE, NODE, PAN, PALETTE, WIRE, BOX }
-    private static final int INK = 0xff775735, MUTED = 0xff9c805b, GOLD = 0xffbb9453, GREEN = 0xff728f60;
+    private static final int INK = 0xff503c29, MUTED = 0xff735d46, GOLD = 0xffbb9453, GREEN = 0xff497142;
+    private static final int WARNING = 0xffa23f29, PLUM = 0xff704583;
     private final BlockPos core;
     private final boolean preview;
     private final BiConsumer<String, Boolean> create;
@@ -46,16 +48,21 @@ final class DollGraphEditor extends Screen {
     private final Map<AbstractWidget, Rect> clips = new HashMap<>();
     private final List<Surface> surfaces = new ArrayList<>();
     private final List<WireHit> wireHits = new ArrayList<>();
+    private final List<IssueHit> issueHits = new ArrayList<>();
+    private DollGraph.Issue focusedIssue;
+    private int issueScrollMax;
     private final Map<String, GraphButton> palette = new HashMap<>();
+    private record PaletteSection(String title, List<String> kinds) { }
+    private final List<PaletteSection> paletteSections = new ArrayList<>();
     private DollGraph graph;
     private DollTerminalArt art;
-    private Rect library, canvas, settings, viewport, paletteClip, settingsClip, modal;
+    private Rect library, canvas, settings, viewport, stageOpening, paletteClip, settingsClip, modal, countsBox;
     private boolean full, desktopStyle, showLibrary, showSettings, cameraReady, readOnly, diagnostics, spaceDown;
     private String savedDraft, selectedNode, selectedEdge, query = "", modalNode, modalField, modalKind = "", message = "";
     private DollGraph draftBeforeView;
     private String executionNode;
     private double cameraX, cameraY, zoom = 1, savedX, savedY, savedZoom;
-    private int category, paletteScroll, settingsScroll, diagnosticScroll;
+    private int category, paletteScroll, settingsScroll, diagnosticScroll, headerActionsX;
     private Gesture gesture = Gesture.NONE;
     private double pressX, pressY, originalX, originalY, pointerX, pointerY;
     private String gestureNode, paletteKind;
@@ -183,6 +190,10 @@ final class DollGraphEditor extends Screen {
         this.showLibrary = full || showLibrary; this.showSettings = full || showSettings;
         int bar = desktop() ? 36 : 29, status = desktop() ? 26 : 21;
         viewport = new Rect(canvas.x() + 1, canvas.y() + bar, canvas.w() - 2, Math.max(35, canvas.h() - bar - status));
+        // The straight column occupies 62 of the 176 source pixels, the rest is clear.
+        int rail = Math.round(stageSide() * 62f / 176);
+        stageOpening = new Rect(viewport.x() + rail, viewport.y() + stageTop(),
+                viewport.w() - 2 * rail, viewport.h() - stageTop());
     }
     private boolean desktop() { return desktopStyle; }
     private int unit(int desktop, int compact) { return desktop() ? desktop : compact; }
@@ -243,7 +254,7 @@ final class DollGraphEditor extends Screen {
     void selectFirst() { graph.nodes.stream().filter(n -> !n.definition().endpoint()).findFirst().ifPresent(n -> { selectedNode = n.id; if (!n.definition().fields().isEmpty()) edit(n, n.definition().fields().getFirst()); }); }
     void undo() { if (readOnly) return; graph.undo(); if (graph.activeSubroutine() == null) { graph.openSubroutine(""); } clearSelection(); build(); }
     void redo() { if (readOnly) return; graph.redo(); if (graph.activeSubroutine() == null) { graph.openSubroutine(""); } clearSelection(); build(); }
-    void newDraft() { readOnly = false; savedDraft = null; draftBeforeView = null; graph.replace(preview ? DollGraph.blank() : DollGraph.liveBlank()); graph.name = text("unnamed", "未命名任务"); clearSelection(); modalKind = ""; cameraReady = false; build(); fit(); }
+    void newDraft() { readOnly = diagnostics = false; savedDraft = null; draftBeforeView = null; graph.replace(preview ? DollGraph.blank() : DollGraph.liveBlank()); graph.name = text("unnamed", "未命名任务"); clearSelection(); modalKind = ""; cameraReady = false; build(); fit(); }
     void open(String source, String name, boolean readOnly) {
         sensorSummary = null;
         if (savedDraft == null) { savedDraft = graph.json(); draftBeforeView = graph; savedX = cameraX; savedY = cameraY; savedZoom = zoom; }
@@ -259,7 +270,7 @@ final class DollGraphEditor extends Screen {
         savedDraft = null; draftBeforeView = null; readOnly = stale = diagnostics = false;
         recordSummary = message = ""; clearSelection(); build();
     }
-    private void clearSelection() { selectedNode = null; selectedEdge = null; multiSelected.clear(); wireStart = null; executionNode = null; gesture = Gesture.NONE; }
+    private void clearSelection() { selectedNode = null; selectedEdge = null; multiSelected.clear(); wireStart = null; executionNode = null; gesture = Gesture.NONE; focusedIssue = null; }
     void executionStep(int step) {
         if (!readOnly || step <= 0) return;
         List<String> ordered = graph.steps();
@@ -296,24 +307,27 @@ final class DollGraphEditor extends Screen {
     private void build() {
         if (font == null || viewport == null) return;
         clearWidgets(); setFocused(null); clips.clear(); surfaces.clear(); palette.clear(); toolbarButtons.clear(); search = null; nameEdit = null; callLimitEdit = null; parameterEdits.clear();
+        issueHits.clear();
         if (showLibrary) buildLibrary();
         if (showSettings) buildSettings();
         buildToolbar();
         if (!modalKind.isEmpty()) buildModal();
     }
     private void buildToolbar() {
-        int top = canvas.y() + unit(7, 4), h = unit(22, 21), small = unit(preview ? 24 : 46, 23), right = canvas.x() + canvas.w() - 8;
+        int top = canvas.y() + unit(7, 4), h = unit(22, 21), small = unit(46, 23), right = canvas.x() + canvas.w() - 8;
         int exampleW = unit(40, 31), newW = savedDraft != null ? unit(62, 54) : unit(44, 34);
         int next = right - exampleW - 6 - newW;
         if (detached() && editorAction != null) {
             if (!readOnly) button(liveText("copy"), next, top, right - next, h, () -> editorAction.accept("copy"), true, null, true);
         } else {
-            button(text("example", "示例"), right - exampleW, top, exampleW, h, () -> { graph.replace(currentExample()); clearSelection(); build(); fit(); }, !readOnly, null, true);
+            button(text("example", "示例"), right - exampleW, top, exampleW, h, () -> { graph.replace(currentExample()); clearSelection(); diagnostics = false; build(); fit(); }, !readOnly, null, true);
             button(savedDraft != null ? text("return_draft", "返回草稿") : text("new", "新建"), next, top, newW, h, () -> { if (savedDraft != null) returnDraft(); else newDraft(); }, true, null, true);
         }
-        if (canvas.w() > 220) {
-            button(preview ? "↷" : liveText("redo"), next - small - 4, top, small, h, this::redo, !readOnly && graph.canRedo(), null, true);
-            button(preview ? "↶" : liveText("undo"), next - small * 2 - 8, top, small, h, this::undo, !readOnly && graph.canUndo(), null, true);
+        headerActionsX = readOnly && editorAction != null ? right : next;
+        if (!readOnly && canvas.w() > 220) {
+            headerActionsX = next - small * 2 - 8;
+            button(liveText("redo"), next - small - 4, top, small, h, this::redo, graph.canRedo(), null, true);
+            button(liveText("undo"), headerActionsX, top, small, h, this::undo, graph.canUndo(), null, true);
         }
         int bottom = canvas.y() + canvas.h() - unit(23, 19), x = canvas.x() + 6, ctlH = unit(20, 17);
         button(text("fit", "全览"), x, bottom, unit(32, 28), ctlH, this::fit, true, null, true); x += unit(35, 31);
@@ -321,21 +335,32 @@ final class DollGraphEditor extends Screen {
         button("−", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom / 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(22, 20);
         button(Math.round(zoom * 100) + "%", x, bottom, unit(36, 33), ctlH, () -> zoomAt(1, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true); x += unit(38, 35);
         button("＋", x, bottom, unit(20, 18), ctlH, () -> zoomAt(zoom * 1.15, viewport.x() + viewport.w() / 2.0, viewport.y() + viewport.h() / 2.0), true, null, true);
-        x += unit(22, 20);
         if (!graph.activeSub.isEmpty()) {
-            button(text("back_root", "← 返回"), x + 4, bottom, unit(54, 44), ctlH, this::leaveSubroutine, true, null, true);
-            x += unit(60, 48);
+            button(text("back_root", "← 返回"), canvas.x() + 8, top, unit(62, 50), h, this::leaveSubroutine, true, null, true);
         }
-        if (!readOnly && !selectionForExtraction().isEmpty()) {
-            button(text("extract", "创建组合"), x + 4, bottom, unit(72, 58), ctlH, this::openExtractModal, true, null, true);
-            x += unit(78, 62);
-        }
-        DollGraph.Check check = graph.check();
-        String state = check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size());
-        GraphButton validation = button(state, x + unit(28, 26), bottom, unit(112, 104), ctlH, () -> { diagnostics = !diagnostics; diagnosticScroll = 0; }, true, null, true);
-        validation.diagnostic = true; validation.selected = diagnostics;
-        if (canDelete() && viewport.w() > 370) button(text("delete_selected", "删除所选  Del"), canvas.x() + canvas.w() - 74, bottom, 68, ctlH, this::deleteSelection, true, null, true);
+        // View controls and validation stay put. Selection tools grow from the right.
+        x += unit(31, 26);
+        int checkW = unit(108, 96);
+        GraphButton validation = button(checkLabel(graph.check()), x, bottom, checkW, ctlH,
+                this::toggleDiagnostics, true, null, true);
+        validation.diagnostic = true;
+        int deleteX = canvas.x() + canvas.w() - 6 - unit(64, 56);
+        int groupX = deleteX - unit(62, 56);
+        countsBox = new Rect(x + checkW + 4, bottom, groupX - x - checkW - 8, ctlH);
+        if (!readOnly && !selectionForExtraction().isEmpty())
+            button(text("extract", "创建组合"), groupX, bottom, deleteX - groupX - 4, ctlH, this::openExtractModal, true, null, true);
+        if (canDelete()) button(text("delete_selected", "删除  Del"), deleteX, bottom, unit(64, 56), ctlH, this::deleteSelection, true, null, true);
     }
+    private String checkLabel(DollGraph.Check check) {
+        return check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size());
+    }
+    private void toggleDiagnostics() {
+        diagnostics = !diagnostics;
+        diagnosticScroll = settingsScroll = 0;
+        focusedIssue = null;
+        build();
+    }
+    private int legendTop() { return library.y() + library.h() - unit(64, 54); }
     private void buildLibrary() {
         int pad = unit(25, 12), x = library.x() + pad, y = library.y() + unit(51, 31), w = library.w() - pad * 2;
         int third = (w - 6) / 3;
@@ -344,13 +369,16 @@ final class DollGraphEditor extends Screen {
         button(text("operations", "运算"), x + (third + 3) * 2, y, third, unit(24, 21), () -> { category = 2; paletteScroll = 0; build(); }, true, null, false).selected = category == 2;
         y += unit(32, 25);
         search = input(new Rect(x, y, w, unit(26, 20)), query, text("search", "搜索卡片"), 96, null, value -> { query = value; paletteScroll = 0; rebuildPalette(); });
-        int footer = library.y() + library.h() - unit(56, 39);
-        paletteClip = new Rect(x, y + unit(36, 24), w, Math.max(25, footer - y - unit(44, 25)));
-        if (category == 1 && !readOnly)
-            button(text("new_combo", "新建组合"), x, footer, w, unit(24, 20), this::newSubroutine, true, null, false);
-        int cardH = unit(43, 36), gap = unit(5, 5), index = 0;
+        int listEnd = legendTop() - 7;
+        if (category == 1 && !readOnly) {
+            int comboY = listEnd - unit(24, 20);
+            button(text("new_combo", "新建组合"), x, comboY, w, unit(24, 20), this::newSubroutine, true, null, false);
+            listEnd = comboY - 6;
+        }
+        int listTop = y + unit(32, 24);
+        paletteClip = new Rect(x, listTop, w, Math.max(1, listEnd - listTop));
         for (String kind : availableKinds()) {
-            GraphButton card = button(title(kind), x, paletteClip.y() + index++ * (cardH + gap), w, cardH, () -> add(kind, null), !readOnly, paletteClip, false);
+            GraphButton card = button(title(kind), x, paletteClip.y(), w, paletteStride() - 4, () -> add(kind, null), !readOnly, paletteClip, false);
             card.kind = kind; palette.put(kind, card);
         }
         rebuildPalette();
@@ -368,30 +396,46 @@ final class DollGraphEditor extends Screen {
         if (List.of(DollVariables.DECLARE, DollVariables.READ, DollVariables.SET, DollFlow.CONDITION, DollSubroutines.CALL).contains(kind)) return 1;
         return 0;
     }
+    private int paletteStride() { return unit(39, 36); }
+    private int sectionHeight() { return unit(20, 17); }
     private void rebuildPalette() {
         if (paletteClip == null) return;
-        int stride = unit(48, 41);
+        paletteSections.clear();
+        var kinds = visibleKinds();
+        var secondary = kinds.stream().filter(k -> category == 0 ? DollSensors.KINDS.contains(k)
+                : category == 1 && List.of("variable", "binding", "number", DollVariables.DECLARE, DollVariables.READ, DollVariables.SET).contains(k)).toList();
+        if (kinds.size() > secondary.size()) {
+            String title = category == 0 ? text("single_work", "单步工作")
+                    : category == 2 ? text("operation_group", "赋值与运算")
+                    : preview ? text("branch_group", "分支与循环") : text("flows", "流程");
+            paletteSections.add(new PaletteSection(title, kinds.stream().filter(k -> !secondary.contains(k)).toList()));
+        }
+        if (!secondary.isEmpty()) paletteSections.add(new PaletteSection(category == 0
+                ? text("sensor_group", "探知卡") : text("value_group", "变量与取值"), secondary));
         paletteScroll = Math.clamp(paletteScroll, 0, Math.max(0, paletteContentHeight() - paletteClip.h()));
-        int y = paletteClip.y() + unit(24, 16) - paletteScroll;
-        for (var entry : palette.entrySet()) entry.getValue().visible = false;
-        boolean sensors = false;
-        for (String kind : visibleKinds()) {
-            if (category == 1 && kind.equals("variable") || !sensors && DollSensors.KINDS.contains(kind)) y += unit(26, 20);
-            sensors |= DollSensors.KINDS.contains(kind);
-            GraphButton card = palette.get(kind); card.setY(y);
-            card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h();
-            y += stride;
+        int y = paletteClip.y() - paletteScroll;
+        for (GraphButton card : palette.values()) card.visible = false;
+        for (var section : paletteSections) {
+            y += sectionHeight();
+            for (String kind : section.kinds()) {
+                GraphButton card = palette.get(kind);
+                card.setY(y);
+                card.visible = y + card.getHeight() > paletteClip.y() && y < paletteClip.y() + paletteClip.h();
+                y += paletteStride();
+            }
         }
     }
     private int paletteContentHeight() {
-        var kinds = visibleKinds();
-        return kinds.size() * unit(48, 41) + unit(24, 16)
-                + (category == 1 && kinds.contains("variable") || kinds.stream().anyMatch(DollSensors.KINDS::contains) ? unit(26, 20) : 0);
+        int height = 0;
+        for (var section : paletteSections) height += sectionHeight() + section.kinds().size() * paletteStride();
+        return Math.max(0, height - 4);
     }
     private int settingsContentHeight() { return unit(245, 191); }
+    private boolean canCancelEdit() { return editorAction != null && detached() && !readOnly; }
+    private int settingsFooter() { return settings.y() + settings.h() - (canCancelEdit() ? unit(128, 94) : unit(96, 76)); }
     private void buildSettings() {
         int pad = unit(25, 13), x = settings.x() + pad, w = settings.w() - pad * 2;
-        int footer = settings.y() + settings.h() - unit(128, 94);
+        int footer = settingsFooter();
         settingsClip = new Rect(x, settings.y() + unit(54, 30), w, Math.max(25, footer - settings.y() - unit(62, 34)));
         settingsScroll = Math.clamp(settingsScroll, 0, Math.max(0, settingsContentHeight() - settingsClip.h()));
         int y = settingsClip.y() - settingsScroll;
@@ -404,9 +448,11 @@ final class DollGraphEditor extends Screen {
             }, !readOnly, settingsClip, false).selected = graph.mode.equals(mode);
         }
         int detailW = unit(72, 65);
-        button(text("estimate_detail", "查看组成"), x + w - detailW, y + unit(113, 96), detailW, unit(23, 20), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
+        if (diagnostics) button(text("collapse", "收起"), x + w - 49, y + unit(113, 96), 49, unit(23, 20),
+                this::toggleDiagnostics, true, settingsClip, false);
+        else button(text("estimate_detail", "查看组成"), x + w - detailW, y + unit(113, 96), detailW, unit(23, 20), () -> { modalKind = "estimate"; build(); }, true, settingsClip, false);
         button(primaryLabel(), x, footer + unit(35, 25), w, unit(33, 28), this::createTask, true, null, false).primary = true;
-        if (editorAction != null && detached() && !readOnly) button(liveText("cancel_edit"), x, footer + unit(76, 58), w, unit(26, 22),
+        if (canCancelEdit()) button(liveText("cancel_edit"), x, footer + unit(76, 58), w, unit(26, 22),
                 () -> editorAction.accept("return"), true, null, false);
     }
     private String primaryLabel() {
@@ -418,7 +464,7 @@ final class DollGraphEditor extends Screen {
     private void createTask() {
         if (editorAction != null && detached() && (stale || !changedOriginal())) { editorAction.accept(stale ? "reload" : "return"); return; }
         if (readOnly) { readOnly = false; executionNode = null; graph.name += text("copy_suffix", " · 副本"); build(); return; }
-        if (!accessValid || !graph.check().issues().isEmpty()) { diagnostics = true; return; }
+        if (!accessValid || !graph.check().issues().isEmpty()) { if (!diagnostics) toggleDiagnostics(); return; }
         create.accept(graph.name.trim(), graph.mode.equals("shift"));
     }
     private EditBox input(Rect rect, String value, String hint, int max, Rect clip, Consumer<String> changed) {
@@ -432,34 +478,31 @@ final class DollGraphEditor extends Screen {
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float tick) {
         pointerX = mouseX; pointerY = mouseY;
+        var check = graph.check();
+        if (focusedIssue != null && check.issues().stream().noneMatch(this::isFocusedIssue)) focusedIssue = null;
+        updateStateButtons(check);
         drawCanvas(g);
-        if (gesture == Gesture.BOX) {
-            int bx = (int) Math.min(pressX, boxEndX), by = (int) Math.min(pressY, boxEndY);
-            int bw = (int) Math.abs(boxEndX - pressX), bh = (int) Math.abs(boxEndY - pressY);
-            g.fill(bx, by, bx + bw, by + bh, 0x287d529c); g.renderOutline(bx, by, bw, bh, 0xff9262af);
-        }
         if (full || showLibrary || showSettings) {
             if (!full && (showLibrary || showSettings)) g.fill(canvas.x(), canvas.y(), canvas.x() + canvas.w(), canvas.y() + canvas.h(), 0x60443225);
             if (showLibrary) drawLibrary(g);
-            if (showSettings) drawSettings(g);
+            if (showSettings) drawSettings(g, check);
         }
         for (Surface surface : surfaces) { if (modalChild(surface.widget())) continue; clip(g, surface.clip()); drawInputSurface(g, surface); if (surface.clip() != null) g.disableScissor(); }
         if (modalKind.isEmpty()) renderChildren(g, mouseX, mouseY, tick, false);
         else { renderChildren(g, -100, -100, tick, false); g.pose().pushPose(); g.pose().translate(0, 0, 400); drawModal(g); renderChildren(g, mouseX, mouseY, tick, true); g.pose().popPose(); }
-        if (gesture == Gesture.PALETTE && moved) { int w = font.width(title(paletteKind)) + 20; g.fill(mouseX + 8, mouseY + 8, mouseX + w, mouseY + 31, 0xeefff2d5); label(g, title(paletteKind), mouseX + 13, mouseY + 15, w - 10, INK); }
-        DollGraph.Port hovered = !modalOpen() && !diagnostics && canvasVisibleAt(mouseX, mouseY) ? portAt(mouseX, mouseY) : null;
+        if (gesture == Gesture.PALETTE && moved) { canvasTip(g, title(paletteKind), mouseX, mouseY); return; }
+        if (modalOpen() || variables != null || !canvasVisibleAt(mouseX, mouseY)) return;
+        DollGraph.Port hovered = portAt(mouseX, mouseY);
         if (hovered != null) {
             canvasTip(g, portTip(hovered), mouseX, mouseY);
-        } else if (editorAction != null && variables == null && !modalOpen() && !diagnostics && gesture == Gesture.NONE) {
-            var card = canvasVisibleAt(mouseX, mouseY) ? nodeAt(mouseX, mouseY) : null;
-            if (card == null && zoom < .72) card = graph.node(selectedNode);
+        } else if (editorAction != null && gesture == Gesture.NONE) {
+            var card = nodeAt(mouseX, mouseY);
             if (card != null && (card.definition().sensor() || card.definition().variable() || card.definition().paired()
                     || DollOperations.LOGIC.contains(card.kind) || card.kind.equals("move") || card.kind.equals(DollVariables.SET))) {
                 String tip = cardTip(card);
                 if (!tip.isBlank()) canvasTip(g, tip, mouseX, mouseY);
             }
         }
-        if (!message.isBlank() && modalKind.isEmpty()) { int w = Math.min(canvas.w() - 20, font.width(message) + 16); int y = canvas.y() + 43; g.fill(canvas.x() + 10, y, canvas.x() + 10 + w, y + 22, 0xee62472f); label(g, message, canvas.x() + 18, y + 7, w - 16, 0xfffff0cc); }
     }
     private String portTip(DollGraph.Port port) {
         if (port.type().equals("flow")) return (port.label().isEmpty() ? "" : branchLabel(port.label()) + " · ")
@@ -509,6 +552,16 @@ final class DollGraphEditor extends Screen {
         art.draw(g, "star-chart", viewport.x() + 12, viewport.y() + viewport.h() / 2, star, star * 5 / 4);
         art.draw(g, "star-chart", viewport.x() + viewport.w() - star, viewport.y() + viewport.h() * 2 / 3, star * 2 / 3, star * 5 / 6);
         g.fill(viewport.x(), viewport.y(), viewport.x() + viewport.w(), viewport.y() + viewport.h(), 0x38fff9e9);
+        int captionX = viewport.x() + stageSide() + 8, captionY = stageOpening.y() + 7;
+        String caption = zoom < .72 ? text("overview_caption", "流程全览 · 滚轮放大查看参数") : text("caption", "流程从「开始」沿线执行");
+        if (canvasClear(captionX, captionY, font.width(caption), font.lineHeight))
+            g.drawString(font, caption, captionX, captionY, MUTED, false);
+        if (graph.nodes.stream().noneMatch(n -> !n.definition().endpoint())) {
+            int y = viewport.y() + viewport.h() / 2;
+            if (canvasClear(viewport.x(), y, viewport.w(), 18))
+                centered(g, text("empty", "从左侧点选卡片，或拖入画布"), viewport.x(), y, viewport.w(), 18, INK, 1);
+        }
+        clip(g, stageOpening);
         g.pose().pushPose(); g.pose().translate(viewport.x() + cameraX, viewport.y() + cameraY, 0); g.pose().scale((float) zoom, (float) zoom, 1);
         if (wireStart != null) wireStart = graph.port(wireStart.node(), wireStart.key(), wireStart.output());
         wireHits.clear();
@@ -538,28 +591,35 @@ final class DollGraphEditor extends Screen {
         }
         if (front != null) drawNode(g, front, frontOrder);
         g.pose().popPose();
-        g.pose().popPose(); g.disableScissor();
+        g.pose().popPose();
+        // Card depth is compressed to [0,1). Keep the selection and stage above it,
+        // including when a dragged card crosses the tied upper corners.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 1);
+        if (gesture == Gesture.BOX) {
+            int bx = (int) Math.min(pressX, boxEndX), by = (int) Math.min(pressY, boxEndY);
+            int bw = (int) Math.abs(boxEndX - pressX), bh = (int) Math.abs(boxEndY - pressY);
+            g.fill(bx, by, bx + bw, by + bh, 0x287d529c); g.renderOutline(bx, by, bw, bh, 0xff9262af);
+        }
+        g.disableScissor();
+        g.pose().translate(0, 0, 1);
         stage(g);
-        int captionX = viewport.x() + stageSide() + 8, captionY = viewport.y() + stageTop() + 7;
-        canvasText(g, zoom < .72 ? text("overview_caption", "流程全览 · 点击字段编辑 · 滚轮放大") : text("caption", "流程从「开始」沿线执行"), captionX, captionY, viewport.w() - stageSide() * 2 - 16, 0xff8b704c);
+        g.pose().popPose();
+        g.disableScissor();
         drawCanvasBars(g);
-        if (wireStart != null) canvasText(g, text("wire_hint", "连接同类端口 · Esc 取消"), viewport.x() + stageSide() + 8, viewport.y() + viewport.h() - 18, viewport.w() - stageSide() * 2 - 16, 0xff78528f);
-        if (graph.nodes.stream().noneMatch(n -> !n.definition().endpoint())) canvasText(g, text("empty", "从左侧点选卡片，或拖入画布"), viewport.x() + stageSide() + 8, viewport.y() + viewport.h() / 2, viewport.w() - stageSide() * 2 - 16, INK);
-        if (diagnostics) drawDiagnostics(g);
         g.renderOutline(canvas.x(), canvas.y(), canvas.w(), canvas.h(), 0xffc6ad80);
-        updateStateButtons();
     }
-    private void updateStateButtons() {
+    private void updateStateButtons(DollGraph.Check check) {
         for (GraphButton b : toolbarButtons) {
             String label = b.getMessage().getString();
             if (label.endsWith("%")) b.setMessage(Component.literal(Math.round(zoom * 100) + "%"));
-            if (label.equals(preview ? "↶" : liveText("undo"))) b.active = !readOnly && graph.canUndo();
-            if (label.equals(preview ? "↷" : liveText("redo"))) b.active = !readOnly && graph.canRedo();
-            if (b.diagnostic) { var check = graph.check(); b.setMessage(Component.literal(check.issues().isEmpty() ? text("valid", "✓ 连接检查通过") : text("issues", "! %s 项需要处理", check.issues().size()))); b.selected = diagnostics; }
+            if (label.equals(liveText("undo"))) b.active = graph.canUndo();
+            if (label.equals(liveText("redo"))) b.active = graph.canRedo();
+            if (b.diagnostic) { b.setMessage(Component.literal(checkLabel(check))); b.selected = diagnostics; b.warning = !check.issues().isEmpty(); }
         }
         for (var widget : children()) if (widget instanceof GraphButton b && b.primary && !b.modal) {
             b.setMessage(Component.literal(primaryLabel()));
-            b.active = readOnly || detached() && (!changedOriginal() || stale) || accessValid && graph.check().issues().isEmpty();
+            b.active = readOnly || detached() && (!changedOriginal() || stale) || accessValid && check.issues().isEmpty();
         }
     }
     private void drawCanvasBars(GuiGraphics g) {
@@ -567,21 +627,27 @@ final class DollGraphEditor extends Screen {
         g.fill(canvas.x() + 1, viewport.y() - 1, canvas.x() + canvas.w() - 1, viewport.y(), 0xffd7c5a1);
         String state = readOnly ? liveText("view") : detached() ? liveText("edit") : liveText("new");
         int badgeW = Math.min(110, Math.round(font.width(state) * fontScale() * .9f) + 14), badgeX = canvas.x() + 10;
-        g.fill(badgeX, canvas.y() + 8, badgeX + badgeW, viewport.y() - 8, 0xffeee2c8);
-        centered(g, state, badgeX + 4, canvas.y() + 8, badgeW - 8, viewport.y() - canvas.y() - 16, 0xff806544, .9f);
-        int titleX = badgeX + badgeW + 10;
-        int actionsX = canvas.x() + canvas.w() - 8 - unit(40, 31) - 6 - (savedDraft != null ? unit(62, 54) : unit(44, 34)) - unit(preview ? 56 : 100, 54);
         var active = graph.activeSubroutine();
+        if (active == null) {
+            g.fill(badgeX, canvas.y() + 8, badgeX + badgeW, viewport.y() - 8, 0xffeee2c8);
+            centered(g, state, badgeX + 4, canvas.y() + 8, badgeW - 8, viewport.y() - canvas.y() - 16, MUTED, .9f);
+        }
+        int titleX = badgeX + (active == null ? badgeW : unit(62, 50)) + 10;
         String titleText = (graph.name.isBlank() ? text("unnamed", "未命名任务") : graph.name)
                 + (active == null ? "" : " › " + active.name);
-        centered(g, titleText, titleX, canvas.y() + 1, Math.max(0, actionsX - titleX - 10), viewport.y() - canvas.y() - 2, INK, 1);
+        boolean feedback = modalKind.isEmpty() && !message.isBlank();
+        if (feedback) titleText = message;
+        else if (wireStart != null) titleText = text("wire_hint", "连接同类端口 · Esc 取消");
+        centered(g, titleText, titleX, canvas.y() + 1, Math.max(0, headerActionsX - titleX - 10), viewport.y() - canvas.y() - 2,
+                feedback ? WARNING : wireStart != null ? PLUM : INK, feedback ? .88f : 1.12f);
         int statusY = canvas.y() + canvas.h() - unit(26, 21);
         g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, canvas.y() + canvas.h() - 1, 0xfff4ecd9);
         g.fill(canvas.x() + 1, statusY, canvas.x() + canvas.w() - 1, statusY + 1, 0xffcdb78f);
-        int divider = canvas.x() + unit(183, 167), countsX = canvas.x() + unit(307, 283);
+        int divider = canvas.x() + unit(184, 167);
         g.fill(divider, statusY + 6, divider + 1, canvas.y() + canvas.h() - 6, 0xffd9c8a6);
-        int available = canvas.x() + canvas.w() - (canDelete() && viewport.w() > 370 ? 82 : 8) - countsX;
-        centered(g, text("counts", "%s 张卡片 · %s 条连线", graph.nodes.size(), graph.edges.size()), countsX, statusY + 1, available, unit(24, 19), 0xff806544, .85f);
+        String counts = text("counts", "%s 张卡片 · %s 条连线", graph.nodes.size(), graph.edges.size());
+        float scale = Math.min(.85f, countsBox.w() / Math.max(1f, font.width(counts) * fontScale()));
+        centered(g, counts, countsBox.x(), countsBox.y(), countsBox.w(), countsBox.h(), MUTED, scale);
     }
     private void stage(GuiGraphics g) {
         int side = stageSide(), corner = Math.round(side * 194f / 106), top = stageTop();
@@ -618,6 +684,10 @@ final class DollGraphEditor extends Screen {
         } else {
             art.sliced(g, def.value() ? "card-value" : node.kind.equals("put") || node.kind.equals("menu_put") ? "card-storage-rim" : "card-action-rim", x, y, w, h);
             if (hovered || selected) g.fill(x + 20, y + 35, x + w - 20, y + h - 30, selected ? 0x147d529c : 0x16d7b566);
+            if (!tiny && !def.value() && !def.dialog() && !def.paired()) {
+                String heading = (order > 0 ? String.format(Locale.ROOT, "%02d  ", order) : "") + title(node.kind);
+                nodeText(g, heading, x + 52, y + 28, w - 72, INK, 1.18f, .94);
+            }
             if (tiny && graph.version >= DollTaskGraph.CONDITIONAL_VERSION && !def.paired()) {
                 String name = title(node.kind);
                 var ref = def.variable() ? graph.declaration(node) : graph.targetDeclaration(node);
@@ -663,8 +733,8 @@ final class DollGraphEditor extends Screen {
                 var rows = graph.rows(node);
                 if (!rows.isEmpty()) nodeText(g, rowSummary(node, rows.getFirst()).stripLeading(), x + 20, y + h / 2 + 8, w - 40, 0xff80613d, 1, .85);
             } else if (def.value() || node.kind.equals(DollVariables.SET) || node.kind.equals(DollSubroutines.CALL)) {
-                icon(g, node.kind, x + (def.sensor() ? 38 : def.value() ? 23 : 27), y + (def.sensor() ? 18 : def.value() ? 23 : 29), def.sensor() ? 18 : def.value() ? 13 : 17);
-                int titleX = def.sensor() ? 61 : def.value() ? 48 : 51;
+                icon(g, node.kind, x + (def.value() ? 37 : 42), y + (def.value() ? 20 : 28), def.value() ? 15 : 17);
+                int titleX = def.value() ? 57 : 64;
                 String option = optionSummary(node);
                 int titleRoom = w - titleX - 22 - (option.isEmpty() ? 0 : 58);
                 nodeText(g, title(node.kind), x + titleX, y + (def.value() ? 23 : 29), titleRoom, INK, 1.05f, .95);
@@ -741,9 +811,11 @@ final class DollGraphEditor extends Screen {
             g.fill(x + w - 48, y, x + w - 1, y + 21, GREEN);
             nodeText(g, "#" + order, x + w - 45, y + 2, 42, 0xffffffff, .96f, .82);
         }
-        if (selected || hovered) nodeOutline(g, x - 3, y - 3, w + 6, h + 6, selected ? 0xff9262af : 0xffc19a52, selected ? 1.5 : 1);
+        boolean flagged = focusedIssue != null && node.id.equals(focusedIssue.node());
+        if (selected || hovered || flagged) nodeOutline(g, x - 3, y - 3, w + 6, h + 6, flagged ? WARNING : selected ? 0xff9262af : 0xffc19a52, selected ? 1.5 : 1);
         if (node.id.equals(executionNode)) { nodeOutline(g, x - 6, y - 6, w + 12, h + 12, 0xff679a58, 2); nodeText(g, text("current_step", "当前步骤"), x + 8, y - Math.max(20, (int) (14 / zoom)), w - 16, GREEN, 1, 1); }
         for (DollGraph.Port port : graph.ports(node)) drawPort(g, port, port.equals(wireStart));
+        if (flagged) drawIssueTarget(g, node, focusedIssue);
     }
     // Compress the native +150 item depth into one card layer.
     private void flatItem(GuiGraphics g, ItemStack stack, int x, int y) {
@@ -807,8 +879,11 @@ final class DollGraphEditor extends Screen {
         g.pose().pushPose(); g.pose().translate(x, y, 0); g.pose().scale(scale, scale, 1);
         g.drawString(font, shown, 0, 0, color, false); g.pose().popPose();
     }
-    private void canvasText(GuiGraphics g, String value, int x, int y, int width, int color) {
-        if (width > 0) g.drawString(font, font.plainSubstrByWidth(value, width), x, y, color, false);
+    private boolean canvasClear(int x, int y, int width, int height) {
+        var from = world(x - 4, y - 4);
+        var to = world(x + width + 4, y + height + 4);
+        return graph.nodes.stream().noneMatch(n -> n.x < to.x() && n.x + n.definition().width() + 12 > from.x()
+                && n.y < to.y() && n.y + DollGraph.height(n) > from.y());
     }
     private void nodeOutline(GuiGraphics g, int x, int y, int w, int h, int color, double pixels) {
         int stroke = Math.max(1, Math.min(Math.min(w, h) / 2, (int) Math.ceil(pixels / zoom)));
@@ -818,7 +893,11 @@ final class DollGraphEditor extends Screen {
     private void icon(GuiGraphics g, String kind, int x, int y, int size) {
         if (DollGraph.ACTIONS.contains(kind)) art.draw(g, "glyph-" + kind, x, y, size, size + 2);
         else { String id = switch (kind) {
-            case DollSensors.SELF, DollSensors.WORKSHOP, DollSensors.BAG, DollSensors.COUNT, DollSensors.CHESTS -> "minecraft:spyglass";
+            case DollSensors.SELF -> "minecraft:compass";
+            case DollSensors.WORKSHOP -> "minecraft:crafting_table";
+            case DollSensors.BAG -> "minecraft:bundle";
+            case DollSensors.COUNT -> "minecraft:comparator";
+            case DollSensors.CHESTS -> "minecraft:spyglass";
             case "branch", DollVariables.SET, "op_arithmetic" -> "minecraft:redstone";
             case "repeat", "op_concat" -> "minecraft:string";
             case "binding", "op_position", "op_split_position" -> "minecraft:compass";
@@ -898,6 +977,7 @@ final class DollGraphEditor extends Screen {
     }
 
     private String rowSummary(DollGraph.Node node, DollGraph.Row row) {
+        if (node.kind.equals("binding")) return displayTarget(node.value(row.key()));
         if (row.key().equals("ref")) return targetSummary(node);
         var raw = graph.rowValue(node, row.key());
         if (raw == null && row.key().equals("center")) return liveText("sensor_default");
@@ -1021,21 +1101,18 @@ final class DollGraphEditor extends Screen {
     }
     private void drawLibrary(GuiGraphics g) {
         art.sliced(g, "frame-library", library.x(), library.y(), library.w(), library.h());
-        centered(g, text("library", "工作卡片"), library.x() + 28, library.y() + unit(21, 12), library.w() - 56, unit(18, 15), INK, 1.1f);
-        clip(g, paletteClip); int heading = paletteClip.y() + unit(5, 2) - paletteScroll;
-        small(g, category == 0 ? text("single_work", "单步工作")
-                : category == 2 ? text("operation_group", "赋值与运算")
-                : preview ? text("branch_group", "分支与循环") : text("flows", "流程"),
-                paletteClip.x() + 2, heading, paletteClip.w() - 36, 0xff806544, .9f);
-        centered(g, Integer.toString(visibleKinds().size()), paletteClip.x() + paletteClip.w() - 31, heading - 2, 22, 14, 0xff806544, .8f);
-        if (category == 1) { GraphButton variable = palette.get("variable"); if (variable != null && visibleKinds().contains("variable")) small(g, text("value_group", "变量与取值"), paletteClip.x() + 2, variable.getY() - unit(18, 15), paletteClip.w() - 10, 0xff806544, .9f); }
-        if (category == 0) visibleKinds().stream().filter(DollSensors.KINDS::contains).findFirst().ifPresent(kind ->
-                small(g, text("sensor_group", "探知卡"), paletteClip.x() + 2, palette.get(kind).getY() - unit(18, 15), paletteClip.w() - 10, 0xff806544, .9f));
-        if (visibleKinds().isEmpty()) label(g, text("no_cards", "没有匹配的卡片"), paletteClip.x(), heading + 15, paletteClip.w(), MUTED);
+        centered(g, text("library", "工作卡片"), library.x() + 28, library.y() + unit(20, 12), library.w() - 56, unit(18, 15), INK, 1.2f);
+        clip(g, paletteClip);
+        for (var section : paletteSections) {
+            int heading = palette.get(section.kinds().getFirst()).getY() - sectionHeight() + 4;
+            small(g, section.title(), paletteClip.x() + 2, heading, paletteClip.w() - 26, MUTED, .9f);
+            rightLabel(g, Integer.toString(section.kinds().size()), paletteClip.x() + paletteClip.w() - 24, heading, 20, MUTED, .85f);
+        }
+        if (paletteSections.isEmpty()) label(g, text("no_cards", "没有匹配的卡片"), paletteClip.x(), paletteClip.y() + 15, paletteClip.w(), MUTED);
         g.disableScissor();
         drawScrollbar(g, paletteClip.x() + paletteClip.w() + 1, paletteClip.y(), 2, paletteClip.h(), paletteScroll, paletteContentHeight());
-        int y = library.y() + library.h() - unit(52, 30), x = paletteClip.x();
-        g.fill(x, y - 7, x + paletteClip.w(), y - 6, 0xffd8c4a0);
+        int y = legendTop() + 6, x = paletteClip.x();
+        g.fill(x, legendTop(), x + paletteClip.w(), legendTop() + 1, 0xffd8c4a0);
         centered(g, text(category == 2 ? "value_legend" : "flow_legend", category == 2 ? "← 输入  → 输出" : "▸ 流程 · 上入下出"), x, y, paletteClip.w(), 13, 0xff806544, .85f);
         int mid = x + paletteClip.w()/2;
         arrow(g, x+6, x+21, y+23, 1, false, INPUT);
@@ -1043,30 +1120,34 @@ final class DollGraphEditor extends Screen {
         centered(g, text("input", "输入"), x+23, y+17, paletteClip.w()/2-24, 13, INPUT, .95f);
         centered(g, text("output", "输出"), mid+22, y+17, paletteClip.w()/2-24, 13, OUTPUT, .95f);
     }
-    private void drawSettings(GuiGraphics g) {
+    private void drawSettings(GuiGraphics g, DollGraph.Check check) {
         art.sliced(g, "frame-settings", settings.x(), settings.y(), settings.w(), settings.h());
-        centered(g, text("settings", "任务设置"), settings.x() + 28, settings.y() + unit(21, 12), settings.w() - 56, unit(18, 15), INK, 1.1f);
+        centered(g, text("settings", "任务设置"), settings.x() + 28, settings.y() + unit(20, 12), settings.w() - 56, unit(18, 15), INK, 1.2f);
         clip(g, settingsClip); int x = settingsClip.x(), y = settingsClip.y() - settingsScroll, w = settingsClip.w();
         small(g, text("task_name", "任务命名"), x, y, w, 0xff806544, .9f); small(g, text("run_mode", "运行方式"), x, y + unit(51, 44), w, 0xff806544, .9f);
         g.fill(x, y + unit(103, 88), x+w, y + unit(104, 89), 0xffd8c4a0);
+        if (diagnostics) drawDiagnostics(g, check.issues());
+        else drawEstimate(g, x, y, w, check);
+        g.disableScissor();
+        if (!diagnostics) drawScrollbar(g, x + w + 4, settingsClip.y(), 3, settingsClip.h(), settingsScroll, settingsContentHeight());
+        int footer = settingsFooter(); g.fill(x, footer, x + w, footer + 1, 0xffcfb98f);
+        String status = readOnly ? (sensorSummary == null ? recordSummary : sensorSummary.get())
+                : saveStatus == null ? text("saved", "本机草稿已保存") : saveStatus.get();
+        var lines = font.split(Component.literal(status), w);
+        if (lines.size() == 1) centered(g, status, x, footer, w, 34, MUTED, 1f);
+        else for (int i = 0; i < Math.min(3, lines.size()); i++) g.drawString(font, lines.get(i), x, footer + 4 + i * 10, MUTED, false);
+    }
+    private void drawEstimate(GuiGraphics g, int x, int y, int w, DollGraph.Check check) {
         small(g, text("estimate", "运行预估"), x, y + unit(120, 101), w-76, INK, 1.02f);
         var doc = preview ? null : graph.document();
         small(g, liveText(doc != null && doc.conditional() ? "max_steps" : "work_cards", workCount()), x, y + unit(154, 125), w, INK, 1f);
-        int cost = preview ? graph.check().cost() : workCount();
+        int cost = preview ? check.cost() : workCount();
         small(g, text("complexity", "复杂度上界"), x, y + unit(183, 146), w - 64, 0xff806544, .96f);
         rightLabel(g, cost + " / " + complexityLimit, x + w - 64, y + unit(183, 146), 64, 0xff557746, .96f);
         int meter = y + unit(202, 162); g.fill(x, meter, x + w, meter + 3, 0xffe5d9bf);
         if (cost > 0) g.fill(x, meter, x + Math.max(3, w * Math.min(cost, complexityLimit) / complexityLimit), meter + 3, 0xff829e6c);
         small(g, text("power", "每轮最多耗灵"), x, y + unit(217, 174), w - 64, 0xff806544, .96f);
         rightLabel(g, text("power_value", "%s 灵", preview ? cost * 2 : doc == null ? cost : Math.max(cost, doc.price())), x + w - 64, y + unit(217, 174), 64, INK, .96f);
-        g.disableScissor();
-        drawScrollbar(g, x + w + 4, settingsClip.y(), 3, settingsClip.h(), settingsScroll, settingsContentHeight());
-        int footer = settings.y() + settings.h() - unit(128, 94); g.fill(x, footer, x + w, footer + 1, 0xffcfb98f);
-        String status = readOnly ? (sensorSummary == null ? recordSummary : sensorSummary.get())
-                : saveStatus == null ? text("saved", "本机草稿已保存") : saveStatus.get();
-        var lines = font.split(Component.literal(status), w);
-        if (lines.size() == 1) centered(g, status, x, footer, w, 34, 0xff806544, 1f);
-        else for (int i = 0; i < Math.min(3, lines.size()); i++) g.drawString(font, lines.get(i), x, footer + 4 + i * 10, 0xff806544, false);
     }
 
     private void drawInputSurface(GuiGraphics g, Surface surface) {
@@ -1083,13 +1164,92 @@ final class DollGraphEditor extends Screen {
         g.fill(x, thumbY, x + w, thumbY + thumbH, 0xffaf8c50);
     }
 
-    private Rect diagnosticRect() { return new Rect(viewport.x() + 8, viewport.y() + viewport.h() - Math.min(190, viewport.h() / 2) - unit(85, 52), viewport.w() - 16, Math.min(190, viewport.h() / 2)); }
-    private void drawDiagnostics(GuiGraphics g) {
-        Rect b = diagnosticRect(); g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), 0xfafff8e6); g.renderOutline(b.x(), b.y(), b.w(), b.h(), 0xffd3b98c); clip(g, b);
-        List<DollGraph.Issue> issues = graph.check().issues(); diagnosticScroll = Math.clamp(diagnosticScroll, 0, Math.max(0, issues.size() * 27 - b.h() + 8));
-        if (issues.isEmpty()) label(g, text("validation_ok", "✓ 流程连通、端口类型与必填项检查通过。"), b.x() + 8, b.y() + 13, b.w() - 16, GREEN);
-        for (int i = 0; i < issues.size(); i++) label(g, "! " + issueText(issues.get(i)) + " ↗", b.x() + 8, b.y() + 11 + i * 27 - diagnosticScroll, b.w() - 16, 0xffbd725f);
+    private Rect diagnosticRect() {
+        int inset = unit(144, 122);
+        return new Rect(settingsClip.x(), settingsClip.y() + inset, settingsClip.w(), settingsClip.h() - inset);
+    }
+    private void drawDiagnostics(GuiGraphics g, List<DollGraph.Issue> issues) {
+        Rect b = diagnosticRect();
+        issueHits.clear();
+        small(g, text("diagnostics", "编排检查") + "  " + issues.size(), b.x(), settingsClip.y() + unit(120, 101),
+                b.w() - 54, issues.isEmpty() ? GREEN : WARNING, 1.02f);
+        int w = b.w() - 6, lineH = font.lineHeight + 3;
+        if (issues.isEmpty()) {
+            diagnosticScroll = issueScrollMax = 0;
+            g.drawWordWrap(font, Component.literal(text("validation_ok", "✓ 流程连通、端口类型与必填项检查通过。")),
+                    b.x() + 6, b.y() + 10, w - 12, GREEN);
+            return;
+        }
+        var lines = issues.stream().map(i -> font.split(Component.literal(issueText(i)), w - 18)).toList();
+        int content = lines.stream().mapToInt(row -> 34 + row.size() * lineH).sum() - 6;
+        issueScrollMax = Math.max(0, content - b.h());
+        diagnosticScroll = Math.clamp(diagnosticScroll, 0, issueScrollMax);
+        int y = b.y() - diagnosticScroll;
+        clip(g, b);
+        for (int i = 0; i < issues.size(); i++) {
+            var issue = issues.get(i);
+            var row = lines.get(i);
+            int h = 28 + row.size() * lineH;
+            if (y >= b.y() + b.h()) break;
+            if (y + h > b.y()) {
+                Rect bounds = new Rect(b.x(), y, w, h);
+                boolean locate = graph.node(issue.node()) != null || nameIssue(issue) || graph.subroutine(issue.node()) != null;
+                if (locate) issueHits.add(new IssueHit(bounds, issue));
+                boolean chosen = isFocusedIssue(issue);
+                boolean hover = locate && !modalOpen() && b.contains(pointerX, pointerY) && bounds.contains(pointerX, pointerY);
+                g.fill(b.x(), y, b.x() + w, y + h, chosen ? 0xffffe5d4 : hover ? 0xffffefd7 : 0xfffff8eb);
+                g.renderOutline(b.x(), y, w, h, chosen ? WARNING : hover ? GOLD : 0xffdfc4a5);
+                g.fill(b.x(), y, b.x() + 3, y + h, WARNING);
+                small(g, text("issue_number", "问题 %s", i + 1), b.x() + 9, y + 7, w / 2, WARNING, .92f);
+                if (locate) rightLabel(g, text("locate", "定位 ↗"), b.x() + w / 2, y + 7, w / 2 - 8, PLUM, .85f);
+                for (int j = 0; j < row.size(); j++) g.drawString(font, row.get(j), b.x() + 9, y + 22 + j * lineH, INK, false);
+            }
+            y += h + 6;
+        }
         g.disableScissor();
+        drawScrollbar(g, b.x() + b.w() - 3, b.y(), 3, b.h(), diagnosticScroll, content);
+    }
+    private boolean isFocusedIssue(DollGraph.Issue issue) {
+        return focusedIssue != null && focusedIssue.node().equals(issue.node()) && focusedIssue.key().equals(issue.key())
+                && java.util.Arrays.equals(focusedIssue.args(), issue.args());
+    }
+    private static String issueCode(DollGraph.Issue issue) {
+        return issue.key().equals("server") ? issue.args()[0].toString() : issue.key();
+    }
+    private static boolean nameIssue(DollGraph.Issue issue) {
+        return issueCode(issue).equals("graph_name") || issueCode(issue).equals("missing_name");
+    }
+    private void locateIssue(DollGraph.Issue issue) {
+        if (nameIssue(issue)) {
+            setFocused(nameEdit);
+        } else if (graph.node(issue.node()) != null) {
+            focus(issue.node());
+        } else if (graph.subroutine(issue.node()) != null && !graph.activeSub.equals(issue.node())) {
+            enterSubroutine(issue.node());
+        }
+        focusedIssue = issue;
+    }
+    private void drawIssueTarget(GuiGraphics g, DollGraph.Node node, DollGraph.Issue issue) {
+        String detail = issue.args().length > 1 ? issue.args()[1].toString() : "";
+        String key = switch (issueCode(issue)) {
+            case "missing_exit", "missing_value", "invalid_number" -> detail;
+            case "flow_open" -> detail.split(":", 2)[0];
+            case "unreachable", "graph_unreachable" -> "in";
+            case "target_format", "target_range", "target_dimension" -> "target";
+            case "invalid_slot" -> "slot";
+            default -> "";
+        };
+        if (key.isEmpty()) return;
+        for (var port : graph.ports(node)) if (port.type().equals("flow") && port.key().equals(key)) {
+            int r = (int) Math.ceil(8 / zoom);
+            nodeOutline(g, (int) port.x() - r, (int) port.y() - r, r * 2 + 1, r * 2 + 1, WARNING, 2);
+            return;
+        }
+        var rows = graph.rows(node);
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).key().equals(key)) {
+            nodeOutline(g, (int) node.x + 18, (int) DollGraph.rowY(node, i) - 2, (int) node.definition().width() - 36, 31, WARNING, 1.5);
+            return;
+        }
     }
     private String issueText(DollGraph.Issue issue) {
         if (issue.key().equals("server")) {
@@ -1100,6 +1260,10 @@ final class DollGraphEditor extends Screen {
             String code = issue.args()[0].toString();
             String detail = issue.args().length > 1 ? issue.args()[1].toString() : "";
             String prefix = label.isEmpty() ? "" : label + " · ";
+            if (code.equals("flow_open")) {
+                String port = detail.split(":", 2)[0];
+                return prefix + (port.equals("yes") || port.equals("no") ? branchLabel(port) + " · " : "") + liveText(code);
+            }
             if (code.equals("expr_index")) {
                 String[] bits = detail.split(":");
                 String index = bits.length >= 2 ? bits[bits.length - 2] : "";
@@ -1536,8 +1700,27 @@ final class DollGraphEditor extends Screen {
         cameraX = side + (availableW - (right - left) * zoom) / 2 - left * zoom;
         cameraY = upper + (availableH - (bottom - top) * zoom) / 2 - top * zoom; cameraReady = true;
     }
-    private void focus(String id) { DollGraph.Node n = graph.node(id); if (n == null) return; zoom = Math.max(1, zoom); cameraX = viewport.w()/2.0 - (n.x + n.definition().width()/2)*zoom; cameraY = (viewport.h() + stageTop())/2.0 - (n.y+DollGraph.height(n)/2)*zoom; selectedNode = id; selectedEdge = null; }
-    private boolean canvasVisibleAt(double x, double y) { return viewport.contains(x,y) && (full || !showLibrary && !showSettings); }
+    private void focus(String id) {
+        DollGraph.Node n = graph.node(id);
+        if (n == null) return;
+        double h = DollGraph.height(n), w = n.definition().width();
+        double fit = Math.min((stageOpening.w() - 48) / w, (stageOpening.h() - 42) / h);
+        zoom = Math.max(.12, Math.min(Math.max(1, zoom), fit));
+        cameraX = viewport.w() / 2.0 - (n.x + w / 2) * zoom;
+        cameraY = (viewport.h() + stageTop()) / 2.0 - (n.y + h / 2) * zoom;
+        multiSelected.clear();
+        selectedNode = id;
+        selectedEdge = null;
+        focusedIssue = null;
+        wireStart = null;
+        build();
+    }
+    private boolean canvasVisibleAt(double x, double y) {
+        if (!stageOpening.contains(x, y) || !full && (showLibrary || showSettings)) return false;
+        // Allow the exposed part of the card beside the taper of the upper curtain.
+        double inset = Math.max(0, stageSide() * .4 - (y - viewport.y()) * .32);
+        return x >= stageOpening.x() + inset && x < stageOpening.x() + stageOpening.w() - inset;
+    }
     private DollGraph.Port portAt(double x, double y) {
         DollGraph.Point p = world(x, y); double slop = Math.max(8, 7 / zoom);
         var front = selectedNode == null ? null : graph.node(selectedNode);
@@ -1609,6 +1792,13 @@ final class DollGraphEditor extends Screen {
         }
         if(!modalKind.isEmpty()){if(button==0&&!modal.contains(x,y))closeModal();return true;}
         setFocused(null);nameRemembered=false;
+        if (diagnostics && showSettings && diagnosticRect().contains(x, y)) {
+            if (button == 0) for (IssueHit hit : issueHits) if (hit.bounds().contains(x, y)) {
+                locateIssue(hit.issue());
+                break;
+            }
+            return true;
+        }
         if((showLibrary&&library.contains(x,y)||showSettings&&settings.contains(x,y))&&!full)return true;
         if(!canvasVisibleAt(x,y))return false;
         if(button==1){
@@ -1618,7 +1808,7 @@ final class DollGraphEditor extends Screen {
         }
         if(button==2||spaceDown){beginPan(x,y);return true;}
         if(button!=0)return false;
-        if(diagnostics&&diagnosticRect().contains(x,y)){var issues=graph.check().issues();int i=(int)(y-diagnosticRect().y()-4+diagnosticScroll)/27;if(i>=0&&i<issues.size())focus(issues.get(i).node());return true;}
+        focusedIssue = null;
         DollGraph.Port port=portAt(x,y);
         if(port!=null&&!readOnly){if(wireStart!=null)connect(port);else{wireStart=port;gesture=Gesture.WIRE;pressX=x;pressY=y;moved=false;}return true;}
         DollGraph.Node node=nodeAt(x,y);
@@ -1644,17 +1834,20 @@ final class DollGraphEditor extends Screen {
         String edge=edgeAt(x,y);if(edge!=null){selectedEdge=edge;selectedNode=null;multiSelected.clear();build();return true;}
         if(wireStart!=null){wireStart=null;return true;}
         if (hasShiftDown()) { gesture=Gesture.BOX; pressX=x; pressY=y; boxEndX=x; boxEndY=y; multiSelected.clear(); return true; }
-        selectedNode=null;selectedEdge=null;multiSelected.clear();beginPan(x,y);return true;
+        selectedNode=null;selectedEdge=null;multiSelected.clear();build();beginPan(x,y);return true;
     }
     private void beginPan(double x,double y){gesture=Gesture.PAN;pressX=x;pressY=y;originalX=cameraX;originalY=cameraY;moved=false;}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){pointerX=x;pointerY=y;if(gesture==Gesture.NONE)return super.mouseDragged(x,y,button,dx,dy);moved|=Math.abs(x-pressX)+Math.abs(y-pressY)>4;
         if(gesture==Gesture.PAN){cameraX=originalX+x-pressX;cameraY=originalY+y-pressY;}
         if(gesture==Gesture.NODE&&moved){if(!remembered){graph.remember();remembered=true;}DollGraph.Node node=graph.node(gestureNode);node.x=Math.round(originalX+(x-pressX)/zoom);node.y=Math.round(originalY+(y-pressY)/zoom);}
-        if (gesture == Gesture.BOX) { boxEndX = x; boxEndY = y; }
+        if (gesture == Gesture.BOX) {
+            boxEndX = Math.clamp(x, stageOpening.x(), stageOpening.x() + stageOpening.w());
+            boxEndY = Math.clamp(y, stageOpening.y(), stageOpening.y() + stageOpening.h());
+        }
         return true;}
     @Override public boolean mouseReleased(double x,double y,int button){setDragging(false);if(gesture==Gesture.NONE)return super.mouseReleased(x,y,button);Gesture previous=gesture;gesture=Gesture.NONE;
-        if(previous==Gesture.PALETTE){pointerX=x;pointerY=y;if(!moved)add(paletteKind,null);else if(viewport.contains(x,y))add(paletteKind,world(x,y));return true;}
-        if(previous==Gesture.WIRE&&moved){DollGraph.Port target=portAt(x,y);if(target!=null&&wireStart!=null)connect(target);else wireStart=null;}
+        if(previous==Gesture.PALETTE){pointerX=x;pointerY=y;if(!moved)add(paletteKind,null);else if(canvasVisibleAt(x,y))add(paletteKind,world(x,y));return true;}
+        if(previous==Gesture.WIRE&&moved){DollGraph.Port target=canvasVisibleAt(x,y)?portAt(x,y):null;if(target!=null&&wireStart!=null)connect(target);else wireStart=null;}
         if (previous == Gesture.BOX) {
             var a = world(Math.min(pressX, boxEndX), Math.min(pressY, boxEndY));
             var b = world(Math.max(pressX, boxEndX), Math.max(pressY, boxEndY));
@@ -1666,9 +1859,39 @@ final class DollGraphEditor extends Screen {
             build();
         }
         return true;}
-    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){if(!modalKind.isEmpty())return true;if(showLibrary&&library.contains(x,y)){paletteScroll-=(int)(dy*unit(38,25));rebuildPalette();return true;}if(showSettings&&settings.contains(x,y)){settingsScroll-=(int)(dy*unit(30,20));build();return true;}if(canvasVisibleAt(x,y)){if(diagnostics&&diagnosticRect().contains(x,y)){diagnosticScroll-=(int)(dy*27);return true;}zoomAt(zoom*Math.exp(dy*.12),x,y);return true;}return false;}
+    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (modalOpen()) return true;
+        if (showLibrary && library.contains(x, y)) {
+            paletteScroll -= (int) (dy * unit(38, 25));
+            rebuildPalette();
+            return true;
+        }
+        if (showSettings && settings.contains(x, y)) {
+            if (diagnostics) {
+                diagnosticScroll = Math.clamp(diagnosticScroll - (int) (dy * 32), 0, issueScrollMax);
+            } else if (settingsContentHeight() > settingsClip.h()) {
+                settingsScroll -= (int) (dy * unit(30, 20));
+                build();
+            }
+            return true;
+        }
+        if (!canvasVisibleAt(x, y)) return false;
+        zoomAt(zoom * Math.exp(dy * .12), x, y);
+        return true;
+    }
     @Override public boolean keyPressed(int key,int scan,int modifiers){
-        if(key==GLFW.GLFW_KEY_ESCAPE){if(!modalKind.isEmpty()){closeModal();return true;}if(gesture!=Gesture.NONE||wireStart!=null){cancelGesture();wireStart=null;return true;}if(selectedNode!=null||selectedEdge!=null||diagnostics){selectedNode=null;selectedEdge=null;diagnostics=false;build();return true;}return false;}
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (modalOpen()) { closeModal(); return true; }
+            if (gesture != Gesture.NONE || wireStart != null) { cancelGesture(); wireStart = null; return true; }
+            if (diagnostics) { toggleDiagnostics(); return true; }
+            if (selectedNode != null || selectedEdge != null) {
+                selectedNode = selectedEdge = null;
+                multiSelected.clear();
+                build();
+                return true;
+            }
+            return false;
+        }
         if (modalKind.equals("parameter")) {
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) applyParameter();
             else if (key == GLFW.GLFW_KEY_TAB) {
@@ -1733,23 +1956,40 @@ final class DollGraphEditor extends Screen {
         g.pose().popPose();
     }
     private final class GraphButton extends Button {
-        boolean primary,selected,modal,diagnostic;
+        boolean primary,selected,modal,diagnostic,warning;
         String kind;
         GraphButton(int x,int y,int width,int height,String label,Runnable action){super(x,y,width,height,Component.literal(label),button->action.run(),supplier->supplier.get());}
         @Override protected void renderWidget(GuiGraphics g,int mouseX,int mouseY,float tick){if(!visible)return;int x=getX(),y=getY(),w=getWidth(),h=getHeight();
             DollGraph.Node current = kind == null ? null : graph.node(selectedNode);
             boolean chosen = selected || current != null && kind.equals(current.kind);
-            if(primary && active) art.draw(g, "button-primary", x, y, w, h);
+            if (diagnostic) {
+                int ink = warning ? WARNING : GREEN;
+                g.fill(x, y, x + w, y + h, chosen ? ink : warning ? 0xffffe3ce : 0xffe5eed9);
+                g.renderOutline(x, y, w, h, ink);
+            }
+            else if (primary && active) art.sliced(g, "button-primary", x, y, w, h);
+            else if (kind == null && h <= 25) {
+                g.fill(x, y, x + w, y + h, chosen ? 0xffefe4f4 : 0xfffffaef);
+                g.renderOutline(x, y, w, h, chosen ? PLUM : 0xffceb990);
+                if (chosen) g.fill(x, y + h - 2, x + w, y + h, PLUM);
+            }
             else if (chosen && kind == null) art.sliced(g, "task-button-selected", x, y, w, h);
-            else if (kind == null && !diagnostic && h >= 22) art.sliced(g, "task-button", x, y, w, h);
+            else if (kind == null) art.sliced(g, "task-button", x, y, w, h);
             else{g.fill(x,y,x+w,y+h,chosen?0xffefdaad:0xfffff9ea);g.renderOutline(x,y,w,h,chosen?0xff9f7437:kind!=null?0xffc2a371:0xffd0bc97);if(chosen)g.fill(x+1,y+h-3,x+w-1,y+h-1,0xffba8a3f);}
             if(active&&isHoveredOrFocused()){g.fill(x+1,y+1,x+w-1,y+h-1,0x22d5a85e);g.renderOutline(x,y,w,h,0xffa77b3c);}if(!active)g.fill(x+1,y+1,x+w-1,y+h-1,0x22a69a81);
-            if(kind!=null){int iconSize=unit(22,17);icon(g,kind,x+unit(8,5),y+(h-iconSize)/2,iconSize);int left=x+unit(38,27),textW=w-unit(44,33);small(g,fittedText(title(kind),textW,.95f),left,y+unit(10,8),textW,active?INK:0xff998365,.95f);small(g,fittedText(subtitle(kind),textW,.8f),left,y+unit(30,23),textW,0xff806544,.8f);}
+            if (kind != null) {
+                int iconSize = unit(20, 17), left = x + unit(34, 27), textW = w - unit(39, 33);
+                icon(g, kind, x + unit(7, 5), y + (h - iconSize) / 2, iconSize);
+                small(g, fittedText(title(kind), textW, .95f), left, y + 6, textW, active ? INK : 0xff88735c, .95f);
+                small(g, fittedText(subtitle(kind), textW, .8f), left, y + unit(21, 19), textW, MUTED, .8f);
+            }
             else {
                 String value = getMessage().getString();
+                int pad = w < 60 ? 3 : 6;
                 float scale = h <= 22 ? .85f : primary ? 1.05f : 1;
-                scale = Math.max(.75f, Math.min(scale, (w - 12) / Math.max(1f, font.width(value) * fontScale())));
-                centered(g, value, x + 6, y, w - 12, h, active ? primary ? 0xff5e3b18 : diagnostic ? graph.check().issues().isEmpty() ? 0xff557746 : 0xffa35f42 : INK : 0xff99876d, scale);
+                scale = Math.max(.75f, Math.min(scale, (w - 2 * pad - 1) / Math.max(1f, font.width(value) * fontScale())));
+                int color = diagnostic ? chosen ? 0xfffffaee : warning ? WARNING : GREEN : chosen ? PLUM : INK;
+                centered(g, value, x + pad, y, w - 2 * pad, h, active ? color : 0xff99876d, scale);
             }
         }
     }

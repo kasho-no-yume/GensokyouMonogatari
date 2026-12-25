@@ -520,6 +520,11 @@ public final class DollTerminalAcceptance {
                     require(summary(mc).getAsJsonArray("tasks").get(0).getAsJsonObject().get("status").getAsString().equals("PAUSED"), "Pause all button rejected");
                     require(terminal(mc) == originalScreen && number(terminal(mc), "selectedDoll") == 1, "Pause reset selection");
                     capture(mc, "paused"); REPORT.put("silverRemoteAndPauseAll", "PASS");
+                    int selected = number(terminal(mc), "selectedTask");
+                    click(mc, "gui.gensokyou.doll_terminal.local.back_to_task");
+                    require(number(terminal(mc), "selectedDoll") == 0 && number(terminal(mc), "selectedTask") == selected,
+                            "Returning from a stand lost the selected task");
+                    REPORT.put("returnToSelectedTask", "PASS");
                     var all = terminal(mc).children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                             .filter(w -> w.getMessage().getString().startsWith(Component.translatable("gui.gensokyou.doll_terminal.filter.all").getString() + "  "))
                             .findFirst().orElseThrow();
