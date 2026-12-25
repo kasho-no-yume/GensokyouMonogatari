@@ -35,6 +35,24 @@ sourceSets.main.resources {
     exclude("data/gensokyou/structure/min_test.nbt") // 零引用设计样例
 }
 
+// Use the checked-in drawing export directly. Only the pieces are installable structures.
+tasks.named('processResources').configure {
+    def inverseRain = file('design/magic-forest/inverse-rain')
+    from(inverseRain) {
+        include 'forest/inverse_rain/*.nbt'
+        into 'data/gensokyou/structure'
+    }
+    from(inverseRain) {
+        include 'layout.json', 'anchors.json'
+        into 'data/gensokyou/forest_landmarks/inverse_rain_v2'
+    }
+    from(inverseRain) {
+        include 'inverse_rain.local.bin'
+        rename 'inverse_rain.local.bin', 'inverse_rain_v2.local.bin'
+        into 'assets/gensokyou/landmark/forest'
+    }
+}
+
 // 归档边界：游戏内验收测试台（testkit）是 dev-only 设施，SHALL NOT 随 mod jar 分发。
 // jar.exclude 只影响归档，不影响 moddev 挂进运行时 classpath 的 sourceSets.main.output，
 // 故 dev 运行（专用服/客户端）仍能拿到这些类。
@@ -95,6 +113,39 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('scarletProbe').isPresent()) {
+                gameDirectory = project.file('build/scarlet-mansion-checks')
+                systemProperty 'gensokyou.scarletProbe', 'true'
+                jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
+            }
+            if (providers.gradleProperty('inverseRain').isPresent()) {
+                gameDirectory = project.file('build/inverse-rain-client')
+                systemProperty 'gensokyou.inverseRain', 'true'
+            }
+            if (providers.gradleProperty('inverseRainProbe').isPresent()) {
+                def phase = providers.gradleProperty('inverseRainProbe').get()
+                if (!(phase in ['legacy', 'resume', 'fresh', 'reload', 'lens', 'split', 'revisit', 'gates', 'station', 'stationPeace', 'stationReload',
+                                'well', 'wellReload', 'wellRevisit', 'wellFlight'])) throw new GradleException('Unknown inverse rain probe')
+                def party = phase in ['split', 'revisit']
+                def prefix = party ? 'forest-split-' : phase in ['legacy', 'resume'] ? 'forest-v1-' : 'forest-v2-'
+                if (phase == 'stationReload') prefix = 'forest-station-'
+                if (phase.startsWith('well')) prefix = 'forest-well-'
+                def folder = project.file('build/inverse-rain-checks')
+                gameDirectory = folder
+                systemProperty 'gensokyou.inverseRainProbe', phase
+                systemProperty 'gensokyou.forestProbeSeed', providers.gradleProperty('forestProbeSeed').getOrElse('112358')
+                systemProperty 'gensokyou.inverseRain', (phase in ['fresh', 'resume', 'lens', 'split', 'gates', 'station', 'stationPeace', 'well', 'wellFlight']).toString()
+                jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '800'
+                if (party) programArguments.addAll '--username', 'RainHost'
+                if (phase.startsWith('station')) programArguments.addAll '--username', 'RainSurveyor'
+                if (phase.startsWith('well')) programArguments.addAll '--username', 'RainRunner'
+                if (phase in ['reload', 'resume', 'revisit', 'stationReload', 'wellReload', 'wellRevisit']) {
+                    def saved = new File(folder, 'saves').listFiles()?.findAll { it.isDirectory() && it.name.startsWith(prefix) }?.max { it.lastModified() }
+                    if (saved == null) throw new GradleException('Run the corresponding fresh, legacy or split forest probe first')
+                    programArguments.addAll '--quickPlaySingleplayer', saved.name
+                }
+            }
             if (providers.gradleProperty('villageLandscapePreview').isPresent()) {
                 def phase = providers.gradleProperty('villageLandscapePreview').get()
                 if (!(phase in ['before', 'after', 'probe'])) throw new GradleException('Expected before, after or probe')
@@ -321,7 +372,10 @@ neoForge {
             server()
             programArgument '--nogui'
             programArgument '--port=25571'
-            gameDirectory = project.file('build/magic-forest-probe/' + providers.gradleProperty('forestProbeSeed').getOrElse('112358'))
+            def inverseRain = providers.gradleProperty('inverseRain').isPresent()
+            def folder = inverseRain ? 'build/inverse-rain-probe/' : 'build/magic-forest-probe/'
+            gameDirectory = project.file(folder + providers.gradleProperty('forestProbeSeed').getOrElse('112358'))
+            systemProperty 'gensokyou.inverseRain', inverseRain.toString()
             systemProperty 'gensokyou.magicForestProbe', 'true'
         }
         npcProbe {
@@ -463,6 +517,13 @@ neoForge {
             systemProperty 'gensokyou.dollProbe', phase
             systemProperty 'neoforge.enabledGameTestNamespaces', ''
             jvmArguments.addAll '-Xms512M', '-Xmx4G', '-XX:ActiveProcessorCount=6'
+        }
+        inverseRainGuest {
+            client()
+            gameDirectory = project.file('build/inverse-rain-guest')
+            systemProperty 'gensokyou.inverseRainGuest', 'true'
+            jvmArguments.addAll '-Xms256M', '-Xmx2G', '-XX:ActiveProcessorCount=4'
+            programArguments.addAll '--username', 'RainGuest', '--width', '960', '--height', '600'
         }
         dollTerminalGuest {
             client()

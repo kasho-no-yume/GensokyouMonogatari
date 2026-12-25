@@ -1,6 +1,8 @@
 package com.bitsson.gensokyou.landmark;
 
+import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 
 import java.util.Optional;
 import java.util.function.Function;
@@ -26,11 +28,26 @@ public final class ForestTelescope {
                 .flatMap(origin -> origins.apply(TREE_SITE));
     }
 
-    /** Aim at the broken upper bole, below the two lightning forks in the tree blueprint. */
+    /** The eye and its silhouette come from one confirmed instance, even before the first tree chunk loads. */
+    public static Optional<Sight> observe(ServerLevel level, BlockPos telescope) {
+        return target(telescope, id -> ForestSites.origin(level, id)).map(origin -> ForestSites.inverseRainAnchors(level)
+                .map(anchors -> new Sight(origin.offset(anchors.fx().get("bearing")), true))
+                .orElseGet(() -> legacySight(origin)));
+    }
+
+    public record Sight(BlockPos focus, boolean inverseRain) {}
+
+    private static Sight legacySight(BlockPos origin) { return new Sight(origin.above(75), false); }
+
     public static Bearing bearing(BlockPos telescope, BlockPos treeOrigin) {
-        double dx = (double) treeOrigin.getX() - telescope.getX();
-        double dz = (double) treeOrigin.getZ() - telescope.getZ();
-        double dy = (double) treeOrigin.getY() + 75.0 - (telescope.getY() + 0.5);
+        return bearing(telescope, legacySight(treeOrigin));
+    }
+
+    public static Bearing bearing(BlockPos telescope, Sight sight) {
+        var focus = sight.focus();
+        double dx = (double) focus.getX() - telescope.getX();
+        double dz = (double) focus.getZ() - telescope.getZ();
+        double dy = focus.getY() - (telescope.getY() + 0.5);
         return new Bearing(wrap(Math.toDegrees(Math.atan2(-dx, dz))),
                 -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
     }

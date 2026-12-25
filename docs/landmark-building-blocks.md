@@ -79,6 +79,7 @@ cell(5, 2, 1, "wood_door", 0x704837, facing="north", half="lower",
 | `assets/gensokyou/landmark/hakurei_front_gateway_gensokyo.bin` | `hakurei_front_gateway` | `gensokyou:gensokyo`，原点 `(2976,78,96)`，尺寸 `46×18×60` |
 | `assets/gensokyou/landmark/hakurei_north_guesthouse_gensokyo.bin` | `hakurei_north_guesthouse` | `gensokyou:gensokyo`，原点 `(3040,82,62)`，尺寸 `72×26×31` |
 | `assets/gensokyou/landmark/hakurei_east_grounds_gensokyo.bin` | `hakurei_east_grounds` | `gensokyou:gensokyo`，原点 `(3118,88,100)`，尺寸 `48×32×92` |
+| `assets/gensokyou/landmark/scarlet_mansion.bin` | `scarlet/m_0_0` 至 `scarlet/m_6_5` | `gensokyou:gensokyo`，地坪中心 `(2200,96,-1100)`，分件包围盒最小角 `(2032,16,-1248)`，尺寸 `336×256×288`；[红魔馆图纸](../design/scarlet-mansion/README.md) |
 
 其他维度不渲染这些颜色，方块显示原始灰度；配色文件缺失或损坏时同理，客户端日志会出现 `Could not load landmark sample colors`。颜色与坐标及预期方块 ID 绑定：用 `/setblock` 换成另一个幻想建筑块 ID 会褪色，换回原 ID 又恢复；门开合等状态变化不影响颜色。
 

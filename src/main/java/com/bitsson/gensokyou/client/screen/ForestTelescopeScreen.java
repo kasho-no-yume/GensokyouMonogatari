@@ -23,7 +23,7 @@ public final class ForestTelescopeScreen extends Screen {
     private ForestTelescopeScreen(ForestTelescopePayload snapshot, float yaw, float pitch) {
         super(Component.translatable("gui.gensokyou.forest_telescope.title"));
         this.snapshot = snapshot;
-        this.target = snapshot.treeOrigin().map(tree -> ForestTelescope.bearing(snapshot.telescope(), tree));
+        this.target = snapshot.sight().map(sight -> ForestTelescope.bearing(snapshot.telescope(), sight));
         this.yaw = yaw;
         this.pitch = pitch;
     }
@@ -113,7 +113,8 @@ public final class ForestTelescopeScreen extends Screen {
             double pixelsPerDegree = radius / ForestTelescope.HALF_FIELD_DEGREES;
             int x = cx + (int) Math.round(bearing.yawOffset(yaw) * pixelsPerDegree);
             int y = cy + (int) Math.round(bearing.pitchOffset(pitch) * pixelsPerDegree);
-            silhouette(graphics, x, y, radius / 105.0);
+            if (snapshot.sight().orElseThrow().inverseRain()) inverseRain(graphics, x, y, radius / 105.0);
+            else silhouette(graphics, x, y, radius / 105.0);
         });
 
         // Mask the silhouette to the round glass without a texture, remote world or remote camera.
@@ -146,6 +147,21 @@ public final class ForestTelescopeScreen extends Screen {
         for (int i = 0; i < lines.size(); i++) {
             graphics.drawCenteredString(font, lines.get(i), cx, height - 18 + i * font.lineHeight, ink);
         }
+    }
+
+    private static void inverseRain(GuiGraphics g, int x, int y, double s) {
+        // View from the shop: charred western splinter, open cleft, stepped live crown and low windfall.
+        int bark = 0xFF293B35, leaves = 0xFF334F44, light = 0xFF446354;
+        polygon(g, x, y, s, bark, -50, 70, -22, 56, -12, 41, -15, 22, -34, 10, -40, -4, -30, 6,
+                -17, 11, -26, -11, -24, -17, -18, -6, -15, -19, -12, -2, -5, 15, 1, 21, 4, 6,
+                18, -13, 31, -8, 18, 10, 15, 31, 38, 19, 32, 32, 17, 42, 24, 57, 44, 72);
+        polygon(g, x, y, s, 0xFFB5AE84, -24, -13, -20, -5, -19, 0, -13, 7, -17, 5, -23, -3);
+        polygon(g, x, y, s, leaves, -9, -8, -5, -21, 6, -24, 12, -30, 30, -26, 34, -18, 46, -15,
+                50, -5, 45, 0, 43, 9, 41, 0, 33, -3, 24, 0, 23, 6, 20, -1, 12, -5, 6, 0, 5, -6);
+        polygon(g, x, y, s, light, -6, -17, 3, -25, 16, -25, 22, -20, 34, -18, 29, -12, 9, -14, 1, -10);
+        polygon(g, x, y, s, leaves, 24, 21, 30, 14, 43, 12, 49, 17, 46, 24, 39, 25, 36, 31, 35, 23);
+        polygon(g, x, y, s, leaves, -48, 38, -45, 28, -36, 24, -28, 30, -25, 38, -15, 42, -13, 48, -36, 37);
+        polygon(g, x, y, s, 0xFFA7B597, 9, 48, 17, 42, 24, 42, 30, 48);
     }
 
     private static void silhouette(GuiGraphics graphics, int x, int y, double scale) {

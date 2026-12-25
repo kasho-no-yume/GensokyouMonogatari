@@ -77,6 +77,10 @@ public final class VillageLandscapePreview {
     }
 
     static void startWorld(Minecraft mc, String label, long seed) {
+        startWorld(mc, "village-", "Village " + label, seed);
+    }
+
+    static void startWorld(Minecraft mc, String prefix, String label, long seed) {
         mc.options.pauseOnLostFocus=false;
         mc.options.renderDistance().set(9);
         mc.options.simulationDistance().set(6);
@@ -85,7 +89,7 @@ public final class VillageLandscapePreview {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false,null);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false,null);
-        mc.createWorldOpenFlows().createFreshLevel("village-"+UUID.randomUUID(),new LevelSettings("Village "+label,
+        mc.createWorldOpenFlows().createFreshLevel(prefix+UUID.randomUUID(),new LevelSettings(label,
                 GameType.CREATIVE,false,Difficulty.PEACEFUL,true,rules,WorldDataConfiguration.DEFAULT),
                 new WorldOptions(seed,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
                         .value().createWorldDimensions(),mc.screen);

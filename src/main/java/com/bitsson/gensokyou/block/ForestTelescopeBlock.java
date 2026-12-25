@@ -2,7 +2,6 @@ package com.bitsson.gensokyou.block;
 
 import com.bitsson.gensokyou.landmark.ForestTelescope;
 import com.bitsson.gensokyou.network.ForestTelescopePayload;
-import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -56,7 +55,7 @@ public final class ForestTelescopeBlock extends Block {
         // getChunkNow is explicitly non-loading; even the local eyepiece must already be present.
         var chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
         if (chunk == null || !chunk.getBlockState(pos).is(this)) return;
-        var target = ForestTelescope.target(pos, site -> ForestSites.origin(serverLevel, site));
+        var target = ForestTelescope.observe(serverLevel, pos);
         PacketDistributor.sendToPlayer(serverPlayer,
                 new ForestTelescopePayload(serverLevel.dimension().location(), pos, target));
     }

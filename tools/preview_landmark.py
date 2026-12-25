@@ -28,6 +28,8 @@ def standard_views(scene, source):
         views['section-' + axis] = {'angle': angle, 'slices': [[axis, lo[i], mid[i]]]}
     if source == 'tree':
         views.update(read_views(ROOT / 'design/magic-forest/tree-views.json'))
+    if source == 'scarlet':
+        return read_views(ROOT / 'design/scarlet-mansion/views.json')
     return views
 
 
@@ -87,7 +89,7 @@ def contact_sheet(views, title, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('source', nargs='?', default='tree', help='Forest site (tree/alice/marisa) or a .nbt file')
+    parser.add_argument('source', nargs='?', default='tree', help='Site (tree/alice/marisa/scarlet) or a .nbt file')
     parser.add_argument('--colors', type=Path, help='Optional GLC3 .local.bin for a standalone template')
     parser.add_argument('--out', type=Path, help='Output directory (default: build/landmark-previews/<name>)')
     parser.add_argument('--size', type=int, nargs=2, default=(1024, 768), metavar=('WIDTH', 'HEIGHT'))

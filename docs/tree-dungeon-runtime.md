@@ -1,5 +1,7 @@
 # Broken crown runtime integration
 
+This page describes **v1**. For a saved world, use `ForestSites.treeQuestAnchors(level)` to resolve the five quest hooks by version. The [Inverse Rain development world](forest-landmark-worldgen.md#inverse-rain-development-world) uses its own placement and interaction coordinates.
+
 Runtime for `magic-forest-landmarks` tasks 3.3 and 4.1–4.3 lives in
 `worldgen/forest/dungeon/`. The generator owns every structural block; the runtime
 never builds walls, clears space, requests a site, or force-loads a chunk.

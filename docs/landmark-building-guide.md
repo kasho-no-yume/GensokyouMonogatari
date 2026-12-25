@@ -2,6 +2,8 @@
 
 ## 离线多视角走查
 
+红魔馆使用固定世界坐标配色。执行 `uv run tools/preview_landmark.py scarlet`，从 42 份分件及 GLC2 色表生成全景、剖面和室内视图。路线、门印、密闭战厅净空及实机验收见[红魔馆蓝图](../design/scarlet-mansion/README.md)。
+
 在仓库根目录执行 `uv run tools/preview_landmark.py tree`。先读 `build/landmark-previews/tree/sheet.png`，再打开同目录的单张原图。巨树默认输出 4 个外观角度、俯视、3 个剖面，以及从入口到树冠的 8 张第一人称视图。站点按 `forest_landmarks/layout.json` 的引用及偏移拼合 NBT，叠加 `.local.bin` 里的 GLC3 原始配色。换成 `alice`、`marisa` 或独立结构文件可查看其他建筑。
 
 ```powershell

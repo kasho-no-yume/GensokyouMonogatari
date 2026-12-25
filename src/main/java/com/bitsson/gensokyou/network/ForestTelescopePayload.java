@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.network;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.client.screen.ForestTelescopeScreen;
+import com.bitsson.gensokyou.landmark.ForestTelescope.Sight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -16,18 +17,19 @@ import java.util.Optional;
 
 /** One server-authored snapshot per use; clients cannot submit target coordinates. */
 @EventBusSubscriber(modid = Gensokyou.MODID)
-public record ForestTelescopePayload(ResourceLocation dimension, BlockPos telescope, Optional<BlockPos> treeOrigin)
+public record ForestTelescopePayload(ResourceLocation dimension, BlockPos telescope, Optional<Sight> sight)
         implements CustomPacketPayload {
     public static final Type<ForestTelescopePayload> TYPE = new Type<>(Gensokyou.id("forest_telescope"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ForestTelescopePayload> STREAM_CODEC =
             StreamCodec.composite(ResourceLocation.STREAM_CODEC, ForestTelescopePayload::dimension,
                     BlockPos.STREAM_CODEC, ForestTelescopePayload::telescope,
-                    ByteBufCodecs.optional(BlockPos.STREAM_CODEC), ForestTelescopePayload::treeOrigin,
+                    ByteBufCodecs.optional(StreamCodec.composite(BlockPos.STREAM_CODEC, Sight::focus,
+                            ByteBufCodecs.BOOL, Sight::inverseRain, Sight::new)), ForestTelescopePayload::sight,
                     ForestTelescopePayload::new);
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("3").playToClient(TYPE, STREAM_CODEC,
+        event.registrar("4").playToClient(TYPE, STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> ForestTelescopeScreen.open(payload)));
     }
 

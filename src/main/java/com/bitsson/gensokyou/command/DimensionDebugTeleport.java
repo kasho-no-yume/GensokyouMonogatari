@@ -50,6 +50,14 @@ public final class DimensionDebugTeleport {
     }
 
     private static int visitBiome(CommandSourceStack source, GensokyoLayout.Region region) throws CommandSyntaxException {
+        if (region == GensokyoLayout.Region.SCARLET_MANSION) {
+            ServerLevel level = source.getServer().getLevel(GensokyoDebugMapItem.DIMENSION);
+            if (level != null) {
+                BlockPos road = findLanding(level, region.landmarkX(), region.landmarkZ() + 136, region.biomePath(), false);
+                return teleportTo(source, source.getPlayerOrException(), level, road,
+                        Component.translatable("biome.gensokyou." + region.biomePath()), 180, -10);
+            }
+        }
         return visitGensokyo(source, region.biomePath(), region.landmarkX(), region.landmarkZ(), false);
     }
 
@@ -59,6 +67,12 @@ public final class DimensionDebugTeleport {
         if (origin == null) {
             source.sendFailure(Component.translatable("msg.gensokyou.debug_tp_failed", site));
             return 0;
+        }
+        if (site.equals("tree") && ForestSites.inverseRainAnchors(level).isPresent()) {
+            var player = source.getPlayerOrException();
+            var landing = ForestSites.prepareEntrance(level)
+                    .filter(pos -> level.getWorldBorder().isWithinBounds(pos) && safeLanding(level, pos, false));
+            return teleportTo(source, player, level, landing.orElse(null), Component.literal(site), 180, 0);
         }
         // Approach from outside the porch/root mouth rather than landing on the roof.
         BlockPos approach = switch (site) {
@@ -81,10 +95,15 @@ public final class DimensionDebugTeleport {
 
     private static int teleport(CommandSourceStack source, ServerLevel level, int x, int z,
                                 @Nullable String biome, boolean waterAllowed, Component destination) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+        var player = source.getPlayerOrException();
         BlockPos landing = findLanding(level, x, z, biome, waterAllowed);
+        return teleportTo(source, player, level, landing, destination, player.getYRot(), player.getXRot());
+    }
+
+    private static int teleportTo(CommandSourceStack source, ServerPlayer player, ServerLevel level, @Nullable BlockPos landing,
+                                  Component destination, float yaw, float pitch) throws CommandSyntaxException {
         if (landing == null || !player.teleportTo(level, landing.getX() + 0.5, landing.getY(),
-                landing.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot())) {
+                landing.getZ() + 0.5, Set.of(), yaw, pitch)) {
             source.sendFailure(Component.translatable("msg.gensokyou.debug_tp_failed", destination));
             return 0;
         }
@@ -113,18 +132,20 @@ public final class DimensionDebugTeleport {
                             || (biomeId != null && !level.getBiome(feet).is(biomeId))) {
                         continue;
                     }
-                    BlockPos floor = feet.below();
-                    var fluid = level.getFluidState(floor);
-                    boolean supported = fluid.isEmpty() && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP);
-                    if ((supported || waterAllowed && fluid.is(FluidTags.WATER))
-                            && level.getFluidState(feet).isEmpty() && level.getFluidState(feet.above()).isEmpty()
-                            && level.noCollision(new AABB(feet.getX() + 0.2, feet.getY(), feet.getZ() + 0.2,
-                            feet.getX() + 0.8, feet.getY() + 1.8, feet.getZ() + 0.8))) {
-                        return feet;
-                    }
+                    if (safeLanding(level, feet, waterAllowed)) return feet;
                 }
             }
         }
         return null;
+    }
+
+    private static boolean safeLanding(ServerLevel level, BlockPos feet, boolean waterAllowed) {
+        BlockPos floor = feet.below();
+        var fluid = level.getFluidState(floor);
+        boolean supported = fluid.isEmpty() && level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP);
+        return (supported || waterAllowed && fluid.is(FluidTags.WATER))
+                && level.getFluidState(feet).isEmpty() && level.getFluidState(feet.above()).isEmpty()
+                && level.noCollision(new AABB(feet.getX() + 0.2, feet.getY(), feet.getZ() + 0.2,
+                feet.getX() + 0.8, feet.getY() + 1.8, feet.getZ() + 0.8));
     }
 }

@@ -1,6 +1,7 @@
 package com.bitsson.gensokyou.mixin;
 
 import com.bitsson.gensokyou.landmark.LandmarkSample;
+import com.bitsson.gensokyou.worldgen.scarlet.ScarletMansion;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -24,9 +25,10 @@ abstract class BlockItemPlacementMixin {
     private boolean gensokyou$checkLandmarkPlacement(BlockItem item, BlockPlaceContext context,
                                                      BlockState state, Operation<Boolean> placeBlock) {
         Level level = context.getLevel();
-        if (level.dimension().equals(LandmarkSample.DIMENSION)) {
+        if (level.dimension().equals(LandmarkSample.DIMENSION)
+                || context.getPlayer() == null || !context.getPlayer().hasInfiniteMaterials()) {
             BlockPos pos = context.getClickedPos();
-            if (LandmarkSample.contains(level, pos) || gensokyou$secondaryPositionProtected(item, state, level, pos)) {
+            if (gensokyou$protected(level, pos) || gensokyou$secondaryPositionProtected(item, state, level, pos)) {
                 if (level.isClientSide() && context.getPlayer() != null) {
                     context.getPlayer().displayClientMessage(Component.translatable("message.gensokyou.landmark.no_placement"), true);
                 }
@@ -37,11 +39,16 @@ abstract class BlockItemPlacementMixin {
     }
 
     @Unique
+    private static boolean gensokyou$protected(Level level, BlockPos pos) {
+        return LandmarkSample.contains(level, pos) || ScarletMansion.protects(level, pos);
+    }
+
+    @Unique
     private static boolean gensokyou$secondaryPositionProtected(BlockItem item, BlockState state, Level level, BlockPos pos) {
         if (state.getBlock() instanceof BedBlock) {
-            return LandmarkSample.contains(level, pos.relative(state.getValue(BedBlock.FACING)));
+            return gensokyou$protected(level, pos.relative(state.getValue(BedBlock.FACING)));
         }
         return (item instanceof DoubleHighBlockItem || state.getBlock() instanceof DoorBlock
-                || state.getBlock() instanceof DoublePlantBlock) && LandmarkSample.contains(level, pos.above());
+                || state.getBlock() instanceof DoublePlantBlock) && gensokyou$protected(level, pos.above());
     }
 }
