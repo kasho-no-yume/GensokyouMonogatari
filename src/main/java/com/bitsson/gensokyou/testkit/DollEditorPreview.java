@@ -180,6 +180,9 @@ public final class DollEditorPreview {
         if (mainSize) {
             inputChecks.add(new InputCheck("从库点击加卡", graph::addCard));
             inputChecks.add(new InputCheck("撤销加卡", graph::undoAdd));
+            inputChecks.add(new InputCheck("幕帘拦截拖放，幕内接收卡片", graph::dropBesideCurtain));
+            inputChecks.add(new InputCheck("问题列表与卡片同屏定位", graph::locateIssue));
+            inputChecks.add(new InputCheck("收起检查并恢复画布", graph::restoreCanvas));
             inputChecks.add(new InputCheck("拖动已接线卡片", graph::dragCard));
             inputChecks.add(new InputCheck("拖动后保留连线与锚点", graph::checkDraggedWires));
             inputChecks.add(new InputCheck("画布滚轮缩放", graph::zoom));
@@ -259,9 +262,46 @@ public final class DollEditorPreview {
 
         private void undoAdd() {
             var screen = requireScreen(mc);
-            clickGraphText(screen, "↶");
+            clickGraphText(screen, Component.translatable("gui.gensokyou.doll_terminal.live.undo").getString());
             require(graph(screen).equals(beforeAdd), "撤销未完整恢复加卡前的图");
             enterGraphSearch(screen, "");
+        }
+
+        private void dropBesideCurtain() {
+            var screen = requireScreen(mc);
+            var controls = screen.previewGraphView().controls();
+            var move = point(controls, graphText("node.move"));
+            drag(screen, move, new DollEditorScreen.PreviewPoint(193, 286));
+            require(graph(screen).equals(beforeAdd), "拖到立柱上仍新增了卡片");
+            drag(screen, move, new DollEditorScreen.PreviewPoint(237, 286));
+            clickGraph(screen, "flows");
+            var issues = point(screen.previewGraphView().controls(),
+                    Component.translatable("gui.gensokyou.doll_terminal.graph.issues", 2).getString());
+            require(issues.equals(point(controls, graphText("valid"))), "选中卡片后校验按钮移动了");
+            require(clickAt(screen, issues), "无法展开问题列表");
+        }
+
+        private void locateIssue() {
+            var screen = requireScreen(mc);
+            var before = graph(screen);
+            String node = nodeOfKind(before, "move");
+            Screenshot.grab(mc.gameDirectory, "doll-terminal-issues.png", mc.getMainRenderTarget(), result -> {});
+            require(clickAt(screen, new DollEditorScreen.PreviewPoint(850, 295)), "右栏第一条问题未接收点击");
+            var view = screen.previewGraphView();
+            var port = point(view.ports(), node + ":in:in");
+            require(Math.abs(port.x() - 460) < 2 && view.zoom() >= 1 && view.cards().containsKey(node), "问题卡片未居中显示");
+            require(graph(screen).equals(before), "查看问题修改了编排");
+        }
+
+        private void restoreCanvas() {
+            var screen = requireScreen(mc);
+            Screenshot.grab(mc.gameDirectory, "doll-terminal-issue-focus.png", mc.getMainRenderTarget(), result -> {});
+            clickGraph(screen, "collapse");
+            clickGraph(screen, "estimate_detail");
+            screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            clickGraphText(screen, Component.translatable("gui.gensokyou.doll_terminal.live.undo").getString());
+            clickGraph(screen, "fit");
+            require(graph(screen).equals(beforeAdd), "撤销未恢复定位前的图");
         }
 
         private void dragCard() {
@@ -336,7 +376,7 @@ public final class DollEditorPreview {
 
         private void undoConnection() {
             var screen = requireScreen(mc);
-            clickGraphText(screen, "↶");
+            clickGraphText(screen, Component.translatable("gui.gensokyou.doll_terminal.live.undo").getString());
             require(graph(screen).equals(beforeWire), "撤销接线未完整恢复原图");
         }
 

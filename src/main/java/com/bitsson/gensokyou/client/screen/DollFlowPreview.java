@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /** One definition snapshot and a private camera. The task list stays mounted underneath. */
 final class DollFlowPreview {
-    private static final int X = 112, Y = 32;
+    private static final int X = 112, Y = 16, HEADER = 32;
     private static final int W = DollTerminalViewport.WIDTH - 2 * X, H = DollTerminalViewport.HEIGHT - 2 * Y;
     private final DollTerminalTasks.Task task;
     private final DollGraph graph;
@@ -48,10 +48,10 @@ final class DollFlowPreview {
                 top = Math.min(top, point.y()); bottom = Math.max(bottom, point.y());
             }
         }
-        zoom = Math.min(1.4, Math.min((W - 36) / (right - left), (H - 36) / (bottom - top)));
+        zoom = Math.min(1.4, Math.min((W - 36) / (right - left), (H - HEADER - 36) / (bottom - top)));
         minZoom = Math.min(.12, zoom);
         cameraX = X + (W - (right + left) * zoom) / 2;
-        cameraY = Y + (H - (bottom + top) * zoom) / 2;
+        cameraY = Y + HEADER + (H - HEADER - (bottom + top) * zoom) / 2;
     }
 
     boolean current(DollTerminalTasks tasks) {
@@ -65,7 +65,9 @@ final class DollFlowPreview {
         return DollVariableDialog.coordinate(graph.target(node));
     }
 
-    private static boolean inside(double x, double y) { return x >= X && x < X + W && y >= Y && y < Y + H; }
+    private static boolean inside(double x, double y) {
+        return x >= X + 5 && x < X + W - 5 && y >= Y + HEADER + 5 && y < Y + H - 5;
+    }
     void press(double x, double y, int button) {
         if ((button == 0 || button == 2) && inside(x, y)) dragButton = button;
     }
@@ -117,16 +119,46 @@ final class DollFlowPreview {
         g.pose().popPose();
     }
 
+    private void header(GuiGraphics g, Font font) {
+        int x = X + 14, y = Y + 5;
+        g.fillGradient(X + 5, y, X + W - 5, y + HEADER, 0xff53394a, 0xff38283a);
+        g.fill(X + 5, y + HEADER - 1, X + W - 5, y + HEADER, 0xffd5b278);
+        String mode = DollGraphEditor.liveText("view");
+        g.drawString(font, mode, x, y + 12, 0xffffdca1, false);
+        x += font.width(mode) + 10;
+        g.fill(x, y + 9, x + 1, y + 22, 0xff987565);
+        x += 10;
+        String controls = Math.round(zoom * 100) + "%   ·   "
+                + DollGraphEditor.text("preview_controls", "拖动平移  ·  滚轮缩放  ·  Esc 返回");
+        int right = X + W - 16 - font.width(controls);
+        g.drawString(font, controls, right, y + 12, 0xfff5e5ce, false);
+        if (document != null && document.conditional()) {
+            String estimate = DollGraphEditor.liveText("max_steps", document.workCards()) + " · "
+                    + DollGraphEditor.liveText("estimate", document.price());
+            right -= font.width(estimate) + 18;
+            g.drawString(font, estimate, right, y + 12, 0xffffdca1, false);
+        }
+        String title = task.name();
+        int available = Math.max(0, (int) ((right - x - 16) / 1.3f));
+        if (font.width(title) > available) title = font.plainSubstrByWidth(title, Math.max(0, available - font.width("…"))) + "…";
+        g.pose().pushPose();
+        g.pose().translate(x, y + 10, 0);
+        g.pose().scale(1.3f, 1.3f, 1);
+        g.drawString(font, title, 0, 0, 0xfffff9e9, false);
+        g.pose().popPose();
+    }
+
     void render(GuiGraphics g, Font font, DollTerminalArt art) {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xa0312230);
         g.fill(X + 3, Y + 4, X + W + 3, Y + H + 4, 0x70362a25);
         g.fill(X, Y, X + W, Y + H, 0xfffffaf0);
-        art.draw(g, "canvas-paper", X, Y, W, H);
+        art.draw(g, "canvas-paper", X, Y + HEADER, W, H - HEADER);
         g.renderOutline(X, Y, W, H, 0xffc7a465);
         g.renderOutline(X + 4, Y + 4, W - 8, H - 8, 0xffdfc797);
-        g.enableScissor(X + 5, Y + 5, X + W - 5, Y + H - 5);
+        header(g, font);
+        g.enableScissor(X + 5, Y + HEADER + 5, X + W - 5, Y + H - 5);
         g.pose().translate(cameraX, cameraY, 0);
         g.pose().scale((float) zoom, (float) zoom, 1);
         for (var path : paths) DollGraphEditor.paintWire(g, path.points, path.type, zoom, false, false);
@@ -200,11 +232,5 @@ final class DollFlowPreview {
         }
         g.disableScissor();
         g.pose().popPose();
-        if (document != null && document.conditional()) {
-            g.pose().pushPose(); g.pose().translate(0, 0, 401);
-            g.drawString(font, DollGraphEditor.liveText("max_steps", document.workCards()) + " · " + DollGraphEditor.liveText("estimate", document.price()),
-                    X + 14, Y + 14, 0xff654325, false);
-            g.pose().popPose();
-        }
     }
 }
