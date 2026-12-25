@@ -8,6 +8,13 @@
 - 退出码 124 表示等待超时，构建仍在后台；依据打印的 `build/agent-logs/` 日志续查，不重复启动。禁止用 `Start-Process`、`start /b` 或 VBS 替换 wrapper。
 - WMI/句柄原理与故障排查仅按需查 [工具背景](docs/agent-tooling-notes.md)，不作为日常开工必读。
 
+## build 临时产物
+
+- **谁生成，谁登记。** 新的临时文件按任务收在 `build/agent-temp/<任务>/`。生成产物的 agent 收尾时执行 `python tools/clean_build.py --mark true build/agent-temp/<任务>`，统一写入本地 `build/.cleanup-flags.json`。已有固定输出路径的工具按实际产物登记；可一次传多个路径。每个测试世界、截图批次各算一份，Gradle 日志传 wrapper 打印的 `.log` 路径（连同 `.log.exit` 算一份）。
+- **允许把 `true` 改为 `false`**：复测要读的存档、待交付证据等用 `python tools/clean_build.py --mark false build/<产物>` 保护。后续登记 `true` 会保留已有的 `false`。JSON 键是相对 `build/` 的路径；同一目录树只登记一个层级，混放时分别登记可独立清理的子项。
+- **统一清理**：收尾时用 `python tools/clean_build.py` 预览（`--verbose` 列明细），核对后用 `python tools/clean_build.py --apply` 清理。仅清理标记为 `true` 且整份产物（含子目录和文件）连续 **72 小时无更新**的项。`false`、未登记项和未结束的构建日志保留。日常清理禁止整删 `build/` 或用 Gradle `clean` 代替。
+- `python tools/clean_build.py --init` 仅在首次接入时执行一次：已有临时产物全部登记为 `true`，核对并保护要留的内容后，首次清理同样遵守 72 小时规则。Gradle 管理的编译输出、缓存及 `build/libs/` 由构建流程管理。
+
 ## 编辑与大资源
 
 - 用编辑工具改源码；脚本化修改用 Python 并显式 `encoding='utf-8'`。禁止用 PowerShell `Get-Content` / `Set-Content` 往返改 `.java`、`.py`、`.md`，避免 GBK 乱码和 Java BOM。
