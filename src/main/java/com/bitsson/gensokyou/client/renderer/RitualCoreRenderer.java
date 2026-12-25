@@ -42,11 +42,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 仪式核心运行态特效渲染器：据只读渲染态按 {@code kind} 分发——
- * 共鸣塔=宽幅紫雾带 + 持续闪电弧、迦具土=贴地烈火场、八方归元=fresnel 灵气球。
+ * 共鸣塔=紫色灵流 + 持续闪电弧、迦具土=贴地烈火场、八方归元=翠玉灵气球。
  *
- * <p>几何统一走激光弹幕已实机验证的"方向对齐 + 米字交叉面片"路线（{@link FxGeometry
- * #emitAlignedBeam}）——单面摄像机朝向条带在掠射/平行视线时会棱边消失（正是旧版"紫气
- * 薄束"与首测"闪电横流"的成因），多面交叉从任意角度都有正对分量。
  * 启停带淡入淡出包络（ramp ticks 配置），MUST NOT 单帧硬切。
  */
 public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEntity> {
@@ -57,15 +54,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             Gensokyou.MODID, "textures/ran/white.png");
 
     // ---- fx 贴图 ----
-    private static final ResourceLocation FIRE_TONGUE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/fire_tongue.png");
     private static final ResourceLocation FIRE_BED_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/fire_bed.png");
-    /** 煅炉火星场专用噪声火团：与火柱的 fire_tongue 刻意分开的第二张图。 */
-    private static final ResourceLocation FIRE_EMBER_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/fire_ember.png");
-    private static final ResourceLocation MIST_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/spirit_mist.png");
     private static final ResourceLocation BOLT_CORE_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/bolt_core.png");
     private static final ResourceLocation BOLT_GLOW_TEXTURE =
@@ -81,10 +71,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     /** 百鬼夜行：降临光柱的竖向渐变（UV 随 gameTime 上滚）。 */
     private static final ResourceLocation SUMMON_PILLAR_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/summon_pillar.png");
-    /** 灵浴：水面涟漪（U/V 无缝平铺，UV 取世界坐标使相邻格连续，V 方向滚动即"流动"）。 */
-    private static final ResourceLocation BATH_WATER_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/bath_water.png");
-
     // ---- 百鬼夜行配色（黑红充能 → 黑红爆散 → 淡金降临）----
     // 刻意不复用 CORE_R/G/B 与 BEAM_R/G/B：那两组是蓝白（结界破碎的调子），语义不同。
     /** 球体本色：暗血红 {@code #8C0A0A}。加法混合下靠外层堆叠到可见亮度。 */
@@ -131,9 +117,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         long lastParticle = Long.MIN_VALUE;
     }
 
-    private static final int MIST_R = 199, MIST_G = 92, MIST_B = 250;
-    private static final int MIST_DIM_R = 120, MIST_DIM_G = 52, MIST_DIM_B = 160;
-
     /**
      * 闪电弧通道色：入（抽取侧）= <b>青绿</b> {@code #1FD0C8}、出（注入侧）= <b>橙红</b>
      * {@code #FF6040}。二者为互补色对——在加法混合的过曝区里，邻近色相（旧的青↔绿）会一起
@@ -162,10 +145,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      */
     private static final int BEAM_R = 200, BEAM_G = 240, BEAM_B = 255;
 
-    /** 雾带螺旋角速度（rad/tick，沿旧 age=now*0.05 口径）。 */
-    private static final float MIST_ROT_SPEED = 0.05F;
-
-    /** pos → 包络槽（0=雾带 1=火柱 2=灵气球）+ 上次时间；WeakHashMap 键为核心 BE 常驻 BlockPos。 */
+    /** pos → 包络槽（0=灵流 1=灵焰 2=灵气球）+ 上次时间；WeakHashMap 键为核心 BE 常驻 BlockPos。 */
     private static final Map<BlockPos, float[]> ENVELOPES = new WeakHashMap<>();
     /** 闪电弧逐通道包络：pos → float[channelCount]。 */
     private static final Map<BlockPos, float[]> BOLT_ENVELOPES = new WeakHashMap<>();
@@ -193,8 +173,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      */
     private static final Map<Integer, List<BlockPos>> BOUSEN_LANTERNS = new ConcurrentHashMap<>();
 
-    private static final ResourceLocation LANTERN_HALO_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "textures/fx/lantern_halo.png");
+    private static final float LANTERN_BASE_Y = .025F + BalanceNumbers.BOUSEN_FX_GOLD_LIFT.floatValue();
 
     /** 淡蓝（点亮）= 忘川冷焰；淡红（熄灭）= 需补点；淡金（产灵铺光）。 */
     private static final int LANTERN_LIT_R = 150, LANTERN_LIT_G = 205, LANTERN_LIT_B = 255;
@@ -218,15 +197,22 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
         boolean effects = VisualPreferences.enabled();
         RitualRenderState state = blockEntity.renderState();
-        boolean bafangEffects = effects && state.kind() == RitualRenderState.KIND_BAFANG;
+        double now = level.getGameTime() + (double) partialTick;
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState());
         if (state.kind() == RitualRenderState.KIND_BOUSEN
                 || (model != null && model.pattern().equals(RitualBehaviors.BOUSEN))) {
             BousenRenderProbe.recordRender(blockEntity.getBlockPos(), state.kind(), state.movingMask(),
                     effects, dispatcher.camera.rotation());
+            if (effects && state.kind() == RitualRenderState.KIND_BOUSEN && state.enabled()) {
+                int seats = model == null ? BousenBehavior.lanternCapacity(state.tier()) : model.slots().size();
+                int lit = Long.bitCount(state.movingMask() & BousenBehavior.fullMask(seats));
+                if (BousenBehavior.isProducing(lit, seats)) {
+                    renderLanternBase(now, poseStack, bufferSource);
+                }
+            }
         }
         if (model != null) {
-            ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, level.getGameTime() + (double) partialTick), blockEntity.getBlockState(),
+            ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, now), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay);
             if (model.pattern().equals(RitualBehaviors.HYAKKI_YAGYO)) {
                 // The delivered altar deliberately leaves its anchor empty.
@@ -236,16 +222,13 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                     && bufferSource instanceof MultiBufferSource.BufferSource source) {
                 source.endBatch(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
             }
-            // The model uses the block atlas sheet, which may be held in a fixed
-            // buffer. Flush it before Bafang's translucent focus sphere so the
-            // sphere is submitted after the model rather than being overwritten
-            // by a later block-sheet batch.
-            if (bafangEffects && bufferSource instanceof MultiBufferSource.BufferSource source) {
+            // 让固定批次中的活动构件与静态网格一起写入深度，再绘制烛光和球体。
+            if (effects && (state.kind() == RitualRenderState.KIND_BAFANG || state.kind() == RitualRenderState.KIND_BOUSEN)
+                    && bufferSource instanceof MultiBufferSource.BufferSource source) {
                 source.endBatch(net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
             }
         } else renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);
         if (!effects) return;
-        double now = level.getGameTime() + (double) partialTick;
         // ⚠️ camRot MUST 在**分发之前**每帧设一次。camera-facing billboard（灵浴灵气、
         // 召唤降柱、召唤烟圈）要靠它把面片转向相机；早前它只在 renderOrb / renderSummon
         // **内部**设，于是本 kind 拿到的是上一帧残留值或单位四元数 —— billboard 恒朝 +Z，
@@ -253,7 +236,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         this.camRot.set(dispatcher.camera.rotation());
         switch (state.kind()) {
             case RitualRenderState.KIND_RELAY -> {
-                renderMist(blockEntity, state, now, poseStack, bufferSource);
+                renderStreams(blockEntity, state, now, poseStack, bufferSource);
                 renderBolts(blockEntity, state, now, poseStack, bufferSource);
             }
             case RitualRenderState.KIND_KAGUTSUICHI ->
@@ -265,7 +248,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             case RitualRenderState.KIND_SACRIFICE ->
                     renderPillar(blockEntity, state, now, poseStack, bufferSource);
             case RitualRenderState.KIND_WUJINZANG ->
-                    renderWujinzang(blockEntity, state, now, poseStack, bufferSource);
+                    renderStreams(blockEntity, state, now, poseStack, bufferSource);
             case RitualRenderState.KIND_SEII ->
                     renderSeii(blockEntity, state, now, poseStack, bufferSource);
             case RitualRenderState.KIND_SUMMON ->
@@ -490,7 +473,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     }
 
     /**
-     * 特效几何远超核心单格（雾带半径数格、闪电弧飞向数十格外的目标、火柱铺满台位），
+     * 特效几何远超核心单格（雾带半径数格、闪电弧飞向数十格外的目标、灵焰铺满台位），
      * 默认按方块包围盒的视锥剔除会造成"位置可见但特效消失"（抬头/视角边缘）。
      */
     @Override
@@ -499,7 +482,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
     }
 
     /**
-     * 特效几何远超核心单格（雾带半径数格、闪电弧飞向数十格外的目标、火柱铺满台位），
+     * 特效几何远超核心单格（雾带半径数格、闪电弧飞向数十格外的目标、灵焰铺满台位），
      * 默认按方块包围盒的视锥剔除会造成"位置可见但特效消失"（抬头/视角边缘）。
      * 注意：NeoForge 对 global BE 的可见性判定是
      * {@code frustum.isVisible(renderer.getRenderBoundingBox(be))}——{@code shouldRenderOffScreen}
@@ -533,11 +516,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return ModelRitualRenderBounds.lanterns(offsets, halo,
                     Math.max(0, BalanceNumbers.BOUSEN_FX_BEACON_HEIGHT) * (1 + LANTERN_BEACON_HEIGHT_PULSE),
                     Math.max(0, BalanceNumbers.BOUSEN_FX_GOLD_RADIUS),
-                    lowestCandleMidY(offsets) + BalanceNumbers.BOUSEN_FX_GOLD_LIFT).move(p.getX(), p.getY(), p.getZ());
+                    LANTERN_BASE_Y).move(p.getX(), p.getY(), p.getZ());
         }
         double r = kind == RitualRenderState.KIND_RELAY ? 96.0D
                 : kind == RitualRenderState.KIND_WUJINZANG ? 32.0D : 16.0D;
-        // 煅炉火星场铺满结构水平半径（maxY 即半径），L2 约 20 格，向上抬到火柱顶
+        // 煅炉火星场铺满结构水平半径（maxY 即半径），L2 约 20 格，向上抬到灵焰顶
         double forgeLift = BalanceNumbers.FX_FORGE_EMBER_LIFT
                 + BalanceNumbers.FX_FORGE_PILLAR_HEIGHT;
         double up = kind == RitualRenderState.KIND_WUJINZANG
@@ -576,14 +559,16 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             double qi = GensokyouServerConfig.REIYOKU_BATH_RADIUS.get()
                     * BalanceNumbers.FX_REIYOKU_QI_WIDTH_RATIO
                     * (1.0F + BalanceNumbers.FX_REIYOKU_QI_GROW);
-            double reach = Math.max(r, Math.max(com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState()).radiusXZ() + 2.0D, qi + 2.0D));
+            // 任意相机俯仰下，雾团对角线、风偏和外缘游丝都包含在盒内。
+            double margin = qi * (Math.hypot(1, BalanceNumbers.FX_REIYOKU_QI_TALL) + .6);
+            double reach = Math.max(r, Math.max(com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(blockEntity.getBlockState()).radiusXZ() + 2.0D, margin));
             double minOffset = blockEntity.renderState().minY() - p.getY();
             double worldTop = blockEntity.getLevel() == null
                     ? 320.0D : blockEntity.getLevel().getMaxBuildHeight();
             double qiTop = worldTop - p.getY();
-            double drop = Math.max(16.0D, -minOffset + 2.0D);
+            double drop = Math.max(16.0D, -minOffset + margin);
             return new AABB(p.getX() - reach, p.getY() - drop, p.getZ() - reach,
-                    p.getX() + reach, p.getY() + Math.max(8.0D, qiTop),
+                    p.getX() + reach, p.getY() + Math.max(8.0D, qiTop + margin),
                     p.getZ() + reach);
         }
         if (kind == RitualRenderState.KIND_SUNAKO) {
@@ -605,55 +590,28 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         return 192;
     }
 
-    // ================================================================= 雾带
-
-    /** 宽幅紫雾带：螺旋中心线逐段以双面交叉面片发射（任何视角有正对分量），双层错位、阶级加层。 */
-    private void renderMist(RitualCoreBlockEntity be, RitualRenderState state, double now,
-                            PoseStack poseStack, MultiBufferSource buffers) {
-        float env = advanceEnvelope(be.getBlockPos(), 0, state.enabled() ? 1F : 0F, now);
-        if (env <= 0F) {
-            return;
-        }
+    /** 云尾随实际模型收拢。无尽藏同步的是仓位高度，屋檐另从模型包围盒取。 */
+    private void renderStreams(RitualCoreBlockEntity be, RitualRenderState state, double now,
+                               PoseStack poseStack, MultiBufferSource buffers) {
         BlockPos core = be.getBlockPos();
-        double yBottom = state.minY() - core.getY();
-        double yTop = Math.max(yBottom + 1.0D, state.maxY() - core.getY() + 1.0D);
-        double height = yTop - yBottom;
-        int turns = Math.max(2, Mth.ceil(height / 1.6D));
-        int segments = Math.min(160, turns * 20);
-        int layers = Mth.clamp(1 + state.tier() / 2, 1, BalanceNumbers.FX_MIST_LAYERS_MAX);
-        float scroll = (float) (now * BalanceNumbers.FX_MIST_SCROLL_SPEED);
-        double radiusBase = BalanceNumbers.FX_MIST_RADIUS;
-        float bandHalf = BalanceNumbers.FX_MIST_BAND_WIDTH.floatValue() * 0.5F;
-        double wobble = BalanceNumbers.FX_MIST_WOBBLE;
-        double rot = now * MIST_ROT_SPEED;
-
-        VertexConsumer glow = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(MIST_TEXTURE));
-        for (int layer = 0; layer < layers; layer++) {
-            float layerFade = env * (layer == 0 ? 1.0F : 0.6F / layer);
-            float halfW = bandHalf * (layer == 0 ? 1.0F : 1.35F);
-            double radiusOff = layer * 0.45D;
-            double phase = layer * Math.PI * 0.6667D;
-            int r = layer == 0 ? MIST_R : MIST_DIM_R;
-            int g = layer == 0 ? MIST_G : MIST_DIM_G;
-            int b = layer == 0 ? MIST_B : MIST_DIM_B;
-            float px = 0F, py = 0F, pz = 0F;
-            for (int i = 0; i <= segments; i++) {
-                float t = i / (float) segments;
-                double angle = t * turns * Math.PI * 2.0D + phase + rot;
-                double radius = radiusBase + radiusOff
-                        + wobble * Mth.sin(t * 6.0F * (float) Math.PI + (float) (now * 0.07D));
-                float x = 0.5F + Mth.cos((float) angle) * (float) radius;
-                float z = 0.5F + Mth.sin((float) angle) * (float) radius;
-                float y = (float) Mth.lerp(t, yBottom, yTop);
-                if (i > 0) {
-                    FxGeometry.emitAlignedBeam(poseStack, glow, px, py, pz, x, y, z,
-                            halfW, 2, scroll + (i - 1) * 0.18F,
-                            r, g, b, (int) (85F * layerFade));
-                }
-                px = x;
-                py = y;
-                pz = z;
-            }
+        boolean vault = state.kind() == RitualRenderState.KIND_WUJINZANG;
+        float env = advanceEnvelope(core, vault ? 3 : 0, state.enabled() ? 1F : 0F, now);
+        if (env <= 0F) return;
+        boolean distant = lowLod(core);
+        var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
+        float base = state.minY() - core.getY();
+        float height = Math.max(1, state.maxY() - state.minY() + 1);
+        float radius = (vault ? BalanceNumbers.FX_WUJINZANG_MIST_RADIUS : BalanceNumbers.FX_MIST_RADIUS).floatValue();
+        if (layout != null) {
+            var bounds = layout.bounds();
+            base = 0;
+            height = (float) bounds.maxY;
+            radius = (float) Math.max(bounds.getXsize(), bounds.getZsize()) * (vault ? .54F : .49F);
+        }
+        (vault ? RitualStreams.VAULT : RitualStreams.RELAY).render(buffers.getBuffer(RitualGlow.SOFT),
+                poseStack.last(), camRot, now, env, base, height, radius, state.tier(), distant);
+        if (vault && !distant && state.tier() >= BalanceNumbers.FX_WUJINZANG_LASER_MIN_TIER && state.channelCount() > 0) {
+            renderWujinzangLasers(poseStack, buffers, core, state, env, now);
         }
     }
 
@@ -840,15 +798,13 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                 VisualPreferences.count(BalanceNumbers.FX_FIRE_DENSITY_PER_TIER),
                 state.maxY(),   // kind=KAGUTSUCHI 时 maxY 语义为结构水平半径
                 BalanceNumbers.FX_FIRE_RADIUS_RATIO);
-        int planes = BalanceNumbers.FX_FIRE_TONGUE_PLANES;
+        int tongues = BalanceNumbers.FX_FIRE_TONGUE_PLANES;
         float halfWidth = BalanceNumbers.FX_FIRE_TONGUE_WIDTH.floatValue();
         float height = BalanceNumbers.FX_FIRE_TONGUE_HEIGHT_BASE.floatValue()
                 + BalanceNumbers.FX_FIRE_TONGUE_HEIGHT_PER_TIER.floatValue() * tier;
         float glow = BalanceNumbers.FX_FIRE_GLOW_RADIUS.floatValue() + 0.25F * tier;
         float glowAlpha = BalanceNumbers.FX_FIRE_GLOW_INTENSITY.floatValue();
         double pulseSpeed = BalanceNumbers.FX_FIRE_GLOW_PULSE_SPEED;
-        float scroll = (float) (now * BalanceNumbers.FX_FIRE_SCROLL_SPEED);
-
         // 两遍严格顺序提交（不同 RenderType 会立即结算上一批）：先地面辉光，再火舌
         VertexConsumer ground = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(FIRE_BED_TEXTURE));
         for (RitualFxLayout.FirePoint point : points) {
@@ -864,22 +820,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                     glow * edgeFade * wobble,
                     255, 150, 60, (int) (110F * env * glowAlpha * pulse * edgeFade));
         }
-        VertexConsumer tongue = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(FIRE_TONGUE_TEXTURE));
+        var stroke = new RitualGlow.Stroke(buffers.getBuffer(RitualGlow.SOFT), poseStack.last());
         for (RitualFxLayout.FirePoint point : points) {
             float edgeFade = 1.0F - 0.7F * point.edge();
-            if (edgeFade <= 0.01F) {
-                continue;
-            }
-            RandomSource phase = RandomSource.create(point.seed());
-            float wobble = 0.8F + 0.35F * Mth.sin((float) (now * 0.22D + phase.nextDouble() * 12D));
-            float pulse = 0.75F + 0.25F * Mth.sin((float) (now * pulseSpeed + phase.nextDouble() * 6.28D));
-            poseStack.pushPose();
-            poseStack.translate(point.x(), point.y() + 1.0D, point.z());
-            FxGeometry.emitCrossPlanes(poseStack, tongue, planes,
-                    halfWidth * edgeFade * wobble, height * (0.9F + 0.2F * pulse),
-                    scroll, scroll + height,
-                    255, 205, 130, (int) (185F * env * edgeFade * wobble));
-            poseStack.popPose();
+            FlameAuraGeometry.HEARTH.emit(stroke, (float) point.x(), (float) point.y() + 1, (float) point.z(),
+                    halfWidth * edgeFade, height, tongues, now, (point.seed() & 255) * .137F, env * edgeFade);
         }
         emitEmbers(be, points);
     }
@@ -901,17 +846,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
     // ============================================================ 金山彦命煅炉
 
-    /**
-     * 煅炉燃烧表现（两段）：
-     * <ol>
-     *   <li><b>密集火星场</b>：结构水平半径内铺满小型火舌几何（{@link RitualFxLayout#emberField}），
-     *       每点按自身 {@code cycle} 上升并渐隐，视觉等同"大量火焰粒子"——
-     *       MUST NOT 走 {@link ParticleTypes}，全部是加法混合交叉面片。</li>
-     *   <li><b>祭品台火柱</b>：仅对 {@code movingMask} 中点亮的台位绘制分段 ribbon 火柱，
-     *       台面物品本身被火舌包裹；熄灭位立即收火（包络淡出，无硬切）。</li>
-     * </ol>
-     * 两种几何共用同一 RenderType，故可一次 {@code getBuffer} 连续写完，无需分批。
-     */
+    /** 煅炉：升起的细火星与包裹实际供物的灵焰共用一个柔光批次。 */
     private void renderForge(RitualCoreBlockEntity be, RitualRenderState state, double now,
                              PoseStack poseStack, MultiBufferSource buffers) {
         BlockPos core = be.getBlockPos();
@@ -920,10 +855,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         int tier = state.tier();
-        // 火星场与火柱用**两张不同纹理**，故是两种 RenderType；必须"取一批写完再取下一批"，
-        // 绝不能交叉写（取新 RenderType 会立即结算上一批）。
-        VertexConsumer embersOut = buffers.getBuffer(
-                DanmakuRenderTypes.additiveGlow(FIRE_EMBER_TEXTURE));
+        VertexConsumer flames = buffers.getBuffer(RitualGlow.SOFT);
 
         // ---- 1. 密集火星场 ----
         List<RitualFxLayout.EmberPoint> embers = RitualFxLayout.emberField(
@@ -937,14 +869,12 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         float lift = BalanceNumbers.FX_FORGE_EMBER_LIFT.floatValue();
         // 上升周期（tick）：阶级越高火星越密，单点循环越快，铺满感来自"数量"而非"速度"
         double cycleTicks = Math.max(6.0D, 26.0D - 4.0D * tier);
-        float scroll = (float) (now * BalanceNumbers.FX_FIRE_SCROLL_SPEED * 1.6D);
         for (RitualFxLayout.EmberPoint ember : embers) {
             float edgeFade = 1.0F - 0.55F * ember.edge();
             if (edgeFade <= 0.01F) {
                 continue;
             }
-            RandomSource phase = RandomSource.create(ember.seed());
-            float jitter = phase.nextFloat();
+            float jitter = (ember.seed() & 255) / 256F;
             // 每个点一个循环相位：t=0 生于台面，t=1 升到最高并熄灭
             float t = (float) (((now / cycleTicks) + ember.cycle()) % 1.0D);
             float rise = lift * t;
@@ -956,25 +886,17 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             if (scale <= 0.02F) {
                 continue;
             }
-            // 越升越淡越宽（火焰受热膨胀的观感）
-            float swell = 1.0F + 0.45F * t;
-            poseStack.pushPose();
-            poseStack.translate(ember.x(), ember.y() + 1.0D + rise, ember.z());
-            FxGeometry.emitCrossPlanes(poseStack, embersOut, 2,
-                    emberHalf * scale * swell, emberHeight * scale,
-                    scroll + jitter, scroll + jitter + emberHeight,
-                    255, 176, 92, (int) (200F * scale));
-            poseStack.popPose();
+            float drift = .16F * t * Mth.sin(t * 5 + jitter * 12);
+            FxGeometry.emitBillboard(flames, poseStack.last(), camRot, (float) ember.x() + drift,
+                    (float) ember.y() + 1 + rise, (float) ember.z() - drift,
+                    emberHalf * scale * .58F, emberHeight * scale * .35F,
+                    255, 184, 68, (int) (215F * scale));
         }
 
-        // ---- 2. 祭品台火柱（火舌条带贴图，与火星场刻意区分）----
-        VertexConsumer flames = buffers.getBuffer(
-                DanmakuRenderTypes.additiveGlow(FIRE_TONGUE_TEXTURE));
-        int planes = BalanceNumbers.FX_FORGE_PILLAR_PLANES;
-        int segments = BalanceNumbers.FX_FORGE_PILLAR_SEGMENTS;
-        float pillarHalf = BalanceNumbers.FX_FORGE_PILLAR_WIDTH.floatValue();
-        float pillarHeight = BalanceNumbers.FX_FORGE_PILLAR_HEIGHT.floatValue();
-        float pillarScroll = (float) (now * BalanceNumbers.FX_FIRE_SCROLL_SPEED * 1.15D);
+        // 供位跟随动画 locator；只有正在烧炼的槽位包裹焰簇。
+        int tongues = 3 + VisualPreferences.count(4);
+        float radius = BalanceNumbers.FX_FORGE_PILLAR_WIDTH.floatValue() * 1.3F;
+        float height = BalanceNumbers.FX_FORGE_PILLAR_HEIGHT.floatValue();
         var model = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
         var animation = model == null ? null : ModelRitualAnimations.runtime(model, be, now);
         for (int i = 0; i < state.channelCount(); i++) {
@@ -995,69 +917,9 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
                 poseStack.translate(ped.getX() - core.getX() + 0.5D, 1.0D,
                         ped.getZ() - core.getZ() + 0.5D);
             }
-            // 外层焰：宽而暗
-            emitForgePillar(poseStack, flames, planes, segments, now, i,
-                    pillarHalf * 1.9F, pillarHeight * 1.15F, pillarScroll, 0.42F * env);
-            // 内芯：窄而亮
-            emitForgePillar(poseStack, flames, planes, segments, now, i + 7,
-                    pillarHalf * 0.85F, pillarHeight, pillarScroll + 0.37F, 0.85F * env);
+            FlameAuraGeometry.FORGE.emit(new RitualGlow.Stroke(flames, poseStack.last()),
+                    0, 0, 0, radius, height, tongues, now, i * 1.718F, env * .77F);
             poseStack.popPose();
-        }
-    }
-
-    /**
-     * 单根分段火柱：每面沿高 {@code segments} 段 ribbon，逐段收束 + 摆动 + 渐隐。
-     *
-     * @param intensity 亮度/不透明度系数（外焰暗、内芯亮）
-     */
-    private void emitForgePillar(PoseStack poseStack, VertexConsumer c, int planes, int segments,
-                                 double now, int phase, float halfWidth, float height,
-                                 float scroll, float intensity) {
-        float ph = phase * 2.3999632F;
-        float prevLeft = 0.0F;
-        float prevRight = 0.0F;
-        float prevY = 0.0F;
-        float prevV = 0.0F;
-        float prevAlpha = 0.0F;
-        for (int plane = 0; plane < planes; plane++) {
-            float planePhase = ph + plane * 1.7F;
-            prevLeft = 0.0F;
-            prevRight = 0.0F;
-            prevY = 0.0F;
-            prevV = 0.0F;
-            prevAlpha = 0.0F;
-            for (int s = 0; s <= segments; s++) {
-                float t = (float) s / segments;
-                float y = t * height;
-                float taper = 1.0F - 0.55F * t * t;
-                float wobble = 0.80F + 0.20F * Mth.sin(t * 6.5F + planePhase + (float) now * 0.13F);
-                float half = halfWidth * taper * wobble;
-                float sway = 0.16F * t * Mth.sin(t * 4.2F + planePhase * 1.6F + (float) now * 0.10F);
-                float flicker = 0.82F + 0.18F * Mth.sin(t * 9.5F + planePhase + (float) now * 0.21F);
-                float alpha = intensity * (1.0F - t) * flicker;
-                float v = scroll + t * height;
-                float left = sway - half;
-                float right = sway + half;
-                poseStack.pushPose();
-                poseStack.mulPose(Axis.YP.rotationDegrees(plane * 180.0F / planes));
-                PoseStack.Pose p = poseStack.last();
-                if (s > 0) {
-                    FxGeometry.vertex(c, p, prevLeft, prevY, 0.0F, 0.0F, prevV,
-                            255, 210, 140, (int) (prevAlpha * 255.0F));
-                    FxGeometry.vertex(c, p, prevRight, prevY, 0.0F, 1.0F, prevV,
-                            255, 210, 140, (int) (prevAlpha * 255.0F));
-                    FxGeometry.vertex(c, p, right, y, 0.0F, 1.0F, v,
-                            255, 226, 170, (int) Mth.clamp(alpha * 255.0F, 0.0F, 255.0F));
-                    FxGeometry.vertex(c, p, left, y, 0.0F, 0.0F, v,
-                            255, 226, 170, (int) Mth.clamp(alpha * 255.0F, 0.0F, 255.0F));
-                }
-                poseStack.popPose();
-                prevLeft = left;
-                prevRight = right;
-                prevY = y;
-                prevV = v;
-                prevAlpha = alpha;
-            }
         }
     }
 
@@ -1073,9 +935,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
      *   <li><b>焦点核</b>——画面中唯一写深度的实体，先画。于是其后的祭品台激光在球体轮廓内
      *       被正确剔除（读作"光束打进核里"），而近端那半截仍画在核之上。</li>
      *   <li><b>激光</b>——加法外层，不写深度。</li>
-     *   <li><b>灵气场</b>——加法外层，不写深度，最后画，故它包裹住前两者（读作弥漫的雾）。</li>
+     *   <li><b>灵气场</b>——透明流云，不写深度，最后画。</li>
      * </ol>
-     * 反过来（场先、核后）会让场的前半球先写入深度、把核整颗剔掉。
      *
      * <p><b>零新增网络包</b>：祭品台坐标由已同步的 模型布局 本地推导（见
      * {@link RitualPedestals#offsets}），台内是否合格由祭品台方块实体已同步的 held 判定
@@ -1094,23 +955,20 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         // 逐台包络：放上合格核心即淡入亮起，取走即淡出熄灭（非整数硬切）
         float[] beamEnv = bafangBeamEnvelopes(core, pedestals.size());
         float step = lastEnvelopeStep(core);
-        int active = 0;
+        float active = 0;
+        float strongest = 0;
         for (int i = 0; i < pedestals.size(); i++) {
             boolean fed = level != null && pedestalFed(level, core, pedestals.get(i), state.tier());
             beamEnv[i] = Mth.clamp(beamEnv[i] + (fed ? step : -step), 0F, 1F);
-            if (beamEnv[i] > 0.02F) {
-                active++;
-            }
+            active += beamEnv[i];
+            strongest = Math.max(strongest, beamEnv[i]);
         }
-        if (active == 0) {
-            // 一台都没有：既无核也无光，只留高空那片场
-            this.renderQiField(state, now, env, poseStack, buffers);
-            return;
+        if (strongest > .02F) {
+            renderFocusCore(now, env * strongest, active / pedestals.size(), poseStack, buffers);
+            renderPedestalBeams(core, pedestals, beamEnv, now, poseStack, buffers);
         }
-
-        this.renderFocusCore(state, now, env, active, pedestals.size(), poseStack, buffers);
-        this.renderPedestalBeams(core, pedestals, beamEnv, now, poseStack, buffers);
-        this.renderQiField(state, now, env, poseStack, buffers);
+        float crown = model == null ? 0 : (float) model.bounds().maxY;
+        renderQiField(state, crown, now, env, poseStack, buffers);
     }
 
     /** 焦点核中心的<b>局部</b> Y（相对核心方块原点）：方块顶面以上 {@code fxFocusHeight} 格。 */
@@ -1126,18 +984,11 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         return radius * (1.0F + BalanceNumbers.FX_FOCUS_BREATH_AMP.floatValue() * breath);
     }
 
-    /** 有效台数占比 → 核的亮度系数（读作"在充能"）。 */
-    private static float focusGlow(int active, int total) {
-        float ratio = total <= 0 ? 0F : (float) active / total;
-        return 0.45F + 0.55F * ratio;
-    }
-
-    private void renderFocusCore(RitualRenderState state, double now, float env,
-                                 int active, int total, PoseStack poseStack,
-                                 MultiBufferSource buffers) {
-        float glow = focusGlow(active, total);
+    /** 汇流越多，玉核越亮。逐顶点传亮度，避免相邻仪式共享 uniform。 */
+    private void renderFocusCore(double now, float env, float ratio, PoseStack poseStack, MultiBufferSource buffers) {
+        int glow = (int) (255 * (.72F + .28F * ratio));
         if (SpiritOrbRenderTypes.coreTimeUniform != null) {
-            SpiritOrbRenderTypes.coreTimeUniform.set((float) (now % 1000000.0D));
+            SpiritOrbRenderTypes.coreTimeUniform.set((float) (now % 400 * Mth.TWO_PI / 400));
         }
         if (SpiritOrbRenderTypes.densityUniform != null) {
             SpiritOrbRenderTypes.densityUniform.set(
@@ -1145,11 +996,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
         poseStack.pushPose();
         poseStack.translate(0.5D, focusLocalY(), 0.5D);
-        // The sphere carries the noise texture with it: slow rotation makes the
-        // internal mist visibly curl around the nucleus without adding particles.
-        poseStack.mulPose(Axis.YP.rotationDegrees((float) (now * 0.72D)));
         FxGeometry.emitUnitSphere(buffers.getBuffer(SpiritOrbRenderTypes.CORE), poseStack.last(),
-                focusRadius(now), (int) (255 * glow), 255, (int) (255 * glow), (int) (255 * env));
+                focusRadius(now), glow, glow, glow, (int) (255 * env));
         poseStack.popPose();
     }
 
@@ -1197,8 +1045,8 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
     }
 
-    /** 灵气场：阶级缩放 + 呼吸 + 轻微浮动；淡到只作背景。 */
-    private void renderQiField(RitualRenderState state, double now, float env,
+    /** 灵气场托在塔冠，球心高度跟随各阶实际模型。 */
+    private void renderQiField(RitualRenderState state, float crown, double now, float env,
                                PoseStack poseStack, MultiBufferSource buffers) {
         // 单点装配：阶级 → 半径/高度（未来水位表现仅改此处取值源）
         float radius = BalanceNumbers.FX_ORB_RADIUS_BASE.floatValue()
@@ -1210,23 +1058,21 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         double period = Math.max(2.0D, BalanceNumbers.FX_ORB_BREATH_PERIOD_TICKS);
         double breath = Math.sin(now * Math.PI * 2.0D / period);
         float scale = radius * (1.0F + (float) (BalanceNumbers.FX_ORB_BREATH_AMP * breath));
-        float bob = hover + 0.1F * (float) breath;
+        // 给下方的玉核留出呼吸空间，低阶塔的云底也高于玉核顶缘。
+        float clearance = focusLocalY() + BalanceNumbers.FX_FOCUS_RADIUS.floatValue() + .68F * radius + .45F;
+        float bob = Math.max(clearance, Math.max(hover, crown - .1F * radius)) + .1F * (float) breath;
         int alpha = (int) (255.0F * BalanceNumbers.FX_FIELD_ALPHA.floatValue() * env);
 
         poseStack.pushPose();
         poseStack.translate(0.5D, bob, 0.5D);
-        // Rotate the spherical noise field on two gently varying axes so it reads
-        // as circulating vapor rather than a static translucent shell.
-        poseStack.mulPose(Axis.YP.rotationDegrees((float) (now * 0.42D)));
-        poseStack.mulPose(Axis.XP.rotationDegrees(3.0F * (float) Math.sin(now * 0.025D)));
         if (SpiritOrbRenderTypes.timeUniform != null) {
-            SpiritOrbRenderTypes.timeUniform.set((float) (now % 1000000.0D));
+            SpiritOrbRenderTypes.timeUniform.set((float) (now % 680 * Mth.TWO_PI / 680));
         }
         if (SpiritOrbRenderTypes.fillUniform != null) {
             SpiritOrbRenderTypes.fillUniform.set(BalanceNumbers.FX_FIELD_FILL.floatValue());
         }
         FxGeometry.emitUnitSphere(buffers.getBuffer(SpiritOrbRenderTypes.ORB), poseStack.last(),
-                scale * 0.90F, 255, 255, 255, alpha);
+                scale * .68F, 255, 255, 255, alpha);
         poseStack.popPose();
     }
 
@@ -1451,67 +1297,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
     // ============================================================ 无尽藏
     /**
-     * 无尽藏运行态：蓝色螺旋雾带（复用 spirit_mist，层数随阶级）+ 3 阶起底座 8 点信标激光。
-     * 全部客户端本地绘制，带距离 LOD 降级。
-     */
-    private void renderWujinzang(RitualCoreBlockEntity be, RitualRenderState state, double now,
-                                 PoseStack poseStack, MultiBufferSource buffers) {
-        BlockPos core = be.getBlockPos();
-        float env = advanceEnvelope(core, 3, state.enabled() ? 1F : 0F, now);
-        if (env <= 0F) {
-            return;
-        }
-        boolean lod = lowLod(core);
-        double yBottom = state.minY() - core.getY();
-        double yTop = Math.max(yBottom + 1.0D, state.maxY() - core.getY() + 1.0D);
-        double height = yTop - yBottom;
-        int turns = Math.max(2, Mth.ceil(height / 1.6D));
-        int segments = Math.min(lod ? 80 : 160, turns * 20);
-        int layers = Mth.clamp(1 + state.tier() / 2, 1, BalanceNumbers.FX_WUJINZANG_MIST_LAYERS_MAX);
-        float scroll = (float) (now * BalanceNumbers.FX_MIST_SCROLL_SPEED);
-        double radiusBase = BalanceNumbers.FX_WUJINZANG_MIST_RADIUS;
-        float bandHalf = BalanceNumbers.FX_MIST_BAND_WIDTH.floatValue() * 0.5F;
-        double wobble = lod ? 0.0D : BalanceNumbers.FX_MIST_WOBBLE;
-        double rot = now * MIST_ROT_SPEED;
-        int r = BalanceNumbers.FX_WUJINZANG_MIST_R;
-        int g = BalanceNumbers.FX_WUJINZANG_MIST_G;
-        int b = BalanceNumbers.FX_WUJINZANG_MIST_B;
-
-        VertexConsumer glow = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(MIST_TEXTURE));
-        for (int layer = 0; layer < layers; layer++) {
-            float layerFade = env * (layer == 0 ? 1.0F : 0.6F / layer);
-            float halfW = bandHalf * (layer == 0 ? 1.0F : 1.35F);
-            double radiusOff = layer * 0.45D;
-            double phase = layer * Math.PI * 0.6667D;
-            int lr = Math.max(0, r - layer * 40);
-            int lg = Math.max(0, g - layer * 30);
-            int lb = Math.max(0, b - layer * 20);
-            float px = 0F, py = 0F, pz = 0F;
-            for (int i = 0; i <= segments; i++) {
-                float t = i / (float) segments;
-                double angle = t * turns * Math.PI * 2.0D + phase + rot;
-                double radius = radiusBase + radiusOff
-                        + wobble * Mth.sin(t * 6.0F * (float) Math.PI + (float) (now * 0.07D));
-                float x = 0.5F + Mth.cos((float) angle) * (float) radius;
-                float z = 0.5F + Mth.sin((float) angle) * (float) radius;
-                float y = (float) Mth.lerp(t, yBottom, yTop);
-                if (i > 0) {
-                    FxGeometry.emitAlignedBeam(poseStack, glow, px, py, pz, x, y, z,
-                            halfW, 2, scroll + (i - 1) * 0.18F, lr, lg, lb, (int) (85F * layerFade));
-                }
-                px = x;
-                py = y;
-                pz = z;
-            }
-        }
-
-        int minTier = BalanceNumbers.FX_WUJINZANG_LASER_MIN_TIER;
-        if (!lod && state.tier() >= minTier && state.channelCount() > 0) {
-            renderWujinzangLasers(poseStack, buffers, core, state, env, now);
-        }
-    }
-
-    /**
      * 底座 8 点竖直信标激光：米字面片，亮核写深度 + 外晕发光。
      * 锚点为绝对坐标，须减去核心坐标转为 BER 局部坐标（BER pose 已平移到核心方块原点）。
      */
@@ -1548,7 +1333,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
     }
 
-    /** 距离 LOD：超过配置距离则降级（减少雾带段数/摆动、跳过激光）。 */
+    /** 距离 LOD：超过配置距离则降级（简化流光、跳过激光）。 */
     private static boolean lowLod(BlockPos core) {
         net.minecraft.client.player.LocalPlayer player =
                 net.minecraft.client.Minecraft.getInstance().player;
@@ -1562,20 +1347,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
     // ============================================================ 灵浴
 
-    /**
-     * 灵浴运行态：①铺满结构底层的流动蓝色灵力水面 + ②自水面上方升腾至建筑高度上限的浅绿灵气。
-     *
-     * <p><b>门控只有 {@code enabled}</b>：停机即无特效，运行中即有特效，与缓存有无、
-     * 玩家在场与否<b>无关</b>（用户明确要求不引入子状态）。
-     *
-     * <p>水面基准面 = 底层的<b>顶面</b>（相对核心 Y = {@code (minY - coreY) + 1}，灵浴恒为 0，
-     * 即室内地板面）。刻意不是"底面放在 minY 层"——那一层全是实心台基，按字面读法水体
-     * 完全埋在方块内、渲染上不可见。自基准面向上取 {@code waterHeight}（默认 0.8 格）作水面，
-     * 读作浅水。
-     *
-     * <p>UV 取<b>世界坐标</b>（未经取模，交给 GL_REPEAT）：相邻格的边界 UV 严格相等，
-     * 涟漪跨格连续、平铺接缝不可见；V 方向随 gameTime 滚动即"流动"。
-     */
+    /** 水面由模型 visual_water 绘制，蒸汽从池面升起，按开关渐入渐出。 */
     private void renderReiyoku(RitualCoreBlockEntity be, RitualRenderState state, double now,
                                PoseStack poseStack, MultiBufferSource buffers) {
         float env = advanceEnvelope(be.getBlockPos(), 6, state.enabled() ? 1F : 0F, now);
@@ -1583,12 +1355,44 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             return;
         }
         BlockPos core = be.getBlockPos();
-        // ⚠️ 渲染态的 minY/maxY 是**绝对世界 Y**，BER 局部系原点在核心方块 → 必须先减 coreY。
-        //    （漏这一步会把水面与柱底画到核心上方几十格处，看上去就是"完全没有特效"。）
-        //    maxY 此处不再用于灵气（顶面改取世界建筑上限），保留读取以便调试对照。
-        float minOffset = state.minY() - core.getY();
-
-        renderBathQi(be, poseStack, buffers, minOffset, env, now);
+        // minY 是绝对世界坐标；雾团中心沿本地 Y 轴升到建筑上限。
+        float baseY = state.minY() - core.getY() + 1F;
+        float worldTop = be.getLevel().getMaxBuildHeight() - core.getY();
+        float height = Math.max(1, (worldTop - baseY) * BalanceNumbers.FX_REIYOKU_QI_HEIGHT_RATIO.floatValue());
+        float radius = (float) (GensokyouServerConfig.REIYOKU_BATH_RADIUS.get() * BalanceNumbers.FX_REIYOKU_QI_WIDTH_RATIO);
+        float tall = BalanceNumbers.FX_REIYOKU_QI_TALL.floatValue();
+        float spacing = 2 * radius * tall * BalanceNumbers.FX_REIYOKU_QI_SPACING_RATIO.floatValue();
+        int cap = VisualPreferences.countMin1(BalanceNumbers.FX_REIYOKU_QI_MAX_SPRITES);
+        int sprites = Mth.clamp(Mth.ceil(height / spacing), 1, cap);
+        // 沿水汽轴线仰望/俯瞰时，多片雾会重叠在同一个像素上。
+        float vertical = dispatcher.camera.getLookVector().y();
+        float opacity = BalanceNumbers.FX_REIYOKU_QI_ALPHA.floatValue() * env * (1 - .86F * vertical * vertical);
+        float drift = (float) ((now * BalanceNumbers.FX_REIYOKU_QI_DRIFT / height) % 1);
+        float time = (float) ((now * .04) % Mth.TWO_PI);
+        int r = BalanceNumbers.FX_REIYOKU_QI_R, g = BalanceNumbers.FX_REIYOKU_QI_G, b = BalanceNumbers.FX_REIYOKU_QI_B;
+        VertexConsumer mist = buffers.getBuffer(RitualGlow.SOFT);
+        PoseStack.Pose pose = poseStack.last();
+        for (int i = 0; i < sprites; i++) {
+            float u = ((i + .5F) / sprites + drift) % 1;
+            float rise = height * (float) Math.pow(u, BalanceNumbers.FX_REIYOKU_QI_SPREAD);
+            float fade = Math.min(1, Math.min(u, 1 - u) * Math.max(2, sprites));
+            float taper = Mth.lerp(u, 1, BalanceNumbers.FX_REIYOKU_QI_TOP_ALPHA.floatValue());
+            float size = radius * (1 + BalanceNumbers.FX_REIYOKU_QI_GROW.floatValue() * u);
+            // 同一高度共用风向；两股不同速度的涡流带动边缘翻卷。
+            float wave = rise / radius - time;
+            float curl = Mth.sin(.73F * rise / radius - 2 * time);
+            float x = .5F + size * (.24F * Mth.sin(wave) + .13F * curl);
+            float z = .5F + size * (.27F * Mth.cos(wave) - .10F * curl);
+            float y = baseY + rise;
+            float alpha = opacity * fade * taper;
+            float width = size * (.88F + .12F * curl);
+            FxGeometry.emitBillboard(mist, pose, camRot, x, y, z, width, size * tall,
+                    r, g, b, (int) (255 * alpha));
+            // 薄薄的高光游离在雾团两侧，错开中心以免堆成一条亮线。
+            float side = size * .56F;
+            FxGeometry.emitBillboard(mist, pose, camRot, x + side * Mth.cos(wave), y, z + side * Mth.sin(wave),
+                    width * .57F, size * tall * .71F, 205, 255, 246, (int) (185 * alpha));
+        }
     }
 
     // ============================================================ 少名渡汤
@@ -1607,129 +1411,10 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         if (state.maxY() > 0) renderPillar(be, state, now, poseStack, buffers);
     }
 
-    /**
-     * 浅绿<b>灵气</b>：自浴池水面上方<b>升腾至世界顶部</b>的软雾团柱。
-     *
-     * <p><b>为什么是堆叠 billboard 而不是多面片棱柱</b>：早先用
-     * {@code emitCrossPlanes}（3 面片相交）做柱体，相机斜看时三个面片各自成面，读出来是
-     * <b>八角柱</b>而非雾气——面片是硬的，棱是硬的。改为 N 片 <b>camera-facing</b> billboard
-     * 沿高度堆叠：每片都正对相机，任意视角都只有一个软边轮廓，叠加后自然读作"一柱上升的雾"。
-     * 每片仍走 {@code additiveGlow}（<b>深度测试开启</b>），故屋内主要从屋顶 1×1 烟孔看到，
-     * 屋外看到的是从亭顶穿出、继续升到天上的那段。
-     *
-     * <p><b>片数 MUST 按柱高推导，且间距 MUST 按雾团自身尺寸成比例</b>（这是「一股一股、
-     * 像烟囱」的根因）。顶面取世界建筑上限后，核心在 y≈64 时柱高约 <b>256 格</b>。绝对间距
-     * 会与雾团尺寸脱钩：半宽 1（2 格高）配 4 格间距，横向只有 2 格、垂直却隔 4 格，必然露缝，
-     * 叠起来就是一串独立烟团。故本实现把间距定义为<b>雾团自身高度的比例</b>
-     * （{@code 间距 = 雾团高 × FX_REIYOKU_QI_SPACING_RATIO}，默认 0.25 → 每处约 4 片叠加），
-     * 雾团变大时间距自动同比变大，光滑度恒定。
-     *
-     * <p><b>横截面积 MUST 等于充灵半径</b>：柱身取 {@code REIYOKU_BATH_RADIUS ×
-     * FX_REIYOKU_QI_WIDTH_RATIO}。绝对半径 1.0（2 格宽）在 6 格净空的亭子里正是一根细管 ——
-     * 这才是"烟囱"的另一半成因。
-     *
-     * <p><b>竖向拉伸把两件事解耦</b>：雾团只拉高、不拉宽（{@code FX_REIYOKU_QI_TALL}，默认 1.8）。
-     * 垂直重叠因此显著变密，而横截面仍严格等于充灵半径 —— 否则"要更光滑"只能靠加宽，
-     * 那会破坏用户要求的横截面积。
-     *
-     * <p><b>摆动 MUST 沿高度连续</b>，MUST NOT 按片序号取相位。片数上百时按序号取相
-     * 会让相邻片反向摆动，读作杂乱喷溅而非一根连贯的柱；按 {@code u}（0..1 的高度比例）
-     * 取相则整柱同相位移动，像一股上升的气。
-     *
-     * <p>整柱 SHALL 循环上升（{@code (t + 漂移) mod 1}）并在顶端回绕；回绕处 MUST 两端
-     * 淡入淡出（{@code edgeFade}），否则高 alpha 的片瞬间跳到柱底会读作"闪一下"。
-     *
-     * <p><b>单片 alpha MUST 压得很低</b>：片数上百且相互重叠，观感由<b>累积</b>而成，
-     * 任何一片都不该自己就看得见。
-     *
-     * <p>{@link #camRot} MUST 已由 {@code render()} 在分发前设好 —— 早前只在
-     * {@code renderOrb} / {@code renderSummon} 内部设，本 kind 拿到的是上一帧残留或单位四元数，
-     * billboard 恒朝 +Z，斜看时同样"像消失了一样"。
-     */
-    private void renderBathQi(RitualCoreBlockEntity be, PoseStack poseStack,
-                              MultiBufferSource buffers, float minOffset, float env,
-                              double now) {
-        // 横截半径绑到充灵半径：MUST NOT 单设绝对值，否则两者迟早漂移
-        float radius = (float) (GensokyouServerConfig.REIYOKU_BATH_RADIUS.get()
-                * BalanceNumbers.FX_REIYOKU_QI_WIDTH_RATIO);
-        if (radius <= 0F) {
-            return;
-        }
-        int r = BalanceNumbers.FX_REIYOKU_QI_R;
-        int g = BalanceNumbers.FX_REIYOKU_QI_G;
-        int b = BalanceNumbers.FX_REIYOKU_QI_B;
-        float opacity = BalanceNumbers.FX_REIYOKU_QI_ALPHA.floatValue() * env;
-        if (opacity <= 0.001F) {
-            return;
-        }
-
-        BlockPos core = be.getBlockPos();
-        // ⚠️ 底面用水面基准面（最低层顶面），顶面取世界建筑上限。
-        float baseY = minOffset + 1.0F;
-        float worldTop = (float) (be.getLevel() == null
-                ? 320.0D : be.getLevel().getMaxBuildHeight());
-        float ratio = Math.max(0.05F,
-                BalanceNumbers.FX_REIYOKU_QI_HEIGHT_RATIO.floatValue());
-        float height = Math.max(1.0F, (worldTop - core.getY() - baseY) * ratio);
-
-        float tall = Mth.clamp(BalanceNumbers.FX_REIYOKU_QI_TALL.floatValue(), 0.2F, 8F);
-        float grow = Mth.clamp(BalanceNumbers.FX_REIYOKU_QI_GROW.floatValue(), 0F, 8F);
-        float spacingRatio = Mth.clamp(
-                BalanceNumbers.FX_REIYOKU_QI_SPACING_RATIO.floatValue(), 0.02F, 1.0F);
-        // 间距按"柱底处雾团的高度"成比例：底处最窄，用它定间距才能保证全程重叠不露缝
-        float baseSprite = 2.0F * radius * tall;
-        float spacing = Math.max(0.05F, baseSprite * spacingRatio);
-        int cap = Math.max(1, VisualPreferences.count(BalanceNumbers.FX_REIYOKU_QI_MAX_SPRITES));
-        int sprites = Mth.clamp((int) Math.ceil(height / spacing), 1, cap);
-        // 封顶会把实际间距拉大于上面的比例（默认参数下不会触发：256 格 ÷ 2.7 ≈ 95 < 192），
-        // 拉大即重叠变少、读作"一股一股"。调小 maxSprites 省帧时要留意这条。
-
-        float topAlphaRatio = Mth.clamp(
-                BalanceNumbers.FX_REIYOKU_QI_TOP_ALPHA.floatValue(), 0.0F, 1.0F);
-        float spread = Mth.clamp(BalanceNumbers.FX_REIYOKU_QI_SPREAD.floatValue(), 0.05F, 8F);
-        float drift = BalanceNumbers.FX_REIYOKU_QI_DRIFT.floatValue();
-        float edgeBand = 1.0F / Math.max(2, sprites);
-        float pulse = 0.9F + 0.1F * (float) Mth.sin((float) (now * 0.18D));
-
-        poseStack.pushPose();
-        poseStack.translate(0.5D, 0.0D, 0.5D);
-        VertexConsumer mist = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(MIST_TEXTURE));
-        PoseStack.Pose pose = poseStack.last();
-        for (int i = 0; i < sprites; i++) {
-            // 确定性基础相位：让各片的初值均匀铺满整柱，而不是全挤在起点
-            float t = (i + 0.5F) / sprites;
-            float u = fract(t + (float) (now * drift / Math.max(1.0F, height)));
-            float y = baseY + height * (float) Math.pow(u, spread);
-            // 两端淡入淡出，消掉回绕跳变
-            float fade = Mth.clamp(u / edgeBand, 0F, 1F)
-                    * Mth.clamp((1.0F - u) / edgeBand, 0F, 1F);
-            float taper = 1.0F - u * (1.0F - topAlphaRatio);
-            int alpha = (int) (255.0F * opacity * pulse * taper * fade);
-            if (alpha <= 0) {
-                continue;
-            }
-            float hw = radius * (1.0F + grow * u);
-            // 摆动按 u（高度）取相 → 整柱同相位移动，读作一股气；按片序号取相则上百片
-            // 各摆各的，读作杂乱喷溅（实机反馈：像烟囱 / 一股一股）
-            float wave = (float) Mth.sin((float) (now * 0.09D + u * 4.0D));
-            float bob = (float) Mth.cos((float) (now * 0.13D + u * 5.5D));
-            float sway = wave * hw * 0.30F;
-            FxGeometry.emitBillboard(mist, pose, this.camRot, sway, y, bob * hw * 0.30F,
-                    hw, hw * tall, r, g, b, alpha);
-        }
-        poseStack.popPose();
-    }
-
-    /** 0..1 循环相位（负值也能正确回绕）。 */
-    private static float fract(float v) {
-        float f = v - (float) Math.floor(v);
-        return f < 0F ? f + 1F : f;
-    }
-
     // ================================================================= 公用
 
     /**
-     * 包络推进：slot 0=雾带 1=火柱 2=灵气场 3=无尽藏雾带/煅炉 6=灵浴；按 ramp ticks 线性淡入淡出
+     * 包络推进：slot 0=灵流 1=灵焰 2=灵气场 3=无尽藏灵流/煅炉 6=灵浴；按 ramp ticks 线性淡入淡出
      * （跳帧钳 2 tick 步长）。<b>slot 4/5 固定保留给时钟</b>（上次时间、步长）——后者供
      * <b>逐台</b>包络（祭品台激光）复用，使两者共用一条时钟，避免出现两套"上一次时间"导致步长不一致。
      * 新增特效 MUST 取 6 或更大的槽位，MUST NOT 覆盖 4/5。
@@ -2212,19 +1897,14 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
 
     // ================================================================ 忘川灯坛
 
-    /**
-     * 最内圈（最低）蜡烛的方块中点高度（相对锚点，+0.5 为方块中心）。
-     *
-     * <p>忘川的内圈蜡烛恒在 y=1（后二阶只是<b>向外</b>加环，内圈一直在），故本值三阶同为
-     * {@code 1.5}——产灵铺光因此有一个<b>稳定</b>的高度，玩家可再用 {@code fxGoldLift} 微调，
-     * 不必为每一阶各记一个魔数。
-     */
-    private static double lowestCandleMidY(List<BlockPos> offsets) {
-        int minY = Integer.MAX_VALUE;
-        for (BlockPos off : offsets) {
-            minY = Math.min(minY, off.getY());
-        }
-        return minY == Integer.MAX_VALUE ? 0.5D : minY + 0.5D;
+    /** 先把金光铺到地面并结清这一批，后绘制的坛体完整盖住它，光只从空隙与外缘透出。 */
+    private static void renderLanternBase(double now, PoseStack pose, MultiBufferSource buffers) {
+        float alpha = BalanceNumbers.BOUSEN_FX_GOLD_ALPHA.floatValue();
+        float radius = BalanceNumbers.BOUSEN_FX_GOLD_RADIUS.floatValue();
+        float breathe = .92F + .08F * (float) Math.sin(now * .06);
+        FxGeometry.emitGroundGlow(pose, buffers.getBuffer(RitualGlow.BASE), .5F, LANTERN_BASE_Y, .5F, radius,
+                LANTERN_GOLD_R, LANTERN_GOLD_G, LANTERN_GOLD_B, (int) (255 * alpha * breathe));
+        if (buffers instanceof MultiBufferSource.BufferSource source) source.endBatch(RitualGlow.BASE);
     }
 
     /** 逐阶蜡烛偏移（相对锚点、规范序）；与 {@link #bafangPedestalOffsets} 同源同法。 */
@@ -2304,27 +1984,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
     }
 
-    /**
-     * 忘川灯坛灯火表现（三段，全程客户端几何，服务端零粒子包）�?
-     *
-
-     * <ol>
-     *   <li><b>逐烛光晕</b>：点亮 = 淡蓝、熄灭 = 淡红。<b>只此一张贴图</b>，颜色全靠顶点色 tint，
-     *       故亮/暗两批写进<b>同一个</b> {@code VertexConsumer}——{@code DanmakuRenderTypes} 按贴图
-     *       缓存 RenderType、{@code additiveGlow} 加法混合无深度写（{@code sortOnUpload=false}），
-     *       64 蓝 + 64 红合计 <b>1 个 draw call</b>。MUST NOT 为不同颜色各出一张贴图：那会变成两个
-     *       RenderType，触发"换 {@code getBuffer} 即结算上一批"的分趟约束。</li>
-     *   <li><b>熄灭态冲天光柱</b>：淡红十字面片向上拉伸，滚动 UV。这是"找得到"的主手段——3 阶要在
-     *       20×20 坛面上找到那一根，平面 billboard 在 50 格外已是亚像素。熄灭后系统自我冻结、
-     *       不会连锁恶化，故同时出现的光柱期望 &lt; 1，不会退化成信号弹。</li>
-     *   <li><b>产灵铺光</b>：坛面一层淡金。<b>仅在 {@code enabled ∧ 亮灯过半}</b> 时出现——停机或
-     *       亮灯不多于半数即消失（"有产灵才有金光"）。刻意用<b>贴地铺光</b>而非升腾光柱：忘川是水平大坛，
-     *       升腾光柱是百鬼夜行/灵浴在用，会读成另一个仪式。</li>
-     * </ol>
-     *
-     * <p>三段分趟提交（不同 RenderType MUST 写完一批再取下一批），共 3 个 draw call 量级。
-     * {@link #camRot} 由 {@code render()} 在分发<b>之前</b>设好，本方法 MUST NOT 重设。
-     */
+    /** 坛体前景：逐烛冷光与熄灭位红色定位光柱，产灵底光见 {@link #renderLanternBase}。 */
     private void renderLanterns(RitualCoreBlockEntity be, RitualRenderState state, double now,
                                 PoseStack poseStack, MultiBufferSource buffers) {
         var layout = com.bitsson.gensokyou.ritual.model.ModelRitualLayout.at(be.getBlockState());
@@ -2339,29 +1999,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         }
         long full = BousenBehavior.fullMask(total);
         int unlit = total - Long.bitCount(mask & full);
-        // 坛面铺光（第三段）：只认「已启动 ∧ 点亮过半（服务端 rate>0）」，停机/半灭以下不画。
-        // 客户端仅凭掩码置位数判定，与服务端产灵 gate 同判据（lit > total/2），无需新渲染态字段。
-        boolean producing = Long.bitCount(mask) > total / 2;
-        if (state.enabled() && producing) {
-            float goldAlpha = BalanceNumbers.BOUSEN_FX_GOLD_ALPHA.floatValue();
-            if (goldAlpha > 0.001F) {
-                float breathe = 0.88F + 0.12F * Mth.sin((float) (now * 0.09D));
-                float radius = BalanceNumbers.BOUSEN_FX_GOLD_RADIUS.floatValue();
-                // 高度 MUST 由结构自身推导，MUST NOT 硬编码：坛面是 y-1 层的顶面（= 行走面），
-                // 而内圈祭品台（y0）与各环缘石就坐在上面——把光贴死在行走面上会被这些方块
-                // 逐面遮掉，读作"金光在地底下"。故取**最内圈蜡烛的中点高度**（三阶同为 1.5），
-                // 语义即"灯火本身的光"；再用 config 的 fxGoldLift 微调。
-                float goldY = (float) (lowestCandleMidY(offsets)
-                        + BalanceNumbers.BOUSEN_FX_GOLD_LIFT);
-                FxGeometry.emitGroundGlow(poseStack,
-                        buffers.getBuffer(DanmakuRenderTypes.additiveGlow(LANTERN_HALO_TEXTURE)),
-                        0.0F, goldY, 0.0F, radius,
-                        LANTERN_GOLD_R, LANTERN_GOLD_G, LANTERN_GOLD_B,
-                        (int) (goldAlpha * 255.0F * breathe));
-            }
-        }
-
-        // ---- 第一段：逐烛光晕（一张贴图、一个 consumer、一个 draw call）----
         float litHalf = BalanceNumbers.BOUSEN_FX_HALO_SIZE.floatValue();
         float outHalfBase = BalanceNumbers.BOUSEN_FX_OUT_HALO_SIZE.floatValue();
         float litAlpha = BalanceNumbers.BOUSEN_FX_HALO_ALPHA.floatValue();
@@ -2373,7 +2010,7 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
             BousenRenderProbe.recordBatch(total, unlit, 0);
             return;
         }
-        VertexConsumer halo = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(LANTERN_HALO_TEXTURE));
+        VertexConsumer halo = buffers.getBuffer(RitualGlow.SOFT);
         PoseStack.Pose pose = poseStack.last();
         // 每根熄灭蜡烛一个错相正弦：多根同时灭时不会整齐同拍，读作"各自在闪"而非机械齐闪
         for (int i = 0; i < total; i++) {
@@ -2406,11 +2043,6 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         if (beaconAlpha <= 0) {
             BousenRenderProbe.recordBatch(total, unlit, 0);
             return;
-        }
-        // Submit this altar's cutout model before its translucent beacon batch. The explicit
-        // flush makes depth ownership deterministic when BufferSource mixes fixed and shared buffers.
-        if (buffers instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch(net.minecraft.client.renderer.Sheets.cutoutBlockSheet());
         }
         VertexConsumer beacon = buffers.getBuffer(DanmakuRenderTypes.additiveGlow(BOLT_GLOW_TEXTURE));
         float scroll = (float) (now * 0.55D);

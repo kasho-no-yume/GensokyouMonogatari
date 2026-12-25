@@ -1,49 +1,54 @@
 package com.bitsson.gensokyou.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
-/** Soft, curved ribbons in the same visual language as the formed ritual core's aura. */
-final class FlameAuraGeometry {
-    static void emit(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z,
-                     float height, float width, float angle, double now, float phase, float alpha) {
-        float dx = Mth.cos(angle), dz = Mth.sin(angle);
-        for (int segment = 0; segment < 10; segment++) {
-            float t0 = segment / 10F, t1 = (segment + 1) / 10F;
-            float sway0 = sway(t0, now, phase) * height;
-            float sway1 = sway(t1, now, phase) * height;
-            float curl0 = t0 * t0 * width * Mth.sin((float) (now * .055 + phase));
-            float curl1 = t1 * t1 * width * Mth.sin((float) (now * .055 + phase));
-            float w0 = width * (1 - t0) * (1 - .25F * t0);
-            float w1 = width * (1 - t1) * (1 - .25F * t1);
-            float a0 = alpha * (1 - t0) * (1 - .5F * t0);
-            float a1 = alpha * (1 - t1) * (1 - .5F * t1);
-            for (int strip = 0; strip < 4; strip++) {
-                float l = strip * .5F - 1, r = l + .5F;
-                float al = strip == 0 ? 0 : strip == 3 ? .65F : 1;
-                float ar = strip == 3 ? 0 : strip == 0 ? .65F : 1;
-                vertex(out, pose, x + dx * (sway0 + w0 * l) - dz * curl0, y + t0 * height,
-                        z + dz * (sway0 + w0 * l) + dx * curl0, t0, (int) (a0 * al));
-                vertex(out, pose, x + dx * (sway0 + w0 * r) - dz * curl0, y + t0 * height,
-                        z + dz * (sway0 + w0 * r) + dx * curl0, t0, (int) (a0 * ar));
-                vertex(out, pose, x + dx * (sway1 + w1 * r) - dz * curl1, y + t1 * height,
-                        z + dz * (sway1 + w1 * r) + dx * curl1, t1, (int) (a1 * ar));
-                vertex(out, pose, x + dx * (sway1 + w1 * l) - dz * curl1, y + t1 * height,
-                        z + dz * (sway1 + w1 * l) + dx * curl1, t1, (int) (a1 * al));
+/** 同一簇火共用焰根。宽度、卷曲和明暗沿火舌向上传播，焰尖断成渐隐的游丝。 */
+enum FlameAuraGeometry {
+    HEARTH(0xFFDA60, 0xFF6B17, 0xE12D23),
+    FORGE(0xFFE27D, 0xFF841F, 0xEE421C),
+    CRYSTAL(0x52FFF0, 0x3885FF, 0xBD53FF);
+
+    private final int root, body, tip;
+
+    FlameAuraGeometry(int root, int body, int tip) {
+        this.root = root;
+        this.body = body;
+        this.tip = tip;
+    }
+
+    void emit(RitualGlow.Stroke stroke, float x, float y, float z, float radius, float height,
+              int tongues, double now, float seed, float intensity) {
+        boolean crystal = this == CRYSTAL;
+        int segments = height > 2 ? 16 : 11;
+        for (int i = 0; i < tongues; i++) {
+            float phase = seed + i * 2.399963F;
+            float dx = Mth.cos(phase), dz = Mth.sin(phase);
+            float ring = (this == HEARTH ? .52F : .76F) + .18F * Mth.sin(phase * 3.3F);
+            float reach = height * (.81F + .19F * Mth.sin(phase * 1.6F));
+            float width = radius * (.88F - .22F * ring);
+            float flow = (float) ((now * (.17 + .04 * dx)) % Mth.TWO_PI) + phase;
+            float curl = (float) ((now * .137) % Mth.TWO_PI) + phase * 1.7F;
+            float heat = .5F + .5F * Mth.cos(phase * 2.7F);
+            for (int j = 0; j <= segments; j++) {
+                float t = j / (float) segments;
+                float wave = Mth.sin(7.5F * t - flow);
+                float bend = Mth.sin(5.6F * t - curl);
+                float billow = .5F + .5F * Mth.sin(12 * t - flow * 2 + bend);
+                float distance = radius * (ring * (1 - .64F * t * t) + t * (.28F * bend + .13F * wave));
+                float sway = radius * t * (.50F * wave + .18F * bend);
+                float neck = 1 - t * (.55F - .45F * wave) * (1.2F - .5F * billow);
+                float half = width * (1 - t * t) * (.87F + .22F * bend) * Math.max(.04F, neck);
+                float density = (1 - t * t) * (.86F + .14F * billow) * Mth.clamp(neck * 1.45F, 0, 1);
+                // 焰根柔入台面，给供物和晶面留出透色空间。
+                density *= Math.min(1, (this == FORGE ? 2.65F : 11) * t) * (crystal ? .62F + .38F * t : 1);
+                float tint = Mth.clamp(t + .13F * wave - .15F * heat + .08F, 0, 1);
+                int color = tint < .38F ? FastColor.ARGB32.lerp(tint / .38F, root, body)
+                        : FastColor.ARGB32.lerp((tint - .38F) / .62F, body, tip);
+                stroke.section(j == 0, x + dx * distance - dz * sway, y + reach * t,
+                        z + dz * distance + dx * sway, -dz * half, 0, dx * half,
+                        color, (int) (255 * intensity * density));
             }
         }
     }
-
-    private static float sway(float t, double now, float phase) {
-        return t * (.13F * Mth.sin((float) (t * 5.5 - now * .13 + phase))
-                + .055F * Mth.sin((float) (t * 12 - now * .21 + phase * 1.7)));
-    }
-
-    private static void vertex(VertexConsumer out, PoseStack.Pose pose, float x, float y, float z, float t, int alpha) {
-        // Golden roots cool through orange into red tips; alpha carries the soft silhouette.
-        FxGeometry.vertex(out, pose, x, y, z, .5F, .5F, 255,
-                (int) Mth.lerp(t, 176, 45), (int) Mth.lerp(t, 48, 8), alpha);
-    }
-    private FlameAuraGeometry() {}
 }

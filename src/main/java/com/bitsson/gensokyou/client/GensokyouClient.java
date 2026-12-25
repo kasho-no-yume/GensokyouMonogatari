@@ -23,6 +23,7 @@ import com.bitsson.gensokyou.client.renderer.LaserDanmakuRenderer;
 import com.bitsson.gensokyou.client.renderer.SukimaPortalRenderer;
 import com.bitsson.gensokyou.client.renderer.SukimaPortalRenderTypes;
 import com.bitsson.gensokyou.client.renderer.SpiritOrbRenderTypes;
+import com.bitsson.gensokyou.client.renderer.RitualGlow;
 import com.bitsson.gensokyou.client.renderer.RitualGhostRenderTypes;
 import com.bitsson.gensokyou.client.screen.RitualCoreScreen;
 import com.bitsson.gensokyou.client.screen.DanmakuAssemblyBenchScreen;
@@ -37,6 +38,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.minecraft.client.renderer.ShaderInstance;
 
@@ -46,6 +48,12 @@ import java.io.IOException;
 public final class GensokyouClient {
 
     private GensokyouClient() {
+    }
+
+    @SubscribeEvent
+    public static void onRegisterRenderBuffers(RegisterRenderBuffersEvent event) {
+        // 藏晶与阁楼由不同 BER 提交，灵焰应在它们的实体网格之后统一混色。
+        event.registerRenderBuffer(RitualGlow.SOFT);
     }
 
     /**
@@ -195,11 +203,13 @@ public final class GensokyouClient {
                     RitualGhostRenderTypes.ritualGhostShader = shader;
                     RitualGhostRenderTypes.tintUniform = shader.getUniform("Tint");
                 });
-        // 八方归元灵气场 fresnel 着色器（POSITION_COLOR_TEX_LIGHTMAP，采样雾噪声，Tint 默认绿）
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Gensokyou.id("ritual_glow"),
+                DefaultVertexFormat.NEW_ENTITY), shader -> RitualGlow.shader = shader);
+        // 八方归元两层球体共用真实球面法线。
         event.registerShader(
                 new ShaderInstance(event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "spirit_orb"),
-                        DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
+                        DefaultVertexFormat.POSITION_COLOR_NORMAL),
                 shader -> {
                     SpiritOrbRenderTypes.spiritOrbShader = shader;
                     SpiritOrbRenderTypes.timeUniform = shader.getUniform("Time");
@@ -209,7 +219,7 @@ public final class GensokyouClient {
         event.registerShader(
                 new ShaderInstance(event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(Gensokyou.MODID, "spirit_core"),
-                        DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP),
+                        DefaultVertexFormat.POSITION_COLOR_NORMAL),
                 shader -> {
                     SpiritOrbRenderTypes.spiritCoreShader = shader;
                     SpiritOrbRenderTypes.densityUniform = shader.getUniform("Density");
