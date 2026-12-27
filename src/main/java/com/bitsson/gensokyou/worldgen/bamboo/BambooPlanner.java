@@ -3,11 +3,10 @@ package com.bitsson.gensokyou.worldgen.bamboo;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout.BambooZone;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooPlan.Axis;
-import com.bitsson.gensokyou.worldgen.bamboo.BambooPlan.Swap;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooSites.Cell;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,9 +20,10 @@ final class BambooPlanner {
     private final GensokyoLayout layout;
     private final Set<Cell> forest = new HashSet<>();
     private final Set<Cell> flat = new HashSet<>();
-    private final List<Cell> ordered = new ArrayList<>();
 
-    record Result(BambooPlan plan, int cells, int attempt, BambooRoutes.Report routes) {}
+    record Result(BambooPlan plan, int cells, int eligibleNodes, int attempt, BambooRoutes.Report routes) {
+        int directions() { return plan.edges().size() / plan.nodeSizeChunks(); }
+    }
 
     BambooPlanner(GensokyoLayout layout) {
         this.layout = layout;
@@ -32,67 +32,40 @@ final class BambooPlanner {
             if (zone == BambooZone.OUTSIDE) continue;
             var cell = new Cell(x, z);
             forest.add(cell);
-            if (zone == BambooZone.INTERIOR) {
-                flat.add(cell);
-                ordered.add(cell);
-            }
+            if (zone == BambooZone.INTERIOR) flat.add(cell);
         }
     }
 
-    Result generate(long seed) {
+    int forestSize() { return forest.size(); }
+
+    // A single protected or mixed chunk disqualifies all four sides of its entire node.
+    Set<Cell> eligibleNodes(int size, List<Set<Cell>> groups) {
+        var natural = new HashSet<>(flat);
+        groups.forEach(natural::removeAll);
+        if (size > 1) {
+            var counts = new HashMap<Cell, Integer>();
+            for (Cell cell : natural) counts.merge(cell.nodeOrigin(size), 1, Integer::sum);
+            natural.removeIf(cell -> counts.getOrDefault(cell, 0) != size * size);
+        }
+        return natural;
+    }
+
+    Result generate(long seed, int size) {
+        BambooPlan.checkNodeSize(size);
         var groups = BambooSites.registered();
-        var rng = new SplittableRandom(seed ^ 0x62616D626F6F0001L);
+        var natural = eligibleNodes(size, groups);
+        if (natural.isEmpty()) throw new IllegalStateException("No complete bamboo nodes for size " + size);
+        var screens = new BambooScreens(size, natural);
+        var rng = new SplittableRandom(seed ^ 0x62616D626F6F0003L);
         for (int attempt = 0; attempt < 32; attempt++) {
-            var plan = select(groups, rng.split());
-            if (plan == null || !connected(plan)) continue;
+            var swaps = screens.pair(rng.split());
+            if (swaps.isEmpty()) continue;
+            var plan = new BambooPlan(size, groups, swaps, true);
+            if (!connected(plan)) continue;
             var routes = BambooRoutes.measure(layout, plan);
-            if (routes.accepted()) return new Result(plan, forest.size(), attempt, routes);
+            if (routes.accepted()) return new Result(plan, forest.size(), natural.size(), attempt, routes);
         }
-        throw new IllegalStateException("No connected, sufficiently folded bamboo layout for seed " + seed);
-    }
-
-    private BambooPlan select(List<Set<Cell>> groups, SplittableRandom rng) {
-        var excluded = new HashSet<Cell>();
-        groups.forEach(excluded::addAll);
-        var swaps = new ArrayList<Swap>();
-        // The first pair joins a row to itself. Protect the entire open-sided loop from later cuts.
-        int target = Math.max(2, ordered.size() / 135);
-        for (int trial = 0; trial < target * 60 && swaps.size() < target; trial++) {
-            boolean loop = swaps.isEmpty();
-            Axis axis = loop || rng.nextBoolean() ? Axis.X : Axis.Z;
-            Cell a = ordered.get(rng.nextInt(ordered.size()));
-            int length = loop ? 3 : rng.nextInt(1, 7);
-            Cell b = loop ? a.offset(rng.nextInt(7, 13), 0) : ordered.get(rng.nextInt(ordered.size()));
-            if (!available(a, axis, length, excluded) || !available(b, axis, length, excluded)) continue;
-            if (loop) {
-                boolean clear = true;
-                for (int x = a.x(); x <= b.x(); x++) {
-                    if (!available(new Cell(x, a.z() - 1), axis, length + 2, excluded)) clear = false;
-                }
-                if (!clear) continue;
-                for (int x = a.x(); x <= b.x(); x++) reserve(new Cell(x, a.z()), axis, length, excluded);
-            } else {
-                if (Math.max(Math.abs(a.x() - b.x()), Math.abs(a.z() - b.z())) < 12) continue;
-                reserve(a, axis, length, excluded);
-                reserve(b, axis, length, excluded);
-            }
-            swaps.add(new Swap(axis, a, b, length));
-        }
-        return swaps.isEmpty() ? null : new BambooPlan(groups, swaps);
-    }
-
-    private boolean available(Cell start, Axis axis, int length, Set<Cell> excluded) {
-        for (int i = 0; i < length; i++) {
-            Cell right = axis.slide(start, i), left = axis.advance(right, -1);
-            if (!flat.contains(left) || !flat.contains(right) || excluded.contains(left) || excluded.contains(right)) return false;
-        }
-        return true;
-    }
-
-    private static void reserve(Cell start, Axis axis, int length, Set<Cell> excluded) {
-        for (int i = -3; i < length + 3; i++) for (int j = -4; j <= 3; j++) {
-            excluded.add(axis.advance(axis.slide(start, i), j));
-        }
+        throw new IllegalStateException("No connected, sufficiently folded bamboo layout for seed " + seed + ", node size " + size);
     }
 
     Result verify(BambooPlan plan, int attempt) {
@@ -101,17 +74,18 @@ final class BambooPlanner {
             if (group.isEmpty() || !forest.containsAll(group)) throw new IllegalArgumentException("Invalid bamboo group");
             for (Cell cell : group) if (!protectedCells.add(cell)) throw new IllegalArgumentException("Overlapping groups");
         }
+        var natural = eligibleNodes(plan.nodeSizeChunks(), plan.groups());
         for (var entry : plan.edges().entrySet()) {
             var edge = entry.getKey();
             var dest = entry.getValue();
-            if (!flat.contains(edge.from()) || protectedCells.contains(edge.from())
+            if (!natural.contains(edge.from().nodeOrigin(plan.nodeSizeChunks()))
                     || !plan.neighbor(dest, edge.axis(), -edge.sign()).equals(edge.from()))
                 throw new IllegalArgumentException("Invalid bamboo pairing " + edge);
         }
         if (!connected(plan)) throw new IllegalArgumentException("Disconnected bamboo grove");
         var routes = BambooRoutes.measure(layout, plan);
         if (!routes.accepted()) throw new IllegalArgumentException("Bamboo routes do not match this geography");
-        return new Result(plan, forest.size(), attempt, routes);
+        return new Result(plan, forest.size(), natural.size(), attempt, routes);
     }
 
     private boolean connected(BambooPlan plan) {

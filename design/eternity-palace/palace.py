@@ -25,7 +25,7 @@ def pharmacy():
             box(x-width, 3+j, -35, x+width, 3+j, -35, color, 'tile')
         box(x-2, 13, -35, x+2, 13, -35, BRASS, 'tile')
         for n in range(bands):
-            box(x-2, 4+n*2, -34, x+2, 4+n*2, -34, GOLD, 'lamp')
+            box(x-2, 4+n*2, -34, x+2, 4+n*2, -34, GOLD, 'gensokyou:eientei_clue')
         key(x, 0, -24, 'medicine', i, color)
         box(x-4, 0, -23, x+4, 0, -20, color, 'tile')
     # The central flask faces the door; the passage to either side leads behind the shelves.
@@ -50,7 +50,7 @@ def observatory():
             for s in (-1, 1):
                 put(x+round(10*cos(t)), 10+round(s*6*sin(t)), -56+round(8*sin(t)),
                     BRASS if a%30 else PAPER, 'tile' if a%30 else 'lamp')
-        moon(x, 10, -56, 4, PAPER, NIGHT, (j-1)*3)
+        moon(x, 10, -56, 4, PAPER, NIGHT, (j-1)*3, 'gensokyou:eientei_clue')
         key(x, 0, -48, 'stars', j, (CYAN, PINK, LILAC)[j])
         for dx in (-12, 12):
             post(x+dx, 0, -65, 17, PLUM)

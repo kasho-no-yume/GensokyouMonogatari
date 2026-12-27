@@ -169,7 +169,7 @@ public final class ForestVersionProbe {
                             if (PHASE.equals("fresh")) level.setBlock(origin.offset(11, 29, -4), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
                         } else {
                             requireBlock(level, origin.offset(22, 57, 1), "forest_water_dial");
-                            requireBlock(level, origin.offset(16, 79, 9), "landmark_lamp");
+                            requireBlock(level, origin.offset(16, 79, 9), "forest_guard_seal");
                         }
                         travel(player, "overworld");
                     }

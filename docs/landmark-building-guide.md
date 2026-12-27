@@ -1,5 +1,24 @@
 # 幻想建筑块制作与预览
 
+## 机关方块准则
+
+**所有结构的机关方块必须按地标和功能独立设计，严禁直接复用常规幻想建筑块。** 只把普通灯、地砖、书架换色，或仅靠坐标、粒子、提示文字赋予它们机关含义，均不合格。普通建筑块用于外壳、支架和装饰照明；门印、操作面、读数与线索、危险与通行标记、会变化的机关构件、机关奖励匣使用专属方块。
+
+![三处地标的机关纹样与读数示例，颜色取自图纸](landmark-mechanisms.png)
+
+- **先认出用途，再读颜色。** 每种功能有独立注册 ID、方块状态、模型、16×16 纹样和双语名称。可共用几何、物性或基类。门印与操作点用明确边框、中心图案；读数与危险提示用刻线、箭纹、叉纹等，颜色辅助表达题目或状态。关掉粒子、拿掉 HUD，仍应能与周围建筑区分。
+- **方块本身不可挖掘。** 采用 `strength(-1.0F, 3_600_000.0F)`、`PushReaction.BLOCK`、`noLootTable()`，覆盖开合、换档、浮标移动及动态生成的每种状态。可用 `LandmarkBlocks.solid` 或自行定义等效属性；区域保护是额外一层。
+- **图纸、交互与染色一致。** 图纸用完整 `gensokyou:<id>`，生成 NBT 和色表后核对所有门印正反面和操作位。GLC2 直接写完整 ID，GLC3 自定义染色使用 `encode_glc3(..., tint_qualified=True)`。客户端与服务端按站点、位置和预期的具体方块校验；运行时只在专属状态间切换。实测持物、空手、错块拒绝、重载和生存破坏。
+
+| 结构 | 操作识别 | 读数与通行识别 |
+|---|---|---|
+| [永远亭](../design/eternity-palace/README.md) `eientei_*` | 弦月门印，四边月结，罗针、药瓶、星轮、石钵、玉枝、龙珠、归燕七种图案 | 月华刻纹、兔耳门标、火鼠焰纹 |
+| [红魔馆](../design/scarlet-mansion/README.md) `scarlet_*` | 蝠翼门印，金角红框，钟摆、魔导书、齿轮、血滴、镜面五种图案 | 绯晶刻纹、传动齿、红叉射口与冰蓝双箭 |
+| [断冠空树](../design/magic-forest/README.md) `forest_*` | 铜绿包角的立体刻轮、树纹藏匣与地图记录龛 | 水线刻痕、守卫眼印、光栅射口 |
+| [逆雨之庭](../design/magic-forest/inverse-rain/README.md) `inverse_rain_*` | 铜轮、测量架、长镜、图卷、花心与回流印 | 滑轨、浮标、水痕、双脉引灯、校准灯、歇脚环和合流菌阶 |
+
+注册见 [MechanismBlocks](../src/main/java/com/bitsson/gensokyou/registry/MechanismBlocks.java)、[TreeDungeonBlocks](../src/main/java/com/bitsson/gensokyou/worldgen/forest/dungeon/TreeDungeonBlocks.java)。修改[纹样源](../tools/textures/mechanisms.py)后，先运行 `python tools/gen_tex.py tools/textures/mechanisms.py` 看预览，确认后加 `--write-assets`。用 `python tools/gen_mechanism_models.py` 导出通用模型和方块状态，加 `--check` 核对图案唯一、尺寸、不透明度及分发资源。旧树的刻轮和奖励匣单独维护多状态模型。
+
 ## 离线多视角走查
 
 执行 `uv run tools/preview_landmark.py eientei`，从永远亭的 80 份结构分件及 GLC2 配色生成全景、剖面和机关走查图。三次来访、五难题、密闭战厅和室外空气墙预留见[永远亭蓝图](../design/eternity-palace/README.md)。

@@ -1,6 +1,8 @@
 package com.bitsson.gensokyou.worldgen.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
+import com.bitsson.gensokyou.bamboo.FoldSpace;
+import com.bitsson.gensokyou.config.GensokyouServerConfig;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.worldgen.GensokyoBiomeSource;
 import com.bitsson.gensokyou.worldgen.GensokyoIslandDensity;
@@ -45,7 +47,10 @@ public final class BambooGrove {
         var directory = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT));
         try {
             var mode = BambooStore.mode(directory);
-            if (mode == BambooStore.Mode.LEGACY) return;
+            if (mode == BambooStore.Mode.LEGACY) {
+                Gensokyou.LOGGER.info("Bamboo folds LEGACY: existing Gensokyo dimension without a fold table, ordinary adjacency");
+                return;
+            }
             var source = level.getChunkSource();
             var state = source.randomState();
             var layout = GensokyoLayoutDensity.layoutOf(state.sampler().continentalness());
@@ -56,13 +61,23 @@ public final class BambooGrove {
             }
             var planner = new BambooPlanner(layout);
             var result = mode == BambooStore.Mode.SAVED ? BambooStore.read(directory, level.getSeed(), planner)
-                    : planner.generate(level.getSeed());
+                    : planner.generate(level.getSeed(), GensokyouServerConfig.BAMBOO_NODE_SIZE_CHUNKS.get());
             if (mode == BambooStore.Mode.NEW) BambooStore.save(directory, level.getSeed(), result);
             layout.enableBambooFolds();
             PLANS.put(level, result);
-            Gensokyou.LOGGER.info("Bamboo folds {}: {} chunks, {} swaps, attempt {}, diverted in/out {}/{}",
-                    mode, result.cells(), result.plan().swaps().size(), result.attempt(),
+            if (!Boolean.getBoolean("gensokyou.bambooComparison")) FoldSpace.attach(level, result.plan());
+            Gensokyou.LOGGER.info("Bamboo folds {}: nodeSizeChunks={}, {} chunks, {} swaps, {} directions / {} eligible nodes, attempt {}, diverted in/out {}/{}",
+                    mode, result.plan().nodeSizeChunks(), result.cells(), result.plan().swaps().size(), result.directions(), result.eligibleNodes(), result.attempt(),
                     result.routes().missedIn(), result.routes().missedOut());
+            // A short, reproducible flight through a real seam, independent of the landmark spawn.
+            var face = result.plan().faces().getFirst();
+            boolean x = face.axis() == BambooPlan.Axis.X;
+            double normal = face.plane() - 8 * face.sign(), along = (face.low() + face.high()) * .5;
+            var start = new BambooPlan.Point(x ? normal : along, x ? along : normal);
+            int dx = x ? 16 * face.sign() : 0, dz = x ? 0 : 16 * face.sign();
+            var end = result.plan().trace(start, dx, dz).end();
+            Gensokyou.LOGGER.info("Bamboo test flight: face=0, start XZ=({}, {}), fly ({}, {}), expected XZ=({}, {})",
+                    start.x(), start.z(), dx, dz, end.x(), end.z());
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot initialize bamboo folds in " + directory, e);
         }

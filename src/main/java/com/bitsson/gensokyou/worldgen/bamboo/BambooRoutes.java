@@ -60,7 +60,7 @@ public final class BambooRoutes {
         Point from = origin;
         for (var crossing : path.crossings()) {
             survey.scan(from, dx / length, dz / length, from.distance(crossing.hit()), false);
-            sequence.add(plan.faces().indexOf(crossing.face()));
+            sequence.add(crossing.index());
             from = crossing.face().translate(crossing.hit());
         }
         survey.scan(from, dx / length, dz / length, from.distance(path.end()), true);

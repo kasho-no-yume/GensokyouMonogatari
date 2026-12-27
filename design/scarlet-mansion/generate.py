@@ -12,7 +12,7 @@ import interior
 from drawing import ARENAS, CELLS, CHESTS, CUTS, GATES, KEYS, VECTOR, span
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
-from export_landmark_sample import RESOURCES, colors, structure
+from export_landmark_sample import RESOURCES, block_id, colors, structure
 
 ORIGIN = 2200, 96, -1100
 MIN = -168, -80, -148
@@ -21,7 +21,7 @@ TILE = 48
 DATA = RESOURCES / 'data/gensokyou'
 STRUCTURES = DATA / 'structure/scarlet'
 ASSETS = RESOURCES / 'assets/gensokyou'
-FULL = {'brick', 'wood', 'tile', 'lamp', 'bookshelf'}
+FULL = {'brick', 'wood', 'tile', 'lamp', 'bookshelf', 'gensokyou:scarlet_seal'}
 
 
 def block(x, y, z):
@@ -61,12 +61,14 @@ def check_geometry():
     for g in GATES:
         for side, step in [('front', 1), ('back', -1)]:
             x, y, z = g[side]
-            assert block(x, y+2, z) == 'lamp', g
+            for h, width in enumerate((1, 1, 2, 1, 0, 0), 1):
+                for dx in span(-width, width):
+                    assert block(x+dx, y+h, z) == 'gensokyou:scarlet_seal', (g, dx, h)
             for dz in (1, 2, 3):
                 p = z+step*dz
                 assert block(x, y, p) in FULL and not block(x, y+1, p) and not block(x, y+2, p), (g, p)
     for k in KEYS:
-        assert block(k['x'], k['y'], k['z']) == 'lamp', k
+        assert block(k['x'], k['y'], k['z']) == 'gensokyou:scarlet_'+k['puzzle'], k
     for c in CHESTS:
         x, y, z = c['x'], c['y'], c['z']
         assert not block(x, y, z) and not block(x, y+1, z) and block(x, y-1, z) in FULL, c
@@ -133,7 +135,8 @@ def main():
     if args.check:
         check_routes()
     for suffix in {v[0] for v in CELLS.values()}:
-        assert (ASSETS / f'blockstates/landmark_{suffix}.json').is_file(), suffix
+        name = block_id(suffix).removeprefix('gensokyou:')
+        assert (ASSETS / f'blockstates/{name}.json').is_file(), name
 
     def emit(path, raw, binary=True):
         if args.check:

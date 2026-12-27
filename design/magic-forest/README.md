@@ -14,12 +14,18 @@
 
 ## 再生成与检查
 
+巨树执行[机关方块准则](../../docs/landmark-building-guide.md#机关方块准则)。默认布局在根腹和横枝用 `forest_watermark` 表示刻痕，铜绿包角的 `forest_water_dial` 保留一至三道凸刻。两道光栅的射口用 `forest_emitter`，八个守位用 `forest_guard_seal`。树纹主匣 `forest_main_reward`、地图记录龛 `forest_side_reward` 开启后顶面显出亮星。开发布局见[逆雨之庭](inverse-rain/README.md)。
+
+单独修改默认巨树时，使用以下命令从图纸导出并回读 45 个分件，核对清单偏移、机关 ID、两格净空路线与两道光栅的封闭性：
+
 ```text
-python design/magic-forest/generate.py
-python design/magic-forest/check.py
+python design/magic-forest/generate.py --tree-only
+python design/magic-forest/check.py --tree-only
 ```
 
-需要仓库结构工具使用的 Python 包 `nbtlib` 和 `Pillow`。前者脚本输出结构分件、站点清单、GLC3 固定色表和预览；后者从**分发的 NBT** 重组空间，检查跨件重合、祭品台数量、两格净空路线，以及每道激光单独封闭时能否从外部绕到领奖侧。后者是几何验收，不能替代实际飞行速度、联网判定和遭遇强度试玩。
+需要仓库结构工具使用的 Python 包 `nbtlib` 和 `Pillow`。`--tree-only` 只更新树的分件、GLC3 固定色表和预览。无参数的历史三站流程还依赖旧阵庭 pattern。飞行速度、联网判定和遭遇强度在游戏内验收。
+
+2026-12-27 专属机关验收：默认树分件回读通过；`-PinverseRainProbe=legacy` → `-PinverseRainProbe=resume` 以种子 `112358` 从单区块存档继续放置，主匣、刻轮、冠台守位、试炼记录和区块回执通过。见[纹样索引](../../docs/landmark-mechanisms.png)。
 
 所有分件以实际最小角为模板零点，清单偏移与功能机关均使用站点的地坪中心坐标。站点色表单独以保护包围盒最小角为原点；固定色不套用人间之里随机配色。树内空腔显式写空气，树外未指定格保留原地形。
 

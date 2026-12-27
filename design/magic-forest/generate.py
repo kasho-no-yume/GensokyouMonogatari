@@ -290,7 +290,9 @@ def tree():
     # Narrow amber instrument windows and two recessed waiting niches (between gates).
     for x in (-10,0):
         b.box(x-1,40,5,x+1,45,5,AIR); b.box(x-1,44,6,x+1,44,6,LAMP,GLOW)
-    b.at(12,40,0,'gensokyou:forest_main_reward')
+    for x in (-5,4):
+        for z in (-5,5):
+            b.box(x,40,z,x,47,z,'gensokyou:forest_emitter')
     # Beyond the second curtain the gallery opens into an amber-lined treasury.
     b.box(7,38,-9,18,50,9,WOOD,BARK); b.box(8,40,-7,16,48,7,AIR)
     b.box(7,40,-4,7,47,4,AIR)
@@ -302,13 +304,13 @@ def tree():
     b.box(20,56,-2,27,56,3,WOOD,OAK); b.box(20,57,-2,27,60,3,AIR)
     # Bench under rising brass gauge: read the water levels from low to high, left to right.
     for j in range(3):
-        b.box(22+j,57,3,22+j,58+j,3,STONE,ROCK); b.at(22+j,58+j,3,LAMP,GOLD)
+        b.box(22+j,57,3,22+j,58+j,3,STONE,ROCK); b.at(22+j,58+j,3,'gensokyou:forest_watermark')
     for x in (22,23,24): b.at(x,57,1,'gensokyou:forest_water_dial')
     b.box(22,57,-2,24,59,-1,AIR)
     b.at(25,57,1,'gensokyou:forest_side_reward')
     b.box(-9,0,0,-9,7,4,WOOD,WALNUT)
     for i,w in enumerate((2,3,1)):
-        b.box(-8,2+i*2,1,-8,2+i*2,w,LAMP,GLOW)
+        b.box(-8,2+i*2,1,-8,2+i*2,w,'gensokyou:forest_watermark')
     # Amber switchback: six flights link root floor, split bridge, beam vault,
     # survey branch and the upper duelling bowl. Landings alternate ends.
     for flight in range(6):
@@ -337,10 +339,12 @@ def tree():
     b.box(-20,78,2,-18,78,4,AIR)
     b.box(-20,78,1,-18,78,1,LM+'wood_stairs[facing=north]',OAK)
     for x,z in [(-15,-10),(16,9)]:
-        b.box(x-2,79,z-2,x+2,79,z+2,WOOD,BARK); b.at(x,79,z,LAMP,GLOW)
+        b.box(x-2,79,z-2,x+2,79,z+2,WOOD,BARK)
     for a,e in [((-24,74,-4),(-36,104,-9)),((-36,103,-9),(-31,119,-17)),((24,77,6),(43,97,15))]:
         stem(b,a,e,5,1.5,WOOD,BONE)
     canopy(b,40,98,15,18,8,16,MOSS)
+    for p in [(-9,3,7),(8,6,-9),(-12,27,9),(10,32,-8),(23,56,-1),(34,58,1),(-15,79,-10),(16,79,9)]:
+        b.at(*p,'gensokyou:forest_guard_seal')
     return b
 
 
@@ -374,7 +378,12 @@ def publish(site,b,bounds):
     return dict(id=site,bounds=bounds,pieces=out)
 
 
-if __name__=='__main__':
+if __name__=='__main__' and sys.argv[1:]==['--tree-only']:
+    layout=json.loads((DATA/'forest_landmarks/layout.json').read_text(encoding='utf-8'))
+    site=next(s for s in layout['sites'] if s['id']=='tree')
+    exported=publish('tree',tree(),site['bounds'])
+    assert exported==site, 'Tree piece offsets changed; review the site manifest'
+elif __name__=='__main__':
     sites=[publish('alice',alice(),[-26,-2,-13,24,20,14]),publish('marisa',marisa(),[-21,-2,-8,19,22,15]),publish('tree',tree(),[-60,-4,-60,60,122,60])]
     dest=DATA/'forest_landmarks/layout.json'; dest.parent.mkdir(parents=True,exist_ok=True)
     dest.write_text(json.dumps(dict(sites=sites),indent=2)+'\n',encoding='utf8')

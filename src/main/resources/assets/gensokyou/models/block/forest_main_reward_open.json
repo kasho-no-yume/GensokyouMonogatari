@@ -1,4 +1,4 @@
 {
   "parent": "gensokyou:block/forest_main_reward",
-  "textures": { "top": "minecraft:block/sea_lantern" }
+  "textures": { "top": "gensokyou:block/forest_cache_open" }
 }

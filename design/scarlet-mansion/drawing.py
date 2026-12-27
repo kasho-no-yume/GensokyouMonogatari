@@ -61,7 +61,7 @@ def key(x, y, z, puzzle, value, rgb=ICE):
     for dx, dz in VECTOR.values():
         put(x+dx, y, z+dz, GOLD, 'tile')
     put(x, y+1, z, BRASS, 'wood')
-    put(x, y+2, z, rgb, 'lamp')
+    put(x, y+2, z, rgb, 'gensokyou:scarlet_'+puzzle)
     KEYS.append(dict(x=x, y=y+2, z=z, puzzle=puzzle, value=value))
 
 
@@ -79,7 +79,7 @@ def gate(name, tier, front, back=None, requires=''):
         for h in span(1, 6):
             w = 2 if h == 3 else 1 if h < 5 else 0
             for d in span(-w, w):
-                put(x+d, y+h, z, LIGHT if abs(d) == w else ROSE, 'lamp')
+                put(x+d, y+h, z, LIGHT if abs(d) == w else ROSE, 'gensokyou:scarlet_seal')
 
 
 def column(x, y, z, h, color=OAK):

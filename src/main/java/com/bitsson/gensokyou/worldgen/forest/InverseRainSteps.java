@@ -1,10 +1,12 @@
 package com.bitsson.gensokyou.worldgen.forest;
 
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.registries.DeferredBlock;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -12,13 +14,14 @@ import java.util.Map;
 /** Two shelves grown out of the inward edges of rooms.UPPER. All offsets are air in the frozen template. */
 public final class InverseRainSteps {
     public record Cell(Direction rise, boolean gill, int tint) {
-        public BlockState state() {
-            if (rise != null) return LandmarkBlocks.STAIR.get().defaultBlockState().setValue(StairBlock.FACING, rise);
-            if (gill) return LandmarkBlocks.LAMP.get().defaultBlockState();
-            return LandmarkBlocks.TILE.get().defaultBlockState();
+        public DeferredBlock<? extends Block> block() {
+            return rise != null ? MechanismBlocks.STEPS : gill ? MechanismBlocks.GILL : MechanismBlocks.CAP;
         }
 
-        public String block() { return rise != null ? "landmark_tile_stairs" : gill ? "landmark_lamp" : "landmark_tile"; }
+        public BlockState state() {
+            var state = block().get().defaultBlockState();
+            return rise == null ? state : state.setValue(StairBlock.FACING, rise);
+        }
     }
 
     public static final Map<BlockPos, Cell> CELLS = shelves();

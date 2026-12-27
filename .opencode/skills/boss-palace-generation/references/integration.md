@@ -36,7 +36,8 @@
 ## 3. 接入交互
 
 - **门印**：`name/tier/front/back/requires`。两例的 `front/back` 记墙脚地坪；面北进入落在 `back` 以北 3 格、上 1 格，回程落在 `front` 以南 3 格、上 1 格。位置、朝向和可点击灯格必须与图纸一致。换方向时同步处理判面、落点、镜头、`threshold(id)` 和离线验路。服务端核对门面、神恩、前置、目标区块、世界边界、实心地面及玩家碰撞盒，传送触发者并清速度和摔落距离。户外反向点门也要检查越级绕行。
-- **机关**：`keys` 用局部 `x/y/z/puzzle/value`，指向实际发光块。`RightClickBlock` 两侧消费交互，服务端以 `GraceService.tierOf` 和玩家持久数据判定；创造可放宽阶级，走查仍需解谜。长期成果按玩家写进 `Player.PERSISTED_NBT_TAG` 的独立键；正在跨越的轨迹离场、死亡或传送就清掉。参考 `worldgen/scarlet/ScarletPuzzle`、`ScarletRays` 及 `worldgen/eientei/PalacePuzzle`、`PalacePassage`、`PalaceExploration`。
+- **机关用块**：执行[机关方块准则](../../../../docs/landmark-building-guide.md#机关方块准则)。从 `registry/MechanismBlocks` 按地标、用途注册独立 ID，配专属纹样、模型与双语名称。严禁复用普通 `landmark_*`，包括门印、读数、通行标记及动态生成的机关。可复用 `LandmarkBlocks.solid` 的不可挖掘、防爆、防活塞和无掉落物性。图纸写完整 ID；GLC2/GLC3 的预期 ID 与实际模板一致。检查门印两侧的每一格，以及状态切换和重载后的方块。
+- **交互**：`keys` 用局部 `x/y/z/puzzle/value`，指向该题专属操作块。`RightClickBlock` 两侧核对位置与具体方块 ID 再消费交互，服务端以 `GraceService.tierOf` 和玩家持久数据判定；创造可放宽阶级，走查仍需解谜。长期成果按玩家写进 `Player.PERSISTED_NBT_TAG` 的独立键；正在跨越的轨迹离场、死亡或传送就清掉。参考 `worldgen/scarlet/ScarletPuzzle`、`ScarletRays` 及 `worldgen/eientei/PalacePuzzle`、`PalacePassage`、`PalaceExploration`。
 - **宝箱**：`chests` 的 `x/y/z` 指箱体位置，另存 `facing/loot`。在 `data/gensokyou/loot_table/chests/<site>/<loot>.json` 配真实已注册物品。箱体和箱盖处留空，底部实心，旁边至少一处可站立；检查相邻箱误合并。探针验证首开前有表、首开后有物品且表已消费。
 - **反馈和剧情**：线索、门槛、进度、失败、成功与折返写入 `zh_cn.json`、`en_us.json`。`client/` 只绘制效果，判定与渲染共用时序。如只交付场地，公开 `threshold(id)`、`arena(id)` 和可选 `barrierPanels(id)`，记录胜利与剧情回调需求。到达战厅只能记为到访。
 

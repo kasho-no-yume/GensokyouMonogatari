@@ -7,6 +7,7 @@ import com.bitsson.gensokyou.entity.ConeDanmaku;
 import com.bitsson.gensokyou.entity.KnifeDanmaku;
 import com.bitsson.gensokyou.entity.SphereDanmaku;
 import com.bitsson.gensokyou.entity.TalismanDanmaku;
+import com.bitsson.gensokyou.item.BambooCompassItem;
 import com.bitsson.gensokyou.item.GuideBookItem;
 import com.bitsson.gensokyou.item.DollItem;
 import com.bitsson.gensokyou.item.GensokyoDebugMapItem;
@@ -78,6 +79,8 @@ public final class ModItems {
             ITEMS.register("memory_fragment", () -> new MemoryFragmentItem(new Item.Properties().stacksTo(64)));
     public static final DeferredItem<GensokyoDebugMapItem> GENSOKYO_DEBUG_MAP =
             ITEMS.register("gensokyo_debug_map", () -> new GensokyoDebugMapItem(new Item.Properties()));
+    public static final DeferredItem<BambooCompassItem> BAMBOO_COMPASS =
+            ITEMS.register("bamboo_compass", () -> new BambooCompassItem(new Item.Properties()));
     /** Portable orchestration doll; its inventory, UUID and appearance seed live on its item stack. */
     public static final DeferredItem<DollItem> DOLL =
             ITEMS.register("doll", () -> new DollItem(new Item.Properties()));

@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.worldgen.scarlet;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.spirit.grace.GraceService;
 import com.bitsson.gensokyou.worldgen.forest.dungeon.TreeBeamTrial.Point;
 import net.minecraft.core.BlockPos;
@@ -67,10 +68,12 @@ public final class ScarletExploration {
     public static void interact(PlayerInteractEvent.RightClickBlock event) {
         BlockPos pos = event.getPos();
         var level = event.getLevel();
-        if (!inBounds(level, pos) || event.getEntity().isSpectator() || !level.getBlockState(pos).is(LandmarkBlocks.LAMP.get())) return;
+        if (!inBounds(level, pos) || event.getEntity().isSpectator()) return;
         Key k = KEYS.get(pos);
         Gate gate = SEALS.get(pos);
         if (k == null && gate == null) return;
+        var expected = k == null ? MechanismBlocks.SCARLET_SEAL.get() : MechanismBlocks.scarletKey(k.puzzle());
+        if (!level.getBlockState(pos).is(expected)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(event.getEntity() instanceof ServerPlayer player)) return;

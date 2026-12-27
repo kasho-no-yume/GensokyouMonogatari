@@ -98,7 +98,7 @@ final class InverseRainWellProbe {
                     var p = origin.offset(entry.getKey());
                     var cell = entry.getValue();
                     check(mc.level.getBlockState(p).equals(cell.state()) && ClientForestColors.colorAt(p.getX(), p.getY(), p.getZ(),
-                            Gensokyou.id(cell.block())) == cell.tint(), "Missing or untinted shelf " + entry.getKey());
+                            cell.block().getId()) == cell.tint(), "Missing or untinted shelf " + entry.getKey());
                 }
                 shot(mc, "confluence");
             }

@@ -23,6 +23,15 @@ FACES = ('west', 'east', 'down', 'up', 'north', 'south')
 AIR = {'minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'minecraft:structure_void'}
 
 
+def emits_light(name):
+    # Match MechanismBlocks: action crests glow even though their IDs name the puzzle, not a lamp.
+    if name.startswith(('gensokyou:eientei_', 'gensokyou:scarlet_', 'gensokyou:inverse_rain_')):
+        return name not in {'gensokyou:scarlet_cog', 'gensokyou:inverse_rain_vein', 'gensokyou:inverse_rain_track',
+                            'gensokyou:inverse_rain_cap', 'gensokyou:inverse_rain_steps'}
+    return (name in {'gensokyou:forest_watermark', 'gensokyou:forest_guard_seal', 'gensokyou:forest_emitter'}
+            or name.endswith(('_lamp', '_lantern', ':lantern', ':glowstone')))
+
+
 def read_colors(path, size, origin):
     """GLC3 coordinates start at the bounds minimum, not the station's floor."""
     with gzip.open(path, 'rb') as f:
@@ -276,7 +285,7 @@ def load_scene(source, colors_path=None):
                 boxes.append((0, 0, 0, 1, 1, 1))
                 faces.append([tile('', (), _block_rgb(name, rgb, 0, None))] * 6)
                 full = True
-            lamps.append(name.endswith(('_lamp', '_lantern', ':lantern', ':glowstone')))
+            lamps.append(emits_light(name))
             opaque.append(full)
             offsets.append(len(boxes))
     finally:

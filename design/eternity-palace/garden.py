@@ -162,16 +162,16 @@ def grove(rng):
     wheel(0, 0, 188, 11, JADE)
     for i in span(-7, 7):
         put(i, 0, 188, BEAM)
-        put(0, 0, 188+i, RED if i < 0 else INK)
+        put(0, 0, 188+i, RED if i < 0 else INK, 'gensokyou:eientei_clue')
     for i in range(4):
         for s in (-1, 1):
-            put(s*i, 0, 180+i, RED)
+            put(s*i, 0, 180+i, RED, 'gensokyou:eientei_clue')
     for i, (x, z, count) in enumerate(((0, 167, 2), (55, 187, 1), (0, 205, 4), (-55, 187, 3))):
         for s in (-1, 1):
             post(x+s*5, 0, z-2, 9, LACQUER)
         box(x-6, 9, z-2, x+6, 9, z-2, BEAM)
         for j in range(count):
-            lantern(x-count+1+j*2, 7, z-2)
+            lantern(x-count+1+j*2, 7, z-2, block='gensokyou:eientei_clue')
         roof(x, 10, z-2, 7, 3, 2)
         key(x, 0, z, 'compass', i, CYAN)
 
@@ -185,8 +185,8 @@ def guardhouse():
             box(x-2, 6, z, x+2, 6, z, RED)
             for s in (-1, 1):
                 h = 11 if x == correct or s == (1 if x < 0 else -1) else 9
-                box(x+2*s, 7, z, x+2*s, h, z, PINK, 'lamp')
-                box(x+3*s, 7, z, x+3*s, h, z, PAPER)
+                box(x+2*s, 7, z, x+2*s, h, z, PINK, 'gensokyou:eientei_ears')
+                box(x+3*s, 7, z, x+3*s, h, z, PAPER, 'gensokyou:eientei_ears')
                 box(x+3*s, 1, z, x+3*s, 5, z, CEDAR)
         for s in (-1, 1):
             moon(24*s, 6, z, 4, HONEY, SLATE, s*3)

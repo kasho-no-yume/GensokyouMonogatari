@@ -156,11 +156,11 @@ def foyer():
     # Short to long, deliberately not left-to-right.
     box(-24, 32, 53, 24, 33, 53, OAK, 'wood')
     for x, h, value in ((-20, 13, 1), (0, 7, 2), (20, 19, 0)):
-        box(x, h, 53, x, 36, 53, GOLD, 'tile')
+        box(x, h, 53, x, 36, 53, GOLD, 'gensokyou:scarlet_cog')
         for dx in span(-3, 3):
             for dy in span(-3, 3):
                 if hypot(dx, dy) <= 3.3:
-                    put(x+dx, h+dy, 53, LIGHT if hypot(dx, dy)<2.4 else BRASS, 'lamp')
+                    put(x+dx, h+dy, 53, LIGHT if hypot(dx, dy)<2.4 else BRASS, 'gensokyou:scarlet_clue')
         key(x, 0, 55, 'pendulum', value)
     runner(24, 0, 1, 39, 3)
     nave_details()
@@ -191,7 +191,7 @@ def clockwork():
                 r, a = hypot(dx, dz), atan2(dz, dx)
                 if r < 4.5 or r < 5.6 and abs(sin(4*a)) < .6:
                     c = GOLD if r > 3.5 else (BRASS if abs(dx*dz)<2 else OAK)
-                    put(x+dx, y, z+dz, c, 'tile')
+                    put(x+dx, y, z+dz, c, 'gensokyou:scarlet_cog')
         key(2, y, z, 'gear', i)
     gate('clock', 4, (0, 22, 0))
     shell(-41, -119, 41, -76, 28, 49, WINE, NIGHT)
@@ -205,8 +205,8 @@ def clockwork():
             for i in range(drops):
                 xx = x + (2*i - drops+1)*2
                 box(xx, 41, z, xx, 48, z, BRASS, 'wood_fence')
-                box(xx, 38, z, xx, 40, z, ROSE, 'lamp')
-                put(xx, 37, z, LIGHT, 'lamp')
+                box(xx, 38, z, xx, 40, z, ROSE, 'gensokyou:scarlet_clue')
+                put(xx, 37, z, LIGHT, 'gensokyou:scarlet_clue')
             key(x, 28, z, 'mist', row*3+drops-1, ROSE)
             for dx in (-4, 4):
                 for dz in (-4, 4):
@@ -269,7 +269,8 @@ def mirrors():
     for z, gap in ((14, -6), (3, 6), (-8, 0)):
         for x in span(-9, 9):
             for y in (-80, -72):
-                put(x, y, z, ICE if abs(x-gap) <= 1 else RED, 'lamp')
+                safe = abs(x-gap) <= 1
+                put(x, y, z, ICE if safe else RED, 'gensokyou:scarlet_gap' if safe else 'gensokyou:scarlet_beam')
     for x in (-7, 7):
         chest(x, -79, -14, 'south', 'vault')
 

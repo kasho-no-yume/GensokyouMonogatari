@@ -2,7 +2,7 @@ package com.bitsson.gensokyou.testkit;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.spirit.ModAttachments;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.eientei.Eientei;
@@ -65,7 +65,9 @@ public final class EienteiProbe {
             var gate = Eientei.ORIGIN.offset(0, 2, -10);
             if (!mc.level.dimension().equals(HakureiShrineLandmark.GENSOKYO_DIMENSION)
                     || mc.level.getChunkSource().getChunkNow(eye.getX() >> 4, eye.getZ() >> 4) == null
-                    || !mc.levelRenderer.isSectionCompiled(gate) || !mc.level.getBlockState(gate).is(LandmarkBlocks.LAMP.get())) return;
+                    || !mc.levelRenderer.isSectionCompiled(gate) || !mc.level.getBlockState(gate).is(MechanismBlocks.EIENTEI_SEAL.get())) return;
+            if (mc.getBlockColors().getColor(mc.level.getBlockState(gate), mc.level, gate, 0) != 0xFFCFA6FF)
+                throw new AssertionError("Missing moon seal tint");
             if (mc.getBlockColors().getColor(mc.level.getBlockState(eye), mc.level, eye, 0) != 0xFFFF9CBD)
                 throw new AssertionError("Missing courtyard eye tint: " + mc.level.getBlockState(eye));
             mc.options.hideGui = true;
@@ -118,6 +120,7 @@ public final class EienteiProbe {
                     || c.isEmpty() || c.getLootTable() != null) throw new AssertionError("Missing loot at " + pos);
         }
         p.setGameMode(GameType.SURVIVAL);
+        MechanismChecks.verify(level, p, Eientei.ORIGIN.offset(0, 2, 158), MechanismBlocks.EIENTEI_SEAL.get());
         tier(p, 2);
         tap(p, 0, 2, 158); expect(p, 0, 1, 160);
         tier(p, 3);
@@ -191,9 +194,9 @@ public final class EienteiProbe {
 
     private static void use(ServerPlayer p, BlockPos pos, Direction face) {
         p.setPos(Vec3.atBottomCenterOf(pos.relative(face, 2).below()));
-        if (!p.serverLevel().getBlockState(pos).is(LandmarkBlocks.LAMP.get())) throw new AssertionError("Missing lamp " + pos);
+        if (!MechanismBlocks.contains(p.serverLevel().getBlockState(pos))) throw new AssertionError("Missing control " + pos);
         var result = p.gameMode.useItemOn(p, p.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false));
-        if (!result.consumesAction()) throw new AssertionError("Unused lamp " + pos);
+        if (!result.consumesAction()) throw new AssertionError("Unused control " + pos);
     }
 }

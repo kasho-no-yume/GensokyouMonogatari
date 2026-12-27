@@ -1,0 +1,206 @@
+Seed 424242, N=1. Native TCP pair, 960x540, 60 fps cap, view 5 / simulation 3.
+NEW fold-605f4da5-6c7f-43a2-be94-314ff2add4d9 -> SAVED fold-0228149a-2793-4150-bb44-ac99ff968cc9 -> SAVED fold-b5cd98c5-5e8f-47b9-be3b-059b4d5fd66e
+All three fold tables byte-identical. Measurements below are from the last copy.
+loads/new = full column load events / first-time generation among those events, Gensokyo only.
+tracked = distinct fold tickets, playerChunks / peerChunks = watched columns A / B, holders = all stages.
+sentA/B = vanilla smoothed outgoing packet count per 20 ticks. postNs includes normal-priority Post handlers.
+
+python tools/check_bamboo_fold_lab.py --native --grove --replay
+saved routes: {'ORDINARY': [], 'THROUGH': [10353], 'SOUTH': [8719], 'KNOWN': [0], 'DIAGONAL': [10353, 6069], 'CORNER': [10353], 'RUN': [10353, 19081, 12259]}
+Bamboo folds SAVED: nodeSizeChunks=1, 26491 chunks, 4925 swaps, 38364 directions / 19182 eligible nodes, attempt 0, diverted in/out 28/31
+alpha accepted crossing packets 23
+beta accepted crossing packets 2
+logout tickets: [('17', '17'), ('17', '0')]
+WOODS last 240 ticks, loads/new: 0 0 medians: {'faces': 0.0, 'tracked': 0.0, 'playerChunks': 0.0, 'peerChunks': 0.0, 'holders': 1369.0, 'sentA': 1.5, 'sentB': 1.49}
+server p50/p95 ms, vanilla: (1.78, 2.4) through Post: (1.9, 5.12)
+alpha frame p50/p95 ms: (17.24, 18.04) chunks 145.0 frames 694
+beta frame p50/p95 ms: (17.24, 18.06) chunks 145 frames 695
+RUN last 80 ticks, loads/new: 74 14 medians: {'faces': 10.0, 'tracked': 20.0, 'playerChunks': 18.0, 'peerChunks': 0.0, 'holders': 5562.0, 'sentA': 54.86, 'sentB': 1.05}
+server p50/p95 ms, vanilla: (2.46, 15.68) through Post: (2.57, 15.71)
+alpha frame p50/p95 ms: (17.21, 18.11) chunks 39.0 frames 230
+beta frame p50/p95 ms: (17.24, 17.96) chunks 145 frames 231
+GROVE_LINKED last 80 ticks, loads/new: 0 0 medians: {'faces': 10.0, 'tracked': 44.0, 'playerChunks': 28.0, 'peerChunks': 31.0, 'holders': 10052.0, 'sentA': 11.61, 'sentB': 11.92}
+server p50/p95 ms, vanilla: (3.63, 4.15) through Post: (3.7, 4.67)
+alpha frame p50/p95 ms: (17.22, 18.18) chunks 170.0 frames 230
+beta frame p50/p95 ms: (17.27, 17.98) chunks 171.0 frames 230
+GROVE_STEADY last 240 ticks, loads/new: 0 0 medians: {'faces': 10.0, 'tracked': 44.0, 'playerChunks': 28.0, 'peerChunks': 31.0, 'holders': 10052.0, 'sentA': 11.41, 'sentB': 11.47}
+server p50/p95 ms, vanilla: (3.33, 3.8) through Post: (3.43, 4.35)
+alpha frame p50/p95 ms: (17.22, 18.07) chunks 170.0 frames 694
+beta frame p50/p95 ms: (17.26, 18.13) chunks 171.0 frames 694
+RELEASE last 80 ticks, loads/new: 0 0 medians: {'faces': 0.0, 'tracked': 0.0, 'playerChunks': 0.0, 'peerChunks': 0.0, 'holders': 1369.0, 'sentA': 12.03, 'sentB': 5.56}
+server p50/p95 ms, vanilla: (1.14, 1.41) through Post: (1.17, 1.77)
+alpha frame p50/p95 ms: (17.27, 17.9) chunks 145.0 frames 230
+beta frame p50/p95 ms: (17.26, 17.85) chunks 145.0 frames 230
+peak holders/tickets/watched: 12100 54 39
+marker RGB: {'SAME_EIGHT': (70, 112, 37), 'FOLD_EIGHT': (70, 112, 37), 'APPROACH': (61, 104, 22), 'AT_FACE': (61, 104, 22), 'ACROSS': (60, 103, 20), 'CANOPY': (129, 164, 142), 'CROWN_THROUGH': (74, 114, 51), 'ABOVE': (171, 201, 211), 'ROOF': (122, 154, 117), 'OUTSIDE': (164, 188, 172)}
+ACROSS frames: 18 max adjacent RGB step: 2 nearest before/after: [('AT_FACE-0', -0.22, (61, 104, 22)), ('AT_FACE-1', 0.0, (61, 104, 22))]
+CROWN_THROUGH frames: 22 max adjacent RGB step: 6 nearest before/after: [('CROWN_THROUGH-13', -0.185, (89, 128, 75)), ('CROWN_THROUGH-14', 0.035, (87, 125, 72))]
+undergrowth ground check: 27 frames, peak fog pixels: 0
+roof near/buffer/forest/background: (52, 94, 14) (154, 186, 183) (171, 201, 211) (171, 201, 211)
+PASS grove: face 0, ordinary, multi-cut, replay, ceiling, tunnel, oblique, corner, north/south, release, steady and mist
+
+N=1 east=Point[x=2160.0, z=2615.5] -> Point[x=2288.0, z=1495.5] south=Point[x=1912.5, z=2304.0] -> Point[x=120.5, z=1984.0]
+ORDINARY Path[crossings=[], end=Point[x=1666.0, z=2300.5]]
+THROUGH Path[crossings=[Crossing[index=10353, face=Face[axis=X, sign=1, plane=2160, low=2608, high=2640, dx=128, dz=-1120, crosscut=false], hit=Point[x=2160.0, z=2615.5]]], end=Point[x=2289.0, z=1495.5]]
+SOUTH Path[crossings=[Crossing[index=8719, face=Face[axis=Z, sign=1, plane=2304, low=1904, high=1936, dx=-1792, dz=-320, crosscut=true], hit=Point[x=1912.5, z=2304.0]]], end=Point[x=120.5, z=1985.0]]
+KNOWN Path[crossings=[Crossing[index=0, face=Face[axis=X, sign=-1, plane=2032, low=2832, high=2864, dx=32, dz=0, crosscut=false], hit=Point[x=2032.0, z=2848.0]]], end=Point[x=2056.0, z=2848.0]]
+DIAGONAL Path[crossings=[Crossing[index=10353, face=Face[axis=X, sign=1, plane=2160, low=2608, high=2640, dx=128, dz=-1120, crosscut=false], hit=Point[x=2160.0, z=2623.1666666666665]], Crossing[index=6069, face=Face[axis=Z, sign=1, plane=1504, low=2288, high=2320, dx=-1088, dz=-128, crosscut=true], hit=Point[x=2289.25, z=1504.0]]], end=Point[x=1202.0, z=1376.5]]
+CORNER Path[crossings=[Crossing[index=10353, face=Face[axis=X, sign=1, plane=2160, low=2608, high=2640, dx=128, dz=-1120, crosscut=false], hit=Point[x=2160.0, z=2624.0]]], end=Point[x=2289.0, z=1505.0]]
+RUN Path[crossings=[Crossing[index=10353, face=Face[axis=X, sign=1, plane=2160, low=2608, high=2640, dx=128, dz=-1120, crosscut=false], hit=Point[x=2160.0, z=2615.5]], Crossing[index=19081, face=Face[axis=X, sign=1, plane=2320, low=1488, high=1520, dx=-1184, dz=384, crosscut=false], hit=Point[x=2320.0, z=1495.5]], Crossing[index=12259, face=Face[axis=X, sign=1, plane=1168, low=1872, high=1904, dx=192, dz=-128, crosscut=false], hit=Point[x=1168.0, z=1879.5]]], end=Point[x=1363.75, z=1751.5]]
+
+Server
+WOODS A=(2896.0, 80.0, 2300.5) B=(2900.5, 80.0, 2300.5) faces=0 ordinary flying=true loaded=1369
+COURT A=(1650.0, 112.0, 2300.5) B=(1650.0, 112.0, 2302.5) faces=0 ordinary flying=true loaded=1369
+ORDINARY A=(1666.0, 112.0, 2300.5) B=(1650.0, 112.0, 2302.5) faces=0 ordinary flying=true loaded=1406
+RUN_START A=(2147.75, 112.0, 2615.5) B=(1650.0, 112.0, 2302.5) faces=6 probe=10353 ready=true flying=true loaded=4573
+RUN A=(1363.75, 112.0, 1751.5) B=(1650.0, 112.0, 2302.5) faces=10 ordinary flying=true loaded=5562
+GROVE_ORIGINAL A=(2159.0, 80.0, 2615.5) B=(2161.0, 80.0, 2615.5) faces=10 probe=10353 ready=true flying=true loaded=9766
+GROVE_LINKED A=(2159.0, 80.0, 2615.5) B=(2291.5, 80.0, 1495.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+GROVE_STEADY A=(2159.0, 80.0, 2615.5) B=(2291.5, 80.0, 1495.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+THROUGH A=(2289.0, 80.0, 1495.5) B=(2291.5, 80.0, 1495.5) faces=16 probe=10354 ready=true flying=true loaded=8776
+BACK A=(2159.0, 80.0, 2615.5) B=(2291.5, 80.0, 1495.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+REPLAY A=(2289.0, 80.0, 1495.5) B=(2291.5, 80.0, 1495.5) faces=16 probe=10354 ready=true flying=true loaded=8776
+REVERSE A=(2159.0, 80.0, 2615.5) B=(2291.5, 80.0, 1495.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+PEER_START A=(2291.5, 80.0, 1495.5) B=(2159.0, 80.0, 2615.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+PEER_THROUGH A=(2291.5, 80.0, 1495.5) B=(2289.0, 80.0, 1495.5) faces=16 probe=10354 ready=true flying=true loaded=8776
+PEER_BACK A=(2291.5, 80.0, 1495.5) B=(2159.0, 80.0, 2615.5) faces=10 probe=10353 ready=true flying=true loaded=10052
+SAME_EIGHT A=(2146.0, 80.0, 2616.5) B=(2295.0, 80.0, 1497.5) faces=6 probe=10353 ready=true flying=true loaded=9921
+FOLD_EIGHT A=(2157.0, 80.0, 2615.5) B=(2295.0, 80.0, 1497.5) faces=10 probe=10353 ready=true flying=true loaded=9971
+APPROACH A=(2159.75, 80.0, 2615.5) B=(2295.0, 80.0, 1497.5) faces=10 probe=10353 ready=true flying=true loaded=9971
+AT_FACE A=(2288.0, 80.0, 1495.5) B=(2295.0, 80.0, 1497.5) faces=12 probe=10354 ready=true flying=true loaded=8548
+ACROSS A=(2288.25, 80.0, 1495.5) B=(2295.0, 80.0, 1497.5) faces=16 probe=10354 ready=true flying=true loaded=8548
+CANOPY A=(2157.0, 98.0, 2615.5) B=(2295.0, 80.0, 1497.5) faces=10 probe=10353 ready=true flying=true loaded=9971
+CROWN_THROUGH A=(2289.0, 98.0, 1495.5) B=(2295.0, 80.0, 1497.5) faces=16 probe=10354 ready=true flying=true loaded=8684
+ABOVE A=(2157.0, 132.0, 2615.5) B=(2295.0, 80.0, 1497.5) faces=6 probe=10353 ready=true flying=true loaded=7962
+FLY_START A=(2147.75, 384.0, 2615.5) B=(2294.0, 384.0, 1495.5) faces=6 probe=10353 ready=true flying=true loaded=5903
+FLY A=(2290.75, 384.0, 1495.5) B=(2294.0, 384.0, 1495.5) faces=12 probe=10354 ready=true flying=true loaded=5638
+FLY_BACK A=(2147.75, 384.0, 2615.5) B=(2294.0, 384.0, 1495.5) faces=6 probe=10353 ready=true flying=true loaded=5903
+TUNNEL A=(2147.75, 27.0, 2615.5) B=(2294.0, 27.0, 1495.5) faces=6 probe=10353 ready=true flying=true loaded=9903
+BELOW A=(2290.75, 27.0, 1495.5) B=(2294.0, 27.0, 1495.5) faces=16 probe=10354 ready=true flying=true loaded=9270
+DIAGONAL A=(2159.0, 112.0, 2622.5) B=(2294.0, 27.0, 1495.5) faces=4 probe=10353 ready=true flying=true loaded=7919
+DOUBLE A=(2159.0, 112.0, 2622.5) B=(2294.0, 27.0, 1495.5) faces=4 probe=10353 ready=true flying=true loaded=7919
+SPLIT A=(1202.0, 112.0, 1376.5) B=(2294.0, 27.0, 1495.5) faces=8 probe=6070 ready=true flying=true loaded=8793
+TURN A=(2159.0, 112.0, 2622.5) B=(2294.0, 27.0, 1495.5) faces=4 probe=10353 ready=true flying=true loaded=7919
+CORNER_START A=(2159.0, 112.0, 2623.0) B=(2294.0, 27.0, 1495.5) faces=6 probe=10353 ready=true flying=true loaded=8569
+CORNER A=(2159.0, 112.0, 2623.0) B=(2294.0, 27.0, 1495.5) faces=6 probe=10353 ready=true flying=true loaded=8577
+SOUTH A=(1912.5, 80.0, 2303.0) B=(120.5, 80.0, 1988.0) faces=8 probe=8719 ready=true flying=true loaded=10209
+SOUTH_THROUGH A=(120.5, 80.0, 1985.0) B=(120.5, 80.0, 1988.0) faces=11 probe=8716 ready=true flying=true loaded=9406
+SOUTH_BACK A=(1912.5, 80.0, 2303.0) B=(120.5, 80.0, 1988.0) faces=8 probe=8719 ready=true flying=true loaded=10209
+KNOWN_START A=(2040.0, 112.0, 2848.0) B=(120.5, 80.0, 1988.0) faces=6 probe=0 ready=true flying=true loaded=9074
+KNOWN A=(2056.0, 112.0, 2848.0) B=(120.5, 80.0, 1988.0) faces=6 probe=3 ready=true flying=true loaded=9465
+KNOWN_BACK A=(2040.0, 112.0, 2848.0) B=(120.5, 80.0, 1988.0) faces=6 probe=0 ready=true flying=true loaded=9074
+JUNCTION A=(2156.5, 80.0, 2611.5) B=(120.5, 80.0, 1988.0) faces=8 probe=10353 ready=true flying=true loaded=11329
+JUNCTION_SIDE A=(2157.5, 80.0, 2611.5) B=(120.5, 80.0, 1988.0) faces=8 probe=10353 ready=true flying=true loaded=11329
+SCREEN_SIDE A=(2157.5, 80.0, 2611.5) B=(120.5, 80.0, 1988.0) faces=8 probe=10353 ready=true flying=true loaded=11329
+SCREEN A=(2156.5, 80.0, 2611.5) B=(120.5, 80.0, 1988.0) faces=8 probe=10353 ready=true flying=true loaded=11329
+ROOF A=(1836.5, 104.0, 2305.5) B=(120.5, 80.0, 1988.0) faces=2 ordinary flying=true loaded=9243
+ROOF_SCALE A=(1836.5, 104.0, 2305.5) B=(120.5, 80.0, 1988.0) faces=4 ordinary flying=true loaded=9201
+OUTSIDE A=(3072.0, 92.0, 2300.0) B=(120.5, 80.0, 1988.0) faces=0 ordinary flying=true loaded=8952
+RELEASE A=(1650.0, 112.0, 2300.5) B=(1650.0, 112.0, 2302.5) faces=0 ordinary flying=true loaded=1369
+DISCONNECT A=(2159.0, 112.0, 2615.5) B=(2159.0, 112.0, 2616.5) faces=10 probe=10353 ready=true flying=true loaded=4695
+
+alpha
+WOODS (2896.0, 80.0, 2300.5) camera=(2896.0, 81.61999988555908, 2300.5) local=ENTITY remote=ENTITY
+GROVE_ORIGINAL (2159.0, 80.0, 2615.5) camera=(2159.0, 81.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+GROVE_LINKED (2159.0, 80.0, 2615.5) camera=(2159.0, 81.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+GROVE_STEADY (2159.0, 80.0, 2615.5) camera=(2159.0, 81.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+REPLAY (2289.0, 80.0, 1495.5) camera=(2289.0, 81.61999988555908, 1495.5) local=ENTITY remote=ENTITY face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+PEER_THROUGH (2291.5, 80.0, 1495.5) camera=(2291.5, 81.61999988555908, 1495.5) local=ENTITY remote=ENTITY face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+SAME_EIGHT (2146.0, 80.0, 2616.5) camera=(2146.0, 81.61999988555908, 2616.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true face=10986 ready=false inverse=false neighbors=00
+FOLD_EIGHT (2157.0, 80.0, 2615.5) camera=(2157.0, 81.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+APPROACH-0 (2157.25, 80.0, 2615.5) camera=(2157.0650460124016, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-1 (2157.5, 80.0, 2615.5) camera=(2157.3950460255146, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-2 (2157.75, 80.0, 2615.5) camera=(2157.715046018362, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-3 (2158.25, 80.0, 2615.5) camera=(2158.0150460004807, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-4 (2158.5, 80.0, 2615.5) camera=(2158.320046007633, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-5 (2158.75, 80.0, 2615.5) camera=(2158.620046019554, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-6 (2159.0, 80.0, 2615.5) camera=(2158.9250460267067, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-7 (2159.25, 80.0, 2615.5) camera=(2159.2250460386276, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-8 (2159.75, 80.0, 2615.5) camera=(2159.5250460505486, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH-9 (2159.75, 80.0, 2615.5) camera=(2159.75, 81.61999988555908, 2615.5) local=MISS remote=MISS
+APPROACH (2159.75, 80.0, 2615.5) camera=(2159.75, 81.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+AT_FACE-0 (2288.0, 80.0, 1495.5) camera=(2159.7800462543964, 81.61999988555908, 2615.5) local=MISS remote=MISS
+AT_FACE-1 (2288.0, 80.0, 1495.5) camera=(2288.0, 81.61999988555908, 1495.5) local=MISS remote=MISS
+AT_FACE (2288.0, 80.0, 1495.5) camera=(2288.0, 81.61999988555908, 1495.5) local=MISS remote=MISS face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+ACROSS-0 (2288.25, 80.0, 1495.5) camera=(2288.0750465095043, 81.61999988555908, 1495.5) local=2293, 81, 1495/west remote=2293, 81, 1495/west
+ACROSS-1 (2288.25, 80.0, 1495.5) camera=(2288.25, 81.61999988555908, 1495.5) local=2293, 81, 1495/west remote=2293, 81, 1495/west
+ACROSS (2288.25, 80.0, 1495.5) camera=(2288.25, 81.61999988555908, 1495.5) local=2293, 81, 1495/west remote=2293, 81, 1495/west face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+CANOPY (2157.0, 98.0, 2615.5) camera=(2157.0, 99.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+CROWN_THROUGH-0 (2157.25, 98.0, 2615.5) camera=(2157.0800477564335, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-1 (2157.5, 98.0, 2615.5) camera=(2157.325047761202, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-2 (2157.75, 98.0, 2615.5) camera=(2157.5350477695465, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-3 (2157.75, 98.0, 2615.5) camera=(2157.74504776299, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-4 (2158.0, 98.0, 2615.5) camera=(2157.9450477659702, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-5 (2158.25, 98.0, 2615.5) camera=(2158.165047764778, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-6 (2158.5, 98.0, 2615.5) camera=(2158.365047752857, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-7 (2158.75, 98.0, 2615.5) camera=(2158.5750477313995, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-8 (2159.0, 98.0, 2615.5) camera=(2158.7800477147102, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-9 (2159.0, 98.0, 2615.5) camera=(2158.985047712922, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-10 (2159.25, 98.0, 2615.5) camera=(2159.1950477063656, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-11 (2159.5, 98.0, 2615.5) camera=(2159.4050477147102, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-12 (2159.75, 98.0, 2615.5) camera=(2159.6150476932526, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-13 (2288.0, 98.0, 1495.5) camera=(2159.8150476813316, 99.61999988555908, 2615.5) local=MISS remote=MISS
+CROWN_THROUGH-14 (2288.25, 98.0, 1495.5) camera=(2288.0350476801395, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH-15 (2288.25, 98.0, 1495.5) camera=(2288.230047672987, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH-16 (2288.5, 98.0, 1495.5) camera=(2288.4550476670265, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH-17 (2288.75, 98.0, 1495.5) camera=(2288.6750476658344, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH-18 (2289.0, 98.0, 1495.5) camera=(2288.8800476789474, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH-19 (2289.0, 98.0, 1495.5) camera=(2289.0, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west
+CROWN_THROUGH (2289.0, 98.0, 1495.5) camera=(2289.0, 99.61999988555908, 1495.5) local=2293, 99, 1495/west remote=2293, 99, 1495/west face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+ABOVE (2157.0, 132.0, 2615.5) camera=(2157.0, 133.61999988555908, 2615.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+SOUTH (1912.5, 80.0, 2303.0) camera=(1912.5, 81.61999988555908, 2303.0) local=MISS remote=MISS face=8719 ready=true inverse=true face=16612 ready=false inverse=false neighbors=00 face=16992 ready=true inverse=true
+KNOWN_START (2040.0, 112.0, 2848.0) camera=(2040.0, 113.61999988555908, 2848.0) local=MISS remote=MISS face=0 ready=true inverse=true face=560 ready=true inverse=true face=12942 ready=false inverse=false neighbors=00
+KNOWN (2056.0, 112.0, 2848.0) camera=(2056.0, 113.61999988555908, 2848.0) local=MISS remote=MISS face=3 ready=true inverse=true face=560 ready=true inverse=true face=14825 ready=false inverse=false neighbors=00
+KNOWN_BACK (2040.0, 112.0, 2848.0) camera=(2040.0, 113.61999988555908, 2848.0) local=MISS remote=MISS face=0 ready=true inverse=true face=560 ready=true inverse=true face=12942 ready=false inverse=false neighbors=00
+JUNCTION (2156.5, 80.0, 2611.5) camera=(2156.5, 81.61999988555908, 2611.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+JUNCTION_SIDE (2157.5, 80.0, 2611.5) camera=(2157.5, 81.61999988555908, 2611.5) local=MISS remote=MISS face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+SCREEN_SIDE (2157.5, 80.0, 2611.5) camera=(2157.5, 81.61999988555908, 2611.5) local=2159, 81, 2609/south remote=2159, 81, 2609/south face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+SCREEN (2156.5, 80.0, 2611.5) camera=(2156.5, 81.61999988555908, 2611.5) local=2157, 81, 2610/west remote=2157, 81, 2610/west face=4400 ready=true inverse=true face=10353 ready=true inverse=true
+ROOF (1836.5, 104.0, 2305.5) camera=(1836.5, 105.61999988555908, 2305.5) local=MISS remote=MISS face=9836 ready=false inverse=false neighbors=1
+ROOF_SCALE (1836.5, 104.0, 2305.5) camera=(1836.5, 105.61999988555908, 2305.5) local=MISS remote=MISS face=9836 ready=false inverse=false neighbors=1 markers=3
+OUTSIDE (3072.0, 92.0, 2300.0) camera=(3072.0, 93.61999988555908, 2300.0) local=MISS remote=MISS
+RELEASE (1650.0, 112.0, 2300.5) camera=(1650.0, 113.61999988555908, 2300.5) local=MISS remote=MISS
+
+beta
+WOODS (2900.5, 80.0, 2300.5) camera=(2900.5, 81.61999988555908, 2300.5) local=ENTITY remote=ENTITY peer=47@(2896.0, 80.0, 2300.5)
+GROVE_ORIGINAL (2161.0, 80.0, 2615.5) camera=(2161.0, 81.61999988555908, 2615.5) local=MISS remote=MISS peer=47@(2159.0, 80.0, 2615.5) face=6353 ready=true inverse=true face=10352 ready=true inverse=true face=12636 ready=true inverse=true
+GROVE_LINKED (2291.5, 80.0, 1495.5) camera=(2291.5, 81.61999988555908, 1495.5) local=MISS remote=MISS peer=47@(2159.0, 80.0, 2615.5) face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+GROVE_STEADY (2291.5, 80.0, 1495.5) camera=(2291.5, 81.61999988555908, 1495.5) local=MISS remote=MISS peer=47@(2159.0, 80.0, 2615.5) face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+REPLAY (2291.5, 80.0, 1495.5) camera=(2291.5, 81.61999988555908, 1495.5) local=ENTITY remote=ENTITY peer=47@(2289.0, 80.0, 1495.5) face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+PEER_THROUGH (2289.0, 80.0, 1495.5) camera=(2289.0, 81.61999988555908, 1495.5) local=ENTITY remote=ENTITY peer=47@(2291.5, 80.0, 1495.5) face=6069 ready=true inverse=true face=10354 ready=true inverse=true face=13196 ready=true inverse=true
+SOUTH (120.5, 80.0, 1988.0) camera=(120.5, 81.61999988555908, 1988.0) local=MISS remote=MISS peer=47@(1912.5, 80.0, 2303.0) face=8716 ready=true inverse=true face=17266 ready=false inverse=false neighbors=00 face=19540 ready=true inverse=true
+KNOWN_START (120.5, 80.0, 1988.0) camera=(120.5, 81.61999988555908, 1988.0) local=MISS remote=MISS face=8716 ready=true inverse=true face=17266 ready=false inverse=false neighbors=00 face=19540 ready=true inverse=true
+KNOWN (120.5, 80.0, 1988.0) camera=(120.5, 81.61999988555908, 1988.0) local=MISS remote=MISS face=8716 ready=true inverse=true face=17266 ready=false inverse=false neighbors=00 face=19540 ready=true inverse=true
+KNOWN_BACK (120.5, 80.0, 1988.0) camera=(120.5, 81.61999988555908, 1988.0) local=MISS remote=MISS face=8716 ready=true inverse=true face=17266 ready=false inverse=false neighbors=00 face=19540 ready=true inverse=true
+RELEASE (1650.0, 112.0, 2302.5) camera=(1650.0, 113.61999988555908, 2302.5) local=MISS remote=MISS peer=47@(1650.0, 112.0, 2300.5)
+
+Server journal
+Bamboo test flight: face=0, start XZ=(2040.0, 2848.0), fly (-16, 0), expected XZ=(2056.0, 2848.0)
+Bamboo crossing side=server player=47 start=(2159.75, 112.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 112.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2319.75, 112.0, 1495.5) faces=[19081] offset=(-1184.0, 384.0) actual=(1136.0, 112.0, 1879.5)
+Bamboo crossing side=server player=47 start=(1167.75, 112.0, 1879.5) faces=[12259] offset=(192.0, -128.0) actual=(1360.0, 112.0, 1751.5)
+Can't keep up! Is the server overloaded? Running 3158ms or 63 ticks behind
+Bamboo crossing side=server player=47 start=(2159.75, 80.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 80.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2288.0, 80.0, 1495.5) faces=[10354] offset=(-128.0, 1120.0) actual=(2159.75, 80.0, 2615.5)
+Bamboo crossing side=server player=47 start=(2159.75, 80.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 80.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2288.0, 80.0, 1495.5) faces=[10354] offset=(-128.0, 1120.0) actual=(2159.75, 80.0, 2615.5)
+Bamboo crossing side=server player=46 start=(2159.75, 80.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 80.0, 1495.5)
+Bamboo crossing side=server player=46 start=(2288.0, 80.0, 1495.5) faces=[10354] offset=(-128.0, 1120.0) actual=(2159.75, 80.0, 2615.5)
+Bamboo crossing side=server player=47 start=(2159.75, 80.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 80.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2159.75, 98.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.0, 98.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2157.75, 384.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.25, 384.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2288.25, 384.0, 1495.5) faces=[10354] offset=(-128.0, 1120.0) actual=(2157.75, 384.0, 2615.5)
+Bamboo crossing side=server player=47 start=(2157.75, 27.0, 2615.5) faces=[10353] offset=(128.0, -1120.0) actual=(2288.25, 27.0, 1495.5)
+Bamboo crossing side=server player=47 start=(2159.0, 112.0, 2622.5) faces=[10353, 6069] offset=(-960.0, -1248.0) actual=(1202.0, 112.0, 1376.5)
+Bamboo crossing side=server player=47 start=(1202.0, 112.0, 1376.5) faces=[6070, 10354] offset=(960.0, 1248.0) actual=(2159.0, 112.0, 2622.5)
+Bamboo crossing side=server player=47 start=(2159.75, 112.0, 2623.0) faces=[10353] offset=(128.0, -1120.0) actual=(2288.125, 112.0, 1503.25)
+Bamboo crossing side=server player=47 start=(2288.875, 112.0, 1503.75) faces=[6069] offset=(-1088.0, -128.0) actual=(1201.25, 112.0, 1376.0)
+Bamboo crossing side=server player=47 start=(1202.0, 112.0, 1376.5) faces=[6070, 10354] offset=(960.0, 1248.0) actual=(2159.0, 112.0, 2622.5)
+Bamboo crossing side=server player=47 start=(2159.0, 112.0, 2623.0) faces=[10353] offset=(128.0, -1120.0) actual=(2289.0, 112.0, 1505.0)
+Bamboo crossing side=server player=47 start=(2289.0, 112.0, 1505.0) faces=[10354] offset=(-128.0, 1120.0) actual=(2159.0, 112.0, 2623.0)
+Bamboo crossing side=server player=47 start=(1912.5, 80.0, 2303.75) faces=[8719] offset=(-1792.0, -320.0) actual=(120.5, 80.0, 1984.0)
+Bamboo crossing side=server player=47 start=(120.5, 80.0, 1984.0) faces=[8716] offset=(1792.0, 320.0) actual=(1912.5, 80.0, 2303.75)
+Bamboo crossing side=server player=47 start=(2032.0, 112.0, 2848.0) faces=[0] offset=(32.0, 0.0) actual=(2063.75, 112.0, 2848.0)
+Bamboo crossing side=server player=47 start=(2063.75, 112.0, 2848.0) faces=[3] offset=(-32.0, 0.0) actual=(2032.0, 112.0, 2848.0)
+Bamboo observer disconnected: tickets 17 -> 17
+Bamboo observer disconnected: tickets 17 -> 0

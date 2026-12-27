@@ -7,6 +7,8 @@ import com.bitsson.gensokyou.registry.ModEntityTypes;
 import com.bitsson.gensokyou.ritual.behavior.BarrierBreakBehavior;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooSites;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooProbe;
+import com.bitsson.gensokyou.worldgen.eientei.Eientei;
+import com.bitsson.gensokyou.worldgen.scarlet.ScarletMansion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -168,15 +170,15 @@ public final class GensokyoWorldgenProbe {
         if (layout.bambooZone(startX >> 4, startZ >> 4) != GensokyoLayout.BambooZone.INTERIOR)
             throw new AssertionError("Bamboo sample is outside the interior");
         level.getChunk(startX >> 4, startZ >> 4);
-        int tallBamboo = 0;
+        int tallBamboo = 0, grass = 0;
         var pos = new BlockPos.MutableBlockPos();
         for (int x = startX; x < startX + 16; x++) {
             for (int z = startZ; z < startZ + 16; z++) {
                 int floor = terrainTop(level, x, z) + 1;
                 var soil = level.getBlockState(pos.set(x, floor - 1, z));
-                if (floor != region.landmarkY() || !(soil.is(ModBlocks.FOREST_HUMUS.get())
-                        || soil.is(ModBlocks.GENSOKYO_GRASS_BLOCK.get()) || soil.is(ModBlocks.MOON_SAND.get())))
+                if (floor != region.landmarkY() || !soil.is(ModBlocks.GENSOKYO_GRASS_BLOCK.get()))
                     throw new AssertionError("Bamboo natural floor " + pos + " " + soil);
+                grass++;
                 int height = 0;
                 while (level.getBlockState(pos.set(x, floor + height, z)).is(Blocks.BAMBOO)) {
                     height++;
@@ -188,24 +190,39 @@ public final class GensokyoWorldgenProbe {
             throw new AssertionError("Sparse bamboo or missing ores: iron=" + iron
                     + " cinnabar=" + cinnabar + " tallBamboo=" + tallBamboo);
         }
+        // The original clearance circle is now inside the finished Eientei. Check the
+        // natural grade through the router, not the height of a roof or a raised path.
+        var density = level.getChunkSource().randomState().router().finalDensity();
         int radius = BambooSites.CLEARANCE;
         int clear = 0, apron = 0;
-        for (int dx = -radius - 16; dx <= radius + 16; dx++) for (int dz = -radius - 16; dz <= radius + 16; dz++) {
-            int d2 = dx * dx + dz * dz;
-            if (d2 > (radius + 16) * (radius + 16)) continue;
+        for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
+            if (dx * dx + dz * dz > radius * radius) continue;
             int x = region.anchorX() + dx, z = region.anchorZ() + dz;
             level.getChunk(x >> 4, z >> 4);
+            if (density.compute(new DensityFunction.SinglePointContext(x, 0, z)) != region.landmarkY())
+                throw new AssertionError("Bamboo pad slope at " + x + "," + z);
+            if (level.getBlockState(pos.set(x, region.landmarkY(), z)).is(Blocks.BAMBOO))
+                throw new AssertionError("Bamboo in landmark clearance at " + pos);
+            clear++;
+        }
+        // The first eight blocks outside the full footprint are clear, then natural bamboo
+        // returns within the ordinary-adjacency buffer. Sample the strip facing the stand.
+        for (int d = 1; d <= 16; d++) for (int dz = -radius; dz <= radius; dz++) {
+            int x = GensokyoLayout.EIENTEI_MAX_X + d, z = region.anchorZ() + dz;
+            level.getChunk(x >> 4, z >> 4);
             int floor = terrainTop(level, x, z) + 1;
-            if (floor != region.landmarkY()) throw new AssertionError("Bamboo pad slope at " + x + "," + z);
+            var soil = level.getBlockState(pos.set(x, floor - 1, z));
+            if (floor != region.landmarkY() || !soil.is(ModBlocks.GENSOKYO_GRASS_BLOCK.get()))
+                throw new AssertionError("Bamboo apron floor " + pos + " " + soil);
+            grass++;
             boolean bamboo = level.getBlockState(pos.set(x, floor, z)).is(Blocks.BAMBOO);
-            if (d2 <= radius * radius) {
-                if (bamboo) throw new AssertionError("Bamboo in landmark clearance at " + pos);
-                clear++;
-            } else if (bamboo) apron++;
+            if (d <= 8 && bamboo) throw new AssertionError("Bamboo in landmark clearance at " + pos);
+            if (bamboo) apron++;
         }
         if (apron == 0) throw new AssertionError("Bamboo missing from natural buffer");
         System.out.println("GENSOKYO_RESOURCES_PROBE PASS iron=" + iron + " cinnabar=" + cinnabar
-                + " tallBamboo=" + tallBamboo + " natural=" + startX + "," + startZ + " Y=80 clear=" + clear + " apron=" + apron);
+                + " tallBamboo=" + tallBamboo + " natural=" + startX + "," + startZ + " Y=80 clear=" + clear + " apron=" + apron
+                + " bambooGrass=" + grass);
     }
 
     private static void verifyStarcrownGrove(ServerLevel level) {
@@ -337,7 +354,9 @@ public final class GensokyoWorldgenProbe {
             int x = (region.anchorX() >> 4) << 4;
             int z = (region.anchorZ() >> 4) << 4;
             level.getChunk(x >> 4, z >> 4);
-            int ore = countBlocks(level, x, z, ModBlocks.STAR_SILVER_ORE.get(), -32, 24);
+            // [-32, 24] bounds vein origins, not the generated blocks. Use the same underground
+            // column as the other ores; a size-7 vein can extend below its lowest origin.
+            int ore = countBlocks(level, x, z, ModBlocks.STAR_SILVER_ORE.get(), -48, 56);
             if (ore < 7) throw new AssertionError("Sparse star silver at " + region + ": ore=" + ore);
             System.out.println("GENSOKYO_STAR_SILVER_PROBE PASS region=" + region + " ore=" + ore);
         }
@@ -426,6 +445,18 @@ public final class GensokyoWorldgenProbe {
         }
     }
 
+    // Both terrain transects and routes follow the actual finished pavement under landmark roofs.
+    private static int gradeTop(ServerLevel level, int x, int z) {
+        if (GensokyoLayout.inEientei(x, z, 0)) {
+            var grade = new BlockPos(x, GensokyoLayout.Region.BAMBOO.landmarkY(), z);
+            if (Eientei.protects(level, grade)) return grade.getY();
+        } else if (GensokyoLayout.inScarletCourt(x, z, 0)) {
+            var grade = new BlockPos(x, GensokyoLayout.Region.SCARLET_MANSION.landmarkY(), z);
+            if (ScarletMansion.protects(level, grade)) return grade.getY();
+        }
+        return terrainTop(level, x, z);
+    }
+
     /** task 3.3: height continuity along two transects per region; Chireiden shaft and lake are excluded. */
     private static void verifyBiomeTransitions(ServerLevel level, GensokyoLayout layout) {
         for (GensokyoLayout.Region region : GensokyoLayout.Region.values()) {
@@ -442,12 +473,7 @@ public final class GensokyoWorldgenProbe {
                         continue;
                     }
                     level.getChunk(x >> 4, z >> 4);
-                    int height = terrainTop(level, x, z) + 1;
-                    // The pagoda is taller than the terrain jump limit. Sample the finished grade under it.
-                    if (GensokyoLayout.inEientei(x, z, 0)) {
-                        var grade = new BlockPos(x, GensokyoLayout.Region.BAMBOO.landmarkY(), z);
-                        if (com.bitsson.gensokyou.worldgen.eientei.Eientei.protects(level, grade)) height = grade.getY()+1;
-                    }
+                    int height = gradeTop(level, x, z) + 1;
                     if (hasLast) {
                         int jump = Math.abs(height - lastHeight);
                         maxJump = Math.max(maxJump, jump);
@@ -470,14 +496,14 @@ public final class GensokyoWorldgenProbe {
         for (GensokyoLayout.Region region : GensokyoLayout.Region.values()) {
             boolean ok = false;
             for (int[] direction : directions) {
-                int last = terrainTop(level, region.landmarkX(), region.landmarkZ());
+                int last = gradeTop(level, region.landmarkX(), region.landmarkZ());
                 int waterGap = 0;
                 boolean pass = true;
                 for (int d = 4; d <= 256; d += 4) {
                     int x = region.landmarkX() + direction[0] * d;
                     int z = region.landmarkZ() + direction[1] * d;
                     level.getChunk(x >> 4, z >> 4);
-                    int height = terrainTop(level, x, z);
+                    int height = gradeTop(level, x, z);
                     if (height <= GensokyoLayout.SEA_LEVEL) {
                         if (++waterGap > 3) {
                             pass = false;

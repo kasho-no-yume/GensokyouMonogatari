@@ -10,15 +10,14 @@ import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Map;
 
 /** The worldgen probe checks every directed seam against the actual router without generating the grove. */
 public final class BambooProbe {
     private BambooProbe() {}
 
-    public static void verify(ServerLevel level, GensokyoLayout layout) throws IOException {
-        var plan = BambooGrove.plan(level);
-        if (plan == null) throw new AssertionError("No saved bamboo plan");
+    private static void verifyFloor(ServerLevel level, GensokyoLayout layout, BambooPlan plan) {
         var router = level.getChunkSource().randomState().router();
         for (var e : plan.edges().entrySet()) {
             Edge edge = e.getKey();
@@ -36,16 +35,33 @@ public final class BambooProbe {
                     throw new AssertionError("Unequal seam floors at " + e + " column " + i);
             }
         }
+    }
+
+    public static void verify(ServerLevel level, GensokyoLayout layout) throws IOException {
+        var plan = BambooGrove.plan(level);
+        if (plan == null) throw new AssertionError("No saved bamboo plan");
         var routes = BambooGrove.routes(level);
         if (!routes.accepted()) throw new AssertionError("Too many straight flights");
         var dir = level.getServer().getWorldPath(LevelResource.ROOT).resolve("gensokyo-layout-exports");
         Files.createDirectories(dir);
         var file = dir.resolve("bamboo-routes-" + level.getSeed() + ".json");
+        var planner = new BambooPlanner(layout);
+        var coverage = new ArrayList<BambooCoverage>();
+        for (int size = 1; size <= BambooPlan.MAX_NODE_SIZE_CHUNKS; size++) {
+            var result = size == plan.nodeSizeChunks() ? planner.verify(plan, 0) : planner.generate(level.getSeed(), size);
+            verifyFloor(level, layout, result.plan());
+            var census = BambooCoverage.measure(planner, result);
+            coverage.add(census);
+            System.out.println("GENSOKYO_BAMBOO_COVERAGE seed=" + level.getSeed() + " pairedColumns="
+                    + 16 * result.plan().edges().size() + " " + census);
+        }
         try (var writer = Files.newBufferedWriter(file)) {
             new com.google.gson.GsonBuilder().serializeNulls().create().toJson(Map.of("seed", level.getSeed(),
-                    "faces", plan.faces(), "groups", plan.groups(), "routes", routes), writer);
+                    "nodeSizeChunks", plan.nodeSizeChunks(), "faces", plan.faces(), "groups", plan.groups(), "routes", routes,
+                    "coverage", coverage), writer);
         }
-        System.out.println("GENSOKYO_BAMBOO_PROBE PASS seed=" + level.getSeed() + " swaps=" + plan.swaps().size()
+        System.out.println("GENSOKYO_BAMBOO_PROBE PASS seed=" + level.getSeed() + " nodeSizeChunks=" + plan.nodeSizeChunks()
+                + " swaps=" + plan.swaps().size()
                 + " edges=" + plan.edges().size() + " pairedColumns=" + 16 * plan.edges().size()
                 + " missedIn=" + routes.missedIn() + " missedOut=" + routes.missedOut() + " routes=" + file);
     }

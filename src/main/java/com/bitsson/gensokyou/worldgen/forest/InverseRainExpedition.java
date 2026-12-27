@@ -3,7 +3,7 @@ package com.bitsson.gensokyou.worldgen.forest;
 import com.bitsson.gensokyou.network.InverseRainGateFlashPayload;
 import com.bitsson.gensokyou.network.InverseRainSyncPayload;
 import com.bitsson.gensokyou.network.InverseRainSyncPayload.View;
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainProgress.Water;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainStation.Control;
 import net.minecraft.core.BlockPos;
@@ -18,7 +18,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -85,7 +84,7 @@ public final class InverseRainExpedition {
     /** -1 lets other block interactions proceed. A blocked or locked wheel still consumes the click. */
     int wheel(ServerPlayer player, BlockPos pos) {
         int index = gates.index(tree.origin(), pos);
-        return index >= 0 && canUse(player, pos, Blocks.WAXED_CHISELED_COPPER) ? index : -1;
+        return index >= 0 && canUse(player, pos, MechanismBlocks.WHEEL.get()) ? index : -1;
     }
 
     public boolean turn(ServerPlayer player, BlockPos pos, boolean reset) {
@@ -141,10 +140,10 @@ public final class InverseRainExpedition {
             for (int h = 0; h < 3; h++) {
                 var pos = base.above(h);
                 var old = chunk.getBlockState(pos);
-                var tile = LandmarkBlocks.TILE.get();
-                var copper = Blocks.WAXED_WEATHERED_CUT_COPPER;
-                var desired = water.level(i) == h ? tile : copper;
-                if (!old.is(desired) && (old.is(tile) || old.is(copper)))
+                var indicator = MechanismBlocks.FLOAT.get();
+                var track = MechanismBlocks.TRACK.get();
+                var desired = water.level(i) == h ? indicator : track;
+                if (!old.is(desired) && (old.is(indicator) || old.is(track)))
                     level.setBlock(pos, desired.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
@@ -164,7 +163,7 @@ public final class InverseRainExpedition {
 
     boolean useReturn(ServerPlayer player, BlockPos pos, boolean mainHand) {
         if (!tree.origin().offset(InverseRainWell.RETURN).below().equals(pos)
-                || !canUse(player, pos, LandmarkBlocks.TILE.get()) || !visible(player, pos)) return false;
+                || !canUse(player, pos, MechanismBlocks.RETURN.get()) || !visible(player, pos)) return false;
         if (mainHand) {
             boolean joined = progress.shared().joined();
             if (!crossing.land(player, joined ? InverseRainWell.ENTRY : heart, joined ? 153 : 180))

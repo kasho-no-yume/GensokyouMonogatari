@@ -72,12 +72,6 @@ tasks.named('jar', Jar).configure {
 }
 
 repositories {
-    ivy {
-        url = uri('https://cdn.modrinth.com/data/')
-        patternLayout { artifact '[organisation]/versions/[revision]/[module].[ext]' }
-        metadataSources { artifact() }
-        content { includeGroup 'zf4Szzx2'; includeGroup '9s6osm5g' }
-    }
     maven { url = uri('https://maven.blamejared.com/') }
     // GeckoLib (animation engine) — Cloudsmith.
     maven { url = uri('https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/') }
@@ -644,14 +638,6 @@ configurations {
 }
 
 dependencies {
-    // The original four-chunk lab may already have these exact NeoForge artifacts locally.
-    def portalMod = { String id, String filename, String version ->
-        def jar = file("build/bamboo-fold-lab/mods/${filename}.jar")
-        jar.isFile() ? files(jar) : "${id}:${filename}:${version}@jar"
-    }
-    implementation portalMod('zf4Szzx2', 'immersive_portals-6.0.7-all', 'HbBv6YVB')
-    runtimeOnly portalMod('9s6osm5g', 'cloth-config-15.0.140-neoforge', 'izKINKFg')
-
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     if (!providers.gradleProperty('withoutJei').isPresent()) {
@@ -686,8 +672,8 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 }
 
-// Only the disposable scene and scripted players are opt-in.
-if (providers.gradleProperty('bambooFoldLab').isPresent()) {
+// The comparison runtime and the native scripted observers have independent outputs.
+if (providers.gradleProperty('bambooFoldLab').isPresent() || providers.gradleProperty('bambooFoldNative').isPresent()) {
     apply from: 'tools/bamboo_fold_lab.gradle'
 }
 
@@ -746,24 +732,36 @@ tasks.withType(Test).configureEach {
 tasks.register('verifyNoTestContent') {
     dependsOn tasks.named('jar')
     def jarProvider = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def paths = [compile: sourceSets.main.compileClasspath, runtime: sourceSets.main.runtimeClasspath]
+    inputs.files(paths.values())
     inputs.file(jarProvider)
     doLast {
         def jarPath = jarProvider.get().asFile
-        def forbiddenPrefixes = ['data/gs_test/', 'data/gs_autotest/', 'data/gs_yume/',
+        def forbiddenPrefixes = ['data/gs_test/', 'data/gs_autotest/', 'data/gs_yume/', 'qouteall/',
                                  // 游戏内验收测试台（dev-only，src/main/java 但不进 jar）
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
                                     'data/gensokyou_wujinzang/', 'data/gensokyou_migration/', 'data/gensokyou_doll_terminal/',
                                     'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/', 'data/gensokyou_ritual_issues/']
         def forbiddenExact = [
+                'gensokyou.bamboo.mixins.json',
                 'data/gensokyou/structure/haiden.nbt',
                 'data/gensokyou/structure/min_test.nbt',
         ]
         def violations = []
+        paths.each { scope, cp ->
+            cp.files.findAll { it.name ==~ /(?i)(immersive[_-]portals|cloth-config).*\.jar/ }.each {
+                violations << "$scope: ${it.name}"
+            }
+        }
         new java.util.zip.ZipFile(jarPath).withCloseable { zf ->
             zf.entries().each { e ->
                 def name = e.name
                 if (forbiddenPrefixes.any { name.startsWith(it) } || forbiddenExact.contains(name)) {
                     violations << name
+                }
+                if (name.endsWith('.class') || name == 'META-INF/neoforge.mods.toml') {
+                    def content = zf.getInputStream(e).getText('ISO-8859-1')
+                    if (content =~ /qouteall[.\/]imm_ptl|imm_ptl|cloth_config|gensokyou\.bamboo\.mixins\.json/) violations << name
                 }
                 if (name == 'data/minecraft/tags/function/load.json'
                         || name == 'data/minecraft/tags/function/tick.json') {

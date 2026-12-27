@@ -40,7 +40,7 @@ COPPER = block("waxed_weathered_cut_copper")
 ROCK, SLATE = block("tuff"), block("deepslate_tiles")
 RIM = lm("brick", 0x567B81)
 CORD = lm("wood_fence", 0x51382A)
-DIAL = block("waxed_chiseled_copper")
+TRACK = block("gensokyou:inverse_rain_track")
 WALK = (PLANK, HEART, lm("wood", 0xC48B53), lm("wood", 0xAA6C3C))
 PATH = (block("packed_mud"), lm("brick", 0xAD8859), block("mud_bricks"), block("packed_mud"))
 
@@ -177,14 +177,15 @@ def waymarks(d):
     # Split a single inlaid stem at the shore. Surveyors follow brass; water flows west.
     for x in range(-10, 11):
         z = 11 if abs(x) < 4 else 10 if abs(x) < 8 else 9
-        d[x, 0, z] = (ICE if x in (-4, -8) else JADE) if x < 0 else (HONEY if x in (4, 8) else GOLD)
+        d[x, 0, z] = (ICE if x < 0 else HONEY) if abs(x) in (4, 8) else (
+            "gensokyou:inverse_rain_vein", JADE[1] if x < 0 else GOLD[1])
     d[0, 0, 11] = COPPER
     for side in (-1, 1):
         x = side * 7
         box(d, (x, 1, 12), (x, 4, 12), RIDGE)
         box(d, (x - 1, 4, 12), (x + 1, 4, 12), BEAM)
         d[x, 5, 12] = lm("tile_slab[type=bottom]", 0x487078)
-        d[x, 3, 12] = ICE if side < 0 else HONEY
+        d[x, 3, 12] = "gensokyou:inverse_rain_signal", ICE[1] if side < 0 else HONEY[1]
         d[x + side, 3, 12] = lm("curtain[facing=south]", 0x43DCC9 if side < 0 else 0xFFB34D)
     for z in (8, 10):
         d[-12, 1, z] = ICE
@@ -193,7 +194,7 @@ def waymarks(d):
     box(d, (-13, 3, 8), (-13, 3, 10), COPPER)
     d[-13, 2, 10] = lm("lantern[hanging=true]", 0x7AFFEB)
     for x in (-13, -14, -15, -16, -17, -18, -19, -20, -21):
-        d[x, x + 12, 8] = ICE if x % 3 == 0 else JADE
+        d[x, x + 12, 8] = ICE if x % 3 == 0 else ("gensokyou:inverse_rain_vein", JADE[1])
     for path in (LOWER, UPPER):
         for x, y, z in path[1:-1]:
             if d[x, y, z][0] == "gensokyou:landmark_wood":
@@ -233,7 +234,8 @@ def grotto(d):
         (-16, 5, 3, 2, LILAC),
         (-24, -13, 2, 2, RUST),
     ]:
-        mushroom(d, x, -9, z, h, r, kind)
+        glow = "gensokyou:inverse_rain_gill" if kind == BLUE else "gensokyou:landmark_lamp"
+        mushroom(d, x, -9, z, h, r, kind, glow)
     for x, z in [(-20, 1), (-22, -4), (-23, 10), (-19, -9), (-28, 10), (-29, -11), (-32, 4), (-34, -3)]:
         for y in range(-5, 3):
             if d.get((x, y, z), AIR) != AIR:
@@ -254,14 +256,14 @@ def grotto(d):
         box(d, (-28, -4, z - 2), (-28, -4, z + 2), COPPER)
         box(d, (-28, -9, z - 1), (-28, -5, z + 1), SLATE)
         for index in range(3):
-            d[-27, -8 + index, z - 1] = ICE if index == (1, 0, 2)[j] else RIM
-            d[-27, -8 + index, z + 1] = GOLD if index == 2 - j else COPPER
+            d[-27, -8 + index, z - 1] = ("gensokyou:inverse_rain_mark", ICE[1]) if index == (1, 0, 2)[j] else TRACK
+            d[-27, -8 + index, z + 1] = ("gensokyou:inverse_rain_float", GOLD[1]) if index == 2 - j else TRACK
         d[-26, -8, z] = BEAM
-        d[-26, -7, z] = DIAL
+        d[-26, -7, z] = "gensokyou:inverse_rain_wheel", 0xFFCB77
         for dz in (-1, 1):
             d[-26, -8, z + dz] = lm("brick_slab[type=bottom]", 0xE59B45)
         for k in range(-2, 3):
-            d[-30, -11, z + k] = ICE if not k else JADE
+            d[-30, -11, z + k] = ICE if not k else ("gensokyou:inverse_rain_vein", JADE[1])
     box(d, (-32, -6, -10), (-32, -6, 10), COPPER)
     for z in GATES:
         box(d, (-32, -8, z), (-32, -5, z), GOLD)
@@ -274,7 +276,7 @@ def grotto(d):
         for x, y in [(-13, -1), (-17, -5), (-21, -9)]:
             d[x, y + 1, z + (2 if z < 0 else -2)] = ICE
     for z in (-4, 3):
-        d[-22, -9, z] = JADE
+        d[-22, -9, z] = "gensokyou:inverse_rain_vein", JADE[1]
         lantern(d, -22, -8, z, 0x9AFFFF)
 
 
@@ -454,14 +456,16 @@ def station(d):
     for z in (6, 12):
         post(d, 32, 26, z, 3)
     box(d, (32, 29, 6), (32, 29, 12), BEAM)
-    d[32, 28, 9] = HONEY
-    d[32, 27, 12] = DIAL
-    d[39, 27, 12] = DIAL
+    d[32, 28, 9] = "gensokyou:inverse_rain_signal", HONEY[1]
+    d[32, 27, 12] = "gensokyou:inverse_rain_bridge", 0xFFCD88
+    d[39, 27, 12] = "gensokyou:inverse_rain_lens", 0xFFE2A1
+    for x in (32, 38):
+        d[x, 28, 12] = "gensokyou:inverse_rain_echo", GOLD[1]
     for x, z in [(33, 13), (41, 9), (42, 10), (40, 5)]:
         d[x, 26, z] = lm("bookshelf", 0x95603B)
     # An archive pedestal, not a v1 cache block entity.
     d[40, 26, 6] = COPPER
-    d[40, 27, 6] = lm("bookshelf", 0xE3A35E)
+    d[40, 27, 6] = "gensokyou:inverse_rain_archive", 0xFFE2A1
 
 
 def flower(d):
@@ -505,7 +509,7 @@ def flower(d):
                         d[x + 16, 63 + h, z - 3] = lm("brick" if across > 0.55 else "wood", palette[h])
         if j in (1, 2, 5, 6):
             x, z = 16 + round(4 * cos(a)), -3 + round(4 * sin(a))
-            d[x, 67, z] = lm("lamp", 0xFFB1D1)
+            d[x, 67, z] = ("gensokyou:inverse_rain_signal", 0xFFB1D1) if z == -2 else lm("lamp", 0xFFB1D1)
     for h, r in enumerate((1.2, 1.6, 1.8, 2.15, 2.4, 2.25, 1.7, 1.2, 0.5)):
         for u in range(-2, 3):
             for v in range(-2, 3):
@@ -523,7 +527,8 @@ def flower(d):
                     )[h]
                     d[16 + u, 63 + h, v - 3] = lm("lamp" if h > 6 or u == 0 and h > 2 else "wood", shade)
     d[16, 63, 0] = GOLD
-    d[16, 64, 0] = lm("lamp", 0xFFADC5)
+    d[16, 64, 0] = "gensokyou:inverse_rain_flower", 0xFFADC5
+    d[6, 62, 0] = "gensokyou:inverse_rain_return", 0xA9FFE9
 
 
 def prune(d):
@@ -552,8 +557,7 @@ def draw_rooms(d):
     station(d)
     flower(d)
     waymarks(d)
-    prune(d)
-    return {
+    anchors = {
         "version": "inverse_rain_v2",
         "coordinates": "site-local xyz, inclusive boxes; feet are air cells above support",
         "feet": {
@@ -610,3 +614,11 @@ def draw_rooms(d):
             "bearing": (0, 75, 0),
         },
     }
+    for key in ("trial_entry", "rest_1", "rest_2"):
+        x, y, z = anchors["feet"][key]
+        d[x, y-1, z] = "gensokyou:inverse_rain_rest", 0x8AF7EF
+    for key in ("guard_near", "guard_far"):
+        x, y, z = anchors["feet"][key]
+        d[x, y-1, z] = "gensokyou:inverse_rain_sentry", 0xFF9373
+    prune(d)
+    return anchors

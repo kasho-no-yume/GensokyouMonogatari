@@ -4,6 +4,8 @@
 
 注册见 `src/main/java/com/bitsson/gensokyou/registry/LandmarkBlocks.java`，灰模染色分派见 `src/main/java/com/bitsson/gensokyou/client/LandmarkBlockColors.java`。这些方块**没有物品形态**，通过模板、Worldgen 或 `/setblock` 出现。布局、配色和预览流程见[制作与预览指南](landmark-building-guide.md)。
 
+**机关严禁直接复用下表的常规幻想建筑块。** 按地标和功能另设具有明显辨识度的专属方块，方块本身必须不可挖掘。门印、操作面、读数和运行时构件的选材、纹样、交互与验收见[机关方块准则](landmark-building-guide.md#机关方块准则)。
+
 ## 共同属性
 
 - **不可破坏**：`strength(-1.0F, 3_600_000.0F)` + `noLootTable()`；保护区内手动放置还会被区域规则拦截，动作栏提示「此处不能放置方块」。

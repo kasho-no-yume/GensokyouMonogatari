@@ -67,6 +67,11 @@ def sample_cells():
     return cells
 
 
+def block_id(block):
+    """Only masonry uses shorthand. Mechanisms carry their own ID in both NBT and GLC2."""
+    return block if ':' in block else f'gensokyou:landmark_{block}'
+
+
 def structure(cells, data_version, size=SIZE):
     palette = {}
     blocks = []
@@ -76,7 +81,7 @@ def structure(cells, data_version, size=SIZE):
             palette[key] = len(palette)
         blocks.append(compound(tag(9, "pos", sequence(3, [integer(n) for n in pos])),
                                tag(3, "state", integer(palette[key]))))
-    states = [compound(tag(8, "Name", text(block if ":" in block else f"gensokyou:landmark_{block}")),
+    states = [compound(tag(8, "Name", text(block_id(block))),
                        tag(10, "Properties", compound(*(tag(8, k, text(v)) for k, v in props))))
               for block, props in palette]
     return tag(10, "", compound(tag(3, "DataVersion", integer(data_version)),
@@ -91,7 +96,7 @@ def colors(cells, origin):
     if len(palette) > 256:
         raise ValueError("The sample format supports up to 255 explicit RGB values")
     indices = {rgb: i for i, rgb in enumerate(palette)}
-    blocks = sorted({f"gensokyou:landmark_{block}" for block, c, _ in cells.values() if c is not None})
+    blocks = sorted({block_id(block) for block, c, _ in cells.values() if c is not None})
     if len(blocks) > 255:
         raise ValueError("The sample format supports up to 255 expected block types")
     block_indices = {block: i for i, block in enumerate(blocks, 1)}
@@ -106,7 +111,7 @@ def colors(cells, origin):
         section = sections[key]
         index = ((y & 15) << 8) | ((z & 15) << 4) | (x & 15)
         section[index] = indices[color]
-        section[4096 + index] = block_indices[f"gensokyou:landmark_{block}"]
+        section[4096 + index] = block_indices[block_id(block)]
     data = b"GLC2" + struct.pack(">H", len(palette)) + b"".join(integer(c) for c in palette)
     data += bytes([len(blocks)]) + b"".join(text(block) for block in blocks)
     data += integer(len(sections))

@@ -1,15 +1,42 @@
-// Opt-in only: see add-bamboo-grove-spatial-folds/design.md section 4 for the pinned Modrinth files.
-def lab = file('build/bamboo-fold-lab')
-sourceSets.main.java.srcDir 'src/bambooFoldLab/java'
+import java.nio.file.Files
 
-def flight = providers.gradleProperty('bambooFoldLab').get() == 'flight'
-def grove = providers.gradleProperty('bambooFoldLab').get() == 'grove'
+// Opt-in only: see add-bamboo-grove-spatial-folds/design.md section 4 for the pinned Modrinth files.
+def comparison = providers.gradleProperty('bambooFoldLab').isPresent()
+if (comparison && providers.gradleProperty('bambooFoldNative').isPresent()) {
+    throw new GradleException('Select one bamboo runtime per invocation')
+}
+def suite = comparison ? 'bambooFoldLab' : 'bambooFoldNative'
+def lab = file(comparison ? 'build/bamboo-fold-lab' : 'build/bamboo-fold-native')
+def actors = sourceSets.create(suite) {
+    java.srcDir 'src/bambooFoldActors/java'
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+if (comparison) {
+    def ip = new File(lab, 'mods/immersive_portals-6.0.7-all.jar')
+    def cloth = new File(lab, 'mods/cloth-config-15.0.140-neoforge.jar')
+    if (!ip.isFile() || !cloth.isFile()) throw new GradleException("Install the comparison jars in $lab/mods (design §4)")
+    dependencies.add(actors.implementationConfigurationName, files(ip))
+    dependencies.add(actors.runtimeOnlyConfigurationName, files(cloth))
+}
+neoForge.mods[project.mod_id].sourceSet(actors)
+def flight = providers.gradleProperty(suite).get() == 'flight'
+def grove = providers.gradleProperty(suite).get() == 'grove'
+def replay = providers.gradleProperty('bambooFoldReplay').orNull
+if (replay != null && (!grove || !(replay ==~ /fold-[a-f0-9-]{36}/))) {
+    throw new GradleException('bambooFoldReplay requires grove mode and a fold-<UUID> test directory')
+}
 ['fixture', 'solo', 'server', 'alpha', 'beta'].each { role ->
     def flightRun = flight && role in ['server', 'alpha', 'beta']
     def groveRun = grove && role in ['server', 'alpha', 'beta']
     def dir = new File(lab, groveRun ? "grove/$role" : flightRun ? "flight/$role" : role)
     def dedicated = role in ['fixture', 'server']
     neoForge.runs.create("bambooFold${role.capitalize()}") {
+        sourceSet = actors
+        if (comparison) {
+            programArguments.addAll '--mixin.config', 'gensokyou.bamboo.mixins.json'
+            systemProperty 'gensokyou.bambooComparison', 'true'
+        }
         if (dedicated) {
             server()
             programArguments.addAll '--nogui', role == 'fixture' ? '--port=0' : '--port=25582'
@@ -21,7 +48,8 @@ def grove = providers.gradleProperty('bambooFoldLab').get() == 'grove'
         systemProperty 'gensokyou.bambooFoldLab', role
         systemProperty 'gensokyou.bambooFoldFlight', flightRun.toString()
         systemProperty 'gensokyou.bambooFoldGrove', groveRun.toString()
-        jvmArguments.addAll '-Xms128M', groveRun ? '-Xmx3G' : '-Xmx1500M', '-XX:ActiveProcessorCount=4'
+        jvmArguments.addAll '-Xms128M', groveRun ? '-Xmx3G' : '-Xmx1500M',
+                groveRun && dedicated ? '-XX:ActiveProcessorCount=8' : '-XX:ActiveProcessorCount=4'
     }
     tasks.named("runBambooFold${role.capitalize()}").configure {
         def report = new File(dir, role == 'fixture' ? 'geometry.txt' : 'observations.txt')
@@ -29,6 +57,19 @@ def grove = providers.gradleProperty('bambooFoldLab').get() == 'grove'
             dir.mkdirs()
             if (report.exists() && !report.delete()) throw new GradleException("Cannot clear $report")
             if (dedicated) new File(dir, 'step.txt').delete()
+            def world = "fold-${UUID.randomUUID()}"
+            // Revisit a closed lab dimension in a new save, without the last players' positions.
+            if (groveRun && dedicated && replay != null) {
+                def dimension = 'dimensions/gensokyou/gensokyo'
+                def source = new File(dir, "$replay/$dimension")
+                if (!new File(source, 'data/gensokyou_bamboo_folds.dat').isFile()) throw new GradleException("Missing fold table in $source")
+                def target = new File(dir, "$world/$dimension").toPath()
+                source.eachFileRecurse(groovy.io.FileType.FILES) { entry ->
+                    def copy = target.resolve(source.toPath().relativize(entry.toPath()))
+                    Files.createDirectories(copy.parent)
+                    Files.copy(entry.toPath(), copy)
+                }
+            }
             if (dedicated) new File(dir, 'server.properties').setText("""server-ip=127.0.0.1
 online-mode=false
 enforce-secure-profile=false
@@ -37,7 +78,7 @@ allow-flight=true
 spawn-protection=0
 difficulty=peaceful
 max-tick-time=-1
-level-name=fold-${UUID.randomUUID()}
+level-name=$world
 level-type=minecraft:flat
 generator-settings={"layers":[{"block":"minecraft:bedrock","height":1}],"biome":"minecraft:plains"}
 level-seed=424242
@@ -49,7 +90,7 @@ simulation-distance=3
         doLast {
             def text = report.isFile() ? report.getText('UTF-8') : ''
             if (!(role == 'fixture' ? text.startsWith('PASS ') : text.endsWith('DONE\n'))) {
-                throw new GradleException("Four-chunk lab incomplete; see $dir/logs/latest.log")
+                throw new GradleException("Bamboo fold lab incomplete; see $dir/logs/latest.log")
             }
         }
     }

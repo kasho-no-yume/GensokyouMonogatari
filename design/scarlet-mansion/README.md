@@ -6,7 +6,9 @@
 
 ## 三次来访
 
-动线取自 `sheet/story_outline.xlsx` 的「主线剧情分段表」。右键发光门印通行，进门后回身点同一式样的门印即可返回。机关按玩家保存；创造模式可直接满足神恩门槛，仍可逐项试玩机关。
+动线取自 `sheet/story_outline.xlsx` 的「主线剧情分段表」。右键蝠翼门印通行，进门后回身点同一式样的门印即可返回。机关按玩家保存；创造模式可直接满足神恩门槛，仍可逐项试玩机关。
+
+执行[机关方块准则](../../docs/landmark-building-guide.md#机关方块准则)：9 道门共 11 个实体印面，每面 16 格 `scarlet_seal`。26 个操作点使用 `scarlet_<puzzle>`，金角红框内分别为钟摆、魔导书、齿轮、血滴与镜面。绯晶刻纹 `scarlet_clue` 标记读数，传动齿 `scarlet_cog` 构成钟摆杆和齿轮台。激光廊的红叉射口 `scarlet_beam` 与冰蓝双箭 `scarlet_gap` 分别标示危险区和安全列。
 
 | 分段 | 来访路线 | 可探索的支路 |
 | --- | --- | --- |
@@ -46,8 +48,10 @@ uv run tools/preview_landmark.py scarlet
 .\tools\gradle_task.ps1 runClient '-PscarletProbe'
 ```
 
-`drawing.py` 定义共用形体和交互标记，`exterior.py`、`interior.py`、`arenas.py` 分别绘制庄园、探索区和战厅。导出器将 637,015 格幻想建筑块写入 42 份 NBT，并按固定世界坐标生成 `scarlet_mansion.bin`。`--check` 比对分发资源，核对四厅边界、净空、门印落点及从庄园南门到所有机关和宝箱的两格净高路线。预览器直接复原 NBT 与 GLC2，宝箱以代理方块标出；`--view moon` 等机位见 `views.json`。
+`drawing.py` 定义共用形体和交互标记，`exterior.py`、`interior.py`、`arenas.py` 分别绘制庄园、探索区和战厅。导出器将 637,015 格建筑与机关方块写入 42 份 NBT，并按固定世界坐标生成 `scarlet_mansion.bin`。`--check` 比对分发资源，核对四厅边界、净空、全部门印方块、落点及从庄园南门到所有机关和宝箱的两格净高路线。预览器直接复原 NBT 与 GLC2，宝箱以代理方块标出；`--view moon` 等机位见 `views.json`。
 
 `TiledLandmarkFeature` 在新区块的地表修饰阶段取本区块所属的 48×48 模板，以 16×16 窗口裁剪地下开挖和模板写入。结构与颜色均以固定原点对齐。红月露台跨越世界 Y=192 的原版云层；镜头处于厅内时，`ScarletVaultCloudMixin` 让穹顶星空和月轮完整可见。
 
 `-PscarletProbe` 在 `build/scarlet-mansion-checks` 下创建独立存档。探针检查 378 个区块的地坪、四座战厅的中央净高与前后墙，分别开启四类宝箱，并通过生存玩家的实际方块交互复查阶级、谜题和进出落点。客户端收到玩具室地坪后核对色值，在 `screenshots/` 下保存五处实机视图。成功标记为 `SCARLET_MANSION_PROBE PASS`。
+
+2026-12-27 专属机关验收：图纸复核 127,280 个可达位置；生存探针通过开门、解谜、激光回退与错块拒绝，实景见[前厅钟摆](mechanism-nave.png)、[红叉与通行箭纹](mechanism-rays.png)。

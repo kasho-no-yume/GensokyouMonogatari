@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.client;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.client.renderer.BillboardRenderer;
+import com.bitsson.gensokyou.client.renderer.BambooCompassRenderer;
 import com.bitsson.gensokyou.client.renderer.AliceDollGeoRenderer;
 import com.bitsson.gensokyou.client.renderer.CrystalRenderer;
 import com.bitsson.gensokyou.client.renderer.FairyGeoRenderer;
@@ -94,6 +95,8 @@ public final class GensokyouClient {
                 com.bitsson.gensokyou.registry.ModItems.DANMAKU_WEAPON.get());
         event.registerItem(com.bitsson.gensokyou.client.renderer.DollItemRenderer.EXTENSION,
                 com.bitsson.gensokyou.registry.ModItems.DOLL.get());
+        event.registerItem(BambooCompassRenderer.EXTENSION,
+                com.bitsson.gensokyou.registry.ModItems.BAMBOO_COMPASS.get());
     }
 
     @SubscribeEvent
@@ -176,6 +179,7 @@ public final class GensokyouClient {
 
     @SubscribeEvent
     public static void registerModelRitualModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        BambooCompassRenderer.register(event);
         com.bitsson.gensokyou.client.renderer.ModelRitualRenderer.register(event);
         com.bitsson.gensokyou.client.renderer.RitualCraftingWorkbenchRenderer.register(event);
     }

@@ -43,7 +43,10 @@ def save_template(path, cells, whole=False):
         doc["size"] = nbtlib.List[nbtlib.Int](SIZE)
     stream = io.BytesIO()
     nbtlib.File(doc).write(stream)
-    path.write_bytes(gzip.compress(stream.getvalue(), mtime=0))
+    # Receipts pin the compressed bytes. Keep identical NBT when local zlib versions differ.
+    raw = stream.getvalue()
+    if not path.exists() or gzip.decompress(path.read_bytes()) != raw:
+        path.write_bytes(gzip.compress(raw, mtime=0))
     return origin
 
 
@@ -62,7 +65,7 @@ def export(drawing):
             art.set(
                 *(v - lo for v, lo in zip(pos, LOW)), name.removeprefix("gensokyou:landmark_"), rgb, **props
             )
-    BASE.with_suffix(".local.bin").write_bytes(gzip.compress(gzip.decompress(encode_glc3(art)), mtime=0))
+    BASE.with_suffix(".local.bin").write_bytes(gzip.compress(gzip.decompress(encode_glc3(art, tint_qualified=True)), mtime=0))
     save_template(BASE, cells, whole=True)
     folder = HERE / "forest" / "inverse_rain"
     folder.mkdir(parents=True, exist_ok=True)

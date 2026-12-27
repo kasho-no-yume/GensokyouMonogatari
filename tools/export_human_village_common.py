@@ -617,7 +617,7 @@ def encode_structure_nbt(builder: VillageBuilder) -> bytes:
     return gzip.compress(root)
 
 
-def encode_glc3(builder: VillageBuilder) -> bytes:
+def encode_glc3(builder: VillageBuilder, *, tint_qualified=False) -> bytes:
     """Encode local-coordinate GLC3 color pack per design.md §3.1."""
     # (rgb, role_id) -> colorIndex (1..255); index 0 is reserved NO_TINT
     palette_entries: list[tuple[int, int]] = [(0, 0)]
@@ -628,9 +628,9 @@ def encode_glc3(builder: VillageBuilder) -> bytes:
 
     voxels: list[tuple[int, int, int, int, int]] = []
     for (lx, ly, lz), (block, color, role, _) in sorted(builder.cells.items()):
-        if color is None or ":" in block:
+        if color is None or (":" in block and not tint_qualified):
             continue
-        full_name = f"gensokyou:landmark_{block}"
+        full_name = block if ":" in block else f"gensokyou:landmark_{block}"
         ckey = (color & 0xFFFFFF, role & 0xFF)
         if ckey not in palette_map:
             if len(palette_entries) >= 256:

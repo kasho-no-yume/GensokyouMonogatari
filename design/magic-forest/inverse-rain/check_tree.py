@@ -64,7 +64,9 @@ def assemble():
     assert used == set((HERE / "forest/inverse_rain").glob("*.nbt")), "orphaned/missing pieces"
     assert whole == merged, "preview and pieces differ (including states and explicit air)"
     colors = read_colors(HERE / "inverse_rain.local.bin", size, lo)
-    assert set(colors) == {p for p, (name, _) in whole.items() if name.startswith("gensokyou:landmark_")}
+    assert set(colors) == {p for p, (name, _) in whole.items()
+                           if name.startswith(("gensokyou:landmark_", "gensokyou:inverse_rain_"))
+                           and name != "gensokyou:inverse_rain_track"}
     assert all(whole[p][0] == name for p, (name, rgb) in colors.items()), "tint ID mismatch"
     for p, (name, props) in whole.items():
         assert not name.startswith("gensokyou:forest_") or name == "gensokyou:forest_humus", (
@@ -108,8 +110,10 @@ def hydraulics(cells, anchors, colors):
             for z in range(z0, z1 + 1)
             if x != posts or y < y1
         ), g
-        assert colors[tuple(g["target"])][0] == "gensokyou:landmark_lamp"
-        assert colors[tuple(g["float"])][0] == "gensokyou:landmark_tile"
+        for key, part in (("target", "mark"), ("float", "float")):
+            x, y, z = g[key]
+            for h in range(-8, -5):
+                assert cells[x, h, z] == "gensokyou:inverse_rain_" + (part if y == h else "track")
     print("PASS sealed beds and banks, 3 gauge/float pairs")
 
 
@@ -170,7 +174,10 @@ def routes(cells, a):
         "grounded anchors; both grotto stairs and both station approaches",
         {k: steps[feet[k]] for k in ("heart", "gate_1", "telescope", "flower")},
     )
+    controls = {"gate_0": "wheel", "gate_1": "wheel", "gate_2": "wheel", "bridge_calibration": "bridge",
+                "telescope": "lens", "archive": "archive", "flower": "flower"}
     for key, point in a["interact"].items():
+        assert cells[tuple(point)] == "gensokyou:inverse_rain_" + controls[key], key
         x, y, z = feet[key]
         eye = x + 0.5, y + 1.62, z + 0.5
         center = [u + 0.5 for u in point]
@@ -187,6 +194,10 @@ def routes(cells, a):
         assert any(x0 <= x <= x1 and y0 <= y <= y1 and z0 <= z <= z1 for x, y, z in steps), name
     # Flight should reach the court from the open well; the solid flower sits off axis.
     x, y, z = feet["return"]
+    assert cells[x, y-1, z] == "gensokyou:inverse_rain_return"
+    for key in ("trial_entry", "rest_1", "rest_2", "guard_near", "guard_far"):
+        u, h, v = feet[key]
+        assert cells[u, h-1, v] == "gensokyou:inverse_rain_" + ("sentry" if key.startswith("guard") else "rest")
     assert all((u, v, z) not in cells for u in range(x + 1) for v in range(y, y + 2)), "blocked crown landing"
     print("PASS", len(a["interact"]), "interaction sightlines; open shaft and two trial sections")
 

@@ -18,6 +18,7 @@ public final class BambooSites {
     public record Cell(int x, int z) implements Comparable<Cell> {
         public static Cell at(int x, int z) { return new Cell(x >> 4, z >> 4); }
         public Cell offset(int dx, int dz) { return new Cell(x + dx, z + dz); }
+        public Cell nodeOrigin(int size) { return new Cell(Math.floorDiv(x, size) * size, Math.floorDiv(z, size) * size); }
 
         @Override public int compareTo(Cell other) {
             return x == other.x ? Integer.compare(z, other.z) : Integer.compare(x, other.x);
@@ -31,9 +32,8 @@ public final class BambooSites {
     }
 
     static List<Set<Cell>> registered() {
-        var anchor = GensokyoLayout.Region.BAMBOO;
-        int x = anchor.landmarkX(), z = anchor.landmarkZ();
-        return group(List.of(new Footprint(x - CLEARANCE, z - CLEARANCE, x + CLEARANCE, z + CLEARANCE)));
+        return group(List.of(new Footprint(GensokyoLayout.EIENTEI_MIN_X, GensokyoLayout.EIENTEI_MIN_Z,
+                GensokyoLayout.EIENTEI_MAX_X, GensokyoLayout.EIENTEI_MAX_Z)));
     }
 
     // Register each building, yard, path and full gate width separately. Keep the union (not its

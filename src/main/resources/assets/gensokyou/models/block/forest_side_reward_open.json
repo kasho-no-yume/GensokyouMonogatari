@@ -1,4 +1,4 @@
 {
   "parent": "gensokyou:block/forest_side_reward",
-  "textures": { "top": "minecraft:block/emerald_block" }
+  "textures": { "top": "gensokyou:block/forest_cache_open" }
 }

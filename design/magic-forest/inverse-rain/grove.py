@@ -157,7 +157,7 @@ def crown(d, x, y, z, radius, seed):
     tuft(d, x - 1, y + 3, z, round(radius * 0.8), 3, round(radius * 0.72), LIGHT, seed)
 
 
-def mushroom(d, x, y, z, height, r, colors):
+def mushroom(d, x, y, z, height, r, colors, light='gensokyou:landmark_lamp'):
     top = y + height
     for u in range(-r, r + 1):
         for v in range(-r, r + 1):
@@ -169,10 +169,10 @@ def mushroom(d, x, y, z, height, r, colors):
                 box(d, (x + u, y, z + v), (x + u, top + h - 1, z + v), lm("wood", colors[2]))
             if r >= 2:
                 gill = colors[2] if int(atan2(u, v) * 5) % 2 else colors[1]
-                d[x + u, top - 1, z + v] = lm("lamp" if grain(x + u, y, z + v) % 9 == 0 else "wood", gill)
+                d[x + u, top - 1, z + v] = (light, gill) if grain(x + u, y, z + v) % 9 == 0 else lm("wood", gill)
             box(d, (x + u, top, z + v), (x + u, top + h, z + v), lm("tile", colors[int(q > 0.79)]))
             if grain(x + u, top, z + v) % 8 == 0 and q < 0.85:
-                d[x + u, top + h, z + v] = lm("lamp", colors[2])
+                d[x + u, top + h, z + v] = light, colors[2]
 
 
 RUST = (0xC65234, 0xEF923E, 0xFFDF9A)

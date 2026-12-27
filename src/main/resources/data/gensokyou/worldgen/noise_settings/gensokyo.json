@@ -391,7 +391,21 @@
                     "if_true": {
                       "type": "minecraft:biome",
                       "biome_is": [
-                        "gensokyou:misty_bamboo_grove",
+                        "gensokyou:misty_bamboo_grove"
+                      ]
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": {
+                        "Name": "gensokyou:gensokyo_grass_block"
+                      }
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:biome",
+                      "biome_is": [
                         "gensokyou:scarlet_devil_mansion"
                       ]
                     },

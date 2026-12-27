@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.testkit;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.spirit.ModAttachments;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.scarlet.ScarletExploration;
@@ -143,6 +144,7 @@ public final class ScarletMansionProbe {
                     || chest.isEmpty() || chest.getLootTable() != null) throw new AssertionError("Invalid loot at " + pos);
         }
         p.setGameMode(GameType.SURVIVAL);
+        MechanismChecks.verify(level, p, ORIGIN.offset(0, 2, 69), MechanismBlocks.SCARLET_SEAL.get());
         tier(p, 2);
         use(p, 0, 2, 69); expect(p, 0, 1, 71);
         tier(p, 3);
@@ -201,7 +203,7 @@ public final class ScarletMansionProbe {
     }
 
     private static void click(ServerPlayer p, BlockPos pos, Direction face) {
-        if (!p.serverLevel().getBlockState(pos).is(LandmarkBlocks.LAMP.get())) throw new AssertionError("Missing control: " + pos);
+        if (!MechanismBlocks.contains(p.serverLevel().getBlockState(pos))) throw new AssertionError("Missing control: " + pos);
         var result = p.gameMode.useItemOn(p, p.serverLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false));
         if (!result.consumesAction()) throw new AssertionError("Unhandled interaction: " + pos);

@@ -1,9 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/dark_oak_planks",
-    "body": "minecraft:block/dark_oak_planks",
-    "mark": "minecraft:block/quartz_block_side"
+    "particle": "gensokyou:block/forest_water_dial",
+    "body": "gensokyou:block/forest_water_dial",
+    "mark": "gensokyou:block/forest_dial_inlay"
   },
   "elements": [
     {

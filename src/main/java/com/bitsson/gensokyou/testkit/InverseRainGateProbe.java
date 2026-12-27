@@ -4,7 +4,7 @@ import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.client.ClientForestColors;
 import com.bitsson.gensokyou.client.ClientInverseRain;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainGates;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainProgress.Water;
@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
@@ -82,7 +81,7 @@ final class InverseRainGateProbe {
             age = 0;
             return false;
         }
-        if (action.flash >= 0 && tint(origin.offset(gates.indicator(action.flash, action.result)), "landmark_tile") == 0xFFFF5346)
+        if (action.flash >= 0 && tint(origin.offset(gates.indicator(action.flash, action.result)), "inverse_rain_float") == 0xFFFF5346)
             flashed = true;
         if (++age < 22) return false;
         if (!action.result.equals(view.shared().water()) || action.flash >= 0 && !flashed
@@ -101,15 +100,15 @@ final class InverseRainGateProbe {
         for (int i = 0; i < 3; i++) {
             for (int h = 0; h < 3; h++) {
                 var pos = origin.offset(gates.slot(i, h));
-                var expected = h == water.level(i) ? LandmarkBlocks.TILE.get() : Blocks.WAXED_WEATHERED_CUT_COPPER;
+                var expected = h == water.level(i) ? MechanismBlocks.FLOAT.get() : MechanismBlocks.TRACK.get();
                 if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(expected)) throw new AssertionError("Bad float at " + pos);
-                if (level.isClientSide && h == water.level(i) && tint(pos, "landmark_tile") != 0xFFE6AA50)
+                if (level.isClientSide && h == water.level(i) && tint(pos, "inverse_rain_float") != 0xFFE6AA50)
                     throw new AssertionError("Lost brass tint at " + pos);
             }
             var target = origin.offset(gates.indicator(i, Water.TARGET)).north(2);
-            if (!level.getBlockState(target).is(LandmarkBlocks.LAMP.get())) throw new AssertionError("Moved mark " + target);
+            if (!level.getBlockState(target).is(MechanismBlocks.MARK.get())) throw new AssertionError("Moved mark " + target);
         }
-        if (level.isClientSide && tint(origin.offset(-21, -6, 2), "landmark_lamp") != (water.equals(Water.TARGET) ? 0xFFADFFF8 : 0xFF427887))
+        if (level.isClientSide && tint(origin.offset(-21, -6, 2), "inverse_rain_gill") != (water.equals(Water.TARGET) ? 0xFFADFFF8 : 0xFF427887))
             throw new AssertionError("Gills did not reflect blue");
     }
 

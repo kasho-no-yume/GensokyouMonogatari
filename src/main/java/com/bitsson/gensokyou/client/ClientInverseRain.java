@@ -11,14 +11,13 @@ import com.bitsson.gensokyou.worldgen.forest.InverseRainProgress.Water;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainStation.Control;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainSteps;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainWell;
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -37,8 +36,6 @@ import java.util.Optional;
 /** Immutable projection for chunk rebuilds, including chunks arriving after the stage packet. */
 @EventBusSubscriber(modid = "gensokyou", value = Dist.CLIENT)
 public final class ClientInverseRain {
-    private static final ResourceLocation LAMP = ResourceLocation.parse("gensokyou:landmark_lamp");
-    private static final ResourceLocation TILE = ResourceLocation.parse("gensokyou:landmark_tile");
     // Follow the dry south stair and the jade inlay to the pond, just above the tread.
     private static final Vec3[] RETURN_PATH = {
             new Vec3(-25, -8, 0), new Vec3(-23, -8, 0), new Vec3(-23, -8, 8), new Vec3(-20, -7, 9),
@@ -174,7 +171,7 @@ public final class ClientInverseRain {
         var mc = Minecraft.getInstance();
         int i = snapshot.view().orElseThrow().gates().index(snapshot.origin(), pos);
         return i >= 0 && mc.level != null && mc.player != null && !mc.player.isSpectator()
-                && mc.level.getBlockState(pos).is(Blocks.WAXED_CHISELED_COPPER) ? i : -1;
+                && mc.level.getBlockState(pos).is(MechanismBlocks.WHEEL.get()) ? i : -1;
     }
 
     private static Control control(BlockPos pos) {
@@ -199,7 +196,7 @@ public final class ClientInverseRain {
         var mc = Minecraft.getInstance();
         return snapshot != null && snapshot.origin().offset(InverseRainWell.RETURN).below().equals(pos)
                 && mc.player != null && !mc.player.isSpectator() && mc.level != null
-                && mc.level.getBlockState(pos).is(LandmarkBlocks.TILE.get());
+                && mc.level.getBlockState(pos).is(MechanismBlocks.RETURN.get());
     }
 
     @SubscribeEvent public static void use(PlayerInteractEvent.RightClickBlock event) {
@@ -269,7 +266,7 @@ public final class ClientInverseRain {
         var view = snapshot.view().orElseThrow();
         int u = x - origin.getX(), v = y - origin.getY(), w = z - origin.getZ();
         var gates = view.gates();
-        if (TILE.equals(block) && u == gates.x() - 1) {
+        if (MechanismBlocks.FLOAT.getId().equals(block) && u == gates.x() - 1) {
             int i = gates.index(u + 1, gates.y(), w - 1);
             if (i >= 0 && v == gates.y() - 1 + view.shared().water().level(i)) {
                 // Move the original GLC3 swatch along with the physical tile. Other IDs keep their normal fallback.
@@ -284,11 +281,11 @@ public final class ClientInverseRain {
             if (view.shared().joined() && v >= 37 && v <= 62 && u >= -6 && u <= 10 && w >= -8 && w <= 6
                     && block.getNamespace().equals("gensokyou")) {
                 var cell = InverseRainSteps.CELLS.get(new BlockPos(u, v, w));
-                if (cell != null && block.getPath().equals(cell.block())) return cell.tint();
+                if (cell != null && block.equals(cell.block().getId())) return cell.tint();
             }
             return authored;
         }
-        if (TILE.equals(block) && authored == 0xFFE6AA50) {
+        if (MechanismBlocks.ECHO.getId().equals(block)) {
             var station = view.station();
             var a = station.bridge();
             var b = station.lens();
@@ -296,14 +293,13 @@ public final class ClientInverseRain {
                 var control = u == a.getX() ? Control.BRIDGE : Control.LENS;
                 return control.calibrated(view.shared().calibrated()) ? 0xFFFFEE86 : 0xFF916345;
             }
-            if (view.shared().gold() && v == 0 && u > 0 && u <= 10 && w >= 9 && w <= 11) return 0xFFFFDC66;
         }
-        if (u >= -40 && u < 0 && v >= -11 && v <= 0 && w >= -14 && w <= 14) {
-            if (LAMP.equals(block) && (authored == 0xFF4ECDD6 || authored == 0xFFA9FFE9))
-                return view.shared().blue() ? 0xFFADFFF8 : 0xFF427887;
-            if (TILE.equals(block) && authored == 0xFF42A79D && view.shared().blue()) return 0xFF68F6EE;
+        if (MechanismBlocks.VEIN.getId().equals(block)) {
+            if (u > 0 && view.shared().gold()) return 0xFFFFDC66;
+            if (u < 0 && view.shared().blue()) return 0xFF68F6EE;
         }
-        if (!LAMP.equals(block)) return authored;
+        if (MechanismBlocks.GILL.getId().equals(block)) return view.shared().blue() ? 0xFFADFFF8 : 0xFF427887;
+        if (!MechanismBlocks.SIGNAL.getId().equals(block)) return authored;
         if (u == 32 && v == 28 && w == 9) return view.shared().gold() ? 0xFFFFF39A : 0xFF785638;
         for (var signal : SIGNALS) {
             if (u == signal.x && v == signal.y && w == signal.z) return signal.color(view);

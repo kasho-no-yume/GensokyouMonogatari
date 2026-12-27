@@ -1,0 +1,216 @@
+solo
+ORIGINAL A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+LINKED A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+STRAFE A=(15.0, 80.0, 7.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+PLACE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:torch} loaded=2098
+REMOVE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+VISIBLE A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=2098
+PUSH A=(15.699999988079071, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=2098
+BREAK A=(15.699999988079071, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+HIDDEN A=(15.0, 80.0, 5.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+TRY_HIDDEN A=(15.0, 80.0, 5.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+PASS_HIDDEN A=(1041.0000000000002, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+AD_START A=(15.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+AD_HALF A=(15.920000000000002, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+AD_THROUGH A=(1040.8400000000001, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+AD_BACK A=(15.000000000000071, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+CB_START A=(1039.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+CB_HALF A=(1039.92, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+CB_THROUGH A=(16.84000000000007, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+CB_BACK A=(1039.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+DONE
+
+server
+ORIGINAL A=(15.0, 80.0, 5.5) B=(17.0, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2162
+LINKED A=(15.0, 80.0, 5.5) B=(1041.0, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+STRAFE A=(15.0, 80.0, 7.5) B=(1041.0, 80.0, 519.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+PLACE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:torch} loaded=2738
+REMOVE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+VISIBLE A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=2738
+PUSH A=(15.699999988079071, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:lime_concrete} marker=Block{minecraft:air} loaded=2738
+BREAK A=(15.699999988079071, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+HIDDEN A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+TRY_HIDDEN A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+PASS_HIDDEN A=(1041.0000000000002, 80.0, 517.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:blue_concrete} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+AD_START A=(15.0, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+AD_HALF A=(15.920000000000002, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+AD_THROUGH A=(1040.8400000000001, 80.0, 517.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2210
+AD_BACK A=(15.000000000000071, 80.0, 5.5) B=(1043.5, 80.0, 517.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+CB_START A=(1039.0, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+CB_HALF A=(1039.92, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+CB_THROUGH A=(16.84000000000007, 80.0, 5.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2098
+CB_BACK A=(1039.0, 80.0, 517.5) B=(19.5, 80.0, 5.5) wallB=Block{minecraft:air} wallD=Block{minecraft:air} marker=Block{minecraft:air} loaded=2738
+DONE
+
+alpha
+ORIGINAL (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+LINKED (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+STRAFE (15.0, 80.0, 7.5) camera=(15.0, 81.61999988555908, 7.5) local=1042, 81, 519/west remote=1042, 81, 519/west
+PLACE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+REMOVE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+VISIBLE (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=1040, 81, 517/west remote=1040, 81, 517/west
+PUSH (15.699999988079071, 80.0, 5.5) camera=(15.699999988079071, 81.61999988555908, 5.5) local=1040, 81, 517/west remote=1040, 81, 517/west
+BREAK (15.699999988079071, 80.0, 5.5) camera=(15.699999988079071, 81.61999988555908, 5.5) local=MISS remote=MISS
+HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+TRY_HIDDEN (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+PASS_HIDDEN (1041.0000000000002, 80.0, 517.5) camera=(1041.0000000000002, 81.61999988555908, 517.5) local=ENTITY remote=ENTITY
+AD_START (15.0, 80.0, 5.5) camera=(15.0, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_HALF (15.920000000000002, 80.0, 5.5) camera=(15.920000000000002, 81.61999988555908, 5.5) local=MISS remote=MISS
+AD_THROUGH (1040.8400000000001, 80.0, 517.5) camera=(1040.8400000000001, 81.61999988555908, 517.5) local=ENTITY remote=ENTITY
+AD_BACK (15.000000000000071, 80.0, 5.5) camera=(15.000000000000071, 81.61999988555908, 5.5) local=MISS remote=MISS
+CB_START (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_HALF (1039.92, 80.0, 517.5) camera=(1039.92, 81.61999988555908, 517.5) local=MISS remote=MISS
+CB_THROUGH (16.84000000000007, 80.0, 5.5) camera=(16.84000000000007, 81.61999988555908, 5.5) local=ENTITY remote=ENTITY
+CB_BACK (1039.0, 80.0, 517.5) camera=(1039.0, 81.61999988555908, 517.5) local=MISS remote=MISS
+DONE
+
+beta
+ORIGINAL (17.0, 80.0, 5.5) camera=(17.0, 81.61999988555908, 5.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+LINKED (1041.0, 80.0, 517.5) camera=(1041.0, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+STRAFE (1041.0, 80.0, 519.5) camera=(1041.0, 81.61999988555908, 519.5) local=13, 81, 7/east remote=13, 81, 7/east peer=1@(15.0, 80.0, 7.5)
+PLACE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1041, 80, 517/east remote=1041, 80, 517/east peer=1@(15.0, 80.0, 5.5)
+REMOVE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 79, 517/up remote=1040, 79, 517/up peer=1@(15.0, 80.0, 5.5)
+VISIBLE (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 81, 517/east remote=1040, 81, 517/east peer=1@(15.0, 80.0, 5.5)
+PUSH (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=1040, 81, 517/east remote=1040, 81, 517/east peer=1@(15.699951171875, 80.0, 5.5)
+BREAK (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.699951171875, 80.0, 5.5)
+HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+TRY_HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+PASS_HIDDEN (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1041.0, 80.0, 517.5)
+AD_START (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+AD_HALF (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.919921875, 80.0, 5.5)
+AD_THROUGH (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1040.840087890625, 80.0, 517.5)
+AD_BACK (1043.5, 80.0, 517.5) camera=(1043.5, 81.61999988555908, 517.5) local=MISS remote=MISS peer=1@(15.0, 80.0, 5.5)
+CB_START (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=1@(1039.0, 80.0, 517.5)
+CB_HALF (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=1@(1039.919921875, 80.0, 517.5)
+CB_THROUGH (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=ENTITY remote=ENTITY peer=1@(16.840087890625, 80.0, 5.5)
+CB_BACK (19.5, 80.0, 5.5) camera=(19.5, 81.61999988555908, 5.5) local=MISS remote=MISS peer=1@(1039.0, 80.0, 517.5)
+DONE
+
+flight/server
+FAST_START A=(3.75, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2738
+FAST A=(1042.75, 81.0, 517.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2210
+FAST_BACK A=(3.75, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2738
+HIGH_START A=(3.75, 384.0, 5.5) B=(1046.0, 384.0, 517.5) flying=true loaded=2738
+HIGH A=(1042.75, 384.0, 517.5) B=(1046.0, 384.0, 517.5) flying=true loaded=2210
+DEPART A=(-176.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=1601
+COLD A=(1042.75, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=2970
+RETURN A=(12.75, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=2542
+RESET A=(-176.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=1601
+COLD_FAST A=(1042.75, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=2970
+RESET_DELAY A=(-48.25, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=1665
+DELAY A=(12.0, 81.0, 5.5) B=(-176.25, 81.0, 12.5) flying=true loaded=2542
+RECOVER A=(1042.0, 81.0, 517.5) B=(-176.25, 81.0, 12.5) flying=true loaded=2970
+ENTITY_RESET A=(-176.25, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2970
+ENTITY_DELAY A=(12.0, 81.0, 5.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2738
+ENTITY_RECOVER A=(1042.0, 81.0, 517.5) B=(1046.0, 81.0, 517.5) flying=true loaded=2210
+LEAVE A=(-5000.25, 81.0, 5.5) B=(-5000.25, 81.0, 12.5) flying=true loaded=2210
+DONE
+
+flight/beta
+FAST_START (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.75, 81.0, 5.5)
+FAST-0 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.75, 81.0, 5.5)
+FAST-1 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.866701821486155, 81.0, 5.5)
+FAST-2 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(4.7000351548194885, 81.0, 5.5)
+FAST-3 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(5.594491296344333, 81.0, 5.5)
+FAST-4 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(6.594491269853379, 81.0, 5.5)
+FAST-5 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(7.7611969576941595, 81.0, 5.5)
+FAST-6 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(9.920456100393224, 81.0, 5.5)
+FAST-7 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(11.835271031768233, 81.0, 5.5)
+FAST-8 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(14.116736849149069, 81.0, 5.5)
+FAST-9 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 81.0, 517.5)
+FAST (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 81.0, 517.5)
+FAST_BACK-0 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 81.0, 517.5)
+FAST_BACK-1 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1041.3499647776287, 81.0, 517.5)
+FAST_BACK-2 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(1040.5666313966117, 81.0, 517.5)
+FAST_BACK-3 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(1040.25, 81.0, 517.5)
+FAST_BACK-4 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(13.449894189834595, 81.0, 5.5)
+FAST_BACK-5 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(10.649894177913666, 81.0, 5.5)
+FAST_BACK-6 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(7.999894320964813, 81.0, 5.5)
+FAST_BACK-7 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(5.349894464015961, 81.0, 5.5)
+FAST_BACK-8 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.75, 81.0, 5.5)
+FAST_BACK-9 (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.75, 81.0, 5.5)
+FAST_BACK (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(3.75, 81.0, 5.5)
+HIGH_START (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(3.75, 384.0, 5.5)
+HIGH-0 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(3.75, 384.0, 5.5)
+HIGH-1 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(3.75, 384.0, 5.5)
+HIGH-2 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(3.8834055264790854, 384.0, 5.5)
+HIGH-3 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(5.350072185198465, 384.0, 5.5)
+HIGH-4 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(7.050084206793043, 384.0, 5.5)
+HIGH-5 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(8.877862095832825, 384.0, 5.5)
+HIGH-6 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(10.511195262273153, 384.0, 5.5)
+HIGH-7 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(12.400107979774475, 384.0, 5.5)
+HIGH-8 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=MISS remote=MISS peer=1@(1038.5001077651978, 384.0, 517.5)
+HIGH-9 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1040.5501075983047, 384.0, 517.5)
+HIGH-10 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.5001075267792, 384.0, 517.5)
+HIGH-11 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 384.0, 517.5)
+HIGH-12 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 384.0, 517.5)
+HIGH-13 (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 384.0, 517.5)
+HIGH (1046.0, 384.0, 517.5) camera=(1046.0, 385.6199998855591, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.75, 384.0, 517.5)
+DEPART (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS peer=1@(-176.25, 81.0, 5.5)
+COLD (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+RETURN (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+RESET (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS peer=1@(-176.25, 81.0, 5.5)
+COLD_FAST (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+RESET_DELAY (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+DELAY (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+RECOVER (-176.25, 81.0, 12.5) camera=(-176.25, 82.61999988555908, 12.5) local=MISS remote=MISS
+ENTITY_RESET (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS
+ENTITY_DELAY (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=MISS remote=MISS peer=1@(12.0, 81.0, 5.5)
+ENTITY_RECOVER (1046.0, 81.0, 517.5) camera=(1046.0, 82.61999988555908, 517.5) local=ENTITY remote=ENTITY peer=1@(1042.0, 81.0, 517.5)
+LEAVE (-5000.25, 81.0, 12.5) camera=(-5000.25, 82.61999988555908, 12.5) local=MISS remote=MISS peer=1@(-5000.25, 81.0, 5.5)
+DONE
+
+PASS Point[x=15.75, z=5.5] -> Path[crossings=[Crossing[index=1, face=Face[axis=X, sign=1, plane=16, low=0, high=16, dx=1024, dz=512, crosscut=false], hit=Point[x=16.0, z=5.5]]], end=Point[x=1040.75, z=517.5]] -> Path[crossings=[Crossing[index=2, face=Face[axis=X, sign=-1, plane=1040, low=512, high=528, dx=-1024, dz=-512, crosscut=false], hit=Point[x=1040.0, z=517.5]]], end=Point[x=15.75, z=5.5]]
+Point[x=1039.75, z=517.5] -> Path[crossings=[Crossing[index=3, face=Face[axis=X, sign=1, plane=1040, low=512, high=528, dx=-1024, dz=-512, crosscut=false], hit=Point[x=1040.0, z=517.5]]], end=Point[x=16.75, z=5.5]] -> Path[crossings=[Crossing[index=0, face=Face[axis=X, sign=-1, plane=16, low=0, high=16, dx=1024, dz=512, crosscut=false], hit=Point[x=16.0, z=5.5]]], end=Point[x=1039.75, z=517.5]]
+
+server
+step tick x y z flying DFull DWatched playerChunks trackedChunks chunkHolders avgTickNs ADReady
+DELAY 90 12.0 81.0 5.5 true true true 18 2 2542 2247720 false
+DELAY 109 12.0 81.0 5.5 true true true 18 2 2542 2276129 false
+DELAY 110 12.0 81.0 5.5 true true true 18 2 2542 2276496 false
+DELAY 111 12.0 81.0 5.5 true true true 18 2 2542 2279334 false
+DELAY 112 12.0 81.0 5.5 true true true 18 2 2542 2279936 false
+DELAY 113 12.0 81.0 5.5 true true true 18 2 2542 2282899 false
+DELAY 114 12.0 81.0 5.5 true true true 18 2 2542 2281645 false
+DELAY 115 12.0 81.0 5.5 true true true 18 2 2542 2282029 true
+DELAY 116 12.0 81.0 5.5 true true true 18 2 2542 2305371 true
+ENTITY_DELAY 90 12.0 81.0 5.5 true true true 18 2 2738 8842308 false
+ENTITY_DELAY 109 12.0 81.0 5.5 true true true 18 2 2738 7470593 false
+ENTITY_DELAY 110 12.0 81.0 5.5 true true true 18 2 2738 7465725 false
+ENTITY_DELAY 111 12.0 81.0 5.5 true true true 18 2 2738 7459870 true
+ENTITY_DELAY 112 12.0 81.0 5.5 true true true 18 2 2738 7465510 true
+ENTITY_DELAY 113 12.0 81.0 5.5 true true true 18 2 2738 7384352 true
+ENTITY_DELAY 114 12.0 81.0 5.5 true true true 18 2 2738 7250484 true
+ENTITY_DELAY 115 12.0 81.0 5.5 true true true 18 2 2738 7078771 true
+ENTITY_DELAY 116 12.0 81.0 5.5 true true true 18 2 2738 7075564 true
+LEAVE 1 -5000.25 81.0 5.5 true true true 18 2 2739 4584276 false
+LEAVE 2 -5000.25 81.0 5.5 true true true 18 2 2739 5064047 false
+LEAVE 3 -5000.25 81.0 5.5 true false false 0 0 2739 5051479 false
+LEAVE 4 -5000.25 81.0 5.5 true false false 0 0 2844 5050471 false
+LEAVE 5 -5000.25 81.0 5.5 true false false 0 0 2644 5060430 false
+
+alpha
+step tick x y z flying C D clientChunks reading nanoTime ADReady deferred peer
+DELAY 90 12.0 81.0 5.5 true false false 145 false 4245278091999 false false false
+DELAY 109 12.0 81.0 5.5 true false false 145 false 4246217435800 false false false
+DELAY 110 12.0 81.0 5.5 true false false 145 false 4246270670699 false false false
+DELAY 111 12.0 81.0 5.5 true false false 145 true 4246320820300 false false false
+DELAY 112 12.0 81.0 5.5 true true true 154 true 4246370767399 false false false
+DELAY 113 12.0 81.0 5.5 true true true 154 true 4246421103699 false false false
+DELAY 114 12.0 81.0 5.5 true true true 154 true 4246471879900 true false false
+DELAY 115 12.0 81.0 5.5 true true true 154 true 4246522568399 true false false
+DELAY 116 12.0 81.0 5.5 true true true 154 true 4246573248699 true false false
+ENTITY_DELAY 90 12.0 81.0 5.5 true true true 154 true 4265918092700 false true false
+ENTITY_DELAY 109 12.0 81.0 5.5 true true true 154 true 4266868647900 false true false
+ENTITY_DELAY 110 12.0 81.0 5.5 true true true 154 true 4266915646400 false true false
+ENTITY_DELAY 111 12.0 81.0 5.5 true true true 154 true 4266968196699 false false true
+ENTITY_DELAY 112 12.0 81.0 5.5 true true true 154 true 4267019659100 false false true
+ENTITY_DELAY 113 12.0 81.0 5.5 true true true 154 true 4267070389600 true false true
+ENTITY_DELAY 114 12.0 81.0 5.5 true true true 154 true 4267120639800 true false true
+ENTITY_DELAY 115 12.0 81.0 5.5 true true true 154 true 4267171834300 true false true
+ENTITY_DELAY 116 12.0 81.0 5.5 true true true 154 true 4267223958499 true false true
+LEAVE 1 -5000.25 81.0 5.5 true true true 18 true 4271574376900 true false true
+LEAVE 2 -5000.25 81.0 5.5 true true true 18 true 4271626187900 true false true
+LEAVE 3 -5000.25 81.0 5.5 true true true 18 true 4271676281199 true false true
+LEAVE 4 -5000.25 81.0 5.5 true false false 0 true 4271726364200 false false true
+LEAVE 5 -5000.25 81.0 5.5 true false false 0 true 4271776828799 false false true

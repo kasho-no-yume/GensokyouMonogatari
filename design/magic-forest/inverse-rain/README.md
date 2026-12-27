@@ -8,12 +8,14 @@
 
 ## 走一圈
 
+按[机关方块准则](../../../docs/landmark-building-guide.md#机关方块准则)，本版机关全部使用独立、不可挖掘的 `inverse_rain_*` 系列。铜绿包角内的手轮、三角测量架、镜片和图卷分别表示放水、桥头校准、长镜校准和取图。机关读数、双脉灯、守卫眼印、回流与歇脚环、动态菌阶也各有专用纹样。验收新分件请用全新开发世界，v2 计划按存档冻结资源指纹。
+
 1. **[倒木](gallery/approach.webp)**。从南侧低处顺着磨实的泥路进入斜卧的空枝。沿年轮、木芯与垂灯穿过最后一道低木肋，先看到远端的蓝光。
 2. **[黑水树心](gallery/heart.webp)**。古树在北壁长出一副托住水滴形树种的枝杈。潭边路纹在此分岔，西侧青色引去根下，东侧金色引向高处。两脉合流后，蓝金雨滴从潭心向上飞入天井。
 3. **[地下菌海](gallery/cisterns.webp)**。沿西南入口下到根系底部，面向西看闸，左列黄铜浮标、右列蓝色水痕。使用手轮将水送到下一池，潜行使用可让三闸复位。全部对齐后循亮起的菌褶与青色路纹回树心，沿岸向北也可从另一口出洞。
 4. **[雷裂横枝](gallery/crossing.webp)**。东岸上行，经过北壁、菌棚和南侧采光裂口，过低垂木桥进入[测绘站](gallery/observatory.webp)。跃过低束，借粗木柱躲开守卫的射线。使用桥头测量架与长镜上的铜圈校准回声。金脉亮起后，从站内记录龛领取剖面图，循金色箭头走北侧回枝，或潜行使用铜圈直返天井。
 5. **[逆雨天井](gallery/rainwell.webp)**。合流后，走进金脉回程的亮环或从潭心起飞，依次穿过两道水门。步行者可从第一处休息点向南走青色菌阶，从第二处向北再向西走琥珀菌阶，开口处能[俯瞰来路](gallery/overlook.webp)。飞行者沿 5×5 飞井直上，在三层红幕中依次取西、东、西侧开口，最后向东进入花庭。
-6. **[新冠花庭](gallery/under-crown.webp)**。花庭落在活枝上，地面主体高 62 格，七瓣外萼包住内苞。使用西沿亮环内的地砖，合流前回潭，合流后回井口。花前的粉灯是未来主奖/唤醒位置。
+6. **[新冠花庭](gallery/under-crown.webp)**。花庭落在活枝上，地面主体高 62 格，七瓣外萼包住内苞。使用西沿亮环内的回流印，合流前回潭，合流后回井口。花前的粉色花心是未来主奖/唤醒位置。
 
 ## 复现与修改
 
@@ -41,7 +43,7 @@ uv run tools/preview_landmark.py design/magic-forest/inverse-rain/inverse_rain.n
 
 - [inverse_rain.nbt](inverse_rain.nbt) 为整棵离线预览，`DataVersion=3955`，与 [inverse_rain.local.bin](inverse_rain.local.bin) 同目录同名。地坪包围盒 `[-56,-12,-44]..[56,103,44]`，占地 113×89，含地下总高 116，坐标首尾均计。预览器的单个 NBT 原点为包围盒最小角，**预览坐标 = 站点坐标 + (56,12,44)**。[views.json](views.json) 已平移。例如树心局部脚点 `(0,1,12)` 对应预览眼位 `(56.5,14.62,56.5)`。
 - [layout.json](layout.json) 为一个站点对象，[forest/inverse_rain/](forest/inverse_rain/) 是它引用的 49 件。装配按 `gensokyou:forest/inverse_rain/b_…` 对应模板路径，**站点坐标 = 分件局部坐标 + 清单中该件 xyz**。`b_…` 后缀只区分空间分组，不是实际偏移。每件真实最小角可与 32 格分组起点不同。`ForestSiteManifest.readInverseRain` 读取此片段，在开发世界首次规划时替换三站清单的 `tree`。
-- [anchors.json](anchors.json) 全部使用站点坐标，+X 东、+Z 南，绝对坐标只加一次地坪原点。`feet` 是供角色站立的空气格，`interact` 是预留待替换方块，`gauges` 是水尺和水池，`fx` 是表现参考点，`volumes` 是含两端的区域范围（转连续 AABB 上界各加 1）。战区包含枝叶和掩体，只有 `flight` 表示整盒无阻挡。脚点传送建议 x/z 各加 0.5。
+- [anchors.json](anchors.json) 全部使用站点坐标，+X 东、+Z 南，绝对坐标只加一次地坪原点。`feet` 是供角色站立的空气格，`interact` 指向七处专属机关，回流印在 `feet.return` 正下方，`gauges` 是水尺和水池，`fx` 是表现参考点，`volumes` 是含两端的区域范围（转连续 AABB 上界各加 1）。战区包含枝叶和掩体，只有 `flight` 表示整盒无阻挡。脚点传送建议 x/z 各加 0.5。
 
 | 用途 | 脚点 | 交互块或区域 |
 |---|---|---|
@@ -54,11 +56,13 @@ uv run tools/preview_landmark.py design/magic-forest/inverse-rain/inverse_rain.n
 
 ## 验收记录与下一会话
 
-本次用分件与合件双向核对，整树 **169,308** 格，含 **157,069** 个非空气方块（36 种 ID）、**12,239** 格显式空气；**9,334** 格 GLC3 染色、**83** 个 RGB。重新构建后整棵 NBT、色表与机位哈希一致。24 个视角均可渲染，最终走查无 `Proxy cubes` 或 `Untextured` 提示。
+本次用分件与合件双向核对，整树 **169,308** 格，含 **157,069** 个非空气方块（50 种 ID）、**12,239** 格显式空气；**9,333** 格 GLC3 染色、**86** 个 RGB。24 个预览视角见 `views.json`。
 
 - 跨件重合为 0，方块状态和显式空气与整树一致；所有木叶 `persistent=true`。排除空气与水后，六邻接只有一个连通体。水的底面和四侧封闭，三组水尺与浮标均在预定位置。
 - 22 个脚点从入口有支撑可达；菌穴南北两路、横枝桥与站后回枝分别限制搜索区域后仍可达。入口到树心、中央闸、长镜、花前最短网格步数各为 41、71、166、307。按四向移动、升降最多一格、两格净空计算，未模拟精确楼梯碰撞。
 - 7 个交互位按站立眼高到方块中心小于 4.5 格且采样无遮挡。`flight` 为 x/z=-2..2、y=1..69 的贯通空井，上方到花庭西沿有水平净空。门区各与可步行的落脚格相交。
+
+2026-12-27 专属机关验收：种子 `112358`，`gates` 九次操作、`stationPeace` 双校准与取图、`well` 回流印与 160 格动态菌阶均获 `FOREST_VERSION_PROBE PASS`。见[水闸实景](gallery/mechanism-wheel.png)、[图卷龛实景](gallery/mechanism-archive.png)和[纹样索引](../../../docs/landmark-mechanisms.png)。
 
 ### B · 开发世界交接
 
@@ -94,7 +98,7 @@ uv run tools/preview_landmark.py design/magic-forest/inverse-rain/inverse_rain.n
 
 从南到北 A → B → C → A。准星对准铜轮时显示流向和当前键位。空池与满下游分别提示对应池，受阻的浮标闪红 12 刻。解开后三闸锁定，菌褶、回程路纹和蓝脉灯变亮，光点沿南阶回潭。每池保留封闭静水，水档由实体浮标表示。
 
-`InverseRainGates` 从锚点核对三闸和水尺。服务器在水档改变、装配或重载时校正已加载区块的九个浮标格，只在 `landmark_tile` 与 `waxed_weathered_cut_copper` 间切换。客户端从对应列的初始位置取金色 GLC3 色样。转闸入口见 `ForestSiteEvents.wheel` 和 `InverseRainExpedition.turn`，复现命令见[接入说明](../../../docs/forest-landmark-worldgen.md#focused-regression)。
+`InverseRainGates` 从锚点核对三闸和水尺。服务器在水档改变、装配或重载时校正已加载区块的九个浮标格，只在 `inverse_rain_float` 与 `inverse_rain_track` 间切换。另一列的 `inverse_rain_mark` 标出目标。客户端从对应列的初始位置取金色 GLC3 色样。转闸入口见 `ForestSiteEvents.wheel` 和 `InverseRainExpedition.turn`，复现命令见[接入说明](../../../docs/forest-landmark-worldgen.md#focused-regression)。
 
 | 验收 | 结果 | 日志前缀 |
 |---|---|---|

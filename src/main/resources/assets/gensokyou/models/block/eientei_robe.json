@@ -1,0 +1,6 @@
+{
+  "parent": "gensokyou:block/mechanism_inlay",
+  "textures": {
+    "all": "gensokyou:block/eientei_robe"
+  }
+}

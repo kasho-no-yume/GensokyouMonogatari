@@ -60,8 +60,11 @@ public final class MagicForestStructureProbe {
             check(level, marisa.offset(3, 7, 0), "forest_telescope");
             check(level, tree.offset(12, 40, 0), "forest_main_reward");
             check(level, tree.offset(22, 57, 1), "forest_water_dial");
-            check(level, tree.offset(-9, 3, 7), "landmark_wood");
-            check(level, tree.offset(16, 79, 9), "landmark_lamp");
+            check(level, tree.offset(25, 57, 1), "forest_side_reward");
+            check(level, tree.offset(-8, 2, 1), "forest_watermark");
+            check(level, tree.offset(-5, 40, 5), "forest_emitter");
+            check(level, tree.offset(-9, 3, 7), "forest_guard_seal");
+            check(level, tree.offset(16, 79, 9), "forest_guard_seal");
             Gensokyou.LOGGER.info("MAGIC_FOREST_PROBE PASS seed={} alice={} core={} marisa={} tree={} array={}/{}",
                     level.getSeed(), alice, core, marisa, tree, match.patternId(), match.level());
         } catch (Throwable e) {

@@ -9,7 +9,9 @@ import com.bitsson.gensokyou.landmark.LandmarkColors;
 import com.bitsson.gensokyou.landmark.LandmarkSample;
 import com.bitsson.gensokyou.mixin.client.RenderChunkRegionAccessor;
 import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.mojang.logging.LogUtils;
+import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
@@ -36,7 +38,7 @@ public final class LandmarkBlockColors {
                 load(HakureiOuterGrounds.NORTH.colorId().getPath()),
                 load(HakureiOuterGrounds.EAST.colorId().getPath())
         };
-        event.register((state, view, pos, tint) -> {
+        BlockColor colorsByPosition = (state, view, pos, tint) -> {
             if (tint != 0 || pos == null) {
                 return LandmarkColors.NO_TINT;
             }
@@ -85,7 +87,9 @@ public final class LandmarkBlockColors {
                 }
             }
             return HumanVillageShowcase.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);
-        }, LandmarkBlocks.tintedBlocks());
+        };
+        event.register(colorsByPosition, LandmarkBlocks.tintedBlocks());
+        event.register(colorsByPosition, MechanismBlocks.all());
     }
 
     private static boolean hasAny(LandmarkColors[] colors) {

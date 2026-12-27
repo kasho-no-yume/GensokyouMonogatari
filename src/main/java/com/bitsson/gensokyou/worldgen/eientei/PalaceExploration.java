@@ -2,6 +2,7 @@ package com.bitsson.gensokyou.worldgen.eientei;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.spirit.grace.GraceService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -70,7 +71,9 @@ public final class PalaceExploration {
         if (!inBounds(event.getLevel(), pos) || event.getEntity().isSpectator()) return;
         Key key = KEYS.get(pos);
         Gate gate = SEALS.get(pos);
-        if ((key == null && gate == null) || !event.getLevel().getBlockState(pos).is(LandmarkBlocks.LAMP.get())) return;
+        if (key == null && gate == null) return;
+        var expected = key == null ? MechanismBlocks.EIENTEI_SEAL.get() : MechanismBlocks.eienteiKey(key.puzzle());
+        if (!event.getLevel().getBlockState(pos).is(expected)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -212,6 +215,6 @@ public final class PalaceExploration {
                 return;
             }
         }
-        if (ORIGIN.south(218).closerThan(pos, 17)) player.displayClientMessage(text("hint.compass"), true);
+        if (SOUTH_GATE.closerThan(pos, 17)) player.displayClientMessage(text("hint.compass"), true);
     }
 }

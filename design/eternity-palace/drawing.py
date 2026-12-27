@@ -55,14 +55,14 @@ def disc(x, y, z, r, c, block='tile', inner=0, vertical=False):
                 put(x+i, y+j if vertical else y, z if vertical else z+j, c, block)
 
 
-def moon(x, y, z, r, light=PAPER, shade=NIGHT, shift=0):
+def moon(x, y, z, r, light=PAPER, shade=NIGHT, shift=0, lit_block='lamp'):
     """Lunar inlay in a solid wall; positive shift casts a shadow from the east."""
     disc(x, y, z, r+1, GOLD, vertical=True)
     for i in span(-r, r):
         for j in span(-r, r):
             if hypot(i, j) <= r+.5:
                 lit = not shift or hypot(i-shift, j-1) > r+.3
-                put(x+i, y+j, z, light if lit else shade, 'lamp' if lit else 'tile')
+                put(x+i, y+j, z, light if lit else shade, lit_block if lit else 'tile')
 
 
 def wheel(x, y, z, r, color, n=8):
@@ -82,10 +82,10 @@ def post(x, y, z, h, c=RED):
         put(x+dx, y+h-1, z+dz, CEDAR)
 
 
-def lantern(x, y, z, c=HONEY):
+def lantern(x, y, z, c=HONEY, block='lamp'):
     for dy in (-1, 1):
         put(x, y+dy, z, BEAM, 'wood_slab', type='top' if dy < 0 else 'bottom')
-    put(x, y, z, c, 'lamp')
+    put(x, y, z, c, block)
 
 
 def roof(x, y, z, w, d, rise, color=TILE, courses=None):
@@ -155,7 +155,7 @@ def key(x, y, z, puzzle, value, color):
     for dx, dz in DIR:
         put(x+dx, y, z+dz, GOLD, 'tile')
     put(x, y+1, z, LACQUER)
-    put(x, y+2, z, color, 'lamp')
+    put(x, y+2, z, color, 'gensokyou:eientei_'+puzzle)
     put(x, y+3, z, GOLD, 'tile_slab', type='bottom')
     KEYS.append(dict(x=x, y=y+2, z=z, puzzle=puzzle, value=value))
 
@@ -175,6 +175,6 @@ def paint_gate(g):
             for j in (1, 7, 9):
                 put(x+i, y+j, z, GOLD, 'tile')
         for j, w in enumerate((0, 1, 2, 1, 0), 1):
-            box(x-w, y+j, z, x+w, y+j, z, PAPER if j == 3 else c, 'lamp')
+            box(x-w, y+j, z, x+w, y+j, z, PAPER if j == 3 else c, 'gensokyou:eientei_seal')
         for k in (-5, 5):
             box(x+k, y+2, z, x+k, y+6, z, c, 'lamp')

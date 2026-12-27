@@ -1,16 +1,21 @@
 package com.bitsson.gensokyou.worldgen.forest;
 
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
 /** The three usable faces of the survey house, in site coordinates on both sides. */
 public record InverseRainStation(BlockPos bridge, BlockPos lens, BlockPos archive) {
     public enum Control {
         BRIDGE, LENS, ARCHIVE;
 
-        public Block block() { return this == ARCHIVE ? LandmarkBlocks.BOOKSHELF.get() : Blocks.WAXED_CHISELED_COPPER; }
+        public Block block() {
+            return switch (this) {
+                case BRIDGE -> MechanismBlocks.BRIDGE.get();
+                case LENS -> MechanismBlocks.LENS.get();
+                case ARCHIVE -> MechanismBlocks.ARCHIVE.get();
+            };
+        }
         public boolean calibrated(int mask) { return this != ARCHIVE && (mask & (1 << ordinal())) != 0; }
     }
 

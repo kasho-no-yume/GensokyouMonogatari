@@ -2,6 +2,7 @@
 from collections import deque
 import json
 from pathlib import Path
+import sys
 import nbtlib
 from generate import Blueprint, tier_three
 
@@ -52,7 +53,11 @@ def footpath(cells,start,end):
 
 
 def main():
-    sites={s['id']:load(s) for s in json.loads((DATA/'forest_landmarks/layout.json').read_text())['sites']}
+    manifest=json.loads((DATA/'forest_landmarks/layout.json').read_text(encoding='utf-8'))['sites']
+    if sys.argv[1:]==['--tree-only']:
+        check_tree(load(next(s for s in manifest if s['id']=='tree')))
+        return
+    sites={s['id']:load(s) for s in manifest}
     a=sites['alice']; assert a[12,2,0]=='gensokyou:ritual_core'
     pattern=Blueprint(); tier_three(pattern,12,2,0)
     for pos,state in pattern.cells.items():
@@ -67,17 +72,28 @@ def main():
     m=sites['marisa']; assert walk(m,(-16,1,-1),[(0,1,0),(3,8,0),(11,7,0)],[-19,1,-5,13,10,5])
     assert footpath(m,(-18,1,-1),(2,7,0)), 'mushroom shed -> telescope on foot'
     assert footpath(a,(-18,1,10),(-14,6,0)), 'porch -> bedroom on foot'
-    t=sites['tree']; bounds=[-28,0,-29,42,76,31]; prize=(11,41,0)
+    check_tree(sites['tree'])
+    print('PASS: 3 shipped sites, nonoverlapping pieces, 16 pedestals and both house routes')
+
+
+def check_tree(t):
+    bounds=[-28,0,-29,42,76,31]; prize=(11,41,0)
+    assert t[12,40,0]=='gensokyou:forest_main_reward' and t[25,57,1]=='gensokyou:forest_side_reward'
+    for i,w in enumerate((2,3,1)):
+        assert t[22+i,57,1]=='gensokyou:forest_water_dial'
+        assert t[22+i,58+i,3]=='gensokyou:forest_watermark'
+        assert [z for z in range(1,5) if t[-8,2+i*2,z]=='gensokyou:forest_watermark']==list(range(1,w+1))
     for dest in [(-6,27,-1),(-12,40,0),(24,57,2),(0,79,0)]:
         assert footpath(t,(0,1,39),dest), f'no grounded dungeon route to {dest}'
     for x,y,z in [(-9,4,7),(8,7,-9),(-12,28,9),(10,33,-8),(23,57,-1),(34,59,1),(-15,80,-10),(16,80,9)]:
-        assert t.get((x,y-1,z),AIR)!=AIR and all(t.get((x,y+h,z),AIR)==AIR for h in (0,1)), ('guard',x,y,z)
+        assert t[x,y-1,z]=='gensokyou:forest_guard_seal' and all(t.get((x,y+h,z),AIR)==AIR for h in (0,1)), ('guard',x,y,z)
     assert walk(t,(0,2,30),[(-24,28,0),(0,72,0),(24,58,2),prize],bounds)
     # Start behind each nominal laser curtain: even walking out through an adjacent
     # wall or the crown would connect the two sides if the reward liner leaked.
     for x in (-5,4):
+        assert all(t[x,y,z]=='gensokyou:forest_emitter' for y in range(40,48) for z in (-5,5))
         assert not walk(t,prize,[(x-1,41,0)],bounds,gates=(x,)),f'beam {x} bypass'
-    print('PASS: 3 shipped sites, nonoverlapping pieces, 16 pedestals, both house routes, tree entrances and two sealed trial planes')
+    print('PASS: tree controls, watermarks, guard seals, entrances and two sealed trial planes')
 
 
 if __name__=='__main__': main()

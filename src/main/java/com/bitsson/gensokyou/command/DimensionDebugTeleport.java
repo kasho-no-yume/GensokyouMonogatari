@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.command;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.item.GensokyoDebugMapItem;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
+import com.bitsson.gensokyou.worldgen.eientei.Eientei;
 import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -53,8 +54,8 @@ public final class DimensionDebugTeleport {
         if (region == GensokyoLayout.Region.SCARLET_MANSION || region == GensokyoLayout.Region.BAMBOO) {
             ServerLevel level = source.getServer().getLevel(GensokyoDebugMapItem.DIMENSION);
             if (level != null) {
-                int approach = region == GensokyoLayout.Region.BAMBOO ? 238 : 136;
-                BlockPos road = findLanding(level, region.landmarkX(), region.landmarkZ() + approach, region.biomePath(), false);
+                int roadZ = region == GensokyoLayout.Region.BAMBOO ? Eientei.APPROACH.getZ() : region.landmarkZ() + 136;
+                BlockPos road = findLanding(level, region.landmarkX(), roadZ, region.biomePath(), false);
                 return teleportTo(source, source.getPlayerOrException(), level, road,
                         Component.translatable("biome.gensokyou." + region.biomePath()), 180, -10);
             }

@@ -1,6 +1,6 @@
 package com.bitsson.gensokyou.worldgen.forest;
 
-import com.bitsson.gensokyou.registry.LandmarkBlocks;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtAccounter;
@@ -96,24 +96,26 @@ record InverseRainStructure(InverseRainAnchors anchors, Map<ResourceLocation, St
             if (floor.isAir() || !floor.getFluidState().isEmpty() || !at(cells, p).isAir() || !at(cells, p.above()).isAir())
                 throw new IOException("Blocked inverse rain landing " + p);
         }
+        var station = InverseRainStation.from(anchors);
         for (var entry : anchors.interact().entrySet()) {
             var expected = switch (entry.getKey()) {
-                case "archive" -> "gensokyou:landmark_bookshelf";
-                case "flower" -> "gensokyou:landmark_lamp";
-                default -> "minecraft:waxed_chiseled_copper";
+                case "gate_0", "gate_1", "gate_2" -> MechanismBlocks.WHEEL.get();
+                case "flower" -> MechanismBlocks.FLOWER.get();
+                case "bridge_calibration", "telescope", "archive" -> station.control(BlockPos.ZERO, entry.getValue()).block();
+                default -> throw new IOException("Unknown interaction " + entry.getKey());
             };
-            if (!BuiltInRegistries.BLOCK.getKey(at(cells, entry.getValue()).getBlock()).toString().equals(expected))
+            if (!at(cells, entry.getValue()).is(expected))
                 throw new IOException("Missing interaction " + entry.getKey());
         }
         var gates = anchors.gates();
         for (int i = 0; i < 3; i++) for (int h = 0; h < 3; h++) {
-            var indicator = h == InverseRainProgress.Water.INITIAL.level(i) ? LandmarkBlocks.TILE.get() : Blocks.WAXED_WEATHERED_CUT_COPPER;
-            var mark = h == InverseRainProgress.Water.TARGET.level(i) ? LandmarkBlocks.LAMP.get() : LandmarkBlocks.BRICK.get();
+            var indicator = h == InverseRainProgress.Water.INITIAL.level(i) ? MechanismBlocks.FLOAT.get() : MechanismBlocks.TRACK.get();
+            var mark = h == InverseRainProgress.Water.TARGET.level(i) ? MechanismBlocks.MARK.get() : MechanismBlocks.TRACK.get();
             if (!at(cells, gates.slot(i, h)).is(indicator) || !at(cells, gates.mark(i, h)).is(mark))
                 throw new IOException("Incorrect inverse rain gauge " + i + " at height " + h);
         }
         InverseRainWell.verify(anchors);
-        if (!at(cells, InverseRainWell.RETURN.below()).is(LandmarkBlocks.TILE.get()))
+        if (!at(cells, InverseRainWell.RETURN.below()).is(MechanismBlocks.RETURN.get()))
             throw new IOException("Missing rainwell return tile");
         for (var p : InverseRainSteps.CELLS.keySet()) {
             if (!at(cells, p).isAir() || !terrain.protects(p.getX(), p.getY(), p.getZ()))
@@ -121,7 +123,7 @@ record InverseRainStructure(InverseRainAnchors anchors, Map<ResourceLocation, St
         }
         terrain.finish();
         return new InverseRainStructure(anchors, Map.copyOf(templates), terrain, HexFormat.of().formatHex(digest.digest()),
-                InverseRainStation.from(anchors), new InverseRainSurvey(cells, anchors));
+                station, new InverseRainSurvey(cells, anchors));
     }
 
     private static byte[] read(ResourceProvider provider, ResourceLocation key) throws IOException {

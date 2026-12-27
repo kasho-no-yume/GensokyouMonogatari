@@ -17,9 +17,9 @@ def bowl(x):
         for j in range(6):
             r = 2+j
             disc(a, Y+6+j, Z, r, GOLD if j in (0, 5) else SLATE, 'tile', r-1)
-        disc(a, Y+10, Z, 5, PAPER, 'lamp')
+        disc(a, Y+10, Z, 5, PAPER, 'gensokyou:eientei_clue')
         # Only one stone bowl casts a full moon onto the pool directly beneath it.
-        disc(a, Y, Z, 4, PAPER, 'lamp')
+        disc(a, Y, Z, 4, PAPER, 'gensokyou:eientei_clue')
         if i != 2:
             disc(a+(-2 if i else 2), Y, Z, 4, WATER)
         key(a, Y, Z+10, 'bowl', i, HONEY)
@@ -63,7 +63,7 @@ def robe(x):
                 box(x+s*i, Y+1, z, x+s*i, Y+h, z, HONEY if i%2 else GOLD, 'lamp')
         box(x-11, Y+12, z, x+11, Y+25, z, LACQUER)
         box(x-11, Y+11, z, x+11, Y+11, z, GOLD, 'tile')
-        box(x-10, Y, z, x+10, Y, z, RED, 'lamp')
+        box(x-10, Y, z, x+10, Y, z, RED, 'gensokyou:eientei_robe')
         for dz in (-3, 3):
             box(x-10, Y, z+dz, x+10, Y, z+dz, GOLD, 'tile')
     chest(x-24, Y+1, 54, 'treasure')
@@ -78,7 +78,7 @@ def dragon(x):
         wheel(a, Y, b, 7, colors[i])
         key(a, Y, b, 'dragon', i, colors[i])
         for j in range(-3, 4):
-            disc(a, Y+12+j, b, 3-abs(j)//2, colors[i], 'lamp')
+            disc(a, Y+12+j, b, 3-abs(j)//2, colors[i], 'gensokyou:eientei_clue')
     for n in range(240):
         t = n*pi/120
         a, b = x+round(12*sin(t)), Z+round(11*sin(t*2))
@@ -86,7 +86,7 @@ def dragon(x):
         box(a-1, h-1, b-1, a+1, h+1, b+1, JADE, 'tile')
         put(a, h+2, b, GOLD, 'tile')
     for j, i in enumerate((3, 0, 1, 2)):
-        disc(x, Y, 68-j*5, 1, colors[i], 'lamp')
+        disc(x, Y, 68-j*5, 1, colors[i], 'gensokyou:eientei_clue')
     for dx in (-22, 22):
         chest(x+dx, Y+1, 39, 'treasure')
 
@@ -102,7 +102,7 @@ def swallow(x):
             put(a+j, y, 51, INK, 'tile')
             put(a+j, y-1, 51, PLUM, 'tile')
         for k in range(height):
-            put(a, Y+3+3*k, 51, PAPER, 'lamp')
+            put(a, Y+3+3*k, 51, PAPER, 'gensokyou:eientei_clue')
         for k in range(3):
             disc(a, h-3+k, 58, k+1, BRASS if k else GOLD, 'wood', k)
         key(a, Y, 63, 'swallow', i, PINK)

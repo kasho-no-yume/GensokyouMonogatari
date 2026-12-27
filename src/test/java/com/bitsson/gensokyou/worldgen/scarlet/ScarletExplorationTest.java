@@ -1,14 +1,39 @@
 package com.bitsson.gensokyou.worldgen.scarlet;
 
+import com.bitsson.gensokyou.landmark.LandmarkColors;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.forest.dungeon.TreeBeamTrial.Point;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
 
 import static com.bitsson.gensokyou.worldgen.scarlet.ScarletPuzzle.*;
 import static com.bitsson.gensokyou.worldgen.scarlet.ScarletRays.Result.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScarletExplorationTest {
+    @Test void sealsAndPuzzleLightsBindOnlyTheirOwnTint() throws IOException {
+        try (var stream = getClass().getResourceAsStream("/assets/gensokyou/landmark/scarlet_mansion.bin")) {
+            assertNotNull(stream);
+            var colors = LandmarkColors.read(stream);
+            for (var k : ScarletMansion.PLAN.keys()) {
+                var pos = ScarletMansion.ORIGIN.offset(k.x(), k.y(), k.z());
+                var control = ResourceLocation.parse("gensokyou:scarlet_" + k.puzzle());
+                assertNotEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(), control));
+                assertEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(),
+                        ResourceLocation.parse("gensokyou:landmark_lamp")));
+            }
+            for (var gate : ScarletMansion.PLAN.gates()) {
+                for (var side : new int[][]{gate.front(), gate.back()}) {
+                    var pos = ScarletMansion.world(side).above(2);
+                    assertNotEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(),
+                            ResourceLocation.parse("gensokyou:scarlet_seal")));
+                }
+            }
+        }
+    }
+
     @Test void courtKeepsEveryTileFlatAndInsideTheDecoratingBiome() {
         for (long seed : new long[]{0, -1, 112358, 987654321}) {
             var layout = new GensokyoLayout(seed);

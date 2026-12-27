@@ -84,14 +84,14 @@ final class InverseRainStationProbe {
             if (ticks < 48) return false; // let the near guard get one unobstructed shot
             check(view.shared().calibrated() == 1 && mc.player.getMainHandItem().getCount() == 3, "Held calibration");
             var mark = origin.offset(controls.bridge()).above();
-            check(ClientForestColors.colorAt(mark.getX(), mark.getY(), mark.getZ(), Gensokyou.id("landmark_tile")) == 0xFFFFEE86,
+            check(ClientForestColors.colorAt(mark.getX(), mark.getY(), mark.getZ(), Gensokyou.id("inverse_rain_echo")) == 0xFFFFEE86,
                     "Calibration mark inactive");
         }
         if (step == 12 && phase.equals("station") && ticks < 34) return false;
         if (step == 14) {
             check(view.personal().recordClaimed() && view.shared().gold() && view.sweepEpoch() == -1, "Archive view " + view);
             var lamp = origin.offset(32, 28, 9);
-            check(ClientForestColors.colorAt(lamp.getX(), lamp.getY(), lamp.getZ(), Gensokyou.id("landmark_lamp")) == 0xFFFFF39A,
+            check(ClientForestColors.colorAt(lamp.getX(), lamp.getY(), lamp.getZ(), Gensokyou.id("inverse_rain_signal")) == 0xFFFFF39A,
                     "Bridge beacon inactive");
             if (phase.equals("station")) {
                 mc.player.setXRot(77);

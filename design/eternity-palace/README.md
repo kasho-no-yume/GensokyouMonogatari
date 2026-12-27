@@ -6,7 +6,9 @@
 
 ## 三次来访
 
-动线按 `sheet/story_outline.xlsx` 的「阶段总览」与「主线剧情分段表」。沿金座灯读线索，右键门心的发光菱形进出。来访者各自保留解谜进度，创造模式可直接满足神恩门槛。45 只共享宝箱按首次开启结算，四张表在 `data/gensokyou/loot_table/chests/eientei/`。
+动线按 `sheet/story_outline.xlsx` 的「阶段总览」与「主线剧情分段表」。认准金座上的月结纹章，右键门心的弦月印进出。来访者各自保留解谜进度，创造模式可直接满足神恩门槛。45 只共享宝箱按首次开启结算，四张表在 `data/gensokyou/loot_table/chests/eientei/`。
+
+执行[机关方块准则](../../docs/landmark-building-guide.md#机关方块准则)：11 道门共 17 个实体印面，每面菱形 13 格均为 `eientei_seal`。27 个操作点使用 `eientei_<puzzle>`，按罗针、药瓶、星轮、石钵、玉枝、龙珠、归燕辨认。读数用 `eientei_clue`，兔耳与火幕门槛用 `eientei_ears`、`eientei_robe`。普通檐灯负责照明。
 
 | 剧情分段 | 主路 | 探索支路 |
 | --- | --- | --- |
@@ -46,6 +48,8 @@ uv run tools/preview_landmark.py eientei
 .\tools\gradle_task.ps1 runClient '-PeienteiProbe'
 ```
 
-`drawing.py` 提供构件与交互点，`garden.py` 绘制前庭、竹阵和药栈，`palace.py` 绘制内廊，`halls.py` 绘制战厅，`trials.py` 绘制五难题。图纸导出 743,566 格幻想建筑块、80 份 48×160×48 结构 NBT 和一份 GLC2。`--check` 逐格验证室内外边界、净空和落点，按开门次序检验两格净高步行网络与全部灯位、宝箱，再比对分发资源。
+`drawing.py` 提供构件与交互点，`garden.py` 绘制前庭、竹阵和药栈，`palace.py` 绘制内廊，`halls.py` 绘制战厅，`trials.py` 绘制五难题。图纸导出 743,566 格建筑与机关方块、80 份 48×160×48 结构 NBT 和一份 GLC2。`--check` 逐格验证室内外边界、净空、门印与落点，按开门次序检验两格净高步行网络与全部操作点、宝箱，再比对分发资源。
 
 `TiledLandmarkFeature` 在地表修饰阶段按 16×16 窗口开挖试炼房、写入模板及功能宝箱。`-PeienteiProbe` 使用 `build/eientei-checks` 下的独立世界，检查自然生成的区块、四处战场与空气墙预留、四种战利品、神恩门槛、机关回溯、双向门印和客户端逐格配色。成功标记为 `EIENTEI_PROBE PASS`。
+
+2026-12-27 专属机关验收：图纸复核 191,012 个可达位置；生存探针通过五难题和双向门印、同坐标错块拒绝、不可挖掘与防活塞属性、弦月门印染色。见[纹样索引](../../docs/landmark-mechanisms.png)。

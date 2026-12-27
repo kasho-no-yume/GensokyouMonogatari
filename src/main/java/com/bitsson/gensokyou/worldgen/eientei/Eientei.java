@@ -20,6 +20,8 @@ import java.util.Objects;
 public final class Eientei {
     private static final GensokyoLayout.Region REGION = GensokyoLayout.Region.BAMBOO;
     public static final BlockPos ORIGIN = new BlockPos(REGION.landmarkX(), REGION.landmarkY(), REGION.landmarkZ());
+    public static final BlockPos SOUTH_GATE = ORIGIN.south(218);
+    public static final BlockPos APPROACH = SOUTH_GATE.south(20);
     static final Plan PLAN = readPlan();
     private static final BlockPos MIN = world(PLAN.minimum);
     private static final List<BoundingBox> TRIALS = PLAN.excavations.stream().map(c -> bounds(c).inflatedBy(1)).toList();

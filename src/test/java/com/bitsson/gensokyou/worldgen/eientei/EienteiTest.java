@@ -42,7 +42,16 @@ class EienteiTest {
             var colors = LandmarkColors.read(stream);
             for (var k : Eientei.PLAN.keys()) {
                 var pos = Eientei.ORIGIN.offset(k.x(), k.y(), k.z());
-                assertNotEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(), lamp));
+                var control = ResourceLocation.parse("gensokyou:eientei_" + k.puzzle());
+                assertNotEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(), control));
+                assertEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(), lamp));
+            }
+            for (var gate : Eientei.PLAN.gates()) {
+                for (var side : new int[][]{gate.front(), gate.back()}) {
+                    var pos = Eientei.world(side).above(2);
+                    assertNotEquals(LandmarkColors.NO_TINT, colors.colorAt(pos.getX(), pos.getY(), pos.getZ(),
+                            ResourceLocation.parse("gensokyou:eientei_seal")));
+                }
             }
         }
     }

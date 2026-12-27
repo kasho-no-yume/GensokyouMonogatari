@@ -64,6 +64,7 @@ public final class LandmarkBlocks {
 
     public static void register() {
         VillageBlocks.register();
+        MechanismBlocks.register();
     }
 
     public static Block[] tintedBlocks() {
@@ -83,7 +84,8 @@ public final class LandmarkBlocks {
                 || state.is(WOOD_SLAB.get()) || state.is(WOOD_STAIRS.get())
                 || state.is(BRICK_SLAB.get()) || state.is(BRICK_STAIRS.get())
                 || state.is(WOOD_FENCE_GATE.get()) || state.is(SHOJI.get())
-                || state.is(CURTAIN.get()) || state.is(BOOKSHELF.get()) || state.is(LANTERN.get());
+                || state.is(CURTAIN.get()) || state.is(BOOKSHELF.get()) || state.is(LANTERN.get())
+                || MechanismBlocks.contains(state);
     }
 
     static BlockBehaviour.Properties solid(SoundType sound) {

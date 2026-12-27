@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.config;
 import com.bitsson.gensokyou.balance.BalanceNumbers;
 import com.bitsson.gensokyou.config.GensokyouServerConfig;
 import com.bitsson.gensokyou.config.GensokyouClientConfig;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooPlan;
 
 import java.util.List;
 
@@ -158,10 +159,15 @@ public final class GensokyouServerConfig {
 
     /** 小妖精等自然刷新相对数据包权重的倍率（1.0 = 采用数据包值；>1 视为 1）。 */
     public static final ModConfigSpec.DoubleValue FAIRY_SPAWN_WEIGHT_MULTIPLIER;
+    public static final ModConfigSpec.IntValue BAMBOO_NODE_SIZE_CHUNKS;
 
     public static final ModConfigSpec SPEC;
 
     static {
+        BUILDER.push("bambooFolds");
+        BAMBOO_NODE_SIZE_CHUNKS = BUILDER.comment("Side length of a bamboo grove node in chunks (3 means 3x3). Only used when planning a new Gensokyo dimension.")
+                .defineInRange("nodeSizeChunks", 1, 1, BambooPlan.MAX_NODE_SIZE_CHUNKS);
+        BUILDER.pop();
         BUILDER.push("danmaku");
         DANMAKU_TELEGRAPH_ENABLED = BUILDER.comment("extend-danmaku-orchestration: master switch for emission-source telegraph sigils. When false, beats that declare a lead still fire their bullets, but no sigil is spawned. Sigils are cosmetic and fair-play warnings; they are never counted against danmakuEntityCap.").define("danmakuTelegraphEnabled", true);
         BUILDER.pop();

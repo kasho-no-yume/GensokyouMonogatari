@@ -5,6 +5,7 @@ import com.bitsson.gensokyou.client.ClientForestColors;
 import com.bitsson.gensokyou.client.ClientInverseRain;
 import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.network.InverseRainSyncPayload.View;
+import com.bitsson.gensokyou.registry.MechanismBlocks;
 import com.bitsson.gensokyou.worldgen.forest.ForestSites;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainProgress.Personal;
 import com.bitsson.gensokyou.worldgen.forest.InverseRainProgress.Phase;
@@ -21,7 +22,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -60,7 +60,7 @@ public final class InverseRainPartyProbe {
     private static void checkLamps(BlockPos origin, boolean joined) {
         for (int[] p : new int[][]{{-7, 3, 12}, {7, 3, 12}, {12, 67, -2}, {20, 67, -2}}) {
             var pos = origin.offset(p[0], p[1], p[2]);
-            int color = ClientForestColors.colorAt(pos.getX(), pos.getY(), pos.getZ(), Gensokyou.id("landmark_lamp"));
+            int color = ClientForestColors.colorAt(pos.getX(), pos.getY(), pos.getZ(), MechanismBlocks.SIGNAL.getId());
             boolean blue = p[0] == -7 || p[0] == 12;
             int expected = blue ? joined ? 0xFF57FFF2 : 0xFF316065 : joined ? 0xFFFFBC58 : 0xFF785638;
             require(color == expected, "Bad signal at " + pos + ": " + Integer.toHexString(color));
@@ -219,7 +219,7 @@ public final class InverseRainPartyProbe {
                     InverseRainGateProbe.verify(level, origin, anchors.gates(), Water.TARGET);
                     // Simulate a stale chunk save on either side of z=0. Re-entry must repair only the gauge slots.
                     for (int i : new int[]{0, 2}) level.setBlock(origin.offset(anchors.gates().indicator(i, Water.TARGET)),
-                            Blocks.WAXED_WEATHERED_CUT_COPPER.defaultBlockState(), 18);
+                            MechanismBlocks.TRACK.get().defaultBlockState(), 18);
                     travel(host, "gensokyo magic_forest marisa");
                 }
                 case 6 -> {

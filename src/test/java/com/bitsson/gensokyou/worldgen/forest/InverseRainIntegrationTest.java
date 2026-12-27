@@ -100,8 +100,8 @@ class InverseRainIntegrationTest {
         assertTrue(new VillageColorIndex(entries, id -> v1).sections().isEmpty());
         assertTrue(new VillageColorIndex(entries, id -> null).sections().isEmpty());
         var pos = ORIGIN.offset(16, 64, 0);
-        assertNotEquals(LandmarkColors.NO_TINT, index.colorAt(pos.getX(), pos.getY(), pos.getZ(), ResourceLocation.parse("gensokyou:landmark_lamp")));
-        assertEquals(LandmarkColors.NO_TINT, index.colorAt(pos.getX(), pos.getY(), pos.getZ(), ResourceLocation.parse("gensokyou:landmark_brick")));
+        assertNotEquals(LandmarkColors.NO_TINT, index.colorAt(pos.getX(), pos.getY(), pos.getZ(), ResourceLocation.parse("gensokyou:inverse_rain_flower")));
+        assertEquals(LandmarkColors.NO_TINT, index.colorAt(pos.getX(), pos.getY(), pos.getZ(), ResourceLocation.parse("gensokyou:landmark_lamp")));
     }
 
     @Test void allPublicKeysResolveOnceAndBoxUpperFacesAreExclusive() throws Exception {
@@ -131,9 +131,9 @@ class InverseRainIntegrationTest {
             var indicator = ORIGIN.offset(gates.indicator(i, InverseRainProgress.Water.INITIAL));
             var mark = ORIGIN.offset(anchors.gauges().get(i).target());
             assertEquals(0xFFE6AA50, index.colorAt(indicator.getX(), indicator.getY(), indicator.getZ(),
-                    ResourceLocation.parse("gensokyou:landmark_tile")));
+                    ResourceLocation.parse("gensokyou:inverse_rain_float")));
             assertEquals(0xFF57FFF2, index.colorAt(mark.getX(), mark.getY(), mark.getZ(),
-                    ResourceLocation.parse("gensokyou:landmark_lamp")));
+                    ResourceLocation.parse("gensokyou:inverse_rain_mark")));
             assertEquals(mark.south(2), ORIGIN.offset(gates.indicator(i, InverseRainProgress.Water.TARGET)));
         }
         assertEquals(-1, gates.index(ORIGIN, ORIGIN.offset(anchors.interact().get("telescope"))));
