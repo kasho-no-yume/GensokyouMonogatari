@@ -1,0 +1,130 @@
+{
+  "3": {
+    "static_quads": 2016,
+    "dynamic_quads": 794,
+    "total_quads": 2810,
+    "mesh_elements": 122,
+    "cube_elements": 37,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -40.0,
+      0.0,
+      -23.0
+    ],
+    "bbox_max_units": [
+      40.0,
+      63.82,
+      23.0
+    ],
+    "static_size_blocks": [
+      5.0,
+      3.99,
+      2.88
+    ],
+    "anim_max_blocks": [
+      5.0,
+      3.99,
+      2.88
+    ],
+    "clearance_blocks": [
+      5,
+      4,
+      3
+    ],
+    "slots": [],
+    "slotOrder": [],
+    "portal_origin": [
+      0.0,
+      23.5,
+      0.0
+    ],
+    "corridor_xy": [
+      -16,
+      4.75,
+      16,
+      42.0
+    ],
+    "idle_tracks": 9,
+    "moving_bounds_units": [
+      [
+        -39.73,
+        11.719,
+        -10.653
+      ],
+      [
+        39.73,
+        58.664,
+        10.653
+      ]
+    ],
+    "centered_grid_blocks": [
+      5,
+      4,
+      3
+    ]
+  },
+  "4": {
+    "static_quads": 3732,
+    "dynamic_quads": 904,
+    "total_quads": 4636,
+    "mesh_elements": 168,
+    "cube_elements": 136,
+    "pedestal_count": 0,
+    "bbox_min_units": [
+      -56.0,
+      0.0,
+      -29.0
+    ],
+    "bbox_max_units": [
+      56.0,
+      79.5,
+      29.0
+    ],
+    "static_size_blocks": [
+      7.0,
+      4.97,
+      3.62
+    ],
+    "anim_max_blocks": [
+      7.0,
+      4.97,
+      3.62
+    ],
+    "clearance_blocks": [
+      7,
+      5,
+      4
+    ],
+    "slots": [],
+    "slotOrder": [],
+    "portal_origin": [
+      0.0,
+      25.5,
+      0.0
+    ],
+    "corridor_xy": [
+      -18,
+      4.75,
+      18,
+      46.0
+    ],
+    "idle_tracks": 12,
+    "moving_bounds_units": [
+      [
+        -55.602,
+        11.719,
+        -19.025
+      ],
+      [
+        55.602,
+        55.548,
+        19.025
+      ]
+    ],
+    "centered_grid_blocks": [
+      7,
+      5,
+      5
+    ]
+  }
+}
