@@ -2,7 +2,9 @@ package com.bitsson.gensokyou.bamboo;
 
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.bamboo.FoldPackets.*;
+import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.network.ModNetworking;
+import com.bitsson.gensokyou.worldgen.GensokyoBiomeSource;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.GensokyoLayoutDensity;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooGrove;
@@ -70,7 +72,16 @@ public final class FoldWatch {
         release(WATCHES.remove(p));
         var level = p.serverLevel();
         var plan = FoldSpace.plan(level);
-        if (plan == null) return;
+        if (plan == null) {
+            // Legacy groves still need the real land/river boundary for the local exit routes.
+            var source = level.getChunkSource();
+            if (HakureiShrineLandmark.isGensokyo(level) && source.getGenerator().getBiomeSource() instanceof GensokyoBiomeSource
+                    && BambooGrove.plan(level) == null) {
+                var layout = GensokyoLayoutDensity.layoutOf(source.randomState().sampler().continentalness());
+                ModNetworking.sendToPlayer(p, new Layout(1, false, layout.layoutSeed(), List.of()));
+            }
+            return;
+        }
         var watch = new FoldWatch(level, plan);
         WATCHES.put(p, watch);
         long seed = watch.layout == null ? 0 : watch.layout.layoutSeed();

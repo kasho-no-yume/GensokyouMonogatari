@@ -4,8 +4,11 @@ import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.testkit.bamboo.BambooFoldWalk.Shot;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.GensokyoLayoutDensity;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooExitRoute;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooGrove;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooPlan;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooSites.Cell;
+import com.bitsson.gensokyou.worldgen.eientei.Eientei;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +35,7 @@ final class BambooGroveRun {
     private static BambooPlan.Path knownPath;
     private static BambooPlan.Path oblique;
     private static BlockPos roof;
+    private static BambooExitRoute rabbitRoute;
     private static final StringBuilder failures = new StringBuilder();
     static final int RUN_TICKS = 320;
     static final double RUN_SPEED = .25;
@@ -195,6 +199,44 @@ final class BambooGroveRun {
     static void verify(ServerLevel level) {
         if (LabServer.tracked(level) != 0) throw new AssertionError("Leaked watches after logout");
         if (!failures.isEmpty()) throw new AssertionError("Bamboo run diverged from the saved graph:\n" + failures);
+    }
+
+    /** Solo natural-terrain walk, with no artificial clearings or markers. */
+    static void rabbit(Shot shot, ServerLevel level, ServerPlayer player) {
+        var plan = BambooGrove.plan(level);
+        if (shot == Shot.RABBIT_WALK) return;
+        if (shot == Shot.RABBIT_GATE) {
+            var layout = GensokyoLayoutDensity.layoutOf(level.getChunkSource().randomState().sampler().continentalness());
+            rabbitRoute = new BambooExitRoute(layout, plan);
+            var gate = Eientei.SOUTH_GATE.south(6);
+            put(level, player, gate.getX() + .5, gate.getY() + 1, gate.getZ() + .5, 0, 12);
+            return;
+        }
+        if (shot == Shot.RABBIT_LEFT) {
+            put(level, player, 3072, 100, 2300, 0, 12);
+            return;
+        }
+        for (int i = 0; i < 64; i++) {
+            var cell = shot == Shot.RABBIT_FOLD ? new Cell(134 + i % 8, 163 + i / 8)
+                    : Cell.at((int) WOODS.x(), (int) WOODS.z()).offset(-i % 8, i / 8);
+            int x = cell.x() * 16 + 8, z = cell.z() * 16 + 8;
+            var step = rabbitRoute.step(x, z);
+            if (step == null) continue;
+            if (shot == Shot.RABBIT_FOLD && plan.neighbor(cell, step.axis(), step.sign()).equals(cell.offset(step.dx(), step.dz()))) continue;
+            for (int j = -3; j <= 3; j++) {
+                var p = new BlockPos(x + j * step.dz(), 80, z + j * step.dx());
+                boolean open = true;
+                for (int d = -3; d <= 3; d++) {
+                    var ahead = p.offset(d * step.dx(), 1, d * step.dz());
+                    if (!level.getBlockState(ahead).getCollisionShape(level, ahead).isEmpty()) open = false;
+                }
+                if (!open) continue;
+                float yaw = (float) Math.toDegrees(Math.atan2(-step.dx(), step.dz()));
+                put(level, player, p.getX() + .5, p.getY(), p.getZ() + .5, shot == Shot.RABBIT_BACK ? yaw + 180 : yaw, 12);
+                return;
+            }
+        }
+        throw new AssertionError("Missing rabbit observation site: " + shot);
     }
 
     static void stage(Shot shot, ServerLevel level, ServerPlayer a, ServerPlayer b) {

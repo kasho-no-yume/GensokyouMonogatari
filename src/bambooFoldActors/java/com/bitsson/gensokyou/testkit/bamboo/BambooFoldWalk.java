@@ -26,6 +26,7 @@ import java.util.EnumSet;
 public final class BambooFoldWalk {
     static final boolean FLIGHT = Boolean.getBoolean("gensokyou.bambooFoldFlight");
     static final boolean GROVE = Boolean.getBoolean("gensokyou.bambooFoldGrove");
+    static final boolean RABBITS = Boolean.getBoolean("gensokyou.bambooFoldRabbits");
 
     enum Shot {
         ORIGINAL(90), LINKED, STRAFE, PLACE, REMOVE, VISIBLE, PUSH, BREAK, HIDDEN, TRY_HIDDEN, PASS_HIDDEN,
@@ -40,14 +41,16 @@ public final class BambooFoldWalk {
         TUNNEL(180), BELOW, DIAGONAL(200), DOUBLE, SPLIT, TURN, CORNER_START(80), CORNER,
         SOUTH(360), SOUTH_THROUGH, SOUTH_BACK, KNOWN_START(240), KNOWN(80), KNOWN_BACK(80),
         JUNCTION(240), JUNCTION_SIDE, ROOF(540), ROOF_SCALE(100),
-        OUTSIDE(420), RELEASE(300), DISCONNECT(180);
+        OUTSIDE(420), RELEASE(300), DISCONNECT(180),
+        RABBIT_GATE(220), RABBIT_WALK(100), RABBIT_WOODS(220), RABBIT_BACK(220), RABBIT_FOLD(480), RABBIT_LEFT(100);
 
         final int ticks;
         Shot() { this(36); }
         Shot(int ticks) { this.ticks = ticks; }
     }
 
-    static final Shot[] SHOTS = (GROVE ? EnumSet.range(Shot.WOODS, Shot.DISCONNECT) : FLIGHT ? EnumSet.range(Shot.FAST_START, Shot.LEAVE)
+    static final Shot[] SHOTS = (RABBITS ? EnumSet.range(Shot.RABBIT_GATE, Shot.RABBIT_LEFT)
+            : GROVE ? EnumSet.range(Shot.WOODS, Shot.DISCONNECT) : FLIGHT ? EnumSet.range(Shot.FAST_START, Shot.LEAVE)
             : EnumSet.range(Shot.ORIGINAL, Shot.CB_BACK)).toArray(Shot[]::new);
     private static final BlockPos B = new BlockPos(16, 81, 5);
     private static final BlockPos D = new BlockPos(1040, 81, 517);
@@ -107,7 +110,7 @@ public final class BambooFoldWalk {
         }
         if (GROVE && index >= 0 && (a == null || b == null)) throw new AssertionError("Lost actor during " + SHOTS[index]);
         if (a == null || (pair && b == null)) return;
-        var level = GROVE ? BambooGroveRun.level(server) : server.overworld();
+        var level = GROVE || RABBITS ? BambooGroveRun.level(server) : server.overworld();
         if (GROVE && index >= 0) BambooGroveRun.observe(SHOTS[index], waiting, level, a, b,
                 System.nanoTime() - tickStart, loads, generated);
         if (FLIGHT && index >= 0) {
@@ -128,7 +131,8 @@ public final class BambooFoldWalk {
             Shot current = SHOTS[index];
             if (!captured("a", current) || (pair && !captured("b", current))) return;
             String row = current + " A=" + a.position() + (pair ? " B=" + b.position() : "")
-                    + (GROVE ? BambooGroveRun.summary(current, level, switch (current) {
+                    + (RABBITS ? " biome=" + level.getBiome(a.blockPosition()).unwrapKey().orElseThrow().location()
+                    : GROVE ? BambooGroveRun.summary(current, level, switch (current) {
                         case PEER_START, PEER_THROUGH, PEER_BACK -> b;
                         default -> a;
                     }) : FLIGHT ? " flying=" + a.getAbilities().flying
@@ -146,7 +150,8 @@ public final class BambooFoldWalk {
             Files.writeString(REPORT, "DONE\n", StandardOpenOption.APPEND);
             return;
         }
-        if (GROVE) BambooGroveRun.stage(SHOTS[index], level, a, b);
+        if (RABBITS) BambooGroveRun.rabbit(SHOTS[index], level, a);
+        else if (GROVE) BambooGroveRun.stage(SHOTS[index], level, a, b);
         else stage(SHOTS[index], level, a, b);
         Files.writeString(STEP, SHOTS[index].name());
     }

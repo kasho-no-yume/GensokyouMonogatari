@@ -6,6 +6,7 @@ import com.bitsson.gensokyou.landmark.HakureiShrineLandmark;
 import com.bitsson.gensokyou.network.ModNetworking;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooCompassRoute;
+import com.bitsson.gensokyou.worldgen.bamboo.BambooExitRoute;
 import com.bitsson.gensokyou.worldgen.bamboo.BambooPlan;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -33,6 +34,7 @@ public final class FoldClient {
     private static final Map<Integer, Integer> CONFIRMED = new HashMap<>(), SENT = new HashMap<>(), SINCE = new HashMap<>();
     private static ClientLevel world;
     private static CompletableFuture<BambooCompassRoute> compass;
+    private static CompletableFuture<BambooExitRoute> exits;
     private static SectionRenderDispatcher dispatcher;
     private static int round, age;
 
@@ -41,16 +43,25 @@ public final class FoldClient {
     static void layout(Level level, Layout packet) {
         clear();
         world = (ClientLevel) level;
-        Minecraft.getInstance().getMainRenderTarget().enableStencil();
-        if (packet.swaps().isEmpty()) return;
         var plan = new BambooPlan(packet.size(), List.of(), packet.swaps(), packet.staggered());
-        FoldSpace.attach(level, plan);
+        boolean folded = !packet.swaps().isEmpty();
+        FoldSpace.attach(level, folded ? plan : null);
+        if (folded) {
+            Minecraft.getInstance().getMainRenderTarget().enableStencil();
+        }
         if (HakureiShrineLandmark.isGensokyo(level)) {
             var geography = new GensokyoLayout(packet.geography());
-            geography.enableBambooFolds();
-            GroveMist.set(geography);
-            compass = CompletableFuture.supplyAsync(() -> BambooCompassRoute.build(geography, plan), Util.backgroundExecutor());
+            if (folded) {
+                geography.enableBambooFolds();
+                GroveMist.set(geography);
+                compass = CompletableFuture.supplyAsync(() -> BambooCompassRoute.build(geography, plan), Util.backgroundExecutor());
+            }
+            exits = CompletableFuture.supplyAsync(() -> new BambooExitRoute(geography, plan), Util.backgroundExecutor());
         }
+    }
+
+    static BambooExitRoute exits(Level level) {
+        return world == level && exits != null ? exits.getNow(null) : null;
     }
 
     public static BambooCompassRoute compass(Level level) {
@@ -87,7 +98,9 @@ public final class FoldClient {
 
     private static void clear() {
         GroveMist.close();
+        GroveRabbits.clear();
         compass = null;
+        exits = null;
         world = null;
         dispatcher = null;
         round = age = 0;
@@ -110,6 +123,7 @@ public final class FoldClient {
     @SubscribeEvent public static void update(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (world == null || mc.level != world || mc.player == null || mc.isPaused()) return;
+        GroveRabbits.tick(world, mc.player.blockPosition());
         // Expire permission, not geometry. A slow server tick must not destroy the last
         // visible mesh. The next View (including an empty one on departure) owns eviction.
         if (++age > FoldWatch.TTL) CONFIRMED.clear();
@@ -121,6 +135,7 @@ public final class FoldClient {
         }
         if (dispatcher == null) return;
         var plan = FoldSpace.plan(world);
+        if (plan == null) return;
         Set<ChunkPos> required = new HashSet<>();
         for (int id : WINDOWS.keySet()) {
             required.addAll(FoldSpace.columns(plan.faces().get(id)));

@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -59,7 +60,8 @@ public final class FoldRenderer {
     @SubscribeEvent public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) prepare(event);
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            if (!EXITS.isEmpty()) draw(event);
+            boolean rabbits = GroveRabbits.prepare(event, layers);
+            if (!EXITS.isEmpty() || rabbits) draw(event);
             GroveMist.draw(event);
         }
     }
@@ -67,6 +69,7 @@ public final class FoldRenderer {
     private static void prepare(RenderLevelStageEvent event) {
         EXITS.clear();
         SOURCE.clear();
+        layers = List.of();
         var mc = Minecraft.getInstance();
         var plan = FoldSpace.plan(mc.level);
         if (plan == null || window == null) return;
@@ -100,10 +103,15 @@ public final class FoldRenderer {
         stack.pushMatrix().mul(event.getModelViewMatrix());
         RenderSystem.applyModelViewMatrix();
         try {
+            if (EXITS.isEmpty()) {
+                GroveRabbits.render(event, eye, null);
+                return;
+            }
             // The source copy also covers the tick where vanilla's view grid has just moved.
             var plan = FoldSpace.plan(mc.level);
             terrain(event, eye, SOURCE);
             players(event, eye, null);
+            GroveRabbits.render(event, eye, null);
             GL11.glEnable(GL11.GL_STENCIL_TEST);
             RenderSystem.stencilMask(255);
             window.safeGetUniform("View").set(view);
@@ -160,6 +168,7 @@ public final class FoldRenderer {
             var origin = eye.add(pane.dx(), 0, pane.dz());
             terrain(event, origin.add(f.dx(), 0, f.dz()), pane.columns());
             players(event, origin, f);
+            GroveRabbits.render(event, origin, f);
         }
     }
 
@@ -208,28 +217,27 @@ public final class FoldRenderer {
         for (var entity : mc.level.players()) {
             if (!(entity instanceof RemotePlayer peer)) continue;
             Vec3 pos = FoldSpace.sample(peer, peer.getPosition(partial));
-            Vec3 local = pos;
-            if (window == null) {
-                if (pos.distanceToSqr(eye) > 128 * 128 || FoldSpace.first(mc.level, eye, pos) >= 0) {
-                    local = null;
-                    for (var f : EXITS.values()) {
-                        var projected = pos.add(-f.dx(), 0, -f.dz());
-                        if (f.near(projected.x, projected.z, 1) && facing(f, projected)) { local = projected; break; }
-                    }
-                    if (local == null) continue;
-                }
-            } else {
-                local = pos.add(-window.dx(), 0, -window.dz());
-                if (!facing(window, local) || local.distanceToSqr(eye) > 128 * 128) {
-                    if (!window.near(pos.x, pos.z, 1) || facing(window, pos)) continue;
-                    local = pos;
-                }
-            }
+            Vec3 local = project(mc.level, pos, eye, window);
+            if (local == null) continue;
             var v = local.subtract(eye);
             renderer.render(peer, v.x, v.y, v.z, Mth.lerp(partial, peer.yRotO, peer.getYRot()), partial,
                     new PoseStack(), buffers, renderer.getPackedLightCoords(peer, partial));
             buffers.endBatch();
         }
+    }
+
+    static Vec3 project(Level level, Vec3 pos, Vec3 eye, Face window) {
+        if (window == null) {
+            if (pos.distanceToSqr(eye) <= 128 * 128 && FoldSpace.first(level, eye, pos) < 0) return pos;
+            for (var f : EXITS.values()) {
+                var projected = pos.add(-f.dx(), 0, -f.dz());
+                if (f.near(projected.x, projected.z, 1) && facing(f, projected)) return projected;
+            }
+            return null;
+        }
+        var local = pos.add(-window.dx(), 0, -window.dz());
+        if (facing(window, local) && local.distanceToSqr(eye) <= 128 * 128) return local;
+        return window.near(pos.x, pos.z, 1) && !facing(window, pos) ? pos : null;
     }
 
     private static boolean facing(Face f, Vec3 pos) {

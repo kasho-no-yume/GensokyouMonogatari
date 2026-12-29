@@ -91,6 +91,10 @@ public final class BambooFoldClient {
             captured = false;
         }
         age++;
+        if (BambooFoldWalk.RABBITS) {
+            mc.player.setDeltaMovement(0, 0, shot == Shot.RABBIT_WALK && age <= 80 ? .215 : 0);
+            return;
+        }
         if (GROVE) {
             if (BETA) {
                 double speed = switch (shot) {
@@ -234,6 +238,11 @@ public final class BambooFoldClient {
             lastFrame = now;
         }
         if (age < shot.ticks) {
+            if (BambooFoldWalk.RABBITS && age >= 20 && age % 10 == 0 && age != lastCapturedTick) {
+                saveFrame(mc, shot + "-" + age);
+                lastCapturedTick = age;
+                return;
+            }
             if ((shot == Shot.AD_THROUGH || shot == Shot.CB_THROUGH || shot == Shot.FAST
                     || shot == Shot.THROUGH || shot == Shot.FLY || shot == Shot.SOUTH_THROUGH
                     || shot == Shot.FAST_BACK || shot == Shot.HIGH) && age <= 12

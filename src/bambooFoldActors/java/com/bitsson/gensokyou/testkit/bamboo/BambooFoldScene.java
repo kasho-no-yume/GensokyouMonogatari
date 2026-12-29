@@ -33,6 +33,10 @@ public final class BambooFoldScene {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
             level.setDayTime(6000);
+            if (BambooFoldWalk.RABBITS) {
+                BambooFoldWalk.begin();
+                return;
+            }
             if (BambooFoldWalk.GROVE) {
                 BambooGroveRun.prepare(server);
                 BambooFoldWalk.begin();

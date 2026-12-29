@@ -22,6 +22,7 @@ if (comparison) {
 neoForge.mods[project.mod_id].sourceSet(actors)
 def flight = providers.gradleProperty(suite).get() == 'flight'
 def grove = providers.gradleProperty(suite).get() == 'grove'
+def rabbits = !comparison && providers.gradleProperty(suite).get() == 'rabbits'
 def replay = providers.gradleProperty('bambooFoldReplay').orNull
 if (replay != null && (!grove || !(replay ==~ /fold-[a-f0-9-]{36}/))) {
     throw new GradleException('bambooFoldReplay requires grove mode and a fold-<UUID> test directory')
@@ -29,7 +30,8 @@ if (replay != null && (!grove || !(replay ==~ /fold-[a-f0-9-]{36}/))) {
 ['fixture', 'solo', 'server', 'alpha', 'beta'].each { role ->
     def flightRun = flight && role in ['server', 'alpha', 'beta']
     def groveRun = grove && role in ['server', 'alpha', 'beta']
-    def dir = new File(lab, groveRun ? "grove/$role" : flightRun ? "flight/$role" : role)
+    def rabbitRun = rabbits && role == 'solo'
+    def dir = new File(lab, rabbitRun ? "rabbits/$role" : groveRun ? "grove/$role" : flightRun ? "flight/$role" : role)
     def dedicated = role in ['fixture', 'server']
     neoForge.runs.create("bambooFold${role.capitalize()}") {
         sourceSet = actors
@@ -48,7 +50,8 @@ if (replay != null && (!grove || !(replay ==~ /fold-[a-f0-9-]{36}/))) {
         systemProperty 'gensokyou.bambooFoldLab', role
         systemProperty 'gensokyou.bambooFoldFlight', flightRun.toString()
         systemProperty 'gensokyou.bambooFoldGrove', groveRun.toString()
-        jvmArguments.addAll '-Xms128M', groveRun ? '-Xmx3G' : '-Xmx1500M',
+        systemProperty 'gensokyou.bambooFoldRabbits', rabbitRun.toString()
+        jvmArguments.addAll '-Xms128M', (groveRun || rabbitRun) ? '-Xmx3G' : '-Xmx1500M',
                 groveRun && dedicated ? '-XX:ActiveProcessorCount=8' : '-XX:ActiveProcessorCount=4'
     }
     tasks.named("runBambooFold${role.capitalize()}").configure {
