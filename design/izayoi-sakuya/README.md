@@ -10,7 +10,7 @@ Blockbench Bedrock 源稿：[`../../bbmodel/sakuya_izayoi.bbmodel`](../../bbmode
 - 深蓝女仆裙、白泡袖、胸前围裙、围裙后腰大蝴蝶结、裙边细褶和黑色带扣短靴。
 - 腰侧怀表带链，肩侧有三把可独立移动的飞刀。
 - `root/body/torso/head` 为主体层级；`braid_l`、`braid_r`、`maid_cap`、`apron`、`apron_bow`、`knife_fan/knife_1..3` 可单独编辑。
-- 待机与行走片段分别为 `idle`、`walk`；`knife_ready` 是可编辑的攻击展示姿态。
+- 三个循环片段均为 `loop`，首尾关键帧闭合：`idle`（3 秒）站立呼吸与发梢、围裙轻摆；`walk`（1 秒）双腿交替迈步并带动裙摆、辫发与腰间飞刀摇曳；`float`（2.8 秒）离地悬浮，身体微仰、双臂展开，长发、围裙、怀表与飞刀随气流飘动。
 
 ## 文件
 
