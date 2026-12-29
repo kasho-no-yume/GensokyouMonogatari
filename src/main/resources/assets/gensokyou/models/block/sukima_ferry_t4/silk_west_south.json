@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"neoforge:obj","model":"gensokyou:models/block/sukima_ferry_t4/silk_west_south.obj","automatic_culling":false,"textures":{"particle":"gensokyou:block/sukima_ferry_atlas","atlas":"gensokyou:block/sukima_ferry_atlas"}}

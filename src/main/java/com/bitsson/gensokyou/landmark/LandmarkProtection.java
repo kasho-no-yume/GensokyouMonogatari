@@ -19,7 +19,8 @@ public final class LandmarkProtection {
     private LandmarkProtection() {}
 
     public static boolean isProtected(ServerLevel level, BlockPos pos) {
-        return ForestSites.isProtected(level, pos) || ScarletMansion.protects(level, pos) || Eientei.protects(level, pos);
+        return com.bitsson.gensokyou.ritual.ferry.SukimaDimension.protectedArea(level, pos)
+                || ForestSites.isProtected(level, pos) || ScarletMansion.protects(level, pos) || Eientei.protects(level, pos);
     }
 
     @SubscribeEvent public static void breaking(BlockEvent.BreakEvent event) {

@@ -4,6 +4,7 @@ import com.bitsson.gensokyou.client.ritual.ClientRitualData;
 import com.bitsson.gensokyou.danmaku.render.DanmakuClientClock;
 import com.bitsson.gensokyou.jei.GensokyouJeiPlugin;
 import com.bitsson.gensokyou.network.DialogSyncPayload;
+import com.bitsson.gensokyou.network.FerryPayloads;
 import com.bitsson.gensokyou.network.RitualInfoPayload;
 import com.bitsson.gensokyou.network.SkillSyncPayload;
 import com.bitsson.gensokyou.network.SpellBuffSyncPayload;
@@ -122,6 +123,14 @@ public final class ClientPayloadHandler {
 
     public static void handleRitualInfo(RitualInfoPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> ClientRitualState.update(payload));
+    }
+
+    public static void openFerry(FerryPayloads.Open payload, IPayloadContext context) {
+        context.enqueueWork(() -> com.bitsson.gensokyou.client.screen.FerryScreen.open(payload));
+    }
+
+    public static void updateFerry(FerryPayloads.Balance payload, IPayloadContext context) {
+        context.enqueueWork(() -> com.bitsson.gensokyou.client.screen.FerryScreen.update(payload));
     }
 
     public static void handleDollFlight(com.bitsson.gensokyou.network.DollFlightPayload payload, IPayloadContext context) {

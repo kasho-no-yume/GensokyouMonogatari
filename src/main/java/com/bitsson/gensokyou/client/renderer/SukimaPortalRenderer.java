@@ -3,6 +3,7 @@ package com.bitsson.gensokyou.client.renderer;
 import com.bitsson.gensokyou.balance.BalanceNumbers;
 
 import com.bitsson.gensokyou.block.entity.SukimaBlockEntity;
+import com.bitsson.gensokyou.block.entity.RitualCoreBlockEntity;
 import com.bitsson.gensokyou.client.GensokyouTextures;
 import com.bitsson.gensokyou.client.ShatterScreenFx;
 import com.bitsson.gensokyou.client.VisualPreferences;
@@ -216,8 +217,8 @@ public class SukimaPortalRenderer implements BlockEntityRenderer<SukimaBlockEnti
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(TILT_DEGREES));
 
-        this.renderVoidInterior(poseStack, bufferSource, scale, extent);
-        this.renderEyelids(poseStack, bufferSource, scale, extent, light);
+        renderVoidInterior(poseStack, bufferSource, scale, extent);
+        renderEyelids(poseStack, bufferSource, scale, extent, light);
         poseStack.popPose();
 
         // 常驻粒子用绝对世界坐标，与姿态无关，放在这里最清楚。
@@ -309,7 +310,34 @@ public class SukimaPortalRenderer implements BlockEntityRenderer<SukimaBlockEnti
      * {@code s→0} 时 {@code halfW→0}，形状退化为一条贯穿全高的<b>竖直细缝</b>（旧的实现是
      * 缩放纵向、横向恒满宽，闭眼态读作一条 1 格宽的水平细缝——与这只竖立杏仁的长轴矛盾）。
      */
-    private void renderVoidInterior(PoseStack poseStack, MultiBufferSource bufferSource,
+    private static final java.util.Map<RitualCoreBlockEntity, Long> LAST_FERRY_SPARK = new java.util.WeakHashMap<>();
+
+    /** A ferry has a physical frame: keep its lens in that plane when viewed from either side. */
+    static void renderFerry(RitualCoreBlockEntity core, PoseStack pose, MultiBufferSource buffers, double y, boolean eastWest,
+                            boolean open, long transition, double now, int light) {
+        float t = transition == 0 ? 1 : Mth.clamp((float) ((now - transition) / BalanceNumbers.SUKIMA_PORTAL_OPEN_TICKS), 0, 1);
+        float extent = lensExtent(open ? t : 1 - t);
+        if (extent <= 0) return;
+        pose.pushPose();
+        pose.translate(.5, y, .5);
+        if (eastWest) pose.mulPose(Axis.YP.rotationDegrees(90));
+        renderVoidInterior(pose, buffers, 1, extent);
+        renderEyelids(pose, buffers, 1, extent, light);
+        pose.mulPose(Axis.YP.rotationDegrees(180));
+        renderEyelids(pose, buffers, 1, extent, light);
+        pose.popPose();
+        var level = core.getLevel();
+        long interval = (long) now / 3;
+        if (level != null && VisualPreferences.enabled() && LAST_FERRY_SPARK.getOrDefault(core, -1L) != interval) {
+            LAST_FERRY_SPARK.put(core, interval);
+            var pos = core.getBlockPos();
+            double dx = (level.random.nextDouble() - .5) * extent;
+            level.addParticle(ParticleTypes.PORTAL, pos.getX() + .5, pos.getY() + y, pos.getZ() + .5,
+                    eastWest ? .1 : dx, level.random.nextDouble() * 1.8 - .9, eastWest ? dx : .1);
+        }
+    }
+
+    private static void renderVoidInterior(PoseStack poseStack, MultiBufferSource bufferSource,
                                     float scale, float extent) {
         float s = Math.min(1.0F, Math.max(0.0F, extent));
         float halfW = voidHalfW(s, scale);
@@ -333,9 +361,9 @@ public class SukimaPortalRenderer implements BlockEntityRenderer<SukimaBlockEnti
             float lo1 = -lo * sqrtHalf(t1);
 
             // 正面（+Z 外向 CCW）
-            this.lensQuad(consumer, pose, x0, lo0, x1, lo1, x1, up1, x0, up0);
+            lensQuad(consumer, pose, x0, lo0, x1, lo1, x1, up1, x0, up0);
             // 背面（-Z 外向，反绕序）
-            this.lensQuad(consumer, pose, x0, lo0, x0, up0, x1, up1, x1, lo1);
+            lensQuad(consumer, pose, x0, lo0, x0, up0, x1, up1, x1, lo1);
         }
     }
 
@@ -343,7 +371,7 @@ public class SukimaPortalRenderer implements BlockEntityRenderer<SukimaBlockEnti
         return (float) Math.sqrt(Math.max(0.0F, SQRT_LIMIT - t * t));
     }
 
-    private void lensQuad(VertexConsumer consumer, PoseStack.Pose pose,
+    private static void lensQuad(VertexConsumer consumer, PoseStack.Pose pose,
                           float x0, float y0, float x1, float y1,
                           float x2, float y2, float x3, float y3) {
         consumer.addVertex(pose.pose(), x0, y0, 0.0F);
@@ -372,7 +400,7 @@ public class SukimaPortalRenderer implements BlockEntityRenderer<SukimaBlockEnti
      * <p>UV 区间与被压扁的 quad 宽度成正比，故压扁是<b>等比</b>的（不产生形变错觉），
      * 且不需任何新贴图——切分由 UV 子区间完成。
      */
-    private void renderEyelids(PoseStack poseStack, MultiBufferSource bufferSource,
+    private static void renderEyelids(PoseStack poseStack, MultiBufferSource bufferSource,
                                float scale, float s, int light) {
         if (s <= 1.0E-4F) {
             return; // 完全闭合

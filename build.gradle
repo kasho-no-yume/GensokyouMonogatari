@@ -177,6 +177,12 @@ neoForge {
                     programArguments.addAll '--quickPlaySingleplayer', saved.name
                 }
             }
+            if (providers.gradleProperty('sukimaFerryPreview').isPresent()) {
+                gameDirectory = project.file('build/agent-temp/sukima-ferry/client')
+                systemProperty 'gensokyou.sukimaFerryPreview', 'true'
+                jvmArguments.addAll '-Xms256M', '-Xmx3G', '-XX:ActiveProcessorCount=4'
+                programArguments.addAll '--width', '1280', '--height', '900'
+            }
             if (providers.gradleProperty('sairEnergyModelPreview').isPresent()) {
                 gameDirectory = project.file('build/sair-energy-model-preview')
                 systemProperty 'gensokyou.sairEnergyModelPreview', 'true'

@@ -30,6 +30,7 @@ final class BuiltinModelRituals {
                 definition("hyakki_yagyo", "hyakki_yagyo_circle", 1, false, 4, 8, 8),
                 definition("wujinzang_vault", "wujinzang_circle", 0, true, 4, 8, 16, 32, 64, 128),
                 dollOrchestration(),
+                definition("sukima_ferry", "sukima_ferry", 3, true, 0, 0),
                 definition("sair_energy", "sair_energy_circle", 0, false, 0));
     }
 

@@ -5,6 +5,7 @@ import com.bitsson.gensokyou.balance.BalanceNumbers;
 import com.bitsson.gensokyou.Gensokyou;
 import com.bitsson.gensokyou.block.entity.SukimaBlockEntity;
 import com.bitsson.gensokyou.registry.ModBlockEntities;
+import com.bitsson.gensokyou.ritual.ferry.SukimaDimension;
 import com.bitsson.gensokyou.worldgen.GensokyoLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -69,6 +70,10 @@ public class SukimaBlock extends Block implements EntityBlock {
         if (!(level instanceof ServerLevel serverLevel)
                 || !(entity instanceof ServerPlayer player)
                 || entity.isOnPortalCooldown()) {
+            return;
+        }
+        if (level.dimension().equals(SukimaDimension.KEY) && pos.equals(SukimaDimension.EXIT)) {
+            SukimaDimension.returnHome(player);
             return;
         }
         ServerLevel target = playerInGensokyo(player)

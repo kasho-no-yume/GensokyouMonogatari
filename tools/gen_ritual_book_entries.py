@@ -118,6 +118,7 @@ ENTRIES = [
     # 故 no_recipes=True。阶级参数页现算缓存/受灵上限/单次耗灵与产出口径。
     ("chinkon_hanshou_circle", "gensokyou:boss_residual_codex", True),
     ("doll_orchestration_circle", "gensokyou:doll", True),
+    ("sukima_ferry", "gensokyou:sukima_fragment", True),
 ]
 
 ITEM_RECIPE_ENTRIES = [
@@ -323,6 +324,26 @@ def intro_text_keys(path):
 
 def build_entry(path, icon, no_recipes, sortnum):
     """Existing ritual pages are authored content pending the separate book revision."""
+    if path == "sukima_ferry":
+        keys = intro_text_keys(path)
+        if not keys:
+            MISSING_TEXT.append(path)
+            return
+        pages = [{"type": "patchouli:text", "text": key} for key in keys]
+        gates = {3: "gensokyou:guide/gensokyo_unlock", 4: "gensokyou:guide/tier_4"}
+        for layout in (path, path + "_t4"):
+            with open(os.path.join(REPO, "src/main/resources/data/gensokyou/model_rituals", layout + ".json"),
+                      encoding="utf-8") as handle:
+                model = json.load(handle)
+            assert model["pattern"] == "gensokyou:" + path
+            pages.append({"type": "gensokyou:ritual_tier_page", "ritual": model["pattern"], "tier": model["level"],
+                          "advancement": gates[model["level"]], "show_recipes": not no_recipes})
+        entry = {"name": f"jei.gensokyou.ritual.{path}", "category": CATEGORY, "icon": icon, "sortnum": sortnum,
+                 "pages": pages, "advancement": gates[3], "secret": True}
+        with open(os.path.join(ENTRIES_DIR, f"ritual_{path}.json"), "w", encoding="utf-8") as output:
+            json.dump(entry, output, ensure_ascii=False, indent=2)
+            output.write("\n")
+        return
     print(f"{path}: preserve authored ritual pages; model-book revision is a separate change")
 
 

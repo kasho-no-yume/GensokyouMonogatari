@@ -1,0 +1,28 @@
+{
+  "name": "jei.gensokyou.ritual.sukima_ferry",
+  "category": "gensokyou:rituals",
+  "icon": "gensokyou:sukima_fragment",
+  "sortnum": 28,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "gensokyou.book.entry.ritual.sukima_ferry.text"
+    },
+    {
+      "type": "gensokyou:ritual_tier_page",
+      "ritual": "gensokyou:sukima_ferry",
+      "tier": 3,
+      "advancement": "gensokyou:guide/gensokyo_unlock",
+      "show_recipes": false
+    },
+    {
+      "type": "gensokyou:ritual_tier_page",
+      "ritual": "gensokyou:sukima_ferry",
+      "tier": 4,
+      "advancement": "gensokyou:guide/tier_4",
+      "show_recipes": false
+    }
+  ],
+  "advancement": "gensokyou:guide/gensokyo_unlock",
+  "secret": true
+}

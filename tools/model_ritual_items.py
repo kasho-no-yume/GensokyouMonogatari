@@ -30,7 +30,7 @@ MODEL_ONLY_VARIANTS = (
     "wujinzang_vault", "wujinzang_vault_t1", "wujinzang_vault_t2",
     "wujinzang_vault_t3", "wujinzang_vault_t4", "wujinzang_vault_t5",
     "doll_orchestration_t3", "doll_orchestration_t4", "doll_orchestration_t5",
-    "sair_energy",
+    "sair_energy", "sukima_ferry", "sukima_ferry_t4",
 )
 
 

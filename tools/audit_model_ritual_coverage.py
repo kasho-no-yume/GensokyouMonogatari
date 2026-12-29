@@ -35,6 +35,7 @@ DELIVERIES = {
     "seii_circle": "seii/integration-status.md",
     "shiken_circle": "shiken-circle/integration-status.md",
     "shujou_yoroku_circle": "shujou-yoroku/integration-status.md",
+    "sukima_ferry": "sukima-ferry/integration-status.md",
     "sunako_circle": "sunako-apothecary/integration-status.md",
     "tsukikage_circle": "tsukikage-circle/integration-status.md",
     "tsukumogami_no_tsuka": "tsukumogami-mound/integration-status.md",

@@ -38,7 +38,7 @@ def audit(baseline=None):
     expected = {e["layout"] for e in read(MANIFEST) if e["recipe_status"] in PRODUCTION}
     assert {p.stem for p in workbench} == expected, "Workbench recipes differ from authored acquisition manifest"
     layouts = list((RES / "data/gensokyou/model_rituals").glob("*.json"))
-    assert len(layouts) == 93, f"Unexpected model layout count: {len(layouts)}"
+    assert len(layouts) == 95, f"Unexpected model layout count: {len(layouts)}"
     books_checked = 0
     if baseline:
         before = json.loads(Path(baseline).read_text(encoding="utf-8"))

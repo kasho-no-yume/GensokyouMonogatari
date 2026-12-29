@@ -1616,6 +1616,15 @@ public class RitualCoreBlockEntity extends BlockEntity
         }
         long space = getCapacity() - getStored();
         long want = batteryToCacheFillBudget(cacheFillCarry, spiritCore.fillRatePerSecond(), space);
+        if (want > 0 && activeMatch != null && level instanceof ServerLevel server) {
+            var behavior = RitualBehaviors.get(activeMatch.patternId()).orElse(null);
+            if (behavior != null && behavior.socketSharesInputLimit()) {
+                long rate = behavior.spiritInRatePerSecond(server, worldPosition, activeMatch, this);
+                long available = com.bitsson.gensokyou.spirit.SpiritCoreItem.getStored(batteryStack);
+                want = routedInLedger.grant(server.getGameTime(), rate, BalanceNumbers.SETTLE_PERIOD_TICKS,
+                        Math.min(want, available));
+            }
+        }
         if (want <= 0L) {
             return 0L;
         }

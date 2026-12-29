@@ -3267,6 +3267,26 @@
     "core_from": "shujou_yoroku_t1"
   },
   {
+    "layout": "sukima_ferry",
+    "ritual": "gensokyou:sukima_ferry",
+    "tier": 3,
+    "origin": "design/sukima-ferry",
+    "model_status": "integrated",
+    "recipe_status": "pending-independent-design",
+    "costs": [],
+    "core_from": null
+  },
+  {
+    "layout": "sukima_ferry_t4",
+    "ritual": "gensokyou:sukima_ferry",
+    "tier": 4,
+    "origin": "design/sukima-ferry",
+    "model_status": "integrated",
+    "recipe_status": "pending-independent-design",
+    "costs": [],
+    "core_from": "sukima_ferry"
+  },
+  {
     "layout": "sunako_apothecary",
     "ritual": "gensokyou:sunako_circle",
     "tier": 1,

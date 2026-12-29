@@ -291,6 +291,15 @@ public class RitualTierComponent implements ICustomComponent {
                 add(out, "输出上限", compact(GensokyouServerConfig.TSUKIKAGE_OUT_RATE_PER_SECOND.get()) + " /秒");
                 add(out, "缓存", compact(GensokyouServerConfig.TSUKIKAGE_BASE_CAPACITY.get() * pow(4, L)));
             }
+            case "sukima_ferry" -> {
+                var fares = com.bitsson.gensokyou.ritual.ferry.FerryFares.current();
+                out.add(Component.translatable("gensokyou.book.ritual.ferry.capacity", compact((L == 4
+                        ? GensokyouServerConfig.FERRY_CAPACITY_4 : GensokyouServerConfig.FERRY_CAPACITY_3).get())));
+                out.add(Component.translatable("gui.gensokyou.ferry.input", compact((L == 4
+                        ? GensokyouServerConfig.FERRY_INPUT_4 : GensokyouServerConfig.FERRY_INPUT_3).get())));
+                out.add(Component.translatable("gensokyou.book.ritual.ferry.local", compact(fares.unit()), compact(fares.maximum())));
+                if (L == 4) out.add(Component.translatable("gensokyou.book.ritual.ferry.cross", compact(fares.cross())));
+            }
             case "doll_orchestration_circle" -> {
                 ModelRitualLayout.forPattern(id, L).ifPresent(layout -> out.add(Component.translatable(
                         "gensokyou.book.ritual.doll.stands", layout.slotOrder().size())));

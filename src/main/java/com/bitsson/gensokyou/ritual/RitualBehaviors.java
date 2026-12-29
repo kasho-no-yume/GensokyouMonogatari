@@ -19,6 +19,7 @@ import com.bitsson.gensokyou.ritual.behavior.OyamatsumiBehavior;
 import com.bitsson.gensokyou.ritual.behavior.ReiyokuBehavior;
 import com.bitsson.gensokyou.ritual.behavior.ResonanceRelayBehavior;
 import com.bitsson.gensokyou.ritual.behavior.SairEnergyBehavior;
+import com.bitsson.gensokyou.ritual.behavior.SukimaFerryBehavior;
 import com.bitsson.gensokyou.ritual.behavior.SeiiBehavior;
 import com.bitsson.gensokyou.ritual.behavior.ShujouYorokuBehavior;
 import com.bitsson.gensokyou.ritual.behavior.SunakoBehavior;
@@ -59,6 +60,7 @@ public final class RitualBehaviors {
     public static final ResourceLocation KANAYAMAHIKO = Gensokyou.id("kanayamahiko_circle");
     public static final ResourceLocation HOUJOUNO_TEIHOU = Gensokyou.id("houjouno_teihou_circle");
     public static final ResourceLocation SAIR_ENERGY = Gensokyou.id("sair_energy_circle");
+    public static final ResourceLocation SUKIMA_FERRY = Gensokyou.id("sukima_ferry");
     /**
      * 百鬼夜行：祭品化召唤仪式。召唤类仪式由 {@code startsSessionViaUiAction} 独占启停
      * （无门票，故 MUST NOT 走会预扣 {@code spCost} 的通用 {@code start()}）。
@@ -124,6 +126,7 @@ public final class RitualBehaviors {
         register(KANAYAMAHIKO, new KanayamahikoBehavior());
         register(HOUJOUNO_TEIHOU, new HoujounoTeihouBehavior());
         register(SAIR_ENERGY, new SairEnergyBehavior());
+        register(SUKIMA_FERRY, new SukimaFerryBehavior());
         register(HYAKKI_YAGYO, new HyakkiYagyoBehavior());
         register(REIYOKU, new ReiyokuBehavior());
         register(BOUSEN, new BousenBehavior());

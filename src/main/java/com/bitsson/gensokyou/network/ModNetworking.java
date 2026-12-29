@@ -63,6 +63,10 @@ public final class ModNetworking {
                 ClientPayloadHandler::handleSpellBuffSync);
         registrar.playToClient(RitualInfoPayload.TYPE, RitualInfoPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualInfo);
+        registrar.playToClient(FerryPayloads.Open.TYPE, FerryPayloads.Open.CODEC, ClientPayloadHandler::openFerry);
+        registrar.playToClient(FerryPayloads.Balance.TYPE, FerryPayloads.Balance.CODEC, ClientPayloadHandler::updateFerry);
+        registrar.playToServer(FerryPayloads.Choice.TYPE, FerryPayloads.Choice.CODEC, FerryPayloads.Choice::handle);
+        registrar.playToServer(FerryPayloads.Rename.TYPE, FerryPayloads.Rename.CODEC, FerryPayloads.Rename::handle);
         registrar.playToClient(RitualCraftFxPayload.TYPE, RitualCraftFxPayload.STREAM_CODEC,
                 ClientPayloadHandler::handleRitualCraftFx);
         registrar.playToServer(CastSkillPayload.TYPE, CastSkillPayload.STREAM_CODEC,

@@ -214,6 +214,12 @@ public class RitualCoreRenderer implements BlockEntityRenderer<RitualCoreBlockEn
         if (model != null) {
             ModelRitualRenderer.renderWorld(ModelRitualAnimations.runtime(model, blockEntity, now), blockEntity.getBlockState(),
                     poseStack, bufferSource, packedLight, packedOverlay);
+            if (state.kind() == RitualRenderState.KIND_SUKIMA_FERRY) {
+                var eye = model.bones().stream().filter(b -> b.name().equals("sukima_anchor")).findFirst().orElseThrow();
+                SukimaPortalRenderer.renderFerry(blockEntity, poseStack, bufferSource, eye.y() / 16,
+                        model.facing().getAxis() == net.minecraft.core.Direction.Axis.X,
+                        state.enabled(), state.movingMask(), now, packedLight);
+            }
             if (model.pattern().equals(RitualBehaviors.HYAKKI_YAGYO)) {
                 // The delivered altar deliberately leaves its anchor empty.
                 renderCrystal(blockEntity, level, partialTick, poseStack, bufferSource, packedLight, packedOverlay, effects);

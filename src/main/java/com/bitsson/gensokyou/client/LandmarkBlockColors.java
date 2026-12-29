@@ -48,6 +48,19 @@ public final class LandmarkBlockColors {
                 return LandmarkColors.NO_TINT;
             }
             var blockKey = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+            if (level.dimension().equals(com.bitsson.gensokyou.ritual.ferry.SukimaDimension.KEY)
+                    && state.is(LandmarkBlocks.BRICK.get())) {
+                int x = pos.getX(), z = pos.getZ();
+                if (Math.abs(x) <= 9 && Math.abs(z) <= 9) {
+                    int radius = (int) Math.round(Math.hypot(x, z));
+                    if (radius == 4 || radius == 8 || radius < 8 && (x == 0 || z == 0)) return 0xFFE4AE78;
+                }
+                return switch (HumanVillageProceduralColors.mix32(x, pos.getY(), z) & 3) {
+                    case 0 -> 0xFF82325B;
+                    case 1 -> 0xFF752850;
+                    default -> 0xFF7C2D55;
+                };
+            }
             if (level.dimension().equals(HakureiShrineLandmark.GENSOKYO_DIMENSION)) {
                 if (scarlet != null && com.bitsson.gensokyou.worldgen.GensokyoLayout.inScarletCourt(pos.getX(), pos.getZ(), 0)) {
                     return scarlet.colorAt(pos.getX(), pos.getY(), pos.getZ(), blockKey);

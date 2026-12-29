@@ -5,6 +5,10 @@ import com.bitsson.gensokyou.client.ClientRitualState;
 import com.bitsson.gensokyou.client.widget.SakuraButton;
 import com.bitsson.gensokyou.menu.RitualCoreMenu;
 import com.bitsson.gensokyou.network.InfoLine;
+import com.bitsson.gensokyou.network.FerryPayloads;
+import com.bitsson.gensokyou.ritual.behavior.SukimaFerryBehavior;
+import net.minecraft.client.gui.components.EditBox;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.bitsson.gensokyou.network.RitualInfoPayload;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -87,6 +91,7 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
     private Button stopButton;
     private final Button[] actionButtons = new Button[3];
     private Button migrationButton;
+    private EditBox ferryName;
     /** 信息区滚动状态与可交互行命中矩形（绝对屏幕坐标 x,y,w,h,actionId）。 */
     private int infoScroll;
     private int infoContentHeight;
@@ -141,6 +146,10 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
                 leftPos + TOGGLE_BUTTON_X, topPos + 127, TOGGLE_BUTTON_W, 19));
         migrationButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("gui.gensokyou.migration.tooltip")));
         migrationButton.visible = false;
+        ferryName = addRenderableWidget(new EditBox(font, leftPos + INFO_X, topPos + INFO_Y_START + 2,
+                INFO_BOX_RIGHT - INFO_X, 18, Component.translatable("gui.gensokyou.ferry.rename")));
+        ferryName.setMaxLength(SukimaFerryBehavior.MAX_NAME);
+        ferryName.visible = false;
     }
 
     private void send(int buttonId) {
@@ -151,6 +160,20 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
 
     private void sendAction(int index) {
         RitualInfoPayload info = ClientRitualState.latest();
+        if (index == 0 && info != null && info.blockPos().equals(menu.pos())
+                && info.patternId().equals("gensokyou:sukima_ferry")) {
+            if (ferryName.visible) {
+                PacketDistributor.sendToServer(new FerryPayloads.Rename(menu.containerId, ferryName.getValue()));
+                ferryName.visible = false;
+                setFocused(null);
+            } else {
+                ferryName.setValue(info.infoLines().stream().filter(line -> line.textKey().equals("gui.gensokyou.ferry.name"))
+                        .map(line -> line.textArgs()[0]).findFirst().orElse(""));
+                ferryName.visible = true;
+                setFocused(ferryName);
+            }
+            return;
+        }
         if (index == 0 && info != null && info.blockPos().equals(menu.pos())
                 && info.patternId().equals("gensokyou:doll_orchestration_circle")) {
             send(RitualCoreMenu.BUTTON_OPEN_DOLL_WORKSHOP);
@@ -239,7 +262,8 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
             RitualInfoPayload.Action action = ours && actionIndex >= 0
                     && actionIndex < info.actions().size() ? info.actions().get(actionIndex) : null;
             if (action != null) {
-                button.setMessage(Component.translatable(action.labelKey()));
+                button.setMessage(Component.translatable(ferryName.visible && i == 0
+                        ? "gui.gensokyou.ferry.save" : action.labelKey()));
                 button.visible = true;
                 // 服务端声明置灰（如造化合成飞行期）：禁用点击并走灰态渲染；服务端仍独立拒绝双保险
                 button.active = action.enabled();
@@ -287,6 +311,19 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
     }
 
     @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (ferryName.visible) {
+            if (key == 257 || key == 335) sendAction(0);
+            else if (key == 256) {
+                ferryName.visible = false;
+                setFocused(null);
+            } else ferryName.keyPressed(key, scan, modifiers);
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             for (int[] hit : interactiveRowHits) {
@@ -297,7 +334,9 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (ferryName.visible) setFocused(ferryName);
+        return handled;
     }
 
     @Override
@@ -407,7 +446,7 @@ public class RitualCoreScreen extends AbstractContainerScreen<RitualCoreMenu> {
             }
         }
         // —— 信息区：行为产出的 InfoLine 逐行渲染（电池槽行下方起笔，避免与槽标注叠行） ——
-        renderInfoLines(graphics, font, info.infoLines());
+        if (!ferryName.visible) renderInfoLines(graphics, font, info.infoLines());
         // 一次性状态消息（启停反馈等）：信息区底部
         if (!info.statusKey().isEmpty()) {
             graphics.drawString(font, Component.translatable(info.statusKey()),

@@ -292,6 +292,10 @@ public final class ModBlocks {
     public static final DeferredBlock<ModelRitualPedestalBlock> DOLL_ORCHESTRATION_PEDESTAL = modelPedestal("doll_orchestration_pedestal");
 
     /** Creative debug source: T0, no offering stands, original passive energy behavior. */
+    public static final DeferredBlock<ModelRitualCoreBlock> SUKIMA_FERRY = modelCore("sukima_ferry");
+    public static final DeferredBlock<ModelRitualPartBlock> SUKIMA_FERRY_PART = modelPart("sukima_ferry_part");
+    public static final DeferredBlock<ModelRitualPartBlock> SUKIMA_FERRY_TRAY = modelPart("sukima_ferry_tray");
+    public static final DeferredBlock<ModelRitualPedestalBlock> SUKIMA_FERRY_PEDESTAL = modelPedestal("sukima_ferry_pedestal");
     public static final DeferredBlock<ModelRitualCoreBlock> SAIR_ENERGY = modelCore("sair_energy");
     public static final DeferredBlock<ModelRitualPartBlock> SAIR_ENERGY_PART = modelPart("sair_energy_part");
     public static final DeferredBlock<ModelRitualPartBlock> SAIR_ENERGY_TRAY = modelPart("sair_energy_tray");

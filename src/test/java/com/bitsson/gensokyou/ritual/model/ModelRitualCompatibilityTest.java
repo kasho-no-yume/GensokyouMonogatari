@@ -50,6 +50,7 @@ class ModelRitualCompatibilityTest {
         for (int tier = 0; tier <= 5; tier++) expected.add("gensokyou:wujinzang_vault" + (tier == 0 ? "" : "_t" + tier));
         for (int tier = 3; tier <= 5; tier++) expected.add("gensokyou:doll_orchestration_t" + tier);
         expected.add("gensokyou:sair_energy");
+        expected.addAll(List.of("gensokyou:sukima_ferry", "gensokyou:sukima_ferry_t4"));
         assertEquals(expected, ids, "published fixtures stay frozen; reviewed additions have separate content contract tests");
     }
 

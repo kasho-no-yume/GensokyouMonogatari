@@ -38,7 +38,7 @@ class RitualWorkbenchRecipeResourceTest {
             }
             else { assertEquals("pending-independent-design", entry.get("recipe_status").getAsString()); assertTrue(entry.getAsJsonArray("costs").isEmpty()); pending++; }
         }
-        assertEquals(expected, actual); assertEquals(71, production); assertEquals(21, pending);
+        assertEquals(expected, actual); assertEquals(71, production); assertEquals(23, pending);
         assertEquals(61, lowTier); assertEquals(10, provisional);
     }
     @Test void productionRecipesPreserveCountedPredicatesGateAndCanonicalOutput() throws Exception {

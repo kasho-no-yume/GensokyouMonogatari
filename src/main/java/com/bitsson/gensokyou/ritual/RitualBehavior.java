@@ -195,6 +195,9 @@ public interface RitualBehavior {
         return true;
     }
 
+    /** Opt in when the input rating covers both the socket and every relay combined. */
+    default boolean socketSharesInputLimit() { return false; }
+
 /**
      * 本仪式是否使用核心 GUI 的额外物品槽（紧邻灵力核心槽右侧，可多格）。
      *

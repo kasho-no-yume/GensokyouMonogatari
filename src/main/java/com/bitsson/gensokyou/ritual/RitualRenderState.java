@@ -111,6 +111,8 @@ public record RitualRenderState(int kind, boolean enabled, int tier, int minY, i
     public static final int KIND_KAMI_NO_MEGUMI = 13;
     /** Barrier latch: enabled=latched, minY=opening, maxY=duration, movingMask=long start tick (-1 if absent). */
     public static final int KIND_BARRIER_BREAK = 14;
+    /** movingMask = last opening/closing tick, zero for a stationary gate. */
+    public static final int KIND_SUKIMA_FERRY = 15;
 
     /** 位掩码通道上限（当前 L5 配额合计 40 < 64）。注意 {@link #KIND_BOUSEN} 恰好用满 1~6 位，
      * 但占的是 {@code movingMask} 而非 {@code linkPos}，故不占本上限。 */

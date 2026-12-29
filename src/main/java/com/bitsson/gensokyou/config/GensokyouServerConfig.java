@@ -160,6 +160,9 @@ public final class GensokyouServerConfig {
     /** 小妖精等自然刷新相对数据包权重的倍率（1.0 = 采用数据包值；>1 视为 1）。 */
     public static final ModConfigSpec.DoubleValue FAIRY_SPAWN_WEIGHT_MULTIPLIER;
     public static final ModConfigSpec.IntValue BAMBOO_NODE_SIZE_CHUNKS;
+    public static final ModConfigSpec.LongValue FERRY_CAPACITY_3, FERRY_CAPACITY_4;
+    public static final ModConfigSpec.LongValue FERRY_INPUT_3, FERRY_INPUT_4;
+    public static final ModConfigSpec.LongValue FERRY_UNIT_COST, FERRY_LOCAL_CAP, FERRY_CROSS_COST;
 
     public static final ModConfigSpec SPEC;
 
@@ -175,6 +178,15 @@ public final class GensokyouServerConfig {
         RESONANCE_BASE_IN_QUOTA = BUILDER.comment("resonance relay: base input-link quota at tier 2, doubled per level").defineInRange("resonanceBaseInQuota", 2, 1, 1024);
         RESONANCE_BASE_OUT_QUOTA = BUILDER.comment("resonance relay: base output-link quota at tier 2, doubled per level").defineInRange("resonanceBaseOutQuota", 4, 1, 1024);
         RESONANCE_BASE_RADIUS = BUILDER.comment("resonance relay: base XZ radius at tier 2, doubled per level (Y unlimited, same dimension)").defineInRange("resonanceBaseRadius", 40, 1, 1024);
+        BUILDER.pop();
+        BUILDER.push("sukimaFerry");
+        FERRY_CAPACITY_3 = BUILDER.comment("Tier 3 spirit buffer").defineInRange("capacity3", 500000L, 1L, 1000000000L);
+        FERRY_CAPACITY_4 = BUILDER.comment("Tier 4 spirit buffer").defineInRange("capacity4", 4000000L, 1L, 1000000000L);
+        FERRY_INPUT_3 = BUILDER.comment("Tier 3 combined socket and relay input per second").defineInRange("input3", 40000L, 1L, 1000000000L);
+        FERRY_INPUT_4 = BUILDER.comment("Tier 4 combined socket and relay input per second").defineInRange("input4", 400000L, 1L, 1000000000L);
+        FERRY_UNIT_COST = BUILDER.comment("Spirit cost per rounded-up square root of distance").defineInRange("unitCost", 100L, 0L, 1000000000L);
+        FERRY_LOCAL_CAP = BUILDER.comment("Maximum fare within a dimension").defineInRange("localCap", 100000L, 0L, 1000000000L);
+        FERRY_CROSS_COST = BUILDER.comment("Tier 4 interdimensional station fare").defineInRange("crossCost", 800000L, 0L, 1000000000L);
         BUILDER.pop();
         BUILDER.push("barrier");
         BARRIER_CAPACITY = BUILDER.comment("Barrier-break rite: core cache capacity. This is the ONLY hard activation gate (cache full + offerings satisfied)").defineInRange("barrierCapacity", 5000000L, 0L, 1000000000L);

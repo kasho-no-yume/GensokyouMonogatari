@@ -1,0 +1,16 @@
+{
+  "type": "gensokyou:sukima",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "gensokyou:sukima",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        { "height": 63, "block": "minecraft:bedrock" },
+        { "height": 1, "block": "gensokyou:landmark_brick" }
+      ]
+    }
+  }
+}
