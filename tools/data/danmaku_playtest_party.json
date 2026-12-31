@@ -1,0 +1,22 @@
+{
+  "version": 1, "status": "FROZEN", "scope": "SYNTHETIC_DIAGNOSTIC",
+  "seedSemantics": "PROGRAM_DEFINITION_EMBEDDED_V1", "priorKnowledge": "FAMILIAR_SCORE",
+  "scene": {
+    "version": 1, "role": "DIAGNOSTIC", "evaluation": "restricted-v1", "endPolicy": "CONTINUE",
+    "initial": {"feet": {"x":0,"y":80,"z":14}, "yaw":180}, "boss":{"x":0,"y":80,"z":0},
+    "groundTop":64, "obstacles":[], "maxTicks":12000, "bossPath":"SWAY_160_V1"
+  },
+  "primaryInput": {}, "holdTicks":20,
+  "companions": [
+    {"initial":{"feet":{"x":16,"y":80,"z":0},"yaw":90},"script":"STRAFE_V1"},
+    {"initial":{"feet":{"x":-16,"y":80,"z":0},"yaw":-90},"script":"VERTICAL_V1"},
+    {"initial":{"feet":{"x":0,"y":80,"z":-18},"yaw":0},"script":"HOLD"},
+    {"initial":{"feet":{"x":14,"y":80,"z":-14},"yaw":45},"script":"STRAFE_V1"}
+  ],
+  "suites": [
+    {"suite":"STANDARD", "owner":"rumia", "card":1, "programHash":"e515a6accea788708e949f117b9a62351ab1f727dae3a58947aa6557476a8d8c",
+     "players":[1,2,5],"inertia":[true,false],"deadlineTick":720},
+    {"suite":"SMOKE", "owner":"yamame", "card":3, "programHash":"705bd27623239692e4235cb67877331381044d6679c5e02087d5130651f874de",
+     "players":[5],"inertia":[true],"deadlineTick":264}
+  ]
+}

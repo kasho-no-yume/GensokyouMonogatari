@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "rumia-pilot-m3-matrix-v1",
+  "status": "FROZEN",
+  "scope": "M3_SINGLE_PLAYER_PILOT",
+  "pilot": {
+    "owner": "rumia",
+    "card": 1,
+    "programHash": "e515a6accea788708e949f117b9a62351ab1f727dae3a58947aa6557476a8d8c",
+    "runtimeVersion": "playtest-runtime-1"
+  },
+  "players": 1,
+  "seedSemantics": "PROGRAM_DEFINITION_BAKED_SINGLE_REALIZATION",
+  "priorKnowledge": "FAMILIAR_SCORE",
+  "evaluationId": "geometric-evidence-v1",
+  "viewport": {"width": 640, "height": 360, "fov": 70},
+  "scene": {"boss": {"x": 0, "y": 80, "z": 0}, "groundTop": 64, "obstacles": []},
+  "holdTicks": 4,
+  "windows": {"smokeTicks": 128, "standardTicks": 720, "minimumCycles": 3, "tailSource": "PROGRAM_CONTRACT_MAX_LIFETIME_INCLUDING_WARNING_AND_DESCENDANTS"},
+  "primary": {
+    "inertia": true,
+    "reactionTicks": 4,
+    "start": {"radius": 14, "height": 0, "phase": 0},
+    "strategies": [
+      {"id": "stationary", "kind": "stationary"},
+      {"id": "straight", "kind": "straight", "heading": -90},
+      {"id": "orbit", "kind": "orbit"},
+      {"id": "vertical", "kind": "vertical"},
+      {"id": "radial", "kind": "radial"},
+      {"id": "boss_back", "kind": "boss_back"},
+      {"id": "local_2m", "kind": "local_2m"},
+      {"id": "visible_reactive", "kind": "visible_reactive"},
+      {"id": "personal_only", "kind": "personal_only"},
+      {"id": "straight_sprint", "kind": "straight", "heading": -90, "speed": 0.7, "sprint": true}
+    ]
+  },
+  "sensitivity": {"strategies": ["orbit", "visible_reactive"], "inertia": [true, false], "reactionTicks": [2, 4, 6]},
+  "holdout": {
+    "strategies": ["stationary", "orbit", "local_2m", "visible_reactive"],
+    "start": {"radius": 10, "height": 4, "phase": 90},
+    "direction": -1,
+    "inertia": true,
+    "reactionTicks": 4,
+    "releaseAfter": "PRIMARY_AND_SENSITIVITY_ATTEMPTED"
+  },
+  "captures": {"initial": true, "perCycle": true, "final": true, "firstContactObserved": true, "maximumAttachments": 8},
+  "verification": {"required": true, "scope": "FIXED_EFFECTIVE_INPUTS"},
+  "coverage": {
+    "sampling": "DETERMINISTIC_PARAMETER_SAMPLE",
+    "independentProgramRealizations": 1,
+    "excluded": ["Cartesian product of all starts, strategies and profiles", "multiplayer 1/2/5 core matrix reserved for M4", "moving BOSS reserved for M4", "grounded and obstacle movement", "first-look readability", "aesthetic and real-game difficulty acceptance"]
+  }
+}

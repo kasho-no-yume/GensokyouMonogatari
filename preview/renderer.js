@@ -4,6 +4,8 @@
 // motion, visibility or damage. No card names, no pattern names, no path maths. Every position,
 // alpha, brightness, size and beam length comes from the baked data.
 import * as THREE from './vendor/three.module.js';
+import { StaticProjectionSource, LiveProjectionSource, liveCounts } from './projection-source.js';
+export { liveCounts } from './projection-source.js';
 
 const ASSET_ROOT = '/src/main/resources/assets';
 const DEG = Math.PI / 180;
@@ -11,53 +13,6 @@ const DEG = Math.PI / 180;
 export function assetUrl(id) {
   const i = id.indexOf(':');
   return `${ASSET_ROOT}/${id.slice(0, i)}/${id.slice(i + 1)}`;
-}
-
-const scratch = new Float64Array(11);
-
-/** Linear interpolation between baked samples. Null outside the member's recorded life. */
-function sampleAt(member, tick) {
-  const s = member.s;
-  const n = s.length;
-  if (n === 0) return null;
-  if (tick < s[0][0] || tick > s[n - 1][0]) return null;
-  let lo = 0;
-  let hi = n - 1;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (s[mid][0] <= tick) lo = mid; else hi = mid;
-  }
-  const a = s[lo];
-  const b = s[hi];
-  const span = b[0] - a[0];
-  const w = span <= 0 ? 0 : (tick - a[0]) / span;
-  scratch[0] = tick;
-  for (let i = 1; i <= 6; i++) scratch[i] = a[i] + (b[i] - a[i]) * w;
-  scratch[7] = a.length > 7 ? a[7] + (b[7] - a[7]) * w : 0;
-  for (let i = 8; i <= 10; i++) scratch[i] = a.length > 7 ? a[i] + (b[i] - a[i]) * w : 0;
-  return scratch;
-}
-
-/** 逐 tick 存活数：成员的首个与末个采样就是它在画面上的存活区间。 */
-export function liveCounts(card) {
-  const n = card.ticks + 1;
-  const delta = new Int32Array(n + 1);
-  for (const member of card.members) {
-    const s = member.s;
-    if (!s.length) continue;
-    const from = Math.max(0, Math.ceil(s[0][0]));
-    const to = Math.min(card.ticks, Math.floor(s[s.length - 1][0]));
-    if (to < from) continue;
-    delta[from] += 1;
-    delta[to + 1] -= 1;
-  }
-  const values = new Int32Array(n);
-  let running = 0;
-  for (let i = 0; i < n; i++) {
-    running += delta[i];
-    values[i] = running;
-  }
-  return values;
 }
 
 /** Triangle soup with per-vertex RGBA, rebuilt every frame like the Minecraft immediate renderer. */
@@ -68,6 +23,16 @@ class Batch {
     this.material = new THREE.MeshBasicMaterial({
       map: texture, transparent: true, vertexColors: true, depthWrite: false,
       side: THREE.DoubleSide, blending, toneMapped: false,
+    });
+    this.pickMaterial = new THREE.ShaderMaterial({
+      uniforms: { map: { value: texture } }, side: THREE.DoubleSide, depthWrite: true, blending: THREE.NoBlending,
+      vertexShader: `attribute vec3 pickColor; attribute vec4 color;
+        varying vec3 vPick; varying vec2 vUv; varying float vAlpha; varying float vEnergy;
+        void main() { vPick=pickColor; vUv=uv; vAlpha=color.a; vEnergy=max(color.r,max(color.g,color.b));
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `uniform sampler2D map; varying vec3 vPick; varying vec2 vUv; varying float vAlpha; varying float vEnergy;
+        void main() { vec4 t=texture2D(map,vUv); if(t.a*vAlpha<=0.01 || max(t.r,max(t.g,t.b))*vEnergy<=1.0/255.0) discard;
+          gl_FragColor=vec4(vPick,1.0); }`,
     });
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -84,21 +49,26 @@ class Batch {
     const position = new Float32Array(maxVerts * 3);
     const uv = new Float32Array(maxVerts * 2);
     const color = new Float32Array(maxVerts * 4);
+    const pick = new Float32Array(maxVerts * 3);
     if (this.position) {
       position.set(this.position.subarray(0, this.maxVerts * 3));
       uv.set(this.uv.subarray(0, this.maxVerts * 2));
       color.set(this.color.subarray(0, this.maxVerts * 4));
+      pick.set(this.pick.subarray(0, this.maxVerts * 3));
     }
     this.maxVerts = maxVerts;
     this.position = position;
     this.uv = uv;
     this.color = color;
+    this.pick = pick;
     this.posAttr = new THREE.BufferAttribute(position, 3).setUsage(THREE.DynamicDrawUsage);
     this.uvAttr = new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage);
     this.colorAttr = new THREE.BufferAttribute(color, 4).setUsage(THREE.DynamicDrawUsage);
+    this.pickAttr = new THREE.BufferAttribute(pick, 3).setUsage(THREE.DynamicDrawUsage);
     this.geometry.setAttribute('position', this.posAttr);
     this.geometry.setAttribute('uv', this.uvAttr);
     this.geometry.setAttribute('color', this.colorAttr);
+    this.geometry.setAttribute('pickColor', this.pickAttr);
     this.geometry.setDrawRange(0, 0);
   }
 
@@ -114,6 +84,8 @@ class Batch {
     this.position[p] = x; this.position[p + 1] = y; this.position[p + 2] = z;
     this.uv[q] = u; this.uv[q + 1] = v;
     this.color[c] = r; this.color[c + 1] = g; this.color[c + 2] = b; this.color[c + 3] = a;
+    const id = this.pickId || 0;
+    this.pick[p] = (id & 255) / 255; this.pick[p + 1] = ((id >> 8) & 255) / 255; this.pick[p + 2] = ((id >> 16) & 255) / 255;
     this.n++;
   }
 
@@ -121,6 +93,7 @@ class Batch {
     this.posAttr.needsUpdate = true;
     this.uvAttr.needsUpdate = true;
     this.colorAttr.needsUpdate = true;
+    this.pickAttr.needsUpdate = true;
     this.geometry.setDrawRange(0, this.n);
   }
 }
@@ -135,6 +108,7 @@ export class PreviewRenderer {
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 500);
     this.batches = new Map();
     this.textures = new Map();
+    this.textureLoads = [];
     this.grid = null;
     this.markers = new THREE.Group();
     this.scene.add(this.markers);
@@ -146,13 +120,23 @@ export class PreviewRenderer {
     this.bad = 0;
     this.grows = 0;
     this.lastTick = 0;
+    this.pickId = 0;
+    this.primitives = [];
+    this.solids = new THREE.Group();
+    this.diagnostics = new THREE.Group();
+    this.scene.add(this.solids, this.diagnostics);
   }
 
   texture(id, repeat) {
     const key = id + (repeat ? '|r' : '');
     let texture = this.textures.get(key);
     if (texture) return texture;
-    texture = new THREE.TextureLoader().load(assetUrl(id));
+    this.textureLoads.push(new Promise((resolve, reject) => {
+      texture = new THREE.TextureLoader().load(assetUrl(id), resolve, undefined,
+        () => reject(new Error(`TEXTURE_UNAVAILABLE: ${id}`)));
+    }));
+    // Observe failures immediately, while retaining the rejection for the capture barrier.
+    this.textureLoads.at(-1).catch(() => {});
     texture.colorSpace = THREE.SRGBColorSpace;
     if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     this.textures.set(key, texture);
@@ -166,6 +150,7 @@ export class PreviewRenderer {
       batch = new Batch(this.scene, this.texture(id), additive ? THREE.AdditiveBlending : THREE.NormalBlending, triangles);
       this.batches.set(key, batch);
     }
+    batch.pickId = this.pickId;
     return batch;
   }
 
@@ -177,14 +162,18 @@ export class PreviewRenderer {
 
   setCard(card) {
     this.card = card;
+    this.source = new StaticProjectionSource(card);
+    this.clearGroup(this.solids); this.clearGroup(this.diagnostics); this.liveSceneKey=null;
+    this.markers.visible=true;
     // Size the bullet buffer from the real peak, not the average: the average under-allocates
     // exactly on the dense cards, and an under-sized buffer silently drops bullets.
-    const peak = liveCounts(card).reduce((a, b) => (b > a ? b : a), 0);
+    const peak = card.live ? card.members.length : liveCounts(card).reduce((a, b) => (b > a ? b : a), 0);
     const quads = Math.max(1024, Math.ceil(peak * 1.3));
     for (const batch of this.batches.values()) {
       this.scene.remove(batch.mesh);
       batch.geometry.dispose();
       batch.material.dispose();
+      batch.pickMaterial.dispose();
     }
     this.batches.clear();
     this.bulletCapacity = quads * 2;
@@ -225,6 +214,90 @@ export class PreviewRenderer {
       this.batch(card.renderer.laser, true, 2048);
       break;
     }
+  }
+
+  setLive(packet) {
+    const source = new LiveProjectionSource(packet);
+    if (!this.card?.live) this.setCard(source.card);
+    this.card = source.card;
+    this.source = source;
+    this.markers.visible = false;
+    if (!this.liveSceneKey || this.liveSceneKey !== JSON.stringify(packet.scene.obstacles) + packet.scene.groundTop) {
+      this.clearGroup(this.solids);
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(200000, 200000), new THREE.MeshBasicMaterial({ color: 0x101624, side: THREE.DoubleSide }));
+      ground.rotation.x = -Math.PI / 2; ground.position.y = packet.scene.groundTop - 0.01;
+      this.solids.add(ground);
+      for (const b of packet.scene.obstacles) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.maxX-b.minX, b.maxY-b.minY, b.maxZ-b.minZ), new THREE.MeshBasicMaterial({ color: 0x48516b }));
+        mesh.position.set((b.minX+b.maxX)/2, (b.minY+b.maxY)/2, (b.minZ+b.maxZ)/2);
+        this.solids.add(mesh);
+      }
+      this.liveSceneKey = JSON.stringify(packet.scene.obstacles) + packet.scene.groundTop;
+    }
+  }
+
+  clearGroup(group) {
+    for (const child of [...group.children]) { group.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
+  }
+
+  diagnosticBox(box,color) {
+    const helper=new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(box.minX,box.minY,box.minZ),new THREE.Vector3(box.maxX,box.maxY,box.maxZ)),color);
+    this.diagnostics.add(helper);
+  }
+
+  diagnosticSphere(point,radius,color) {
+    if(radius<=0)return;
+    const sphere=new THREE.Mesh(new THREE.SphereGeometry(radius,12,8),new THREE.MeshBasicMaterial({color,wireframe:true}));
+    sphere.position.set(point.x,point.y,point.z);this.diagnostics.add(sphere);
+  }
+
+  setDiagnostics(box, collision = {members:[],contacts:[]}) {
+    this.clearGroup(this.diagnostics);
+    if (!box) return;
+    if (collision.members.length>4096 || collision.contacts.length>4096) throw new Error('DIAGNOSTIC_OVERLAY_BUDGET');
+    this.diagnosticBox(box,0x6ad3ff);
+    for (const m of collision.members) {
+      if (m.radius<=0) continue;
+      const color=m.damaging ? 0xff687a : 0x8a87aa;
+      const origin=new THREE.Vector3(m.position.x,m.position.y,m.position.z);
+      const sphere=new THREE.Mesh(new THREE.SphereGeometry(m.radius,8,6),new THREE.MeshBasicMaterial({color,wireframe:true}));
+      sphere.position.copy(origin);this.diagnostics.add(sphere);
+      if (m.laser && m.beamLength>0) {
+        const dir=new THREE.Vector3(m.direction.x,m.direction.y,m.direction.z).normalize();
+        const beam=new THREE.Mesh(new THREE.CylinderGeometry(m.radius,m.radius,m.beamLength,8,1,true),new THREE.MeshBasicMaterial({color,wireframe:true}));
+        beam.position.copy(origin).addScaledVector(dir,m.beamLength/2);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+        this.diagnostics.add(beam);
+      }
+    }
+    for (const c of collision.contacts) {
+      if(c.segments.length>8)throw new Error('DIAGNOSTIC_SWEEP_BUDGET');
+      this.diagnosticBox(c.targetBox,0x6ad3ff);
+      if(c.profile==='LASER') {
+        // Production laser narrow phase clips the center ray against this radius-inflated AABB.
+        const b=c.targetBox,r=c.radius;
+        this.diagnosticBox({minX:b.minX-r,minY:b.minY-r,minZ:b.minZ-r,maxX:b.maxX+r,maxY:b.maxY+r,maxZ:b.maxZ+r},0xff687a);
+      }
+      for (const s of c.segments) {
+        const from=new THREE.Vector3(s.from.x,s.from.y,s.from.z),until=new THREE.Vector3(s.until.x,s.until.y,s.until.z);
+        const geometry=new THREE.BufferGeometry().setFromPoints([from,until]);
+        this.diagnostics.add(new THREE.Line(geometry,new THREE.LineBasicMaterial({color:0xffd36a})));
+        if(c.profile!=='LASER') {
+          this.diagnosticSphere(s.from,c.radius,0xff687a);this.diagnosticSphere(s.until,c.radius,0xff687a);
+          const length=from.distanceTo(until);
+          if(length>0 && c.radius>0) {
+            const tube=new THREE.Mesh(new THREE.CylinderGeometry(c.radius,c.radius,length,12,1,true),new THREE.MeshBasicMaterial({color:0xff687a,wireframe:true}));
+            tube.position.copy(from).add(until).multiplyScalar(.5);
+            tube.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),until.clone().sub(from).normalize());this.diagnostics.add(tube);
+          }
+        }
+      }
+      this.diagnosticSphere(c.point,.04,0xffffff);
+    }
+  }
+
+  pick(primitive) {
+    this.primitives.push(primitive);
+    this.pickId = this.primitives.length;
   }
 
   /** Camera basis in world space (billboards are drawn like the Minecraft renderer draws them). */
@@ -303,10 +376,12 @@ export class PreviewRenderer {
     this.updateBasis();
     for (const batch of this.batches.values()) batch.begin();
     this.drawn = 0;
+    this.primitives = [];
+    this.pickId = 0;
     this.lastTick = tick;
 
     for (const member of card.members) {
-      const s = sampleAt(member, tick);
+      const s = this.source.sample(member, tick);
       if (!s) continue;
       const style = card.styles[member.style];
       const tint = style._color || (style._color = new THREE.Color(style.tint));
@@ -318,7 +393,10 @@ export class PreviewRenderer {
       const g = tint.g * brightness;
       const b = tint.b * brightness;
       const x = s[1], y = s[2], z = s[3];
-      const age = Math.max(0, tick - member.born);
+      const age = this.source.age(member, tick);
+      this.pick({ token: member.token || '', kind: member.laser ? 'beam' : 'body', position: [x,y,z],
+        alpha, brightness, visualHalf: style.radius * style.scale * s[6],
+        ...(member.laser ? { direction: [s[8],s[9],s[10]], beamLength: s[7] } : {}) });
 
       if (member.laser) {
         this.renderLaser(card, member, style, x, y, z, s, age, alpha, r, g, b);
@@ -338,6 +416,7 @@ export class PreviewRenderer {
     }
 
     this.renderWarnings(card, tick);
+    this.pickId = 0;
     this.renderBillboards(card, tick);
     this.renderGuides(card, tick);
 
@@ -405,11 +484,14 @@ export class PreviewRenderer {
       if (tick < warning.from || tick >= warning.until) continue;
       const src = warning.src;
       const dir = warning.dir;
+      const styleRadius = card.styles[warning.style].radius;
+      this.pick({ token: '', kind: warning.laser ? 'beam-warning' : 'warning', position: [...src],
+        alpha: (warning.laser ? 100 : 170) / 255, brightness: 1, visualHalf: warning.laser ? styleRadius * 0.22 : 0.08,
+        ...(warning.laser ? { direction: [...dir], beamLength: warning.beam } : {}) });
       if (warning.laser) {
         const h = Math.hypot(dir[0], dir[2]);
         const rx = h < 1e-6 ? 1 : dir[2] / h;
         const rz = h < 1e-6 ? 0 : -dir[0] / h;
-        const styleRadius = card.styles[warning.style].radius;
         this.ribbon(this.batch(card.renderer.laser, true, 4096), src[0], src[1], src[2], dir, rx, rz,
           warning.beam, styleRadius * 0.22, 1, 0, 0, 100 / 255);
         const circle = this.batch(card.renderer.circle, true, 2048);
@@ -438,6 +520,63 @@ export class PreviewRenderer {
       for (const point of guide.p) {
         this.quad(batch, point[0], point[1], point[2], 0.035, 80 / 255, 160 / 255, 255 / 255, 100 / 255, 0, 1, 'guide');
       }
+    }
+  }
+
+  /** Captures the explicit boundary without rAF. GPU ID/depth pass conservatively selects nearest fragments. */
+  async captureFrame(hud, assist = false) {
+    await Promise.all(this.textureLoads);
+    if (this.renderer.getContext().isContextLost()) throw new Error('WEBGL_CONTEXT_LOST');
+    const width = this.renderer.domElement.width, height = this.renderer.domElement.height;
+    if (!width || !height || width > 3840 || height > 2160) throw new Error('VIEWPORT_BUDGET');
+    const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true });
+    target.texture.colorSpace = THREE.SRGBColorSpace;
+    const pickTarget = assist ? new THREE.WebGLRenderTarget(width,height,{depthBuffer:true}) : null;
+    const pixels = new Uint8Array(width * height * 4);
+    const oldTarget = this.renderer.getRenderTarget();
+    const oldColor = this.renderer.getClearColor(new THREE.Color()), oldAlpha = this.renderer.getClearAlpha();
+    const visible = new Map();
+    const hidden = [this.grid, this.markers, this.diagnostics].filter(Boolean).map(o => [o,o.visible]);
+    const solidMaterials = [];
+    try {
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+      const output = document.createElement('canvas'); output.width = width; output.height = height;
+      const ctx = output.getContext('2d');
+      const flipped = new Uint8ClampedArray(pixels.length);
+      for (let y = 0; y < height; y++) flipped.set(pixels.subarray(y*width*4,(y+1)*width*4), (height-y-1)*width*4);
+      ctx.putImageData(new ImageData(flipped,width,height),0,0);
+      ctx.fillStyle = 'rgba(8,12,22,.88)'; ctx.fillRect(12,12,Math.min(width-24,780),hud.length*23+16);
+      ctx.font = '15px monospace'; ctx.fillStyle = '#e8ecff';
+      hud.forEach((line,i) => ctx.fillText(line,22,37+i*23));
+      if (assist) {
+        hidden.forEach(([o]) => { o.visible = false; });
+        for (const batch of this.batches.values()) batch.mesh.material = batch.pickMaterial;
+        this.solids.traverse(o => { if (o.isMesh) { solidMaterials.push([o,o.material]); o.material = new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide}); } });
+        this.renderer.setClearColor(0,1);
+        this.renderer.setRenderTarget(pickTarget);
+        this.renderer.clear(); this.renderer.render(this.scene,this.camera);
+        this.renderer.readRenderTargetPixels(pickTarget,0,0,width,height,pixels);
+        // HUD pixels hide underlying geometry in both the captured image and the assist surface.
+        for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+          if (x>=12 && x<Math.min(width-12,792) && height-y-1>=12 && height-y-1<hud.length*23+28) continue;
+          const i=(y*width+x)*4, id=pixels[i]+(pixels[i+1]<<8)+(pixels[i+2]<<16);
+          if (!id || id>this.primitives.length) continue;
+          const b=visible.get(id) || {pixels:0,minX:x,maxX:x,minY:height-y-1,maxY:height-y-1};
+          b.pixels++; b.minX=Math.min(b.minX,x); b.maxX=Math.max(b.maxX,x);
+          b.minY=Math.min(b.minY,height-y-1); b.maxY=Math.max(b.maxY,height-y-1); visible.set(id,b);
+        }
+      }
+      return { png: output.toDataURL('image/png'), width, height,
+        primitives: [...visible].map(([id,screen]) => ({...this.primitives[id-1],screen})),
+        visibility: 'GPU_NEAREST_FRAGMENT_PROXY_V1',
+        limitations: ['conservative-transparent-overlap','alpha-threshold-0.01','color-threshold-1/255','no-boss-model-occlusion','sampled-frames-only'] };
+    } finally {
+      for (const batch of this.batches.values()) batch.mesh.material = batch.material;
+      for (const [o,material] of solidMaterials) { o.material.dispose(); o.material=material; }
+      hidden.forEach(([o,v]) => { o.visible=v; });
+      this.renderer.setClearColor(oldColor,oldAlpha); this.renderer.setRenderTarget(oldTarget); target.dispose(); pickTarget?.dispose();
     }
   }
 }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>冻结试玩矩阵</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body{margin:24px;background:#10131b;color:#e4e8f5;font:15px/1.6 system-ui,sans-serif}main{max-width:1060px;margin:auto}
+    a{color:#9fc9ff}button{margin:0 12px 12px 0;padding:9px 18px;background:#293550;color:inherit;border:1px solid #526588;border-radius:5px}
+    canvas{display:block;width:640px;max-width:100%;height:auto;border:1px solid #526588}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+    #progress{font-variant-numeric:tabular-nums}small{color:#bac4dc}
+  </style>
+</head>
+<body><main>
+  <p><a href="../index.html?mode=playtest&card=rumia:1">交互试玩</a> · <a href="../index.html?card=rumia:1">静态基准</a></p>
+  <h1>冻结试玩矩阵</h1>
+  <p>M3 单人参数抽样 · 第一人称 640×360 · FAMILIAR_SCORE</p>
+  <button id="next" disabled>运行下一样本</button><button id="export" disabled>导出批次索引</button>
+  <div id="progress" role="status">加载冻结条件与本地服务…</div>
+  <canvas id="matrix-view" width="640" height="360"></canvas>
+  <pre id="summary"></pre>
+  <small>运行记录保留每个权威边界、实际输入、候选与采图；长窗、smoke、局部失效、越界与工具有效性分别统计。</small>
+</main><script type="module" src="./matrix-runner.js"></script></body>
+</html>

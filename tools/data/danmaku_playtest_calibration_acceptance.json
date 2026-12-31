@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "accepted": true,
+  "passed": true,
+  "runtimeVersion": "playtest-runtime-1",
+  "scope": "Minecraft 1.21.1 / NeoForge 21.1.248 / survival tier-1 flight / open air / default speed / no effects or equipment",
+  "trace": "72d37460-e20a-4270-8d10-27944cd4761f",
+  "planHash": "56dd6aada5fab2eca0d0d13ecc66ee4b3e9b9829950aeb5b0602176bdc9a1a70",
+  "modelSourceHash": "d447e28321e7e57896b0a39cb78f5ffe81611c08ec4a51e0d57a7ba4baa92a65",
+  "profileParameterHashes": {
+    "false": "72da1eed022ab9c91c93cbaf03582871b7094df4b43eff24946977601c0ddd6c",
+    "true": "19f701fa899d97b2e2ba7a81f57ecdb2cc89ea849e03093b595c32cb80ebc9c8"
+  },
+  "clientTraceHash": "82a0b42245c03e5f5b29e5a38d122413a9ed5bd982bb128531301ca5d635da67",
+  "serverTraceHash": "86a33a493942fa8e1e033e59759ec4cbc284b2441a3e3d91d016b8d1cb62ada4",
+  "caseCount": 14,
+  "clientSamples": 1680,
+  "serverSamples": 1681,
+  "serverUnmatched": 0,
+  "maxPositionError": 0.0009872317309676873,
+  "maxVelocityError": 0.00003876935397079392,
+  "maxAabbError": 0.0008425640130003131,
+  "note": "The calibrated label additionally requires matching local raw traces, model source and plan. Missing or stale evidence resolves to EXPERIMENTAL. No spellcard difficulty verdict is included."
+}

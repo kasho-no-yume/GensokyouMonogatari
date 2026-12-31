@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "PLAN_FROZEN",
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.248",
+  "scope": "survival tier-1 creative-style flight; open air; default flight speed; no equipment/effects/collisions",
+  "cases": ["forward_release", "reverse", "diagonal", "vertical", "combined", "turning", "sprint_transition"],
+  "inertia": [true, false],
+  "ticksPerCase": 120,
+  "positionMaxError": 0.02,
+  "velocityMaxError": 0.005,
+  "aabbFaceMaxError": 0.02,
+  "serverAlignmentWindowTicks": 2,
+  "maxMissingClientTicks": 0,
+  "notes": [
+    "Freeze before evaluating card difficulty. Source-derived unit tests do not constitute in-game calibration.",
+    "Each case starts from captured client PRE state. Replay raw inputs through the model without per-tick position correction.",
+    "Record client PRE/POST and server POST AABB separately; report server sample alignment, not a zero-latency assertion.",
+    "Capture runs in a fresh isolated survival world. Teleport/reset only between cases; measure actual keyboard movement during each case."
+  ]
+}

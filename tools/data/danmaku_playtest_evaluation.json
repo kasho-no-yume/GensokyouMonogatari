@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "geometric-evidence-v1",
+  "status": "FROZEN_BEFORE_STANDARD_MATRIX",
+  "nearMissBand": 0.35,
+  "episodeMaximumContactGapTicks": 1,
+  "localRadius": 2,
+  "arenaRadius": 32,
+  "measurement": "STANDING_BODY_CENTER_RELATIVE_TO_AUTHORITY_BOSS",
+  "outputOpportunity": {
+    "minimumDistance": 6,
+    "maximumDistance": 24,
+    "facingHalfAngleDegrees": 45,
+    "requiresInArena": true,
+    "scope": "DISTANCE_AND_GAZE_PROXY"
+  },
+  "safetyReview": {
+    "reason": "clearance",
+    "minimumCancelledBatches": 1,
+    "fractionAtLeast": 0.05,
+    "denominator": "COMMIT_AND_REJECT_BATCH_EVENTS",
+    "affectedMetrics": ["escape", "forcing", "route-safety"]
+  },
+  "invalidRejections": ["budget", "evaluation-budget", "near-density", "unloaded"],
+  "acceptedOtherRejections": ["stopped"],
+  "unknownRejections": "REVIEW",
+  "readability": {
+    "clock": "ACTUAL_CAPTURED_OBSERVATION_TICKS",
+    "firstObserved": "FIRST_RECORDED_SAMPLE_CONTAINING_THE_PRIMITIVE",
+    "uncertainty": "PREVIOUS_CAPTURE_TICK_TO_FIRST_OBSERVED_TICK",
+    "unidentifiedWarnings": "SAMPLED_WARNING_COUNT_WITHOUT_PER_MEMBER_ASSOCIATION",
+    "missing": ["boss-model-occlusion", "lighting", "audio-cues", "card-specific-screen-effects"]
+  }
+}

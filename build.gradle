@@ -113,6 +113,11 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('danmakuFlightCalibration').isPresent()) {
+                gameDirectory = project.file('build/agent-temp/danmaku-playtest/calibration-client')
+                systemProperty 'gensokyou.danmakuFlightCalibration', 'true'
+                jvmArguments.addAll '-Xms512M', '-Xmx3G', '-XX:ActiveProcessorCount=4'
+            }
             if (providers.gradleProperty('scarletProbe').isPresent()) {
                 gameDirectory = project.file('build/scarlet-mansion-checks')
                 systemProperty 'gensokyou.scarletProbe', 'true'
@@ -732,6 +737,8 @@ sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
     systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'gensokyou.playtestMinecraft', minecraft_version
+    systemProperty 'gensokyou.playtestNeoForge', neo_version
 }
 
 // 打包守卫：断言最终 jar 内不含任何测试/开发产物（openspec: isolate-ritual-test-harness）。
@@ -748,6 +755,8 @@ tasks.register('verifyNoTestContent') {
                                   'com/bitsson/gensokyou/testkit/', 'data/gensokyou/structure/test/',
                                     'data/gensokyou_wujinzang/', 'data/gensokyou_migration/', 'data/gensokyou_doll_terminal/',
                                     'data/gensokyou_models/', 'data/gensokyou_model_only/', 'data/gensokyou_model_safety/', 'data/gensokyou_bousen/', 'data/gensokyou_mirror/', 'data/gensokyou_ritual_issues/']
+        forbiddenPrefixes += ['com/bitsson/gensokyou/danmaku/program/playtest/',
+                              'com/bitsson/gensokyou/danmaku/program/preview/', 'preview/']
         def forbiddenExact = [
                 'gensokyou.bamboo.mixins.json',
                 'data/gensokyou/structure/haiden.nbt',
@@ -1152,6 +1161,67 @@ tasks.register('checkDanmakuPreview', JavaExec) {
     args '--check'
     if (previewOnly.present) args '--only', previewOnly.get()
     if (previewStride.present) args '--stride', previewStride.get()
+}
+
+// Interactive authority runs exclusively on the test classpath, like the static exporter.
+def playtestPort = providers.gradleProperty('playtest.port')
+def playtestOrigin = providers.gradleProperty('playtest.origin')
+tasks.register('runDanmakuPlaytest', JavaExec) {
+    group = 'gensokyou'
+    description = 'Run the loopback-only danmaku authority, observation bridge and replay service.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.bitsson.gensokyou.danmaku.program.playtest.PlaytestServer'
+    workingDir = projectDir
+    systemProperty 'gensokyou.playtestMinecraft', minecraft_version
+    systemProperty 'gensokyou.playtestNeoForge', neo_version
+    if (playtestPort.present) args '--port', playtestPort.get()
+    if (playtestOrigin.present) args '--origin', playtestOrigin.get()
+}
+
+tasks.register('runDanmakuPartyMatrix', JavaExec) {
+    group = 'verification'
+    description = 'Freeze and run the synthetic player matrix and load smoke on the test classpath.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.bitsson.gensokyou.danmaku.program.playtest.PlaytestPartyMatrix'
+    workingDir = projectDir
+    maxHeapSize = '1536m'
+    systemProperty 'gensokyou.playtestMinecraft', minecraft_version
+    systemProperty 'gensokyou.playtestNeoForge', neo_version
+}
+
+tasks.register('checkDanmakuPlaytest', Test) {
+    group = 'verification'
+    description = 'Check deterministic playtest authority, motion, collision and local API contracts.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    filter { includeTestsMatching 'com.bitsson.gensokyou.danmaku.program.playtest.*' }
+}
+
+if (providers.gradleProperty('danmakuFlightCalibration').isPresent()) {
+    def flightCapture = layout.projectDirectory.file('build/agent-temp/danmaku-playtest/calibration-client/latest.json').asFile
+    tasks.named('runClient').configure {
+        def launchedAt = new long[1]
+        doFirst { launchedAt[0] = System.currentTimeMillis() }
+        doLast {
+            if (!flightCapture.isFile() || flightCapture.lastModified() < launchedAt[0]
+                    || new groovy.json.JsonSlurper().parse(flightCapture).complete != true) {
+                throw new GradleException('Flight capture did not complete; inspect the isolated capture report and client log.')
+            }
+        }
+    }
+}
+
+tasks.register('checkDanmakuFlightCalibration', JavaExec) {
+    group = 'verification'
+    description = 'Compare the isolated survival flight capture against the frozen motion calibration plan.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.bitsson.gensokyou.danmaku.program.playtest.PlaytestCalibrationCheck'
+    workingDir = projectDir
+    systemProperty 'gensokyou.playtestMinecraft', minecraft_version
+    systemProperty 'gensokyou.playtestNeoForge', neo_version
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.

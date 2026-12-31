@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b0d16; color: var(--ink);
                font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
-  #view { position: fixed; inset: 0; display: block; }
+  #view { position: fixed; inset: 0; display: block; width:100%; height:100%; }
   .panel { position: fixed; background: var(--panel); border: 1px solid rgba(120,140,200,.22);
            border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px); }
   #top { top: 12px; left: 12px; min-width: 320px; }
@@ -46,15 +46,56 @@
                         border-radius: 5px; padding: 4px 7px; cursor: pointer; }
   #error { display: none; top: 50%; left: 50%; transform: translate(-50%,-50%); max-width: 560px; }
   #error code { color: #9fe6ff; }
+  [hidden] { display:none !important; }
+  #mode-links { display:flex; gap:16px; margin-bottom:5px; }
+  a { color:#9fe6ff; }
+  body[data-mode="static"] .live-only { display:none; }
+  body:not([data-mode="replay"]) .replay-only { display:none; }
+  body[data-mode="replay"] .live-only, body[data-mode="replay"] #brief,
+  body[data-mode="replay"] #note, body[data-mode="replay"] #card-select { display:none; }
+  body[data-mode="playtest"] #brief, body[data-mode="playtest"] #cams,
+  body[data-mode="playtest"] #bottom, body[data-mode="playtest"] #note { display:none; }
+  #live-controls { left:12px; top:160px; width:350px; max-height:calc(100vh - 240px); overflow:auto; }
+  #live-controls label { display:block; margin:6px 0; }
+  #live-controls select { width:100%; background:#131828; color:var(--ink); padding:6px; border:1px solid #586285; border-radius:6px; }
+  #live-controls button { padding:8px 12px; margin:3px 4px 3px 0; background:#232b42; color:var(--ink); border:1px solid #586285; border-radius:6px; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default !important; }
+  #live-status { left:12px; right:12px; bottom:12px; font-variant-numeric:tabular-nums; }
+  #player-state { white-space:pre-wrap; color:#9fe6ff; }
+  #contact-list { display:flex; flex-wrap:wrap; }
+  #contact-review { top:12px; right:12px; width:min(56vw,850px); }
+  #contact-review img { width:100%; display:block; }
+  #contact-review button { float:right; }
+  #replay-controls { left:12px; top:100px; width:360px; max-height:calc(100vh - 180px); overflow:auto; }
+  #replay-controls input, #replay-controls select { width:100%; margin:6px 0; padding:6px; background:#131828; color:var(--ink); border:1px solid #586285; border-radius:6px; }
+  #replay-controls input[type="checkbox"] { width:auto; }
+  #replay-controls button { padding:7px 10px; margin:3px; background:#232b42; color:var(--ink); border:1px solid #586285; border-radius:6px; cursor:pointer; }
+  #replay-state { white-space:pre-wrap; color:#9fe6ff; }
+  #replay-images { display:flex; flex-wrap:wrap; }
+  #replay-image { width:100%; }
+  #replay-contacts { max-height:240px; overflow:auto; display:flex; flex-direction:column; gap:4px; margin:8px 0; }
+  #replay-contacts button { text-align:left; margin:0; }
+  #replay-contacts button[aria-pressed="true"] { border-color:var(--accent); }
+  #replay-investigation { top:150px; right:12px; width:min(470px,42vw); max-height:calc(100vh - 225px); overflow:auto; }
+  #replay-investigation h3 { margin:0 0 8px; color:#ffb3d6; }
+  #replay-investigation pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11.5px; margin:6px 0 12px; }
+  #replay-investigation button { background:#232b42; color:var(--ink); border:1px solid #586285; border-radius:5px; padding:6px 10px; margin:3px; cursor:pointer; }
+  #replay-inputs { width:100%; border-collapse:collapse; font-size:11.5px; }
+  #replay-inputs td,#replay-inputs th { padding:5px; text-align:left; border-bottom:1px solid #343d59; overflow-wrap:anywhere; }
+  #replay-inputs tr[data-current="true"] { background:#303148; }
+  #replay-inputs button { white-space:nowrap; }
+  #replay-window,#replay-contact-state,#replay-sample-note { white-space:pre-wrap; color:#9fe6ff; }
+  #replay-investigation summary { cursor:pointer; }
 </style>
 </head>
 <body>
-<canvas id="view"></canvas>
+<canvas id="view" tabindex="0" aria-label="第一人称试玩画面"></canvas>
 
 <div id="top" class="panel">
+  <nav id="mode-links"><a id="static-link" href="?card=rumia:1">静态基准</a><a id="interactive-link" href="?mode=playtest&card=rumia:1">交互试玩</a></nav>
   <div id="title">符卡预览</div>
   <div id="meta">加载中…</div>
-  <select id="card-select"></select>
+  <select id="card-select" aria-label="符卡"></select>
 </div>
 
 <details id="brief" class="panel" open><summary><b>谱面说明（点击折叠）</b></summary>
@@ -87,10 +128,59 @@
 </div>
 
 <div id="note" class="panel">
-  <b>这是投影预览，不是躲避训练器。</b>没有碰撞与命中判定；BOSS 与目标都是静止的，
-  所以 aimed 弹会全部收束到木桩一点，看起来比实机更密——<b>不要拿它判断难度</b>。
-  位置、明暗、粗细全部来自真实 runtime 导出的客户端渲染投影。
+  <b>静态基准 · 固定 BOSS 与木桩。</b>观察阵形、预警、明暗与曲线；
+  aimed 弹收束到固定瞄准点。动态移动、几何接触和第一人称读图可从左上“交互试玩”进入。
 </div>
+
+<section id="live-controls" class="panel live-only">
+  <b>交互试玩 · 第一人称</b>
+  <label>观察角色<select id="live-role"><option value="PLAYER_VIEW">PLAYER_VIEW · 画面与自身反馈</option><option value="VISIBLE_ASSIST">VISIBLE_ASSIST · 可见基元辅助</option><option value="DIAGNOSTIC">DIAGNOSTIC · 全局诊断</option></select></label>
+  <label>谱面先验<select id="live-prior"><option value="FAMILIAR_SCORE">熟悉谱面 / 已读代码</option><option value="FIRST_LOOK_DECLARED">声明初见</option><option value="REVIEW_CORRECTION">复盘修正</option><option value="UNDECLARED">尚未声明</option></select></label>
+  <div style="display:flex;gap:8px">
+    <label style="flex:1">合成玩家<select id="live-count"><option value="1">1 人</option><option value="2">2 人 · 横移</option><option value="5">5 人 · 混合脚本</option></select></label>
+    <label style="flex:1">BOSS 测试轨迹<select id="live-path"><option value="STATIONARY">静止</option><option value="SWAY_160_V1">左右往返 · 160 tick</option></select></label>
+  </div>
+  <label><input id="live-inertia" type="checkbox" checked> 飞行惯性</label>
+  <div><button id="live-create">建立新运行</button><button id="live-human">人工接管</button><button id="live-ai">归还 AI</button><button id="live-pause">暂停</button><button id="live-frame">重新采图</button></div>
+  <div><button id="live-camera">诊断自由相机</button><label><input id="live-overlay" type="checkbox"> 诊断碰撞叠层</label></div>
+  <div><button id="live-checkpoint">保存诊断检查点</button><button id="live-replay">封存并回放</button></div>
+  <p>点击画面后：WASD 移动，空格/E 上升，Shift/Q 下降，Ctrl 冲刺，鼠标或方向键转向。Esc、失焦或积压时暂停；点击“人工接管”继续。</p>
+  <div id="player-state"></div>
+  <p>呈现覆盖：投影弹体、预警、光束、引导与公告板。待实机核对：BOSS 模型遮挡、光照、音频与专属屏幕演出。</p>
+  <b>自身接触采样</b><div id="contact-list"></div>
+</section>
+<div id="live-status" class="panel live-only" role="status">连接本地试玩服务…</div>
+<section id="contact-review" class="panel live-only" hidden><button id="contact-close">关闭采样</button><b id="contact-caption"></b><p><button id="contact-investigate">封存并调查此接触 · DIAGNOSTIC</button></p><img id="contact-image" alt="接触后的已记录第一人称观察帧"></section>
+
+<section id="replay-controls" class="panel replay-only">
+  <b>记录回放 · DIAGNOSTIC</b>
+  <label>运行编号<input id="replay-run" aria-label="运行编号" autocomplete="off"></label><button id="replay-load">读取记录</button>
+  <div id="replay-state" role="status">读取本地记录…</div>
+  <h3>接触事件</h3><div id="replay-contact-state" role="status"></div>
+  <div id="replay-contacts" aria-label="接触事件列表"></div>
+  <button id="replay-prev">上一页接触</button><button id="replay-next">下一页接触</button>
+  <div id="replay-window"></div><button id="replay-whole">查看整轮</button>
+  <label><input id="replay-overlay" type="checkbox"> 判定体积 · DIAGNOSTIC</label>
+  <a id="replay-link" href="?mode=replay">当前调查深链接</a>
+  <details><summary>重仿真与检查点分支</summary>
+  <button id="replay-verify">固定输入重仿真校验</button><button id="replay-cancel">取消校验</button>
+  <label>分支检查点<select id="replay-checkpoint" aria-label="分支检查点"></select></label>
+  <label>分支观察角色<select id="replay-role" aria-label="分支观察角色"><option value="PLAYER_VIEW">PLAYER_VIEW</option><option value="VISIBLE_ASSIST">VISIBLE_ASSIST</option><option value="DIAGNOSTIC" selected>DIAGNOSTIC</option></select></label>
+  <button id="replay-fork">从检查点分支</button>
+  <p>时间轴读取已保存的逐 tick 投影。分支以复盘修正建立独立运行，从检查点重新计算后续瞄准、出生与接触。</p>
+  </details>
+  <details><summary>实际采图附件</summary><div id="replay-images"></div><p id="replay-image-caption"></p><img id="replay-image" alt="已记录的第一人称采样" hidden></details>
+</section>
+<section id="replay-investigation" class="panel replay-only" hidden>
+  <h3 id="replay-event-title">接触调查</h3><button id="replay-window-start">从窗口起点播放</button><button id="replay-event-tick">回到接触 tick</button>
+  <pre id="replay-contact-detail"></pre>
+  <p>判定叠层：青色为玩家 AABB，红色为球扫掠体或激光半径扩张盒，黄色为扫掠子段，白色为接触点。</p>
+  <b>当前回放身体与输入</b><pre id="replay-current"></pre>
+  <b>实际输入生效区间</b><table id="replay-inputs"><thead><tr><th>tick</th><th>有效输入 / 观察与生效</th></tr></thead><tbody></tbody></table>
+  <details><summary>来源与原始事件</summary><pre id="replay-source"></pre></details>
+  <details><summary>判定 AABB / 扫掠子段原始值</summary><pre id="replay-volume"></pre></details>
+  <b>观察与预警采样</b><p id="replay-sample-note"></p><div id="replay-samples"></div>
+</section>
 
 <div id="error" class="panel"></div>
 

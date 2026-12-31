@@ -303,6 +303,27 @@ public final class PreviewExport {
     private static final String LASER_CAP_TEXTURE = "gensokyou:textures/entity/laser_cap.png";
     private static final String LASER_CIRCLE_TEXTURE = "gensokyou:textures/entity/laser_magic_circle.png";
 
+    /** Test-only live transport shares the static exporter's renderer vocabulary. */
+    public static Map<String, Object> visualStyle(Pattern.Style source) {
+        Style style = new Style(source);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("mesh", style.mesh); result.put("tint", style.tint);
+        result.put("radius", style.radius); result.put("scale", style.scale); result.put("texture", style.texture);
+        result.put("tumbleAmp", style.tumbleAmp); result.put("tumblePeriod", style.tumblePeriod);
+        if (style.outline.length > 0) {
+            List<double[]> outline = new ArrayList<>();
+            for (int i = 0; i < style.outline.length; i += 2) outline.add(new double[]{style.outline[i], style.outline[i + 1]});
+            result.put("outline", outline); result.put("half", .25);
+        }
+        return result;
+    }
+
+    public static Map<String, String> renderAssets() {
+        return Map.of("bullet", DanmakuBulletTextures.currentLocation().toString(),
+                "warning", DanmakuBulletTextures.Variant.LOD.location().toString(), "laser", LASER_TEXTURE,
+                "cap", LASER_CAP_TEXTURE, "circle", LASER_CIRCLE_TEXTURE);
+    }
+
     private static final class Accumulator {
         private final Map<MemberKey, Track> tracks = new TreeMap<>();
         private final Map<String, Integer> styleIndex = new LinkedHashMap<>();

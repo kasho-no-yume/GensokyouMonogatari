@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gensokyou:danmaku-playtest-comparison:1",
+  "title": "Playtest paired comparison v1",
+  "type": "object",
+  "required": ["version", "mode", "planHash", "denominator", "sampleCount", "pairedDeltas", "rows", "difficultyVerdict", "seedScope"],
+  "properties": {
+    "version": {"const": 1},
+    "mode": {"enum": ["FIXED_INPUT_REGRESSION", "ADAPTIVE_VERSION", "READING_BENEFIT", "FORK_CORRECTION"]},
+    "planHash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "denominator": {"type": "object", "additionalProperties": false, "required": ["planned", "paired", "unpaired", "review", "invalid", "incomplete", "missing"], "properties": {"planned": {"$ref": "#/$defs/count"}, "paired": {"$ref": "#/$defs/count"}, "unpaired": {"$ref": "#/$defs/count"}, "review": {"$ref": "#/$defs/count"}, "invalid": {"$ref": "#/$defs/count"}, "incomplete": {"$ref": "#/$defs/count"}, "missing": {"$ref": "#/$defs/count"}}},
+    "sampleCount": {"$ref": "#/$defs/count"},
+    "pairedDeltas": {"type": "object", "additionalProperties": {"type": "object", "required": ["pairedSamples", "measuredSamples", "missingOrCensoredSamples", "meanDelta"]}},
+    "rows": {"type": "array", "maxItems": 256, "items": {"type": "object", "required": ["id", "status", "attribution", "left", "right"], "properties": {"id": {"type": "string"}, "status": {"enum": ["PAIRED", "UNPAIRED", "REVIEW", "INVALID", "INCOMPLETE", "MISSING"]}, "attribution": {"type": "string"}, "deltas": {"type": "object"}, "differences": {"type": "array"}}}},
+    "difficultyVerdict": {"const": "NOT_EVALUATED"},
+    "seedScope": {"type": "string"}
+  },
+  "not": {"required": ["overallScore"]},
+  "$defs": {"count": {"type": "integer", "minimum": 0}}
+}

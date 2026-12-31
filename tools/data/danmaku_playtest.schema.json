@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gensokyou:danmaku-playtest:1",
+  "title": "Danmaku playtest v1 contracts",
+  "description": "M2 visual bridge extensions. Render transport and diagnostic records are separate from restrictedObservation. Canonical hashes use sorted JSON object keys, list order, UTF-8 and SHA-256.",
+  "$defs": {
+    "identifier": { "type": "string", "pattern": "^[A-Za-z0-9_.:@-]{1,128}$" },
+    "vec3": {
+      "type": "object", "additionalProperties": false, "required": ["x", "y", "z"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" } }
+    },
+    "body": {
+      "type": "object", "additionalProperties": false, "required": ["feet"],
+      "properties": {
+        "feet": { "$ref": "#/$defs/vec3" }, "velocity": { "$ref": "#/$defs/vec3" },
+        "yaw": { "type": "number", "default": 180 }, "pitch": { "type": "number", "minimum": -90, "maximum": 90, "default": 0 }
+      }
+    },
+    "resolvedBody": {
+      "type": "object", "additionalProperties": false, "required": ["feet", "velocity", "yaw", "pitch", "sprinting"],
+      "properties": {
+        "feet": { "$ref": "#/$defs/vec3" }, "velocity": { "$ref": "#/$defs/vec3" },
+        "yaw": { "type": "number" }, "pitch": { "type": "number", "minimum": -90, "maximum": 90 },
+        "sprinting": { "type": "boolean" }
+      }
+    },
+    "box": {
+      "type": "object", "additionalProperties": false, "required": ["minX", "minY", "minZ", "maxX", "maxY", "maxZ"],
+      "properties": {
+        "minX": { "type": "number" }, "minY": { "type": "number" }, "minZ": { "type": "number" },
+        "maxX": { "type": "number" }, "maxY": { "type": "number" }, "maxZ": { "type": "number" }
+      }
+    },
+    "input": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "forward": { "type": "number", "minimum": -1, "maximum": 1, "default": 0 },
+        "right": { "type": "number", "minimum": -1, "maximum": 1, "default": 0 },
+        "up": { "type": "number", "minimum": -1, "maximum": 1, "default": 0 },
+        "sprint": { "type": "boolean", "default": false },
+        "yawRate": { "type": "number", "minimum": -18, "maximum": 18, "default": 0 },
+        "pitchRate": { "type": "number", "minimum": -18, "maximum": 18, "default": 0 }
+      }
+    },
+    "motionProfile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "inertia", "calibration", "flyingSpeed", "inputScale", "horizontalDrag", "verticalDrag", "halfWidth", "height", "eyeHeight"],
+      "properties": {
+        "id": { "type": "string" }, "inertia": { "type": "boolean" },
+        "calibration": { "enum": ["EXPERIMENTAL", "CALIBRATED_OPEN_AIR_V1"] },
+        "flyingSpeed": { "type": "number", "exclusiveMinimum": 0 }, "inputScale": { "type": "number", "exclusiveMinimum": 0 },
+        "horizontalDrag": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "verticalDrag": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "halfWidth": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 },
+        "eyeHeight": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "evaluationProfile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "reactionTicks", "minimumHoldTicks", "maximumHoldTicks"],
+      "properties": {
+        "id": { "enum": ["restricted-v1", "restricted-latency2-v1", "restricted-latency6-v1", "diagnostic-v1", "human-realtime-v1"] }, "reactionTicks": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "minimumHoldTicks": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maximumHoldTicks": { "type": "integer", "minimum": 1, "maximum": 20 }
+      }
+    },
+    "bossPath": { "enum": ["STATIONARY", "SWAY_160_V1"], "default": "STATIONARY" },
+    "companions": {
+      "type": "array", "oneOf": [{"maxItems": 0}, {"minItems": 1, "maxItems": 1}, {"minItems": 4, "maxItems": 4}],
+      "items": { "type": "object", "additionalProperties": false, "required": ["initial", "script"],
+        "properties": { "initial": {"anyOf": [{"$ref": "#/$defs/body"}, {"$ref": "#/$defs/resolvedBody"}]},
+          "script": { "enum": ["HOLD", "STRAFE_V1", "VERTICAL_V1", "JOINT"] } } }
+    },
+    "create": {
+      "type": "object", "additionalProperties": false, "required": ["version", "owner", "card"],
+      "properties": {
+        "version": { "const": 1 }, "owner": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "card": { "type": "integer", "minimum": 1 }, "initial": { "$ref": "#/$defs/body" },
+        "boss": { "$ref": "#/$defs/vec3" }, "groundTop": { "type": "integer", "default": 64 },
+        "bossPath": { "$ref": "#/$defs/bossPath" },
+        "companions": { "allOf": [{"$ref": "#/$defs/companions"}, {"items":{"properties":{"initial":{"$ref":"#/$defs/body"}}}}] },
+        "inertia": { "type": "boolean", "default": true },
+        "evaluation": { "enum": ["restricted-v1", "restricted-latency2-v1", "restricted-latency6-v1", "diagnostic-v1"], "default": "restricted-v1" },
+        "priorKnowledge": { "enum": ["UNDECLARED", "FIRST_LOOK_DECLARED", "FAMILIAR_SCORE", "REVIEW_CORRECTION"], "default": "UNDECLARED" },
+        "role": { "enum": ["DIAGNOSTIC", "PLAYER_VIEW", "VISIBLE_ASSIST"], "default": "DIAGNOSTIC" },
+        "endPolicy": { "enum": ["CONTINUE", "FIRST_CONTACT"], "default": "CONTINUE" },
+        "maxTicks": { "type": "integer", "minimum": 1, "maximum": 12000, "default": 12000 },
+        "obstacles": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/box" } },
+        "matrix": { "$ref": "#/$defs/matrixBinding" }
+      }
+    },
+    "matrixBinding": {
+      "type":"object","additionalProperties":false,"required":["version","batchId","configHash","evaluationHash","planHash","caseId","suite","deadlineTick"],
+      "properties": {
+        "version":{"const":1},"batchId":{"type":"string","pattern":"^[a-f0-9-]{36}$"},
+        "configHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},"evaluationHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "planHash":{"type":"string","pattern":"^[a-f0-9]{64}$"},"caseId":{"$ref":"#/$defs/identifier"},
+        "suite":{"enum":["SMOKE","STANDARD"]},"deadlineTick":{"type":"integer","minimum":1,"maximum":11999}
+      }
+    },
+    "scenario": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "owner", "card", "initial", "boss", "groundTop", "motion", "evaluation", "role", "endPolicy", "maxTicks", "obstacles"],
+      "properties": {
+        "version": { "const": 1 }, "owner": { "type": "string" }, "card": { "type": "integer", "minimum": 1 },
+        "initial": { "$ref": "#/$defs/resolvedBody" }, "boss": { "$ref": "#/$defs/vec3" },
+        "bossPath": { "$ref": "#/$defs/bossPath" },
+        "companions": { "allOf": [{"$ref": "#/$defs/companions"}, {"items":{"properties":{"initial":{"$ref":"#/$defs/resolvedBody"}}}}] },
+        "groundTop": { "type": "integer" }, "motion": { "$ref": "#/$defs/motionProfile" },
+        "evaluation": { "$ref": "#/$defs/evaluationProfile" },
+        "role": { "enum": ["DIAGNOSTIC", "PLAYER_VIEW", "VISIBLE_ASSIST"] }, "endPolicy": { "enum": ["CONTINUE", "FIRST_CONTACT"] },
+        "maxTicks": { "type": "integer", "minimum": 1, "maximum": 12000 }, "obstacles": { "type": "array", "items": { "$ref": "#/$defs/box" }, "maxItems": 64 }
+      }
+    },
+    "step": {
+      "type": "object", "additionalProperties": false,
+      "required": ["requestId", "observationId", "expectedTick", "controlEpoch", "input", "holdTicks"],
+      "properties": {
+        "requestId": { "$ref": "#/$defs/identifier" }, "observationId": { "$ref": "#/$defs/identifier" },
+        "expectedTick": { "type": "integer", "minimum": 0 }, "controlEpoch": { "type": "integer", "minimum": 1 },
+        "input": { "$ref": "#/$defs/input" }, "holdTicks": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "companionInputs": { "type": "array", "maxItems": 4, "items": {"$ref":"#/$defs/input"} },
+        "controller": { "enum": ["AI", "HUMAN"], "default": "AI" }, "frameId": { "type": "string", "maxLength": 128, "default": "" }
+      }
+    },
+    "control": {
+      "type": "object", "additionalProperties": false, "required": ["expectedTick", "controlEpoch", "controller"],
+      "properties": {
+        "expectedTick": { "type": "integer", "minimum": 0 }, "controlEpoch": { "type": "integer", "minimum": 1 },
+        "controller": { "enum": ["AI", "HUMAN", "PAUSED"] },
+        "reason": { "$ref": "#/$defs/identifier" }, "interrupt": { "type": "boolean", "default": false }
+      }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "tick", "observationId", "controlEpoch", "controller", "status", "reason", "player", "aabb", "input", "calibration", "inArena", "inArenaTicks", "outOfArenaTicks", "liveMembers", "contactTicks", "hitOpportunities", "programHash", "role", "projectionRevision", "activeEvaluation", "priorKnowledge"],
+      "properties": {
+        "version": { "const": 1 }, "tick": { "type": "integer", "minimum": 0 },
+        "observationId": { "$ref": "#/$defs/identifier" }, "controlEpoch": { "type": "integer", "minimum": 1 },
+        "controller": { "enum": ["AI", "HUMAN", "PAUSED"] },
+        "status": { "enum": ["ACTIVE", "PAUSED", "CLOSED", "INCOMPLETE", "INVALID", "FIRST_CONTACT"] },
+        "reason": { "type": "string" }, "player": { "$ref": "#/$defs/resolvedBody" }, "aabb": { "$ref": "#/$defs/box" },
+        "input": { "$ref": "#/$defs/input" }, "calibration": { "enum": ["EXPERIMENTAL", "CALIBRATED_OPEN_AIR_V1"] },
+        "inArena": { "type": "boolean" }, "inArenaTicks": { "type": "integer", "minimum": 0 },
+        "outOfArenaTicks": { "type": "integer", "minimum": 0 }, "liveMembers": { "type": "integer", "minimum": 0 },
+        "contactTicks": { "type": "integer", "minimum": 0 }, "hitOpportunities": { "type": "integer", "minimum": 0 },
+        "programHash": { "type": "string" }, "role": { "enum": ["DIAGNOSTIC", "PLAYER_VIEW", "VISIBLE_ASSIST"] },
+        "projectionRevision": { "type": "integer", "minimum": 0 }, "activeEvaluation": { "type": "string" }, "priorKnowledge": { "type": "string" }
+      }
+    },
+    "frame": {
+      "type": "object", "additionalProperties": false,
+      "allOf": [{ "if": { "required": ["kind"], "properties": { "kind": { "const": "RENDERED_HUMAN" } } }, "then": { "properties": { "captureHash": { "const": "" } } }, "else": { "properties": { "captureHash": { "pattern": "^[a-f0-9]{64}$" } } } }],
+      "required": ["frameId", "observationId", "expectedTick", "controlEpoch", "projectionRevision", "width", "height", "fov", "captureHash"],
+      "properties": {
+        "frameId": { "$ref": "#/$defs/identifier" }, "observationId": { "$ref": "#/$defs/identifier" },
+        "expectedTick": { "type": "integer", "minimum": 0 }, "controlEpoch": { "type": "integer", "minimum": 1 },
+        "projectionRevision": { "type": "integer", "minimum": 0 }, "width": { "type": "integer", "minimum": 1, "maximum": 3840 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 2160 }, "fov": { "const": 70 }, "captureHash": { "type": "string", "pattern": "^([a-f0-9]{64})?$" },
+        "kind": { "enum": ["CAPTURED_PNG", "RENDERED_HUMAN"], "default": "CAPTURED_PNG" }
+      }
+    },
+    "restrictedObservation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "tick", "observationId", "controlEpoch", "controller", "status", "reason", "role", "programHash", "calibration", "player", "input", "eyes", "projectionRevision", "frame", "activeEvaluation", "priorKnowledge", "hud", "directionHints", "renderingNotCovered"],
+      "properties": {
+        "version": { "const": 1 }, "tick": { "type": "integer", "minimum": 0 }, "observationId": { "$ref": "#/$defs/identifier" },
+        "controlEpoch": { "type": "integer", "minimum": 1 }, "controller": { "enum": ["AI", "HUMAN", "PAUSED"] },
+        "status": { "enum": ["ACTIVE", "PAUSED", "CLOSED", "INCOMPLETE", "INVALID", "FIRST_CONTACT"] }, "reason": { "type": "string" },
+        "role": { "enum": ["PLAYER_VIEW", "VISIBLE_ASSIST"] }, "programHash": { "type": "string" },
+        "calibration": { "enum": ["EXPERIMENTAL", "CALIBRATED_OPEN_AIR_V1"] }, "player": { "$ref": "#/$defs/resolvedBody" },
+        "input": { "$ref": "#/$defs/input" }, "eyes": { "$ref": "#/$defs/vec3" }, "projectionRevision": { "type": "integer", "minimum": 0 },
+        "frame": { "anyOf": [{ "$ref": "#/$defs/frame" },{ "type": "null" }] },
+        "activeEvaluation": { "type": "string" }, "priorKnowledge": { "type": "string" },
+        "hud": { "type": "object", "additionalProperties": false, "required": ["inArena", "contactTicks", "hitOpportunities"],
+          "properties": { "inArena": { "type": "boolean" }, "contactTicks": { "type": "integer", "minimum": 0 }, "hitOpportunities": { "type": "integer", "minimum": 0 } } },
+        "directionHints": { "type": "array", "maxItems": 0 }, "renderingNotCovered": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "memberId": {
+      "type": "object", "additionalProperties": false, "required": ["group", "batch", "index"],
+      "properties": { "group": { "type": "integer", "minimum": 1 }, "batch": { "type": "integer", "minimum": 0 }, "index": { "type": "integer", "minimum": 0 } }
+    },
+    "contact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tick", "member", "player", "kind", "profile", "damaging", "hitOpportunity", "episode", "continued", "radius", "targetBox", "point", "segments", "tags"],
+      "properties": {
+        "tick": { "type": "integer", "minimum": 0 }, "member": { "$ref": "#/$defs/memberId" }, "player": { "type": "string" },
+        "kind": { "enum": ["CONTACT", "NEAR_MISS"] }, "profile": { "enum": ["PROJECTILE", "LASER"] }, "damaging": { "const": true },
+        "hitOpportunity": { "type": "boolean" }, "episode": { "type": "integer", "minimum": 0 }, "continued": { "type": "boolean" },
+        "radius": { "type": "number", "minimum": 0 }, "targetBox": { "$ref": "#/$defs/box" }, "point": { "$ref": "#/$defs/vec3" },
+        "segments": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["from", "until"], "properties": { "from": { "$ref": "#/$defs/vec3" }, "until": { "$ref": "#/$defs/vec3" } } } },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "fact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tick", "revision", "kind", "group", "reason", "members", "targets", "point", "birthTick", "source", "aimLocal"],
+      "properties": {
+        "tick": { "type": "integer" }, "revision": { "type": "integer" }, "kind": { "type": "string" },
+        "group": { "type": "integer" }, "reason": { "type": ["string", "null"] },
+        "members": { "type": "array", "items": { "$ref": "#/$defs/memberId" } }, "targets": { "type": "array", "items": { "type": "string" } },
+        "point": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] },
+        "birthTick": { "type": ["integer", "null"] }, "source": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] },
+        "aimLocal": { "anyOf": [{ "$ref": "#/$defs/vec3" }, { "type": "null" }] }
+      }
+    },
+    "error": {
+      "type": "object", "additionalProperties": false, "required": ["error"],
+      "properties": {
+        "error": { "type": "object", "additionalProperties": false, "required": ["code", "message"], "properties": { "code": { "type": "string", "pattern": "^[A-Z_]+$" }, "message": { "type": "string" } } },
+        "current": { "anyOf": [{ "$ref": "#/$defs/observation" }, { "$ref": "#/$defs/restrictedObservation" }] }
+      }
+    },
+    "manifest": {
+      "type": "object", "additionalProperties": false,
+      "allOf": [{"if":{"properties":{"recordingLevel":{"const":"M3_REPLAY"}},"required":["recordingLevel"]},"then":{"required":["evidence"]},"else":{"properties":{"completeReplay":{"const":false}}}}],
+      "required": ["version", "runtimeVersion", "schemaHash", "recordingLevel", "completeReplay", "missing", "programHash", "scenarioHash", "motionHash", "evaluationHash", "scenario", "observation"],
+      "properties": {
+        "version": { "const": 1 }, "runtimeVersion": { "const": "playtest-runtime-1" }, "schemaHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "recordingLevel": { "enum": ["M1_DIAGNOSTIC", "M2_OBSERVATIONS", "M3_REPLAY"] },
+        "completeReplay": { "type": "boolean" }, "missing": { "type": "array", "items": { "type": "string" } },
+        "programHash": { "type": "string" }, "scenarioHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "motionHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "evaluationHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "scenario": { "$ref": "#/$defs/scenario" }, "observation": { "$ref": "#/$defs/observation" },
+        "nativeFormats": {"type":"object", "additionalProperties":false, "required":["definition","operations","session","checkpoint"],
+          "properties":{"definition":{"type":"integer","minimum":1},"operations":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
+            "session":{"type":"integer","minimum":1},"checkpoint":{"const":2}}},
+        "priorKnowledge": { "type": "string" }, "renderingNotCovered": { "type": "array", "items": { "type": "string" } }, "capturedFrames": { "type": "integer", "minimum": 0 },
+        "savedFrameImages": { "type": "integer", "minimum": 0 }, "evidence": { "type": "object", "description": "Validated by danmaku_playtest_evidence.schema.json evidence definition." }
+      }
+    }
+  }
+}

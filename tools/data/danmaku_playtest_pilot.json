@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "owner": "rumia",
+  "card": 1,
+  "programHash": "e515a6accea788708e949f117b9a62351ab1f727dae3a58947aa6557476a8d8c",
+  "runtimeVersion": "playtest-runtime-1",
+  "evaluation": "restricted-v1",
+  "role": "DIAGNOSTIC",
+  "motionProfile": "mc1211-air-v1-inertia-true",
+  "motionParameterHash": "19f701fa899d97b2e2ba7a81f57ecdb2cc89ea849e03093b595c32cb80ebc9c8",
+  "calibrationPolicy": "MATCH_LOCAL_ACCEPTED_EVIDENCE",
+  "goal": "Verify that moving the sampled player changes subsequent aimed decisions while public arrays and old bullets follow formal lifecycle semantics.",
+  "renderingNotCovered": ["first-person-frame-handshake", "boss-model-occlusion", "lighting", "audio-cues", "card-specific-screen-effects"],
+  "difficultyVerdict": "NOT_EVALUATED"
+}

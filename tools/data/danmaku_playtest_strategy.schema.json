@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gensokyou:danmaku-playtest-strategy:1",
+  "title": "Input-only playtest strategies v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "kind"],
+  "properties": {
+    "version": {"const": 1},
+    "kind": {"enum": ["stationary", "straight", "orbit", "vertical", "radial", "boss_back", "visible_reactive", "local_2m", "personal_only"]},
+    "radius": {"type": "number", "minimum": 0, "maximum": 64},
+    "height": {"type": "number", "minimum": -128, "maximum": 128},
+    "phase": {"type": "number", "minimum": -360, "maximum": 360},
+    "heading": {"type": "number", "minimum": -360, "maximum": 360},
+    "direction": {"enum": [-1, 1]},
+    "speed": {"type": "number", "minimum": 0, "maximum": 1},
+    "sprint": {"type": "boolean"},
+    "amplitude": {"type": "number", "minimum": 0, "maximum": 32},
+    "period": {"type": "integer", "minimum": 0, "maximum": 12000},
+    "holdTicks": {"type": "integer", "minimum": 1, "maximum": 20}
+  },
+  "$defs": {
+    "vector": {"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}},
+    "primitive": {
+      "type":"object","additionalProperties":false,"required":["token","kind","position"],
+      "properties": {
+        "token":{"type":"string","maxLength":128},"kind":{"enum":["body","beam","warning","beam-warning"]},
+        "position":{"$ref":"#/$defs/vector"},"visualHalf":{"type":"number","minimum":0,"maximum":128},
+        "direction":{"$ref":"#/$defs/vector"},"beamLength":{"type":"number","minimum":0,"maximum":1024}
+      }
+    },
+    "sample": {
+      "type":"object","additionalProperties":false,"required":["tick","frameId","primitives"],
+      "properties": {
+        "tick":{"type":"integer","minimum":0,"maximum":12000},"frameId":{"type":"string","pattern":"^[A-Za-z0-9_.:@-]{1,128}$"},
+        "primitives":{"type":"array","maxItems":128,"items":{"$ref":"#/$defs/primitive"}}
+      }
+    },
+    "perception": {
+      "description":"Current captured sample and at most one earlier captured sample, at most 320 ticks apart; nonempty tokens are unique within each sample. Coordinates are sampled visual proxies, not collision or future state.",
+      "type":"object","additionalProperties":false,"required":["version","visibility","current"],
+      "properties": {
+        "version":{"const":1},"visibility":{"const":"GPU_NEAREST_FRAGMENT_PROXY_V1"},"current":{"$ref":"#/$defs/sample"},
+        "previous":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/sample"}]}
+      }
+    }
+  }
+}

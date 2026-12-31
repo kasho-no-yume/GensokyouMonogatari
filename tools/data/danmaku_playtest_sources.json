@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "mappings": [
+    {
+      "id": "rumia-moonlight-ray-v6-source-review-1",
+      "programHash": "e515a6accea788708e949f117b9a62351ab1f727dae3a58947aa6557476a8d8c",
+      "review": "SOURCE_REVIEWED",
+      "rules": [
+        {
+          "tag": "moonWeb",
+          "source": "PUBLIC",
+          "evidence": "src/main/java/com/bitsson/gensokyou/danmaku/program/content/RumiaPrograms.java#moonlightRay",
+          "rationale": "One arena-wide 16-beam batch per beat, aimed using slot 0. The batch is shared pressure even though its focus samples a player."
+        },
+        {
+          "tag": "moonCross",
+          "source": "PERSONAL",
+          "evidence": "src/main/java/com/bitsson/gensokyou/danmaku/program/content/RumiaPrograms.java#personal/cross/moonlightRay",
+          "rationale": "The personal helper creates one aimed group for each occupied stable target slot; each group emits the gold cross pair."
+        }
+      ]
+    }
+  ]
+}
